@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-双人可分路的搜打撤原型，当前为 v0.15.0。两人可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+双人可分路的搜打撤原型，当前为 v0.16.0。两人可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -42,7 +42,7 @@
 - wildlife.json 是 14 种原创敌人的数据源。moves 顺序循环，生命不高于 threshold 对应百分比时，下次选招转入 phase 并循环。每招可以有 damage、hits、element、block、strength。修改后需要重建 DLL 和 PCK，联机双方都要更新。ForestLineup.cs 注册怪物与遭遇，ForestMonster.cs 创建原版状态机并控制意图和动作，ForestDamage.cs 标注原版中毒伤害、结算属性及临时敏捷。wild_actor.gd 的 BOX 为每个角色定义待机、出招、受击三张画面的像素范围。
 - tests/wildlife.gd 检查 14 种敌人的 63 个招式、阶段切换、逐段破防及强敌预览。tests/forest_ui.gd 仅在测试局揭开整图，使用和 tests/field_ui.gd 相同的参数。测试构建的 wildtourimg0 在原生战斗中逐个加载并截图，wildcheck0、wildcheck10 检查逐段结算，wildboost0 验证双倍生命、格挡、伤害和敏捷恢复。host10wild 和 guest10wild 搭配，双方加 reverse 可互换增援方向。
 - pack_view.gd 按随身物品顺序显示战利品与容量。expedition.gd 的 volume、occupied、fits 统一校验单件、批量、奖励和换牌的空间消耗。行囊和地面均以 mat/材料ID/数量 表示一叠。merge_material 优先填入未满的堆叠，再使用空余容量。单件支持部分收取。读档时移除旧格位和预先生成的遭遇，保留已开始的战斗和所有物品。
-- world.json 的 materials 以稳定 ID 定义名称、图标 art、每叠上限 stack、营地库存字段 stock、搜刮概率 chance 和数量范围 amount。为兼容旧存档，石材、药草和精华继续对应 metal、herb、dust。新材料应使用独立的库存字段并提供图标。地图的 cache_bonus_percent 单独控制额外物品。常规工坊仍使用原有三类材料。
+- world.json 的 materials 以稳定 ID 定义名称、图标 art、每叠上限 stack、营地库存字段 stock、搜刮概率 chance 和数量范围 amount。为兼容旧存档，石材、药草和精华继续对应 metal、herb、dust。新材料应使用独立的库存字段并提供图标。地图的 cache_bonus_percent 单独控制额外物品。工坊的升级费用见 expedition.gd 的 bench_cost，导师价格与声望门槛见 jobs.gd。
 - maps.overgrowth.common_battle 定义普通掉落。trophies 以战斗实际抽到的遭遇 ID 为键，逐项判定 chance 和 count。当前两种遭遇只有一种目标，混编和召唤物尚未按每只个体计算。专属材料不设置搜刮 chance，因此不会随机出现在缓存里。材料的 stock 随撤离、存档、读档和客机结算同步。
 - world.json 的 monster_cards 以原版引擎注册的类名为键，stats 沿用 CSV 十五项数值的顺序，recipe 按材料 ID 扣除。新增怪物牌需注册 CustomCardModel 和 Loadout.Models，并补充预览逻辑。撕咬的伤害加成由 FeralBite.ModifyDamageMultiplicative 按当前卡牌实例和目标类型判定。新牌暂时独立于用户 CSV。
 - tests/beast.gd 覆盖普通掉落、强敌精华、配方缺料、撤离失败、专属材料、力量回响和重复到访。EngineProbe 用 toothimg11 驱动原版战斗与学习界面，host11tooth 和 guest11tooth 覆盖同点增援并各自取得牙齿。
@@ -69,7 +69,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 - tests/wayfarer.gd 验证旧档、赠牌、换牌、耐久、修复及战利品抽样。EngineProbe 的 way 用例检查两种新牌的实际效果、禁用关键字和敌方倍率。
 - tests/independent.gd 验证各自战斗、经过同一地点、票据去重、用药、死亡、断线和恢复。使用 MegaDot 的 --headless --path assets --script 参数指定测试脚本绝对路径，随后用 -- 传入 data/cards.csv 绝对路径。
 - tests/EngineProbe.cs 只在显式传入 -p:FrontierTest=true 时编入 DLL。测试实例需要配置独立的 Godot 用户目录 SpireFrontier-Engine-Smoke-030 和 SpireFrontier-Engine-Smoke-030-b，禁用 Steam，在隔离的副本目录启动本机游戏。--sf-check=case 测两次连续战斗，audit 检查卡表与模型，repeat 测同一节点三次原版战斗和战后视角，pause 测首领战保存重试和放弃，screen 测真实渲染，field 在隔离目录拍摄营地、地图和背包截图。fieldcamp 检查五区、名称、八席以及工坊点选，fieldcampwatch 通过测试环境变量 SF_TEST_WATCHER_PCK 挂载观者资源包，验证可选席位场景。这两项需要渲染。先后启动 host、guest 可在回环端口 38873 测试同点增援。双方添加相同后缀 reverse、early、drop 或 show，分别验证反向增援与选牌、提前结束、断线或鼠标操作。show 需要渲染。测试牌组固定以便重复验证。请使用常规 build.cmd 生成分发包。
-- tests/rules.gd 验证出发、结算、救援、升级、好勇斗狠、价格和卡牌执行路径。tests/pair.gd 用两个 MegaDot 进程跑 TCP 回环测试，端口 38853。tests/ui.gd 以真实场景测试按钮、鼠标点选、选牌、工作台和撤离。测试目录及本地扩展描述不会进入交付包。
+- tests/rules.gd 验证出发、结算、寻访、升级、好勇斗狠、价格和卡牌执行路径。tests/pair.gd 用两个 MegaDot 进程跑 TCP 回环测试，端口 38853。tests/ui.gd 以真实场景测试按钮、鼠标点选、选牌、工作台和撤离。测试目录及本地扩展描述不会进入交付包。
 - 游戏内测试时将 artifacts/SpireFrontier 完整目录放入游戏 mods 下。启动日志中应出现 [SpireFrontier] Menu attached。主菜单按 F8。联机请采用相同构建和卡牌表。
 - 使用本地 Git 功能分支协作，只提交源码、文档、数据和测试。游戏程序集、资源、缓存、个人配置与存档均不提交。
 
@@ -85,3 +85,9 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 - routes.gd 在常规节点中选取三个相连地点作为强盗营地。地图上的额外任务标记不会写入 charted。初次进入旧远征保留原路线。任务阶段依次为 search、talk、return、done。
 - src/Escort.cs 使用第三个玩家编号，保留第二个编号用于真人增援。仅目标战会设置 escort，读取原版角色与卡牌模型。驱动器在原版出牌阶段依次提交出牌和结束回合动作，退出时解除订阅。quest 测试核对两回合弃牌，questnatural 用初始牌组和火焰药水实战，hostraiders、guestraiders 验证双人同场。
 - native.gd 的 rewards 使用游戏本机奖励窗口和按钮场景，移除依赖原版局的逻辑脚本，接入远征结算。背包规则、物品序号和操作校验仍归 expedition.gd 管理。
+
+## 0.16.0 营地与卡牌
+
+- jobs.gd 的 INVITES 记录寻访任务、节点类型和交付材料。invite 和 clue 是个人进度。任务簿复用地图已有地点。力量回响独立提供三选一奖励。
+- expedition.gd 的 fuse 使用区域和下标区分每张实体牌，主牌查表换档，材料牌按下标倒序移除。原版战斗与营地按同一套品质数据绘制神话牌。
+- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf16-1 需要两端同步升级。

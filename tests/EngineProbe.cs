@@ -43,6 +43,15 @@ internal static class EngineProbe
     }
     private static async Task PairedStart()
     {
+        if(Tag.Contains("outfit"))
+        {
+            Data["crew"].AsGodotArray().Add("铁甲战士");
+            Data["quest"]="done";
+            Data["rep"].AsGodotDictionary()["铁甲战士"]=Host?10:20;
+            Data["bottles"]=new Godot.Collections.Array {Host?"poison_potion":"strength_potion"};
+            Data["vault"]=new Godot.Collections.Array {Host?"blood_vial:1":"vajra:1"};
+            View.Call("act","seek",Host?"静默猎手":"达弗");
+        }
         if (Host)
         {
             if(Reverse)
@@ -227,6 +236,14 @@ internal static class EngineProbe
         await Send("exit",0,"report");
         await Send("camp",0,"camp");
         await Until(()=>!Net.Get("running").AsBool() && Live,"extract",300);
+        if(Tag.Contains("outfit"))
+        {
+            if(Data["invite"].AsString()!=(Host?"静默猎手":"达弗") ||
+                Data["bottles"].AsGodotArray()[0].AsString()!=(Host?"poison_potion":"strength_potion") ||
+                Data["vault"].AsGodotArray()[0].AsString()!=(Host?"blood_vial:1":"vajra:1") ||
+                Data["rep"].AsGodotDictionary()["铁甲战士"].AsInt32()!=(Host?10:20))throw new Exception("mixed camp state");
+            GD.Print("SF_TEST PERSONAL OUTFIT PASS");
+        }
         GD.Print("SF_TEST "+(Host?"HOST":"GUEST")+" PASS");
         await Delay(Host?1:.5);
         View.GetTree().Quit();
@@ -273,6 +290,67 @@ internal static class EngineProbe
             G.Call("fresh");
             view.Call("open_game");
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if(Tag.StartsWith("inventory"))
+            {
+                var crew=Data["crew"].AsGodotArray();
+                Data["quest"]="done";
+                crew.Add("铁甲战士");
+                crew.Add("铁匠·烬锤");
+                foreach(var who in new[]{"捏奥","铁甲战士","铁匠·烬锤"})
+                {
+                    view.Call("visit",who);
+                    await Capture("inv"+who);
+                    view.Call("go","");
+                }
+                view.Call("go","journal");
+                await Capture("invJournal");
+                Data["stash"]=new Godot.Collections.Array {"CrushingSweep:2", "CrushingSweep:2~2+","Whirlwind:3","Backflip:3","DemonForm:3"};
+                view.Call("go","deck");
+                await Capture("invDeck");
+                view.Call("begin_fusion","deck/16");
+                await Delay(.4);
+                await Click(961,439);
+                await Delay(.5);
+                await Click(961,361);
+                await Capture("invFusion");
+                await Click(1135,679);
+                await Delay(.6);
+                if(Data["deck"].AsGodotArray()[16].AsString()!="CrushingSweep:3~i" || Data["stash"].AsGodotArray().Count!=3) throw new Exception($"fusion {Data["deck"]} stash={Data["stash"]} note={Net.Get("note")}");
+                view.Call("go","stash");
+                await Capture("invMythic");
+                view.Call("visit","铁甲战士");
+                view.Call("go","study");
+                await Capture("invStudy");
+                Data["rep"].AsGodotDictionary()["铁甲战士"]=30;
+                view.Call("choose_tier",3);
+                await Capture("invMythwall");
+                Data["relics"]=new Godot.Collections.Array {"anchor:0","vajra:1","lantern:0"};
+                Data["vault"]=new Godot.Collections.Array {"oddly_smooth_stone:1","bag_of_marbles:2","blood_vial:3","strawberry:0"};
+                Data["bottles"]=new Godot.Collections.Array {"poison_potion","strength_potion"};
+                view.Call("go","relics");
+                await Capture("invRelics");
+                view.Call("go","bag");
+                await Capture("invPack");
+                view.Call("go","stores");
+                await Capture("invStock");
+                view.Call("go","");
+                Act("launch");
+                var bag=Data["bag"].AsGodotArray();
+                foreach(var k in new[]{"mat/herb/5","mat/stone/4","mat/ore/3","mat/energy/2","mat/wind/1","mat/nibbit_tooth/1","mat/essence/5","mat/mawler_tooth/1","PommelStrike:2","strawberry:0"})bag.Add(k);
+                view.Call("go","bag");
+                await Capture("invField");
+                GD.Print("SF_TEST INVENTORY PASS");
+                view.GetTree().Quit();
+                return;
+            }
+            if(Tag.StartsWith("ancient"))
+            {
+                for(int i=0;i<18;i++)Data["deck"].AsGodotArray()[i]="CrushingSweep:3~i";
+                Act("launch");
+                FixturePool("shrinker_beetle");
+                Act("move",1);
+                return;
+            }
             if (Tag.StartsWith("quest"))
             {
                 G.Get("rng").AsGodotObject().Set("seed",307);
@@ -776,6 +854,16 @@ internal static class EngineProbe
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
+            if(Tag.StartsWith("ancient"))
+            {
+                await Delay(1.5);
+                await Capture("invBattle");
+                if(hand.Any(c=>c.Rarity.ToString()!="Ancient"))throw new Exception("mythic combat rarity");
+                GD.Print("SF_TEST ANCIENT PASS");
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if (Tag.StartsWith("quest"))
             {
                 var ally=session.Escort ?? throw new Exception("missing escort");
@@ -1049,6 +1137,7 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if(Tag.StartsWith("ancient")) { view.GetTree().Quit();return; }
             if (Tag.StartsWith("quest"))
             {
                 if(Stage!="loot") throw new Exception("quest outcome");
@@ -1084,6 +1173,9 @@ internal static class EngineProbe
                 await Click(121,259);
                 if(Data["stash"].AsGodotArray().Count!=1) throw new Exception("lesson click");
                 await Delay(.6);
+                Data["rep"].AsGodotDictionary()["铁甲战士"]=30;
+                view.Call("render");
+                await Delay(.5);
                 var scroll=view.Get("book").As<Node>().GetNode<ScrollContainer>("Scroll_study");
                 scroll.ScrollVertical=500;
                 await Delay(.3);

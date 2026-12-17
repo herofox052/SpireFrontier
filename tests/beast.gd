@@ -37,7 +37,7 @@ func _initialize():
 		g.loot(["weak","normal"][i%2],"bramble_bear")
 		var k=g.s.floor[0]
 		if g.world.potions.has(k):potions+=1
-		check(g.s.floor.size()==1 and g.s.offers.is_empty() and (g.world.potions.has(k) or g.material_id(k) in ["stone","herb","essence"]),"ordinary")
+		check(g.s.floor.size()==1 and g.s.offers.is_empty() and (g.world.potions.has(k) or g.material_id(k) in ["stone","herb","essence","ore","energy"]),"ordinary")
 	check(abs(potions-1200)<100,"ordinary weights")
 	g.s.layout.surges[0]=45
 	var hits=0
@@ -58,8 +58,8 @@ func _initialize():
 		check(g.act("move",i) and g.s.stage=="event","enter echo")
 		var mentor=g.region().events[g.s.event_id].choices[0].mentor
 		check(g.act("event",0) and g.restore(JSON.stringify(g.s)),"save memory")
-		check(g.s.floor==[g.stack("essence",2)] and g.s.offers.is_empty(),"memory essence")
-		check(g.act("take",0) and g.act("pass"),"take essence")
+		check(g.s.offers[0].size()==3 and g.s.offers[0].all(func(k):return g.card(k).who==mentor),"memory cards")
+		check(g.act("reward",1) and not g.act("reward",1) and g.act("pass"),"take a card")
 		g.s.pos=before
 		check(g.act("move",i) and g.s.stage=="map","no repeat")
 	check(count==6,"locations")

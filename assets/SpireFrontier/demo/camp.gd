@@ -66,12 +66,7 @@ func draw():
 			landmark(Layout.POOL)
 			for position in Layout.HALL:spirit(position)
 	v.book=page
-	if v.resident in ANCIENTS and z==3:
-		audience()
-	elif v.resident in names:
-		message=detail(v.resident)
-	if v.g.Jobs.present(v.s,v.resident) and (v.resident in names or v.resident in ANCIENTS):
-		if v.resident!=SMITH:message=""
+	if v.resident in names and v.g.Jobs.present(v.s,v.resident):
 		v.contact()
 	hint=native.caption(message,134,694,1172,43,18,v.GOLD,5)
 	refresh_names()
@@ -125,6 +120,7 @@ func shadow(x,y,width):
 
 func title(key):
 	if key in DOORS:return ZONES[DOORS[key]]
+	if key in v.g.Jobs.WORK and key not in v.s.crew:return "寻访 · "+key
 	if key in BENCHES:
 		var i=BENCHES[key]
 		return v.g.world.benches[i][0]+"   "+str(v.s.bench[i])+" 级"
@@ -135,6 +131,7 @@ func detail(k):
 	if k in DOORS:return TASKS[DOORS[k]]
 	if k in BENCHES:return v.g.world.benches[BENCHES[k]][1]
 	if k=="imprint":return "用带回营地的兽牙，将怪物的力量凝成卡牌。"
+	if k in v.g.Jobs.WORK and not v.g.Jobs.present(v.s,k):return k+"    ·    查看寻访任务"
 	if k==SMITH:
 		if v.resident!=SMITH:return "跟烬锤聊聊兽牙。"
 		var speech=v.g.world.npc[k][0]
@@ -160,14 +157,13 @@ func use(key):
 
 func select(k):
 	if not (k in ANCIENTS or v.g.world.npc.has(k)):return
-	v.resident=k
-	if v.g.Jobs.present(v.s,k):
-		v.render()
+	if not v.g.Jobs.present(v.s,k):
+		v.resident=""
+		v.wanted=k
+		v.go("journal")
 		return
-	message=detail(k)
-	if is_instance_valid(hint):hint.text=message
-	refresh_names()
-	Motion.burst(v,v.field.get_local_mouse_position())
+	v.resident=k
+	v.render()
 
 func dismiss():
 	v.resident=""
@@ -274,7 +270,7 @@ func traveller(seat):
 		var image=ART+"pilgrim.png" if id=="watcher" else "res://images/packed/character_select/char_select_"+id+".png"
 		var face=Motion.sprite(actor,v.texture(image),Vector2(0,-height*.5),Vector2(width,height))
 		face.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	actor.modulate=Color("ffedd6") if v.s.crew.has(k) else Color("ccbdba")
+	actor.modulate=Color("ffedd6") if v.s.crew.has(k) else Color("6d789587")
 	actor_hit(k,actor,x,foot,width,height)
 
 # Custom camp portraits are optional cosmetics. They are loaded only from
@@ -338,6 +334,7 @@ func spirit(entry):
 		drift.tween_property(model,"position:y",rest-5.,1.64+x*.0004)
 		drift.tween_property(model,"position:y",rest,1.64+x*.0004)
 		drift.custom_step(x*.002)
+	if k not in v.s.crew:actor.modulate=Color("737e9a90")
 	actor_hit(k,actor,x,foot,maxf(size.x,bounds.x*.66),size.y+lift)
 
 # Present a compact version of the host's own event view when the
@@ -383,18 +380,44 @@ func event_view(parent,id,at,zoom,compact=false):
 			layer.free()
 	native.place(parent,scene,at.x,at.y,1920,1080,zoom)
 
-func audience():
-	var k=v.resident
-	var id=ANCIENTS[k]
-	var scrim=ColorRect.new()
-	scrim.color=Color("090e1ed9")
-	scrim.mouse_filter=Control.MOUSE_FILTER_STOP
-	v.put(scrim,0,57,1440,753)
-	var panel=Control.new()
-	v.put(panel,42,115,876,493)
-	panel.clip_contents=true
-	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	event_view(panel,id,Vector2.ZERO,876./1920.)
-	Motion.appear(panel,0.,11)
-	native.caption(k,177,611,600,55,32,v.GOLD)
-	message=detail(k)
+# Stage portraits reuse the camp's existing actors, the installed ancient
+# event views, and the same craftsperson paintings as the outdoor scene.
+func portrait(k,speech):
+	var plate=v.panel(88,98,748,414,"102029f4","93774f",15)
+	plate.name="Speaker"
+	var frame=Control.new()
+	frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	frame.clip_contents=true
+	v.put(frame,92,102,740,406)
+	if k in ANCIENTS:
+		var local=local_portrait(ANCIENTS[k])
+		if local:Motion.sprite(frame,local,Vector2(370,202),Vector2(680,394))
+		else:event_view(frame,ANCIENTS[k],Vector2(0,-5),740./1920.)
+	elif k in HEROES:
+		var base=Motion.sprite(frame,v.texture(path(2)),Vector2(370,203),Vector2(740,406))
+		base.modulate=Color("8b8680")
+		base.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var index=HEROES.find(k)
+		var seat=Layout.SEATS.filter(func(row):return row[0]==index)[0]
+		var file="rest_site/characters/"+FACES[index]+"_rest_site"
+		var actor=native.scene(file) if ClassDB.class_exists("SpineSprite") and ResourceLoader.exists(Native.SC+file+".tscn") else null
+		if actor and index==3 and not actor.has_node("SpineSprite"):
+			actor.free()
+			actor=null
+		if actor:
+			native.hide_all(actor,["ControlRoot"])
+			var magnify=359./(seat[7]-seat[6])
+			native.place(frame,actor,370,388-seat[7]*magnify,0,0,seat[3]*magnify)
+			actor.scale.x*=seat[4]
+		else:
+			var source=ART+"pilgrim.png" if index==3 else "res://images/packed/character_select/char_select_"+FACES[index]+".png"
+			Motion.sprite(frame,v.texture(source),Vector2(370,203),Vector2(652,395))
+	else:
+		var source=v.texture(path(0 if k==SMITH else 1))
+		var center={SMITH:Vector2(605,403),"药师·芦苇":Vector2(605,503),"巡林人·萨因":Vector2(1273,432)}[k]
+		var scale=0.96 if k==SMITH else 1.05
+		Motion.sprite(frame,source,Vector2(370,203)+(Layout.SIZE*.5-center)*scale,Layout.SIZE*scale)
+	Motion.appear(frame,0.,12)
+	v.panel(88,525,748,153,"101e2bfa","a38a5b",14).name="Dialogue"
+	native.caption(k,115,536,690,38,22,v.GOLD)
+	v.tx(speech,131,579,662,78,19,v.IVORY,1,true)

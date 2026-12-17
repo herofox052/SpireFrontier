@@ -45,10 +45,10 @@
           "rest"
         ],
         [
-          "失踪哨所",
+          "荒废哨所",
           475,
           567,
-          "rescue"
+          "plain"
         ],
         [
           "藤巢",
@@ -84,7 +84,7 @@
           "祭司林",
           1015,
           236,
-          "rescue"
+          "plain"
         ],
         [
           "仪式场地",
@@ -299,8 +299,8 @@
             "rest"
           ],
           "5": [
-            "失踪哨所",
-            "rescue"
+            "荒废哨所",
+            "plain"
           ],
           "8": [
             "密林部落",
@@ -497,9 +497,8 @@
           "elite": 5,
           "cache": 22,
           "event": 12,
-          "plain": 28,
-          "rest": 5,
-          "rescue": 3
+          "plain": 31,
+          "rest": 5
         },
         "cluster_size": [
           12,
@@ -617,7 +616,7 @@
           "text": "石上的刀痕还留着余温。你握住无形的剑柄，跟着铁甲战士的身影挥出最后一击。",
           "choices": [
             {
-              "label": "凝聚剑痕",
+              "label": "领悟剑招",
               "mentor": "战士"
             },
             {
@@ -632,7 +631,7 @@
           "text": "叶尖微微颤动。静默猎手从树影间掠过，匕首在半空留下一弯冷光。",
           "choices": [
             {
-              "label": "凝聚残影",
+              "label": "追随残影",
               "mentor": "猎人"
             },
             {
@@ -647,10 +646,19 @@
         "materials": [
           "stone",
           "herb",
+          "ore",
+          "energy",
           "essence"
         ]
       },
       "trophies": {
+        "breeze_wisp": [{"material":"wind", "chance":18, "count":1}],
+        "blight_oak": [{"material":"wind", "chance":50, "count":1}],
+        "grove_warden": [{"material":"wind", "chance":100, "count":1}],
+        "air_elemental": [{"material":"wind", "chance":25, "count":1}],
+        "gale_sentinel": [{"material":"wind", "chance":30, "count":1}],
+        "cyclone_engine": [{"material":"wind", "chance":70, "count":1}],
+        "sylph_crown": [{"material":"wind", "chance":100, "count":2}],
         "nibbit": [
           {
             "material": "nibbit_tooth",
@@ -986,6 +994,13 @@
     ]
   },
   "npc": {
+    "达弗": ["带回的石头正合适。门阶可以再高一些。","先古之民",0],
+    "诺奴佩普": ["你听见水面下的歌声了吗？","先古之民",0],
+    "欧洛巴斯": ["你的脚步声，比上次近了一点。","先古之民",0],
+    "佩尔": ["来，把这些花放在火光照得到的地方。","先古之民",0],
+    "坦克斯": ["准备好下一段路了吗？","先古之民",0],
+    "特兹卡塔拉": ["余烬还未冷却。","先古之民",0],
+    "瓦库": ["再往前走一步。让我看清你。","先古之民",0],
     "捏奥": [
       "发现了无名的你。迷失在密林时，我会保住你出发前的牌组。",
       "保留初始牌组",
@@ -1122,6 +1137,15 @@
         1,
         2
       ]
+    },
+    "ore": {
+      "name": "矿物", "stack": 10, "stock": "ore", "art": "ore.png", "chance": 65, "amount": [1, 4]
+    },
+    "energy": {
+      "name": "能量", "stack": 8, "stock": "energy", "art": "energy.png", "chance": 50, "amount": [1, 3]
+    },
+    "wind": {
+      "name": "风元素核", "stack": 3, "stock": "wind", "art": "wind.png", "source": "风系怪物"
     },
     "nibbit_tooth": {
       "name": "小啃兽的牙",

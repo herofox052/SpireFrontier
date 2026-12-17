@@ -140,7 +140,7 @@ static func generate(config,seed_value):
 	var kinds=[]
 	for kind in config.weights:
 		for count in config.weights[kind]:kinds.append(kind)
-	var suffix={"weak":"小径","normal":"谷","cache":"藏窟","rest":"营火","rescue":"哨所","elite":"禁地","event":"岔路","plain":"空地"}
+	var suffix={"weak":"小径","normal":"谷","cache":"藏窟","rest":"营火","elite":"禁地","event":"岔路","plain":"空地"}
 	var sequence={}
 	for i in 1+3*radius*(radius+1):
 		var p=points[i] if points.has(i) else free.pop_back()

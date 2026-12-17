@@ -123,7 +123,7 @@ func bar():
 	for i in s.relics.size():
 		var key=s.relics[i]
 		v.icon(key,21+i*57,72,39)
-		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("bag"),g.item_title(key)+"  "+g.describe(key)),root.get_child(-2))
+		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("relics"),g.item_title(key)+"  "+g.describe(key)),root.get_child(-2))
 	if net.live and net.ally.size():
 		var m=net.ally
 		var place_name=g.ally_place(m.pos)
@@ -280,7 +280,16 @@ func card_face(par,k,fee):
 	if high:
 		var rim=face.get_node("AncientBorder")
 		rim.texture=v.texture(AT+"ancient_card_border.tres")
-		if pigment:rim.material=pigment
+		frame.hide()
+		portrait.hide()
+		border.hide()
+		var full=face.get_node("PortraitCanvasGroup/AncientPortrait")
+		full.texture=portrait.texture
+		full.show()
+		var parchment=face.get_node("AncientTextBg")
+		parchment.texture=v.texture(AT+"ancient_text_bg_"+type+".tres")
+		parchment.show()
+		rim.material=null
 		rim.show()
 		face.get_node("AncientBanner/Fire").play()
 	var energy=face.get_node("EnergyIcon")

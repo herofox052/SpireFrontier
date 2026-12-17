@@ -2,7 +2,7 @@ extends RefCounted
 
 # One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
 const PORT=28742
-const PROTOCOL="sf15-1"
+const PROTOCOL="sf16-1"
 var frame={}
 var inbox=[]
 var last_order=0
@@ -155,7 +155,8 @@ func end_session():
 	inform("双方已回营，可再次准备")
 	if hosting:send_obj({"t":"lobby","ally":game.current_status(),"ready":false})
 
-# Only send equipment. The guest's stash, companions and workshop never leave their machine.
+# Share the guest's equipped gear, owned relics and active objective for settlement.
+# Card storage, reserve potions, reputation and workshop levels stay local.
 func prepare():
 	if not live or not guest or running:return
 	var err=game.restriction()
@@ -164,7 +165,7 @@ func prepare():
 		return
 	ready=not ready
 	send_obj({"t":"ready","on":ready,"deck":game.s.deck,"potions":game.s.potions,"relics":game.s.relics,
-		"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
+		"vault":game.s.vault,"invite":game.s.invite,"clue":game.s.clue,"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
 	inform("等待房主出发" if ready else "已取消准备")
 
 func receive_loadout(d):
@@ -194,6 +195,18 @@ func receive_loadout(d):
 					if not m.world.relics.has(id) or not m.choices(id).has(m.grade(k)) or k!=id+":"+str(m.grade(k)):return false
 		m.s[tag]=d[tag]
 	if not str(d.get("level")).is_valid_int() or not str(d.get("armor")).is_valid_int():return false
+	m.s.invite=d.get("invite","")
+	m.s.clue=d.get("clue",false)
+	if not m.s.clue is bool or not m.s.invite is String:return false
+	if m.s.invite!="" and (m.s.invite not in m.Jobs.INVITES or m.s.invite in m.s.crew):return false
+	if m.s.relics.size()>m.RELIC_LIMIT or not d.get("vault",[]) is Array or d.get("vault",[]).size()>m.world.relics.size():return false
+	var owned={}
+	for key in m.s.relics+d.get("vault",[]):
+		if not key is String:return false
+		var id=key.get_slice(":",0)
+		if id in owned or not m.world.relics.has(id) or m.grade(key) not in m.choices(id) or key!=id+":"+str(m.grade(key)):return false
+		owned[id]=true
+	m.s.vault=d.get("vault",[])
 	m.s.quest=d.get("quest","return" if "铁甲战士" in m.s.crew else "search")
 	if m.s.quest not in ["search","return","done"] or (m.s.quest=="search")==("铁甲战士" in m.s.crew):return false
 	m.s.lv=clampi(int(d.level),1,1000)
@@ -227,6 +240,7 @@ func receive_state(d):
 	else:
 		for key in game.stock_keys()+["xp","wins","stash","lv"]:incoming_state[key]=old[key]
 	incoming_state.bench=old.bench
+	incoming_state.bottles=old.bottles
 	incoming_state.rep=old.rep
 	incoming_state.errands=old.errands
 	if old.stage=="camp" and incoming_state.stage=="camp":return

@@ -64,7 +64,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-15/" if native_engine else "preview-15/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-16/" if native_engine else "preview-16/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -89,7 +89,7 @@ func setup(sheet):
 			if raw_price.is_empty():prices.append(null)
 			elif raw_price.is_valid_int() and int(raw_price)>=0 and int(raw_price)<=2147483647:prices.append(int(raw_price))
 			else:return "回收价格须为空或非负整数，第 %d 行"%(i+1)
-		cards[key]={"prices":prices,"id":r[0],"who":"游荡者" if r[0] in KIT else r[1],"name":r[2],"kind":r[4],"tier":TIERS.find(r[5]),"fx":[r[6],r[39]],"tags":[r[37],r[38]],"v":[v.slice(0,15),v.slice(15)]}
+		cards[key]={"prices":prices,"origin":r[3],"id":r[0],"who":"游荡者" if r[0] in KIT else r[1],"name":r[2],"kind":r[4],"tier":TIERS.find(r[5]),"fx":[r[6],r[39]],"tags":[r[37],r[38]],"v":[v.slice(0,15),v.slice(15)]}
 	for k in cards:
 		for t in 4:
 			if not cards.has(cards[k].id+":"+str(t)): return "缺少稀有度 "+k
@@ -145,7 +145,7 @@ func valid_card(k):
 	if id not in [simple(k),simple(k)+HEARTH_MARK]:return false
 	var raw=plain(k).trim_suffix("+")
 	if raw==id:return true
-	if uses(k)==-1:return card(k).id in KIT and raw==gift_key(card(k).id)
+	if uses(k)==-1:return card(k).id in KIT and id==simple(k) and grade(k)>=GIFT_TIER[card(k).id] and raw==simple(k)+"~i"
 	return uses(k)>=0 and uses(k)<=CONDITION and raw==id+"~"+str(uses(k))
 
 # Internal hook for future workshops/events. No free client action is exposed.
@@ -225,11 +225,10 @@ func base_danger(i):
 func equip_kit():
 	var all_cards=s.deck+s.stash
 	var next=[]
-	for expected in starter():
-		var idx=all_cards.find(expected)
-		if idx<0:idx=all_cards.find(expected+"+")
-		if idx<0:return refuse("初始赠牌不完整，原配装未改变。")
-		next.append(all_cards.pop_at(idx))
+	for id in KIT:
+		for i in range(all_cards.size()-1,-1,-1):
+			if uses(all_cards[i])<0 and card(all_cards[i]).id==id:next.append(all_cards.pop_at(i))
+	if next.size()<minimum() or next.size()>region().max:return refuse("初始牌数量不符，原配装未改变。")
 	s.deck=next
 	s.stash=all_cards
 	s.news="已装备初始牌组"
@@ -256,14 +255,18 @@ func update_kit():
 	if not gifts.is_empty():s.news="已补齐游荡者的初始赠牌，原有卡牌均已保留。"
 
 const Jobs=preload("res://SpireFrontier/demo/jobs.gd")
+func tracking():
+	return s.invite!="" and not s.clue and s.quest=="done"
+
 func objective():
+	if tracking() and s.get("layout",{}).has("rings"):return Jobs.site(region(),s.invite)
 	var camp=s.get("layout",{}).get("camp",[])
 	return camp[0] if s.quest=="search" and not camp.is_empty() else -1
 
 func fresh():
 	s={"schema":2,"kit":true,"kit_version":KIT_VERSION,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":[],
 	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1],"crew":["捏奥"],
-	"quest":"search","rep":{},"errands":{},"bag":[],"news":"捏奥的委托 · 寻找铁甲战士","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
+	"invite":"","clue":false,"vault":[],"bottles":[],"energy":3,"quest":"search","rep":{},"errands":{},"bag":[],"news":"捏奥的委托 · 寻找铁甲战士","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
 	for key in stock_keys():
 		if not s.has(key):s[key]=0
 
@@ -282,6 +285,23 @@ func restore(text):
 	s=integers(loaded)
 	s.quest=s.get("quest","return" if "铁甲战士" in s.crew else "search")
 	if s.quest not in ["search","talk","return","done"]:return false
+	if not s.has("invite"):
+		s.invite=""
+		s.clue=false
+		# Previously unlocked traders keep their contracts and standing.
+		for name in s.get("rep",{}).keys()+s.get("errands",{}).keys():
+			if name in Jobs.WORK and name not in s.crew:s.crew.append(name)
+	if (s.invite!="" and not s.invite in Jobs.INVITES) or not s.get("clue") is bool:return false
+	if not s.has("vault"):s.vault=[]
+	if not s.has("bottles"):s.bottles=[]
+	if not s.vault is Array or not s.bottles is Array:return false
+	for k in s.bottles:
+		if not k in world.potions:return false
+	if s.has("layout"):
+		for n in s.layout.nodes:
+			if n[3]=="rescue":
+				n[3]="plain"
+				n[0]="旧哨所"
 	if not s.has("rep"):s.rep={}
 	if not s.has("errands"):s.errands={}
 	if not s.rep is Dictionary or not s.errands is Dictionary:return false
@@ -305,8 +325,10 @@ func restore(text):
 	if s.stage=="battle" and s.has("battle_key") and not native_engine:return false
 	for item in s.deck+s.stash:
 		if not valid_card(item):return false
-	for k in s.relics:
-		if not world.relics.has(k.get_slice(":",0)):return false
+	for k in s.relics+s.vault:
+		var id=k.get_slice(":",0)
+		if id not in world.relics or grade(k) not in choices(id):return false
+	if s.stage in ["camp","report"]:store_extra_relics()
 	s.duo=false
 	# A saved battle keeps its chosen enemy and receipt. Other old pre-rolls
 	# and grid coordinates are obsolete. Only caches can be claimed once.
@@ -516,7 +538,8 @@ func compact_text(k):
 func effect_text(k):
 	if material_id(k)!="":
 		var mat=world.materials[material_id(k)]
-		if mat.has("source"):return "兽印台  ·  学习怪物牌    %d / %d"%[amount(k),mat.stack]
+		if material_id(k)=="wind":return "风系怪物掉落，可用于学习特定的传说或神话力量。"
+		if mat.has("source"):return mat.source+"掉落   ·   兽印台"
 		return "材料    %d / %d"%[amount(k),mat.stack]
 	if native_engine and k=="blood_potion":return "回复 20% 生命上限"
 	if world.potions.has(k):return world.potions[k][1]+" +"+str(int(world.potions[k][2]))
@@ -583,6 +606,7 @@ func launch():
 	var fail=restriction()
 	if fail!="":return refuse(fail)
 	if occupied()>capacity():return refuse("随身药水过多")
+	if s.relics.size()>RELIC_LIMIT:return refuse("请先将多余遗物放回藏品库")
 	s.erase("layout")
 	bind_deck()
 	s.offers=[]
@@ -731,13 +755,6 @@ func move(to,who,shared=null):
 			var hp=my().hp
 			for h in s.party:h.hp=mini(maxhp(),h.hp+18)
 			s.news="营火休整    生命 +%d"%(my().hp-hp)
-		"rescue":
-			var available=region().npc.filter(func(k):return k!="铁甲战士" and not s.crew.has(k) and not s.rescued.has(k))
-			if available.is_empty():loot("cache")
-			else:
-				s.stranger=random_item(available)
-				s.stage="rescue"
-				s.news=""
 		"exit":s.news=""
 	return true
 
@@ -793,7 +810,7 @@ func resolve_event(i):
 	if choice.has("mentor"):
 		s.floor=[]
 		s.offers=[]
-		merge_material(s.floor,"essence",2,-1)
+		offer("normal",choice.mentor)
 		s.stage="loot"
 	if choice.has("material"):
 		s.floor=[]
@@ -823,6 +840,7 @@ func finish(win):
 	s.offers=[]
 	var names=[]
 	if win:
+		if tracking() and objective() in s.visited:s.clue=true
 		s.deck=s.deck.map(plain)
 		s.wins+=1
 		var gain={}
@@ -859,7 +877,9 @@ func finish(win):
 			if is_card(k) and has_keyword(k,HEARTH):
 				s.stash.append(plain(k))
 				returned+=1
-		s.report="远征失利\n\n归火保留 %d 张牌    遗失 %d 张牌\n牌组保留 %d 张    行囊入库 %d 张\n\n其余行囊物品及未护送的同伴已失去。\n营地和已装备遗物保留。"%[s.deck.size()+returned,lost,s.deck.size(),returned]
+		s.report="远征失利\n\n归火保留 %d 张牌    遗失 %d 张牌\n牌组保留 %d 张    行囊入库 %d 张\n\n其余行囊物品已失去。\n营地和已装备遗物保留。"%[s.deck.size()+returned,lost,s.deck.size(),returned]
+	if win and s.clue:s.report+="\n已带回"+s.invite+"的线索   ·   回营后打开任务簿"
+	store_extra_relics()
 	if s.quest=="talk":s.quest="search"
 	s.stage="report"
 	s.erase("event_id")
@@ -869,13 +889,84 @@ func finish(win):
 	s.news=""
 	return true
 
+const RELIC_LIMIT=3
+func store_extra_relics():
+	while s.relics.size()>RELIC_LIMIT:s.vault.push_front(s.relics.pop_back())
+
 func equip(k):
-	for i in s.relics.size():
-		if s.relics[i].get_slice(":",0)==k.get_slice(":",0):
-			if grade(k)>grade(s.relics[i]):s.relics[i]=k
-			s.dust+=1
-			return
-	s.relics.append(k)
+	for group in [s.relics,s.vault]:
+		for i in group.size():
+			if group[i].get_slice(":",0)==k.get_slice(":",0):
+				if grade(k)>grade(group[i]):group[i]=k
+				s.dust+=1
+				return
+	if s.relics.size()<RELIC_LIMIT:s.relics.append(k)
+	else:s.vault.append(k)
+
+func outfit(op,i):
+	var groups={"stow":[s.relics,s.vault],"wear":[s.vault,s.relics],"bottle_out":[s.potions,s.bottles],"bottle_in":[s.bottles,s.potions]}
+	var pair=groups[op]
+	if i<0 or i>=pair[0].size():return false
+	if op=="wear" and s.relics.size()>=RELIC_LIMIT:return refuse("遗物栏已满，请先卸下一件")
+	if op=="bottle_in" and not fits(pair[0][i]):return refuse("背包已满")
+	pair[1].append(pair[0].pop_at(i))
+	return true
+
+func bench_cost(b):
+	var n=s.bench[b]
+	if n>=4:return {}
+	var fees={"stone":[20,46,84][n-1],"ore":[10,24,45][n-1]}
+	fees[["energy","essence","energy","herb","essence"][b]]=[6,15,30][n-1]*(2 if b==3 else 1)
+	return fees
+
+func pay_materials(cost):
+	for id in cost:
+		var mat=world.materials[id]
+		if s[mat.stock]<cost[id]:return refuse(mat.name+"不足")
+	for id in cost:s[world.materials[id].stock]-=cost[id]
+	return true
+
+# Zone-qualified references keep two identical physical copies distinct.
+func copy_at(ref):
+	var z=ref.get_slice("/",0)
+	var i=ref.get_slice("/",1)
+	if z not in ["deck","stash"] or not i.is_valid_int() or ref!=z+"/"+str(int(i)):return ""
+	if int(i)<0 or int(i)>=s[z].size():return ""
+	return s[z][int(i)]
+
+func promoted(k):
+	if k=="" or grade(k)>=3:return ""
+	var next=card(k).id+":"+str(grade(k)+1)
+	return next+k.substr(simple(k).length()) if cards.has(next) else ""
+
+func fuse(refs):
+	if refs.size()!=3:return false
+	var main=copy_at(refs[0])
+	var result=promoted(main)
+	if result=="":return refuse("此牌没有更高品质")
+	var slots={"deck":[],"stash":[]}
+	for ref in refs:
+		var k=copy_at(ref)
+		if k=="" or simple(k)!=simple(main):return refuse("需要同名、同品质的卡牌")
+		var z=ref.get_slice("/",0)
+		var i=int(ref.get_slice("/",1))
+		if i in slots[z]:return false
+		slots[z].append(i)
+	var next={"deck":s.deck.duplicate(),"stash":s.stash.duplicate()}
+	var primary=refs[0].get_slice("/",0)
+	next[primary][slots[primary].pop_front()]=result
+	for z in slots:
+		slots[z].sort()
+		slots[z].reverse()
+		for i in slots[z]:next[z].remove_at(i)
+	if next.deck.size()<minimum():return refuse("升阶后出战不足 %d 张，请先补牌"%minimum())
+	var before=(s.deck+s.stash).filter(func(k):return uses(k)<0).size()
+	var after=(next.deck+next.stash).filter(func(k):return uses(k)<0).size()
+	if after<mini(minimum(),before):return refuse("至少保留 %d 张初始赠牌，以便阵亡后重新出发"%minimum())
+	s.deck=next.deck
+	s.stash=next.stash
+	s.news="升阶成功   ·   "+item_title(result)
+	return true
 
 func pay(m,h,d):
 	if s.metal<m or s.herb<h or s.dust<d:return refuse("材料不足，先去密林搜集")
@@ -918,7 +1009,7 @@ func craft(kind,arg):
 			if i<0 or i>=5:return false
 			var n=s.bench[i]
 			if n>=4:return refuse("已达上限")
-			if not pay(n*2,n,n-1):return false
+			if not pay_materials(bench_cost(i)):return false
 			s.bench[i]+=1
 		"armor":
 			if s.armor>=2*s.bench[0]:return refuse("请先升级铸甲炉")
@@ -936,7 +1027,7 @@ func craft(kind,arg):
 			var id=arg.get_slice(":",0)
 			var t=grade(arg)
 			if not region().relics.has(id) or not choices(id).has(t) or t>=s.bench[2]:return false
-			if s.relics.any(func(k):return k.get_slice(":",0)==id and grade(k)>=t):return refuse("已装备同等或更高档遗物")
+			if (s.relics+s.vault).any(func(k):return k.get_slice(":",0)==id and grade(k)>=t):return refuse("已有同等或更高档遗物")
 			if not pay(t+2,0,1+t*2):return false
 			equip(arg)
 		"brew":
@@ -975,7 +1066,9 @@ func dispatch(op,arg,who):
 		return true
 	if s.stage=="camp":
 		match op:
-			"errand","deliver","report_job","lesson","trade":return Jobs.interact(self,op,arg)
+			"wear","stow","bottle_in","bottle_out":return arg.is_valid_int() and outfit(op,i)
+			"fuse":return fuse(arg.split(","))
+			"seek","cancel_seek","invite","errand","deliver","report_job","lesson","trade":return Jobs.interact(self,op,arg)
 			"launch":return launch()
 			"equip_kit":return equip_kit()
 			"store","add":

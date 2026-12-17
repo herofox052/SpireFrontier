@@ -1,7 +1,7 @@
 extends Control
 # One drawable map surface keeps the overview cheap even with hundreds of nodes.
-const LEGEND={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"休息","elite":"精英","rescue":"营救","cache":"搜刮","plain":"空地","echo":"力量回响","event":"事件","boss":"首领"}
-const SYMBOL={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","rescue":"marker_ironclad","echo":"unknown","event":"unknown","plain":"node_background","cache":"chest","boss":"chest_boss"}
+const LEGEND={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"休息","elite":"精英","cache":"搜刮","plain":"空地","echo":"力量回响","event":"事件","boss":"首领"}
+const SYMBOL={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","echo":"unknown","event":"unknown","plain":"node_background","cache":"chest","boss":"chest_boss"}
 func zone_id(i):return m.biomes[i] if m.has("biomes") else -1
 func zone_color(i):return m.generator.biomes[zone_id(i)].color if zone_id(i)>=0 else "634938"
 const MID=Vector2(720,330)
@@ -95,9 +95,13 @@ func controls():
 	else:v.button("行囊",1235,746,144,41,v.go.bind("bag"),0,17)
 	v.button("总览",1177,661,84,37,frame.bind(true),0,16)
 	v.button("回到当前位置",1268,661,133,37,frame.bind(false),4,15)
-	if g.objective()>=0:
-		v.button("寻找铁甲战士",42,74,192,41,track,1,17).tooltip_text="定位强盗营地"
+	if g.tracking() and g.objective() in g.s.visited:
+		v.tx("已找到线索   ·   安全撤离",43,123,300,41,17,v.GOLD)
+	elif g.objective()>=0:
+		v.button(task_title(),42,123,206,41,track,1,17).tooltip_text="定位"+site_name()
 	select(-1)
+func task_title():return "寻访"+g.s.invite if g.tracking() else "寻找铁甲战士"
+func site_name():return m.nodes[g.objective()][0] if g.tracking() else "强盗营地"
 func track():
 	v.camera=coords[g.objective()]
 	v.zoom=1.
@@ -162,8 +166,8 @@ func select(i):
 	if i>=0 and i==g.objective() and not known.has(i):
 		hover=i
 		if is_instance_valid(scout):scout.hide()
-		summary.text="寻找铁甲战士   ·   强盗营地"
-		hint.text="穿过密林，与被围困的战士并肩作战"
+		summary.text=task_title()+"   ·   "+site_name()
+		hint.text="到达后安全撤离，带回线索" if g.tracking() else "穿过密林，与被围困的战士并肩作战"
 		queue_redraw()
 		return
 	if not known.has(i):i=-1
@@ -195,7 +199,7 @@ func select(i):
 	queue_redraw()
 func ally_fighting(i):
 	return g.native_engine and v.net.live and v.net.ally.get("pos",-1)==i and v.net.ally.get("stage")=="battle"
-func cleared(i):return m.nodes[i][3] in ["cache","rest","event","echo","rescue"] and (i in g.s.visited or i in g.s.claimed)
+func cleared(i):return m.nodes[i][3] in ["cache","rest","event","echo"] and (i in g.s.visited or i in g.s.claimed)
 func screen(i):return MID+(coords[i]-v.camera)*v.zoom
 func locate(p):
 	var target=g.objective()
@@ -353,7 +357,7 @@ func _draw():
 			var arrow=pin+along*23
 			var side=along.orthogonal()*11
 			draw_colored_polygon(PackedVector2Array([arrow,pin+side,pin-side]),Color("ffcf69"))
-			stamp("强盗营地",pin-along*26,16,"ffde89")
+			stamp(site_name(),pin-along*26,16,"ffde89")
 			return
 		pin=spot
 		var r=clampf(34*z,14,44)
@@ -362,4 +366,4 @@ func _draw():
 		draw_circle(tip,13,Color("66311a"))
 		draw_arc(tip,13,0,TAU,24,Color("ffda83"),2,true)
 		stamp("!",tip,19,"ffde89")
-		stamp("强盗营地",pin+Vector2(0,-r-28 if pin.y>r+40 else r+30),16,"ffde89")
+		stamp(site_name(),pin+Vector2(0,-r-28 if pin.y>r+40 else r+30),16,"ffde89")

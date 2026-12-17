@@ -138,8 +138,8 @@ func test():
 	ui.act("pass")
 	travel(5)
 	await create_timer(.4).timeout
-	await snap("rescue")
-	press("护送回营")
+	await snap("outpost")
+	if ui.s.stage!="map":quit(1);return
 	travel(2)
 	await create_timer(.4).timeout
 	travel(0)
@@ -148,7 +148,7 @@ func test():
 	press("安全撤离")
 	await snap("report")
 	press("回到月栖营地")
-	if ui.s.crew.size()!=2 or ui.s.stage!="camp":
+	if ui.s.crew.size()!=1 or ui.s.stage!="camp":
 		quit(1)
 		return
 	ui.act("launch")

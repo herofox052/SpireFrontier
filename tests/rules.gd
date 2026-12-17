@@ -47,10 +47,14 @@ func _initialize():
 	check(g.choices("strawberry")==[0],"optional tiers")
 	check(g.act("launch") and not g.act("move","13"),"adjacency")
 	check(g.act("move",2) and g.act("take",0) and g.act("pass"),"loot")
-	check(g.act("move",5) and g.act("recruit"),"rescue")
+	check(g.act("move",5) and not g.act("recruit") and g.s.stage=="map","no rescue")
 	check(g.act("move",2) and g.s.stage=="map","no respawn")
-	check(g.act("move",0) and g.act("exit") and g.s.crew.size()==2,"evac")
-	check(g.act("camp") and g.act("bench",1) and g.act("upgrade",6),"bench")
+	check(g.act("move",0) and g.act("exit") and g.s.crew.size()==1,"evac")
+	check(g.act("camp") and not g.act("bench",1),"expensive bench")
+	g.s.metal=50
+	g.s.ore=20
+	g.s.dust=20
+	check(g.act("bench",1) and g.act("upgrade",6),"bench")
 	check(g.act("launch") and g.act("abandon") and g.s.bag.is_empty(),"death")
 	g.fresh()
 	g.s.deck.append("PommelStrike:3")

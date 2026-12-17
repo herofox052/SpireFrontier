@@ -59,8 +59,8 @@ func test():
 	ui.act("move",echo)
 	await snap("mentor-event")
 	ui.act("event",0)
-	if ui.s.floor!=["mat/essence/2"] or not ui.s.offers.is_empty():failures+=1
-	await snap("mentor-essence")
+	if ui.s.offers[0].size()!=3:failures+=1
+	await snap("mentor-offer")
 	ui.act("pass")
 	ui.s.pos=0
 	ui.g.fight("widow","normal")

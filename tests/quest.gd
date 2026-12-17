@@ -20,7 +20,7 @@ func _initialize():
 	var target=g.objective()
 	var old=g.s.duplicate(true)
 	check(not g.act("move",target),"cannot teleport")
-	check(g.act("move",2) and g.act("pass") and g.act("move",5) and g.s.stranger!="铁甲战士","no random warrior")
+	check(g.act("move",2) and g.act("pass") and g.act("move",5) and g.s.stage=="map" and not g.act("recruit"),"no random warrior")
 	g.s=old
 	g.s.pos=target
 	g.s.pos=g.neighbors()[0]
@@ -49,6 +49,7 @@ func _initialize():
 	check(not g.act("deliver","铁甲战士") and g.s==before,"insufficient inventory")
 	g.s.metal=45
 	g.s.herb=45
+	g.s.energy=45
 	g.s.dust=45
 	check(g.restore(JSON.stringify(g.s)) and g.act("deliver","铁甲战士") and not g.act("deliver","铁甲战士") and g.s.metal==42,"deliver once")
 	check(g.act("lesson","铁甲战士/PommelStrike:1") and g.act("trade","铁甲战士") and not g.act("trade","铁甲战士") and "vajra:1" in g.s.relics,"purchases")

@@ -60,7 +60,11 @@ func test():
 	verify(ui.district==2,"fire entrance")
 	ui.change_zone(0)
 	await camp_click(619,362)
-	verify(ui.resident=="铁匠·烬锤" and "左边" in ui.camp_ui.message,"smith dialogue")
+	verify(ui.tab=="journal" and ui.resident=="","locked smith")
+	ui.go("")
+	ui.s.crew.append("铁匠·烬锤")
+	await camp_click(619,362)
+	verify(ui.resident=="铁匠·烬锤" and ui.book.has_node("Speaker") and ui.book.has_node("Dialogue"),"smith dialogue")
 	await snap("smith-talk")
 	ui.camp_ui.dismiss()
 	await process_frame
@@ -104,6 +108,7 @@ func test():
 	verify(ui.tab=="shop" and ui.building==4,"alchemy")
 	ui.go("")
 	ui.change_zone(2)
+	ui.s.rep["铁甲战士"]=30
 	await snap("zonefull")
 	await camp_click(540,441)
 	click(Vector2(1117,553))
@@ -142,6 +147,7 @@ func test():
 	var placeholder=Image.create(100,55,false,Image.FORMAT_RGBA8)
 	placeholder.fill(Color("f2b825"))
 	verify(placeholder.save_png(path)==OK,"save fixture")
+	ui.s.crew.append_array(ui.g.Jobs.INVITES.keys().filter(func(k):return k not in ui.s.crew))
 	ui.change_zone(3)
 	verify(ui.tex_cache.get(path) is ImageTexture,"standalone local portrait")
 	verify(ui.camp_ui.local_portrait("darv")==null,"per-seat native fallback")
@@ -168,7 +174,7 @@ func test():
 	verify(atlas.known.size()==19,"fog")
 	var goal=ui.g.objective()
 	var start=ui.s.pos
-	click(Vector2(112,93))
+	click(Vector2(112,143))
 	await process_frame
 	verify(ui.camera==atlas.coords[goal] and atlas.locate(atlas.screen(goal))==goal,"track hidden camp")
 	verify(ui.s.pos==start and not atlas.known.has(goal) and not atlas.lit.has(goal),"no free movement or reveal")
@@ -204,10 +210,10 @@ func test():
 	verify(ui.s.floor.is_empty() and ui.g.occupied()==15 and ui.s.bag[6]=="mat/stone/7","merged material")
 	click(Vector2(720,701))
 	await create_timer(.31).timeout
-	click(Vector2(787,374))
-	mouse(Vector2(858,375))
+	click(Vector2(705,303))
+	mouse(Vector2(782,297))
 	verify(ui.pack_ui.active==6 and ui.pack_ui.pinned,"stable item selection")
-	click(Vector2(1100,532))
+	click(Vector2(1114,625))
 	await process_frame
 	verify(ui.s.floor==["mat/stone/7"] and ui.g.occupied()==14,"pinned discard")
 	for n in ui.book.find_children("*","Button",true,false):

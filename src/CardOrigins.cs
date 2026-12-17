@@ -59,7 +59,7 @@ internal static class CardOrigins
             __instance.Model.VisualCardPool is ExpeditionPool pool)
         {
             ____energyIcon.Material=pool.Ink;
-            ____ancientBorder.Material=pool.Ink;
+            ____ancientBorder.Material=null;
         }
         else if (____energyIcon.Material is ShaderMaterial shader &&
                  shader.Shader?.ResourcePath==ForestMonster.ArtRoot+"origin.gdshader")
