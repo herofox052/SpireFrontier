@@ -189,6 +189,7 @@
         "weak": [
           "nibbit",
           "shrinker_beetle",
+          "thieving_hopper",
           "fuzzy_wurm_crawler"
         ],
         "normal": [
@@ -199,7 +200,8 @@
         ],
         "elite": [
           "byrdonis",
-          "vine_shambler"
+          "entomancer",
+          "phrog_parasite"
         ],
         "boss": [
           "kin_priest",
@@ -274,156 +276,60 @@
       ],
       "generator": {
         "steps": 36,
-        "places": [
-          [
+        "places": {
+          "0": [
             "林心渡口",
             "exit"
           ],
-          [
+          "1": [
             "苔径",
             "weak"
           ],
-          [
+          "2": [
             "旧猎棚",
             "cache"
           ],
-          [
+          "3": [
             "断桥",
             "normal"
           ],
-          [
+          "4": [
             "山涧营火",
             "rest"
           ],
-          [
+          "5": [
             "失踪哨所",
             "rescue"
           ],
-          [
-            "藤巢",
-            "normal"
-          ],
-          [
-            "沉船",
-            "cache"
-          ],
-          [
+          "8": [
             "密林部落",
             "boss"
           ],
-          [
-            "月影苔地",
-            "elite"
-          ],
-          [
-            "古井",
-            "rest"
-          ],
-          [
-            "祭司林",
-            "rescue"
-          ],
-          [
+          "12": [
             "仪式场地",
             "boss"
           ],
-          [
+          "13": [
             "北侧绳梯",
             "exit"
           ],
-          [
-            "萤火小径",
-            "weak"
-          ],
-          [
-            "兽骨滩",
-            "weak"
-          ],
-          [
+          "16": [
             "树洞",
             "cache"
           ],
-          [
-            "蕈群",
-            "normal"
-          ],
-          [
-            "迷雾浅滩",
-            "normal"
-          ],
-          [
-            "落石坡",
-            "normal"
-          ],
-          [
-            "虫鸣谷",
-            "normal"
-          ],
-          [
-            "瘴林",
-            "normal"
-          ],
-          [
-            "倒木桥",
-            "weak"
-          ],
-          [
-            "锈刃营地",
-            "elite"
-          ],
-          [
-            "寄生林",
-            "elite"
-          ],
-          [
-            "远古石门",
-            "elite"
-          ],
-          [
-            "倒悬祭坛",
-            "elite"
-          ],
-          [
-            "碎石营火",
-            "rest"
-          ],
-          [
-            "泉眼",
-            "rest"
-          ],
-          [
-            "守林小屋",
-            "rescue"
-          ],
-          [
-            "蔓藤囚笼",
-            "rescue"
-          ],
-          [
-            "废弃驿站",
-            "cache"
-          ],
-          [
-            "枯树冢",
-            "cache"
-          ],
-          [
-            "旧矿坑",
-            "cache"
-          ],
-          [
-            "石棺",
-            "cache"
-          ],
-          [
-            "沼泽",
-            "normal"
-          ],
-          [
+          "36": [
             "河口木筏",
             "exit"
+          ],
+          "14": [
+            "岔路口",
+            "event"
+          ],
+          "15": [
+            "林间空地",
+            "plain"
           ]
-        ],
+        },
         "radius": 11,
         "biomes": [
           {
@@ -440,6 +346,14 @@
             "elite": [
               "phantasmal_gardener",
               "bygone_effigy"
+            ],
+            "color": "674ca6",
+            "names": [
+              "砚池",
+              "墨痕",
+              "纸灯",
+              "残卷",
+              "沉墨"
             ]
           },
           {
@@ -456,6 +370,14 @@
             "elite": [
               "skulking_colony",
               "entomancer"
+            ],
+            "color": "34824c",
+            "names": [
+              "花冠",
+              "垂枝",
+              "幽藤",
+              "苔石",
+              "蕈伞"
             ]
           },
           {
@@ -472,10 +394,44 @@
             "elite": [
               "byrdonis",
               "phrog_parasite"
+            ],
+            "color": "b45223",
+            "names": [
+              "齿岩",
+              "蹄印",
+              "兽骨",
+              "狼啸",
+              "角峰"
             ]
           }
         ],
-        "incursion": 8
+        "incursion": 8,
+        "weights": {
+          "weak": 7,
+          "normal": 18,
+          "elite": 5,
+          "cache": 22,
+          "event": 12,
+          "plain": 28,
+          "rest": 5,
+          "rescue": 3
+        },
+        "cluster_size": [
+          16,
+          28
+        ],
+        "woods": [
+          "野荷",
+          "溪石",
+          "薄雾",
+          "落叶",
+          "林间",
+          "苔草",
+          "藤桥",
+          "幽谷",
+          "长风",
+          "古松"
+        ]
       },
       "reward_weights": [
         65,
@@ -483,7 +439,78 @@
         15
       ],
       "mythic_per_10000": 10,
-      "sight": 2
+      "sight": 2,
+      "cache_bonus_percent": 18,
+      "events": [
+        {
+          "name": "树根下的泉眼",
+          "icon": "blood_potion",
+          "text": "一弯清泉从盘根下淌出，几株药草在水面轻轻摇摆。",
+          "choices": [
+            {
+              "label": "饮下泉水",
+              "hp": 9
+            },
+            {
+              "label": "采一把药草",
+              "material": "herb",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "沉睡的石像",
+          "icon": "oddly_smooth_stone",
+          "text": "石像掌心有一点紫光。你刚触到它，指尖就传来刺痛。",
+          "choices": [
+            {
+              "label": "取出结晶",
+              "hp": -4,
+              "material": "essence",
+              "count": 2
+            },
+            {
+              "label": "拣起碎石",
+              "material": "stone",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "风过吊桥",
+          "icon": "lantern",
+          "text": "猎人在树干上刻了一条近路。桥下的旧背篓里，似乎还装着什么。",
+          "choices": [
+            {
+              "label": "抄近路",
+              "steps": 3
+            },
+            {
+              "label": "翻找背篓",
+              "steps": -1,
+              "material": "herb",
+              "count": 5
+            }
+          ]
+        },
+        {
+          "name": "灰烬余温",
+          "icon": "fire_potion",
+          "text": "有人刚离开这里。几块被火烤裂的石头，露出了发亮的内芯。",
+          "choices": [
+            {
+              "label": "烤火歇脚",
+              "hp": 6,
+              "steps": 1
+            },
+            {
+              "label": "收集内芯",
+              "material": "essence",
+              "count": 1
+            }
+          ]
+        }
+      ]
     }
   },
   "monsters": {
@@ -873,7 +900,7 @@
     ],
     [
       "炼金釜",
-      "将草药或矿石转化为精华"
+      "将药草或石材转化为精华"
     ]
   ],
   "native_encounters": {
@@ -899,5 +926,40 @@
     "bygone_effigy": "BygoneEffigyElite",
     "entomancer": "EntomancerElite",
     "phrog_parasite": "PhrogParasiteElite"
+  },
+  "materials": {
+    "stone": {
+      "name": "石材",
+      "stack": 10,
+      "stock": "metal",
+      "art": "stone.svg",
+      "chance": 100,
+      "amount": [
+        2,
+        5
+      ]
+    },
+    "herb": {
+      "name": "药草",
+      "stack": 10,
+      "stock": "herb",
+      "art": "herb.svg",
+      "chance": 85,
+      "amount": [
+        2,
+        4
+      ]
+    },
+    "essence": {
+      "name": "精华",
+      "stack": 5,
+      "stock": "dust",
+      "art": "essence.svg",
+      "chance": 35,
+      "amount": [
+        1,
+        2
+      ]
+    }
   }
 }

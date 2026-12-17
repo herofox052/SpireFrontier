@@ -48,6 +48,17 @@ func test():
 	click(Vector2(750,442))
 	verify(ui.tab=="repair","repair hotspot")
 	ui.go("")
+	ui.go("deck")
+	await create_timer(.32).timeout
+	click(Vector2(268,305))
+	await process_frame
+	verify(ui.s.deck.size()==9 and ui.s.stash.size()==5,"direct camp store")
+	ui.go("stash")
+	await create_timer(.32).timeout
+	click(Vector2(268,305))
+	await process_frame
+	verify(ui.s.deck.size()==10 and ui.s.stash.size()==4,"direct camp add")
+	ui.go("")
 	ui.s.crew.append_array(ui.g.region().npc)
 	ui.change_zone(2)
 	await snap("zonefull")
@@ -71,18 +82,44 @@ func test():
 	verify(pan!=Vector2(720,405),"pan")
 	ui.zoom=1.23
 	ui.act("move",2)
-	ui.s.floor=["PommelStrike:3+","vajra:2","anchor:1","block_potion"]
+	ui.s.floor=["PommelStrike:0+","vajra:2","anchor:1","block_potion"]
 	ui.render()
 	await snap("capacity")
-	click(Vector2(610,286))
+	click(Vector2(391,319))
 	verify(ui.s.floor.size()==3 and ui.g.occupied()==4,"one click")
+	for j in 3:
+		await process_frame
+		click(Vector2(412,317))
+	verify(ui.s.floor.is_empty() and ui.g.occupied()==13,"direct reward clicks")
+	ui.s.floor=["mat/stone/4","mat/stone/3","mat/essence/1"]
+	ui.render()
 	await process_frame
-	click(Vector2(884,679))
-	verify(ui.s.floor.is_empty() and ui.g.occupied()==13,"take all")
+	for j in 3:
+		click(Vector2(402,311))
+		await process_frame
+	verify(ui.s.floor.is_empty() and ui.g.occupied()==15 and ui.s.bag[6]=="mat/stone/7","merged material")
+	click(Vector2(787,374))
+	mouse(Vector2(858,375))
+	verify(ui.pack_ui.active==6 and ui.pack_ui.pinned,"stable item selection")
+	click(Vector2(1100,532))
+	await process_frame
+	verify(ui.s.floor==["mat/stone/7"] and ui.g.occupied()==14,"pinned discard")
+	for n in ui.book.find_children("*","Button",true,false):
+		verify(n.text not in ["拾取","放下","使用","全部收下","携带","带上"],"legacy inventory button")
 	ui.act("pass")
 	await snap("steady")
 	verify(ui.camera==pan and ui.zoom==1.23,"no recenter after pickup")
 	ui.go("field_deck")
+	await create_timer(.35).timeout
+	click(Vector2(332,302))
+	await process_frame
+	verify(ui.s.deck.size()==9,"field store click")
+	click(Vector2(1166,296))
+	await process_frame
+	verify(ui.swap_from==2,"select swap")
+	click(Vector2(332,305))
+	await process_frame
+	verify(ui.s.deck[0]=="PommelStrike:0+" and ui.g.restriction()=="","swap respects caps")
 	ui.go("")
 	verify(ui.camera==pan and ui.zoom==1.23,"no recenter after deck")
 	ui.act("move",3)
@@ -90,6 +127,14 @@ func test():
 	ui.act("use",1)
 	ui.act("pass")
 	verify(ui.s.stage=="map" and ui.camera==pan and ui.zoom==1.23,"no recenter after battle")
+	ui.g.fresh()
+	ui.act("launch")
+	ui.act("move",14)
+	await create_timer(.35).timeout
+	verify(ui.s.stage=="event","event page")
+	click(Vector2(583,452))
+	await process_frame
+	verify(ui.s.stage in ["map","loot"],"event choice")
 	print("FIELD_UI_DONE failures=",failures)
 	fixture.release()
 	quit(1 if failures else 0)

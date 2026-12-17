@@ -1,8 +1,9 @@
 extends Control
 # One drawable map surface keeps the overview cheap even with hundreds of nodes.
-const LEGEND={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"休息","elite":"精英","rescue":"营救","cache":"补给","boss":"首领"}
-const SYMBOL={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","rescue":"unknown","cache":"chest","boss":"chest_boss"}
-const COLORS=["5d51a6","428650","b45423"]
+const LEGEND={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"休息","elite":"精英","rescue":"营救","cache":"搜刮","plain":"空地","event":"事件","boss":"首领"}
+const SYMBOL={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","rescue":"marker_ironclad","event":"unknown","plain":"node_background","cache":"chest","boss":"chest_boss"}
+func zone_id(i):return m.biomes[i] if m.has("biomes") else -1
+func zone_color(i):return m.generator.biomes[zone_id(i)].color if zone_id(i)>=0 else "634938"
 const MID=Vector2(720,330)
 var v
 var g
@@ -60,19 +61,15 @@ func sync_fog():
 	fog.set_shader_parameter("zoom",v.zoom)
 
 func controls():
-	v.panel(0,720,1440,90,"0e1e28fb","916b40",0)
-	summary=v.tx("",27,725,953,38,20,v.GOLD)
-	hint=v.tx("",27,763,1000,36,16,v.IVORY)
-	v.button("调整牌组",1045,741,164,48,v.go.bind("field_deck"),3,19).disabled=preview
-	if preview:v.button("返回战斗",1219,741,188,48,v.go.bind(""),1)
-	elif m.nodes[g.s.pos][3]=="exit" and g.s.visited.size()>1:v.button("安全撤离",1219,741,188,48,v.act.bind("exit"),1,20)
-	else:v.button("行囊",1219,741,188,48,v.go.bind("bag"))
-	v.panel(19,620,312,84,"101d28ed","957349",10)
-	for i in (3 if m.has("biomes") else 0):
-		v.tx(m.generator.biomes[i].name,24+i*101,625,98,30,16,["c8bcff","a7eda2","ffb77e"][i],1)
-	v.tx("滚轮缩放   ·   拖动地图   ·   点击金圈移动",22,658,305,39,15,v.IVORY,1)
-	v.button("探索总览",1166,658,113,46,frame.bind(true))
-	v.button("回到当前位置",1280,658,141,46,frame.bind(false),4,16)
+	v.panel(-1,720,1442,92,"0d1d27ee","493f36",0)
+	summary=v.tx("",54,734,852,37,19,v.GOLD)
+	hint=v.tx("",55,770,941,28,15,v.IVORY)
+	v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17).disabled=preview
+	if preview:v.button("返回战斗",1235,746,144,41,v.go.bind(""),1,17)
+	elif m.nodes[g.s.pos][3]=="exit" and g.s.visited.size()>1:v.button("安全撤离",1235,746,144,41,v.act.bind("exit"),1,17)
+	else:v.button("行囊",1235,746,144,41,v.go.bind("bag"),0,17)
+	v.button("总览",1177,661,84,37,frame.bind(true),0,16)
+	v.button("回到当前位置",1268,661,133,37,frame.bind(false),4,15)
 	select(-1)
 func frame(all):
 	v.camera=coords[0 if all else g.s.pos]
@@ -92,6 +89,8 @@ func scout_pool(i,effect):
 	var x=908 if screen(i).x<720 else 48
 	var height=108+46*ids.size()+68*(groups.size()-1)
 	scout=v.panel(x,139,w,height,"0c202cfb","ac895c",14)
+	scout.pivot_offset=Vector2(0 if x<720 else w,0)
+	scout.scale=Vector2.ONE*.86
 	scout.clip_contents=true
 	scout.z_index=20
 	var previous=v.book
@@ -102,7 +101,7 @@ func scout_pool(i,effect):
 	v.image(v.MAP+SYMBOL[kind]+".tres",23,18,38,38)
 	v.tx(title,76,11,270,34,22,v.GOLD)
 	v.tx("强度  "+effect,336,11,124,34,18,v.TEAL,2)
-	v.tx("每次进入独立抽取一组",76,43,230,29,16,v.DIM)
+	v.tx(LEGEND[kind],76,43,230,29,16,v.DIM)
 	if groups.size()>1:v.tx("本地 %d%%"%roundi(local.weight*100./total),320,43,140,29,16,v.IVORY,2)
 	for j in ids.size():
 		var k=ids[j]
@@ -138,23 +137,22 @@ func select(i):
 	var j=i if i>=0 else g.s.pos
 	var n=m.nodes[j]
 	var effect="%.1f 倍"%(g.danger(j)/100.)
-	var label="林心" if j==0 else m.generator.biomes[m.biomes[j]].name if m.has("biomes") else m.title
-	var line=label+"    /    "+n[0]+" · "+LEGEND[n[3]]
-	if m.has("rings"):line+="    /    第 %d 圈    %s"%[m.rings[j],effect]
+	var label=m.generator.biomes[zone_id(j)].name if zone_id(j)>=0 else m.title
+	var line=label+"   ·   "+n[0]+"     "+LEGEND[n[3]]
+	if m.has("rings"):line+="    ·    第 %d 圈"%m.rings[j]
 	var combat=n[3] in g.BATTLES
 	if combat:
 		if i>=0:scout_pool(j,effect)
-		line+="    /    每次进入重抽"
+		line+="    "+effect
 	if i>=0 and i!=g.s.pos and cleared(i):line+="  ·  已探索"
 	summary.text=line
 	if i<0:hint.text=g.s.news
 	elif i==g.s.pos:hint.text="当前位置"
 	else:
-		var move="相邻地点，可前往" if i in near else "沿相连路线抵达"
-		if combat:move+="    ·    敌人的生命、格挡和攻击按 "+effect+" 计算。可先调整牌组。"
+		var move="行动 −1" if i in near else "未相邻"
 		hint.text=move
 	queue_redraw()
-func cleared(i):return m.nodes[i][3] not in g.BATTLES and (i in g.s.visited or i in g.s.claimed)
+func cleared(i):return m.nodes[i][3] in ["cache","rest","event","rescue"] and (i in g.s.visited or i in g.s.claimed)
 func screen(i):return MID+(coords[i]-v.camera)*v.zoom
 func locate(p):
 	var best=-1
@@ -220,8 +218,8 @@ func _draw():
 		positions[i]=p
 		if not rect.has_point(p):continue
 		visible_ids.append(i)
-		if not m.has("biomes") or not lit.has(i):continue
-		var tint=Color(COLORS[m.biomes[i]],.235 if i else .04)
+		if zone_id(i)<0:continue
+		var tint=Color(zone_color(i),.27 if lit.has(i) else .34)
 		var poly=PackedVector2Array()
 		var origin=MID+(Vector2(720+round((coords[i].x-720)/88.)*88,405+round((coords[i].y-405)/112.)*112)-v.camera)*z
 		for j in 6:
@@ -229,7 +227,7 @@ func _draw():
 			poly.append(origin+Vector2(102*cos(a),75*sin(a))*z)
 		draw_colored_polygon(poly,tint)
 		# Small ink drops, leaves and claw marks on the game parchment.
-		if z>.64 and i%3==0:
+		if lit.has(i) and z>.64 and i%3==0:
 			var mark=p+Vector2(51,-25)*z
 			tint.a=.44
 			match m.biomes[i]:
@@ -264,20 +262,20 @@ func _draw():
 		var here=i==g.s.pos
 		var mate=v.net.ally.get("pos",-1)==i
 		var done=cleared(i)
-		var radius=clampf(23*z,6,33)*(1.17 if i==hover else 1.)
+		var radius=clampf((10 if kind=="plain" and not here else 20)*z,5,31)*(1.17 if i==hover else 1.)
 		if live or here or mate or i==hover:
 			var col=Color("b12719" if here else "2175ad" if mate else "ffc14c")
 			draw_circle(p,radius+5.+wave,col)
 			draw_arc(p,radius+6.+wave,0,TAU,30,Color("5a3019"),1.8,true)
 		draw_circle(p,radius,Color("91a7ad" if not lit.has(i) else "ecd6ad" if not done or here else "ad967f"))
-		draw_arc(p,radius,0,TAU,30,Color(COLORS[m.biomes[i]] if m.has("biomes") else "634938"),maxf(1,3*z),true)
+		draw_arc(p,radius,0,TAU,30,Color(zone_color(i)),maxf(1,3*z),true)
 		var icon=icons[kind]
-		if icon:draw_texture_rect(icon,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color.WHITE if not done or here else Color("635443a4"))
+		if icon and kind!="plain":draw_texture_rect(icon,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color.WHITE if not done or here else Color("635443a4"))
 		if mate:stamp("队友",p+Vector2(0,-radius-15),15,"83e8ff")
 		if z<.61 and not (kind in ["exit","boss"] or here):continue
-		if here or kind in ["boss","exit"] or z>.8 or live or hover==i:
-			var text=n[0]
+		if here or kind in ["boss","exit"] or hover==i or (z>.7 and kind!="plain" and (live or not done)):
+			var text=n[0] if kind in ["exit","boss"] or hover==i else LEGEND[kind]
 			if here:text="你在这里"
 			elif kind in g.BATTLES:text=LEGEND[kind]+"  %.1f倍"%(g.danger(i)/100.)
-			elif done:text="✓ "+n[0]
+			elif done:text="✓ "+text
 			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")

@@ -2,7 +2,7 @@ extends RefCounted
 
 # One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
 const PORT=28742
-const PROTOCOL="sf06-1"
+const PROTOCOL="sf07-1"
 var server=null
 var peer=null
 var hosting=false
@@ -136,6 +136,7 @@ func publish():
 	else:send_obj({"t":"lobby","ally":game.current_status(),"ready":peer_ready})
 
 func end_session():
+	pending=0
 	game.pair(null)
 	if remote:remote.pair(null)
 	remote=null
@@ -188,9 +189,7 @@ func receive_loadout(d):
 	m.s.lv=clampi(int(d.level),1,1000)
 	m.s.armor=clampi(int(d.armor),0,8)
 	m.s.fed=clampi(int(str(d.get("fed",0))),0,10000)
-	m.s.metal=0
-	m.s.herb=0
-	m.s.dust=0
+	for mat in m.world.materials.values():m.s[mat.stock]=0
 	m.s.xp=0
 	m.s.wins=0
 	if m.restriction()!="" or m.occupied()>m.capacity():return false
@@ -201,7 +200,7 @@ func receive_loadout(d):
 
 func receive_state(d):
 	var incoming_state=game.integers(d.s)
-	if not incoming_state.get("stage") in ["battle","map","loot","report","rescue","camp"]:return
+	if not incoming_state.get("stage") in ["battle","map","loot","report","rescue","event","camp"]:return
 	if not running:
 		if incoming_state.stage!="map" or not ready:return
 		running=true
@@ -210,18 +209,20 @@ func receive_state(d):
 	if old.has("receipt") and old.get("battle_key")==incoming_state.get("battle_key"):
 		incoming_state.receipt=old.receipt
 	if old.stage!="report" and incoming_state.stage=="report":
-		for key in ["metal","herb","dust","xp","wins"]:incoming_state[key]+=old[key]
+		for key in game.stock_keys()+["xp","wins"]:incoming_state[key]+=old[key]
 		incoming_state.stash=old.stash+incoming_state.stash
 		while incoming_state.xp>=60*incoming_state.lv:
 			incoming_state.xp-=60*incoming_state.lv
 			incoming_state.lv+=1
 	else:
-		for key in ["metal","herb","dust","xp","wins","stash","lv"]:incoming_state[key]=old[key]
+		for key in game.stock_keys()+["xp","wins","stash","lv"]:incoming_state[key]=old[key]
 	incoming_state.bench=old.bench
 	if old.stage=="camp" and incoming_state.stage=="camp":return
+	# A publish triggered by the host's own move may cross a guest action
+	# in flight. Only a new guest revision acknowledges that action.
+	if incoming_state.serial!=old.serial:pending=0
 	game.s=incoming_state
 	dirty=true
-	pending=0
 
 func engine_result(receipt):
 	if not game.can_settle(receipt):return false
@@ -340,7 +341,7 @@ func decode(d):
 			return
 		publish()
 		return
-	if d.t!="act" or not d.get("op") in ["play","choose","field_add","field_store","swap","reward","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
+	if d.t!="act" or not d.get("op") in ["play","choose","field_add","field_store","swap","reward","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
 	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>6 or (d.a!="" and not d.a.is_valid_int()):return
 	if d.get("seq")!=remote.s.serial:
 		publish()

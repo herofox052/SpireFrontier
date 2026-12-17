@@ -47,7 +47,7 @@ func background(zone):
 # at the same UVs and leaves the perspective of the rest of the scene intact.
 func painting(zone):
 	var art=v.texture("res://SpireFrontier/demo/art/"+("haven" if zone==0 else "garden")+".png")
-	var panel=Motion.sprite(v.book,art,Vector2(720,376),Vector2(1440,600))
+	var panel=Motion.sprite(v.book,art,Vector2(720,363),Vector2(1440,626))
 	panel.stretch_mode=TextureRect.STRETCH_SCALE
 	if zone==0:
 		var places=[
@@ -87,12 +87,12 @@ func target(panel,coords,point,text,action,over):
 	var path=PackedVector2Array()
 	for xy in coords:path.append(Vector2(xy[0],xy[1])*panel.size/panel.texture.get_size())
 	var zone=Target.new()
-	v.put(zone,0,panel.position.y,1440,600)
+	v.put(zone,0,panel.position.y,1440,panel.size.y)
 	zone.configure(panel.texture,path)
 	zone.pressed.connect(action)
 	v.sound_button(zone)
-	var width=176 if text.length()>8 else 151
-	var tag=v.button(text,point.x-width*.5,point.y-14,width,34,action,4,16)
+	var width=145 if text.length()>8 else 123
+	var tag=v.button(text,point.x-width*.5,point.y-14,width,29,action,4,15)
 	for widget in [zone,tag]:
 		widget.mouse_entered.connect(zone.illuminate.bind(true))
 		widget.mouse_exited.connect(zone.illuminate.bind(false))
@@ -104,11 +104,11 @@ func draw():
 	if z<=1:painting(z)
 	else:background(z)
 	if z<2:
-		v.panel(0,637,1440,104,"0b1924ec","0b192400",0)
-		for i in 4:v.button(ZONES[i],35+i*155,644,150,36,v.change_zone.bind(i),1 if z==i else 0,17)
+		v.panel(-1,639,1442,175,"0b1924e8","0b192400",0)
+		for i in 4:v.button(ZONES[i],120+i*130,651,122,34,v.change_zone.bind(i),1 if z==i else 0,17)
 	else:
-		for i in 4:v.button(ZONES[i],276+i*224,94,211,55,v.change_zone.bind(i),1 if z==i else 0,21)
-	message=["点击建筑进入工坊，点击营火探访旅人。","点选人物查看营救状态和能力。","护送旅人回营，点击角色可查看营地加成。","点击捏奥交谈。其余席位留给日后到来的先古之民。"][z]
+		for i in 4:v.button(ZONES[i],350+i*188,85,176,42,v.change_zone.bind(i),1 if z==i else 0,17)
+	message=""
 	if v.resident!="":message=detail(v.resident)
 	if z==2:
 		for i in HEROES.size():
@@ -138,14 +138,14 @@ func draw():
 			person(k,Motion.UI+"map/ancients/ancient_node_"+ANCIENTS[k]+".tres",x,y,94 if i==0 else 72)
 			i+=1
 	if z<=1:
-		hint=v.tx(message,665,641,750,42,16,v.GOLD,1,true)
+		hint=v.tx(message,650,645,660,45,16,v.GOLD,1,true)
 		return
-	v.panel(183,588,1074,44,"07121ed6","91714db8",13)
+
 	hint=v.tx(message,196,588,1048,44,18,v.GOLD,1)
 func detail(k):
-	if k=="营火":return "旅人营火 · 点击拜访营地居民"
-	if k in ANCIENTS and k!="捏奥":return k+"   ·   先古之民的预留席位，暂未开放邀请。"
-	if not v.s.crew.has(k):return k+"   ·   尚未回营。前往密林的问号地点营救，并带领其安全撤离。"
+	if k=="营火":return "旅人营火"
+	if k in ANCIENTS and k!="捏奥":return k+"   ·   尚未现身"
+	if not v.s.crew.has(k):return k+"   ·   尚未回营"
 	var data=v.g.world.npc[k]
 	return k+"   「"+data[0]+"」    "+data[1]+(" +"+str(data[2]) if k!="捏奥" else "")
 func select(k):
@@ -178,6 +178,6 @@ func placard(k,x,y):
 	b.mouse_exited.connect(reset)
 func building_hint(i):
 	if i==5:
-		if is_instance_valid(hint):hint.text="修复台  ·  用 1 矿石修满一张出战牌或仓库牌的耐久。"
+		if is_instance_valid(hint):hint.text="修复台  ·  石材 ×1"
 		return
 	if is_instance_valid(hint):hint.text=v.g.world.benches[i][0]+"   ·   "+v.g.world.benches[i][1]+"     /     工作台等级 "+str(v.s.bench[i])

@@ -93,26 +93,26 @@ func bar():
 	only(bar,["BgImage","LeftAlignedStuff","RightAlignedStuff"])
 	var left=bar.get_node("LeftAlignedStuff")
 	only(left,["TopBarHp","RoomIcons"])
-	label(left.get_node("TopBarHp/HpLabel"),"%d/%d"%[h.hp,g.maxhp()],28,"ff9385")
+	label(left.get_node("TopBarHp/HpLabel"),"%d/%d"%[h.hp,g.maxhp()],24,"ff9385")
 	var room=left.get_node("RoomIcons")
 	only(room,["FloorIcon"])
-	label(room.get_node("FloorIcon/FloorNumLabel"),"行动 %d"%s.steps,25)
+	label(room.get_node("FloorIcon/FloorNumLabel"),"行动 %d"%s.steps,22)
 	var right=bar.get_node("RightAlignedStuff")
 	only(right,["Map","Deck","PauseButton"])
 	hide_all(right,["Map/Control/HotkeyIcon","Deck/HotkeyIcon","PauseButton/HotkeyIcon"])
 	label(right.get_node("Deck/DeckCardCount"),s.deck.size(),22)
-	var bag_label=caption("背包 %d / %d"%[g.occupied(),g.capacity()],265,7,125,45,19)
+	var bag_label=caption("背包 %d / %d"%[g.occupied(),g.capacity()],265,7,125,45,17)
 	hot(hit("背包",254,4,145,54,v.go.bind("bag"),"查看战利品或使用药水"),bag_label)
 	var slot=0
 	for i in s.bag.size():
 		if not g.world.potions.has(s.bag[i]):continue
 		var x=405+slot*48
-		v.icon(s.bag[i],x,7,42)
-		hot(hit("药水",x,7,42,43,v.go.bind("bag"),g.describe(s.bag[i])),root.get_child(-2))
+		v.icon(s.bag[i],x,10,36)
+		hot(hit("药水",x,7,42,43,v.act.bind("use",i) if s.stage=="battle" or s.bag[i]=="blood_potion" else v.go.bind("bag"),g.describe(s.bag[i])),root.get_child(-2))
 		slot+=1
 		if slot>=4:break
-	caption(g.region().title+"   ·   "+g.region().nodes[s.pos][0],586,6,260,47,21)
-	var online=caption("双人远征" if net.live else "单人远征",943,6,155,47,17,v.TEAL)
+	caption(g.region().title+"   ·   "+g.region().nodes[s.pos][0],592,6,260,47,18)
+	var online=caption("双人远征" if net.live else "单人远征",943,6,155,47,15,v.TEAL)
 	hot(hit("联机",943,6,155,47,v.go.bind("net")),online)
 	hot(hit("地图",1230,0,74,60,v.go.bind("route") if s.stage=="battle" else v.go.bind("help"),"查看地图" if s.stage=="battle" else "玩法"),right.get_node("Map"))
 	hot(hit("牌组",1304,0,69,60,v.go.bind("field_deck" if s.stage=="map" else "pile_deck"),"调整出战牌组"),right.get_node("Deck"))

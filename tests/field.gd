@@ -11,6 +11,9 @@ func _initialize():
 	g.native_engine=true
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","setup")
 	var hashes={}
+	var totals={}
+	var neutral=0
+	var sizes=[]
 	for seed_value in range(512):
 		g.fresh()
 		g.rng.seed=seed_value
@@ -18,6 +21,29 @@ func _initialize():
 		var m=g.region()
 		check(m.nodes.size()==397 and m.nodes[0].slice(1,3)==[720,405],"central start")
 		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==2,"special nodes")
+		var clusters={}
+		neutral+=m.biomes.count(-1)
+		check(m.biomes[0]==-1 and m.biomes.count(-1)>300,"ordinary forest majority")
+		for i in m.nodes.size():
+			var kind=m.nodes[i][3]
+			totals[kind]=totals.get(kind,0)+1
+			var zone=m.biomes[i]
+			if zone<0:continue
+			if zone not in clusters:clusters[zone]={}
+			clusters[zone][g.Route.axial(m.nodes[i])]=true
+		check(clusters.size()==3,"three patches")
+		for cluster in clusters.values():
+			sizes.append(cluster.size())
+			check(cluster.size()>=16 and cluster.size()<=28,"bounded patch")
+			var todo=[cluster.keys()[0]]
+			while todo.size():
+				var cell=todo.pop_back()
+				cluster.erase(cell)
+				for d in g.Route.DIR:
+					if cluster.has(cell+d):
+						todo.append(cell+d)
+						cluster.erase(cell+d)
+			check(cluster.is_empty(),"contiguous patch")
 		var lit=g.Route.sight(m,0)
 		check(lit.size()==19 and not lit.has(8) and not lit.has(12) and g.neighbors().all(func(j):return lit.has(j)),"sight radius")
 		check(not g.s.has("encounters") and not g.s.has("slots"),"no pre-roll or grid")
@@ -41,6 +67,10 @@ func _initialize():
 		check(g.danger(0)==100 and g.danger(1)==100 and g.danger(8)==300,"gradient endpoints")
 		check(seen.size()==397 and m.edges.size()>40,"connected")
 		hashes[hash(m.edges)]=true
+	var count=397.*hashes.size()
+	var battles=totals.weak+totals.normal+totals.elite+totals.boss
+	check(battles/count<.34 and totals.plain/count>.24 and totals.event/count>.09 and totals.cache/count>.19,"node mix")
+	print("MIX neutral=",neutral/count," patches=",sizes.min(),"-",sizes.max()," battles=",battles/count," events=",totals.event/count," plain=",totals.plain/count," cache=",totals.cache/count)
 	check(hashes.size()==512,"different topology")
 	var before=g.s.layout.duplicate(true)
 	check(g.restore(JSON.stringify(g.s)) and g.s.layout==before,"persistent map")

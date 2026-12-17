@@ -31,6 +31,7 @@ internal static class EngineProbe
     private static void FixturePool(string encounter)
     {
         var region=G.Call("region").AsGodotDictionary();
+        region["pools"].AsGodotDictionary()["weak"]=new Godot.Collections.Array {encounter};
         var biomes=region["generator"].AsGodotDictionary()["biomes"].AsGodotArray();
         foreach(var area in biomes)
             area.AsGodotDictionary()["weak"]=new Godot.Collections.Array {encounter};
@@ -59,10 +60,15 @@ internal static class EngineProbe
             await Until(() => Stage=="map" && Mate=="battle","launch",220);
             await Send("move",2,"loot");
             await Send("take",0,"loot");
+            if (!Data["bag"].AsGodotArray()[2].AsString().StartsWith("mat/stone/") || G.Call("occupied").AsInt32()!=3) throw new Exception("material sync");
             if(Data["bag"].AsGodotArray().Count!=3 || Data.ContainsKey("slots")) throw new Exception("guest capacity");
             await Send("unpack",2,"loot");
             GD.Print("SF_TEST CAPACITY PASS");
             await Send("pass",0,"map");
+            await Send("move",0,"map");
+            await Send("move",14,"event");
+            await Send("event",2,"map");
+            GD.Print("SF_TEST EVENT PASS");
             await Send("field_store",0,"map");
             if(Data["deck"].AsGodotArray().Count!=9)throw new Exception("guest field store");
             await Send("field_add",2,"map");
@@ -145,6 +151,13 @@ internal static class EngineProbe
                 G.Call("fresh");
                 view.Call("change_zone",0);
                 G.Get("rng").AsGodotObject().Set("seed",307);
+                view.Call("open_work",1);
+                await Delay(.5);
+                GD.Print($"SF_TEST craft {View.GetViewport().GetTexture().GetImage().SavePng("user://craft.png")}");
+                view.Call("go","deck");
+                await Delay(.5);
+                GD.Print($"SF_TEST cards {View.GetViewport().GetTexture().GetImage().SavePng("user://cards.png")}");
+                view.Call("go","");
                 Act("launch");
                 await Delay(1.0);
                 GD.Print($"SF_TEST field {View.GetViewport().GetTexture().GetImage().SavePng("user://field.png")}");
@@ -166,7 +179,8 @@ internal static class EngineProbe
                 view.Call("go","");
                 Data["bag"].AsGodotArray().RemoveAt(2);
                 Act("move",2);
-                Data["news"]="选择一张牌，或跳过本次奖励。";
+                await Delay(.7);
+                GD.Print($"SF_TEST cache {View.GetViewport().GetTexture().GetImage().SavePng("user://cache.png")}");
                 Data["offers"].AsGodotArray().Add(new Godot.Collections.Array{"WayfarerElixir:1","CrushingSweep:2","Backflip:0"});
                 View.Call("render");
                 await Delay(.9);
@@ -176,6 +190,10 @@ internal static class EngineProbe
                 ground.Clear();
                 foreach (var item in new[] { "PommelStrike:3+", "vajra:2", "anchor:1", "block_potion" }) ground.Add(item);
                 Act("take",1);
+                ground.Clear();
+                foreach(var item in new[]{"mat/stone/4","mat/herb/3","mat/essence/1","block_potion"})ground.Add(item);
+                foreach(var item in new[]{"mat/stone/6","mat/herb/5","mat/essence/2","anchor:1"})Data["bag"].AsGodotArray().Add(item);
+                View.Call("render");
                 await Delay(1.0);
                 GD.Print($"SF_TEST inventory {View.GetViewport().GetTexture().GetImage().SavePng("user://inventory.png")}");
                 Act("pass");
@@ -183,6 +201,27 @@ internal static class EngineProbe
                 if(Math.Abs(view.Get("zoom").AsDouble()-.218)>.00001 || view.Get("camera").AsVector2()!=new Vector2(720,405))
                     throw new Exception("camera jumped after loot");
                 GD.Print("SF_TEST STABLE CAMERA PASS");
+                Act("move",0);
+                Act("move",14);
+                await Delay(.7);
+                if(Stage!="event")throw new Exception("Expected story");
+                GD.Print($"SF_TEST event {View.GetViewport().GetTexture().GetImage().SavePng("user://story.png")}");
+                Act("event",2);
+                var zones=Data["layout"].AsGodotDictionary()["biomes"].AsGodotArray();
+                var loc=Enumerable.Range(0,zones.Count).First(i=>zones[i].AsInt32()==0);
+                Data["pos"]=loc;
+                Data["visited"].AsGodotArray().Add(loc);
+                View.Set("camera_ready",false);
+                View.Call("render");
+                await Delay(.55);
+                GD.Print($"SF_TEST patch {View.GetViewport().GetTexture().GetImage().SavePng("user://patch.png")}");
+                var visited=Data["visited"].AsGodotArray();
+                for(int i=0;i<zones.Count;i++)if(!visited.Contains(i))visited.Add(i);
+                View.Call("render");
+                var overview=View.Get("book").As<Node>().GetChildren().First(n=>n.HasMethod("locate"));
+                overview.Call("frame",true);
+                await Delay(.6);
+                GD.Print($"SF_TEST overview {View.GetViewport().GetTexture().GetImage().SavePng("user://overview.png")}");
                 G.Call("fresh");
                 Data["stash"].AsGodotArray().Add("Backflip:1~0");
                 Data["deck"].AsGodotArray()[0]="PommelStrike:1~2+";

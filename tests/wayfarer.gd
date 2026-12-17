@@ -54,7 +54,7 @@ func _initialize():
 	for i in 500:
 		g.s.bag=[]
 		g.loot(["weak","normal","elite","boss"][i%4])
-		check(g.s.offers.size()+g.s.floor.size()==1 and g.s.goods==[0,0,0],"single reward")
+		check(g.s.offers.size()+g.s.floor.size()==1 and not g.s.has("goods"),"single reward")
 		if g.s.offers.size():
 			counts[0]+=1
 			var choices=g.s.offers[0]

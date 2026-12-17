@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-双人可分路的搜打撤原型，当前为 v0.6.0。游戏内使用独立的原版战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+双人可分路的搜打撤原型，当前为 v0.7.0。游戏内使用独立的原版战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -38,14 +38,15 @@
 - src/EngineSession.cs 将本机牌组和装备装入临时单人 RunState，加载原版 NRun、NCombatRoom 和 CombatManager。CombatWon 记录胜利，CombatEnded 或失败事件提交一次结果，延迟至本帧结束后清理并返回远征。退出重试使用快照。src/Isolation.cs 的 Harmony 补丁只在这个临时局内生效，用来隔离爬塔存档、教程、战后奖励和结局。
 - src/Loadout.cs 绑定卡牌费用、动态变量、稀有度和升级、克隆，登记每瓶药水在随身列表的索引。战斗中不通过 TCP 发送出牌或结束回合。房主按战斗编号验收结果，双方的卡组、背包和生命独立。改动原版模型或变量名后要在游戏中复测。
 - native.gd 将原版地图组件绑定到网状路线。view.gd 管理营地、背包、操作与存档，camp.gd 组合原版休息地、旅人席位和圣所，hotspot.gd 用多边形命中检测响应两张营地插画上的建筑和人物。atlas.gd 根据 routes.gd 的视野和自己的到访记录绘制可见节点与路径，悬停时显示与抽取共用的遭遇池。mist.gdshader 读取游戏本地的云雾纹理。平移和缩放写入本机存档，队友同步和移动都不改变视角。motion.gd 负责贴图按钮、粒子和动效，rarity.gd 绘制遗物光效。旧的独立预览和旧档中尚未结束的简化战斗沿用预览适配器。预览和游戏内的联机协议指纹互斥。
-- routes.gd 生成十一圈共 397 个网状地点。world.json 中 generator.places 定义地点，保留 0、1、2、3、5、8、12、13、36 的入口、教学路线及首领与撤离点用途。没有 generator 的地图沿用静态 nodes 和 edges。当前路线存在 s.layout，联机由房主同步，读档不会重建。
-- pack_view.gd 按随身物品顺序显示战利品与容量。expedition.gd 的 volume、occupied、fits 统一校验单件、批量、奖励和换牌的空间消耗。容量不足时 take_all 保持原状。读档时移除旧格位和预先生成的遭遇，保留已开始的战斗和所有物品。
+- routes.gd 生成十一圈共 397 个网状地点。world.json 中 generator.places 以节点编号字符串为键指定少量固定地点。generator.weights 定义其余节点的权重，plain 留空，event 从地图 events 中抽取一条事件，cache 生成材料。generator.biomes 每项带有配色、地名词根和三种强度的怪物池。cluster_size 给出每个连片群落的规模范围，biomes 数组中的 -1 代表普通密林。没有 generator 的地图沿用静态 nodes 和 edges。当前路线存在 s.layout，联机由房主同步，读档不会重建。
+- pack_view.gd 按随身物品顺序显示战利品与容量。expedition.gd 的 volume、occupied、fits 统一校验单件、批量、奖励和换牌的空间消耗。行囊和地面均以 mat/材料ID/数量 表示一叠。merge_material 优先填入未满的堆叠，再使用空余容量。单件支持部分收取。读档时移除旧格位和预先生成的遭遇，保留已开始的战斗和所有物品。
+- world.json 的 materials 以稳定 ID 定义名称、图标 art、每叠上限 stack、营地库存字段 stock、搜刮概率 chance 和数量范围 amount。为兼容旧存档，石材、药草和精华继续对应 metal、herb、dust。新材料应使用独立的库存字段并提供图标。地图的 cache_bonus_percent 单独控制额外物品。营地配方消耗按原有三类材料执行。
 - expedition.gd 处理规则、卡牌实例、掉落与结算。data/cards.csv 以 ID 和品质为复合主键。修改数值无需重新编译，游戏内重启前将表同步到 mods/SpireFrontier。不要用构建产物覆盖正在编辑的设计表。
 - link.gd 实现双人局域网直连和版本校验，房主处理远征输入，双方保有各自的营地。联机房间码只用于可信网络上的入房确认。协议改变时更新 PROTOCOL。
 
 - Wayfarer.cs 定义两张独立的 BaseLib 卡牌，禁止加入原版卡池。打击、防御使用独立 CSV ID，绑定到游戏本身的打击、防御模型。地图强度通过整百分数传入原版引擎，只有当前远征的敌人参与缩放。
 - 卡牌标识由基础 ID、冒号与品质序号构成。可选的 ~i 表示初始赠牌，~数字表示剩余耐久，@数字标记出发时的快照下标，末尾 + 表示升级。出发牌换下后仍受死亡保护。使用 simple、plain、uses 读取标识，避免直接把实例字符串当作设计表主键。
-- world.json 的 reward_weights 按选牌、药水、遗物顺序设置。mythic_per_10000 控制每个候选的神话几率。generator.biomes 定义三类群落的分池，incursion 为改抽其他群落的百分比。pools.boss 是两处首领节点共用的池。同一列表中重复 ID 表示权重。sight 指定可见圈数。非首领战斗先按群落抽签，再从对应难度的候选列表抽取一组。art 目录只包含本项目的原创插画。
+- world.json 的 reward_weights 按选牌、药水、遗物顺序设置。mythic_per_10000 控制每个候选的神话几率。generator.biomes 定义三类群落的分池，incursion 为改抽其他群落的百分比。pools.boss 是两处首领节点共用的池。同一列表中重复 ID 表示权重。sight 指定可见圈数。普通区域按 pools 抽取。特殊群落非首领战斗先按群落抽签，再从对应难度的候选列表抽取一组。art 目录只包含本项目的原创插画。
 
 ## 测试与协作
 
@@ -58,6 +59,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 ~~~
 
 - tests/field.gd 生成并检查 512 局地图，验证视野、容量、读档迁移和用药。tests/fog.gd 验证 22 种遭遇映射、240 场进入与重复结算、12000 次群落概率抽样。tests/field_ui.gd 使用和 tests/ui.gd 相同的四个参数，通过鼠标输入测试雾中命中、怪物池、拾取和视角保持。三项测试终行均应包含 failures=0。
+- tests/materials.gd 验证事件选择与恢复、空地、搜刮抽样、部分合堆、超重、旧档和新增材料入库。
 - tests/wayfarer.gd 验证旧档、赠牌、换牌、耐久、修复及战利品抽样。EngineProbe 的 way 用例检查两种新牌的实际效果、禁用关键字和敌方倍率。
 - tests/independent.gd 验证各自战斗、经过同一地点、票据去重、用药、死亡、断线和恢复。使用 MegaDot 的 --headless --path assets --script 参数指定测试脚本绝对路径，随后用 -- 传入 data/cards.csv 绝对路径。
 - tests/EngineProbe.cs 只在显式传入 -p:FrontierTest=true 时编入 DLL。测试实例需要配置独立的 Godot 用户目录 SpireFrontier-Engine-Smoke-030 和 SpireFrontier-Engine-Smoke-030-b，禁用 Steam，在隔离的副本目录启动本机游戏。--sf-check=case 测两次连续战斗，audit 检查卡表与模型，repeat 测同一节点三次原版战斗和战后视角，pause 测首领战保存重试和放弃，screen 测真实渲染，field 在隔离目录拍摄营地、地图和背包截图。先后启动 host、guest 可在回环端口 38873 测试独立战斗。测试牌组固定以便重复验证。请使用常规 build.cmd 生成分发包。

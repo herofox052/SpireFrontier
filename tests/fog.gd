@@ -23,7 +23,7 @@ func _initialize():
 		if kind not in g.BATTLES:
 			check(groups.is_empty(),"noncombat pool")
 			continue
-		check(groups.size()==(1 if kind=="boss" else 3),"group count")
+		check(groups.size()==(1 if kind=="boss" or m.biomes[i]<0 else 3),"group count")
 		if kind=="normal" and m.biomes[i]==0:sample.index=i
 		for group in groups:
 			check(group.weight>0 and not group.ids.is_empty(),"positive weight")

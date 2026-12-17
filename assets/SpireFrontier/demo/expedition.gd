@@ -37,7 +37,7 @@ func depart_battle():
 	elif s.party[0].done:enemy_turn()
 
 func current_status():
-	var on_map=s.stage in ["battle","map","loot","rescue"]
+	var on_map=s.stage in ["battle","map","loot","rescue","event"]
 	return {"stage":s.stage,"pos":s.pos if on_map else -1,"hp":s.party[0].hp if on_map else 0,
 		"max":maxhp(),"level":s.lv,"items":s.bag.size(),"done":s.stage=="battle" and s.party[0].done,"ready":s.get("ready",false),"steps":s.get("steps",0)}
 
@@ -52,7 +52,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-6/" if native_engine else "preview-6/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-7/" if native_engine else "preview-7/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
 	if lines.size() < 2: return "找不到卡牌表 cards.csv"
@@ -146,7 +146,7 @@ func field_change(op,i):
 		s.bag.append(before[index])
 	elif op=="swap":s.bag[bag_index]=before[index]
 	else:remove_item(bag_index)
-	s.news="出战牌组已更新，下次战斗生效。"
+	s.news=""
 	return true
 
 func card_art(k):
@@ -169,7 +169,7 @@ func equip_kit():
 		next.append(all_cards.pop_at(idx))
 	s.deck=next
 	s.stash=all_cards
-	s.news="已装备无名者的十张初始赠牌，其余卡牌均保留在仓库。"
+	s.news="已装备初始牌组"
 	return true
 
 func update_kit():
@@ -187,6 +187,8 @@ func fresh():
 	s={"schema":2,"kit":true,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":["Backflip:0","IronWave:0","DaggerThrow:1","ShrugItOff:0"],
 	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1],"crew":["捏奥"],
 	"bag":[],"news":"捏奥在雾中发现了你。你没有职业，可以混用战士和猎人的卡。","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
+	for key in stock_keys():
+		if not s.has(key):s[key]=0
 
 func restore(text):
 	var loaded=JSON.parse_string(text)
@@ -201,7 +203,7 @@ func restore(text):
 				var slot=k.get_slice("@",1).trim_suffix("+")
 				if not slot.is_valid_int() or int(slot)<0 or int(slot)>=s.departure.size() or plain(k)!=s.departure[int(slot)]:return false
 	if s.stage=="camp":update_kit()
-	if not s.has("departure") and s.stage in ["map","battle","loot","rescue"]:bind_deck()
+	if not s.has("departure") and s.stage in ["map","battle","loot","rescue","event"]:bind_deck()
 	if s.stage=="battle" and s.has("battle_key") and not native_engine:return false
 	if not world.maps.has(s.map):return false
 	for item in s.deck+s.stash:
@@ -211,10 +213,18 @@ func restore(text):
 	s.duo=false
 	# A saved battle keeps its chosen enemy and receipt. Other old pre-rolls
 	# and grid coordinates are obsolete. Only caches can be claimed once.
+	for key in stock_keys():
+		if not s.has(key):s[key]=0
+	# Old saves stored materials in a separate, weightless counter.
+	if s.has("goods"):
+		if s.stage not in ["camp","report"]:
+			for j in 3:merge_material(s.bag,["stone","herb","essence"][j],s.goods[j],-1)
+		s.erase("goods")
+	if s.stage=="event" and (not s.has("event_id") or s.event_id<0 or s.event_id>=region().events.size()):return false
 	s.erase("slots")
 	s.erase("encounters")
 	s.erase("extra_rows")
-	if s.stage in ["map","battle","rescue","loot"]:
+	if s.stage in ["map","battle","rescue","loot","event"]:
 		var nodes=region().nodes
 		s.claimed=s.get("claimed",[]).filter(func(idx):return idx>=0 and idx<nodes.size() and nodes[idx][3]=="cache")
 	if not s.has("claimed"):s.claimed=[]
@@ -260,32 +270,77 @@ func bonus(tag):
 	for k in s.crew:
 		if world.npc[k][1]==tag:n+=int(world.npc[k][2])
 	return n
+func stock_keys():
+	return world.materials.values().map(func(mat):return mat.stock)
+
+# One bag entry per physical stack. Partial merges never reorder other
+# entries, so a bottle can still be identified by its original index.
+func material_id(k):return k.get_slice("/",1) if k.begins_with("mat/") else ""
+func amount(k):return int(k.get_slice("/",2))
+func stack(id,n):return "mat/"+id+"/"+str(n)
+func merge_material(items,id,n,free):
+	var limit=world.materials[id].stack
+	for j in items.size():
+		if n<=0:break
+		if material_id(items[j])!=id:continue
+		var used=amount(items[j])
+		var extra=mini(n,limit-used)
+		items[j]=stack(id,used+extra)
+		n-=extra
+	while n>0 and free!=0:
+		var add=mini(n,limit)
+		items.append(stack(id,add))
+		n-=add
+		if free>0:free-=1
+	return n
 func contents():return s.potions if s.stage in ["camp","report"] else s.bag
 func capacity():return mini(36,24+bonus("背包")+6*int(s.lv/3))
 func volume(k):
-	if world.potions.has(k):return 1
+	if world.potions.has(k) or material_id(k)!="":return 1
 	return 2 if is_card(k) else 4
 func occupied():
 	var n=0
 	for k in contents():n+=volume(k)
 	return n
-func fits(k):return occupied()+volume(k)<=capacity()
+func added_space(k):
+	var id=material_id(k)
+	if id=="":return volume(k)
+	var left=amount(k)
+	var limit=world.materials[id].stack
+	for x in s.bag:
+		if material_id(x)==id:left-=limit-amount(x)
+	return ceili(float(maxi(0,left))/limit)
+func fits(k):
+	if occupied()+volume(k)<=capacity():return true
+	var id=material_id(k)
+	if id=="":return false
+	return s.bag.any(func(x):return material_id(x)==id and amount(x)<world.materials[id].stack)
 func remove_item(i):return contents().pop_at(i)
 func take(i):
 	if i<0 or i>=s.floor.size():return false
 	var k=s.floor[i]
-	if not fits(k):return refuse("空间不足，需要 %d 容量，剩余 %d。"%[volume(k),maxi(0,capacity()-occupied())])
-	s.bag.append(s.floor.pop_at(i))
-	s.news="已收下「"+item_title(k)+"」。"
+	if not fits(k):return refuse("背包空间不足")
+	var id=material_id(k)
+	if id!="":
+		var left=merge_material(s.bag,id,amount(k),maxi(0,capacity()-occupied()))
+		if left>0:
+			s.floor[i]=stack(id,left)
+			s.news="背包已满，剩余 %s ×%d"%[world.materials[id].name,left]
+			return true
+		s.floor.remove_at(i)
+	else:s.bag.append(s.floor.pop_at(i))
+	s.news=""
 	return true
 func take_all():
 	if s.floor.is_empty():return false
-	var size_needed=0
-	for k in s.floor:size_needed+=volume(k)
-	if size_needed+occupied()>capacity():return refuse("无法全部收下，请挑选想带走的物品。")
-	s.bag.append_array(s.floor)
-	s.floor.clear()
-	s.news="已收下全部战利品。"
+	var previous=s.bag.duplicate()
+	var ground=s.floor.duplicate()
+	for item in ground:
+		var before=s.floor.size()
+		if not take(0) or before==s.floor.size():
+			s.bag=previous
+			s.floor=ground
+			return refuse("背包空间不足")
 	return true
 func maxhp():return 60+s.get("fed",0)+s.armor*5+bonus("生命上限")+2*(s.lv-1)
 func limit(t):return mini(int(region().limit[t]),[20,1+s.lv,int(s.lv/2),int(s.lv/3)][t])
@@ -315,10 +370,12 @@ func choices(k):
 	return ret
 
 func item_title(k):
+	if material_id(k)!="":return world.materials[material_id(k)].name+" ×"+str(amount(k))
 	if is_card(k):return TIERS[grade(k)]+" · "+cname(k)
 	if world.potions.has(k):return world.potions[k][0]
 	return TIERS[grade(k)]+" · "+relic(k)[0]
 func describe(k):
+	if material_id(k)!="":return "材料    %d / %d"%[amount(k),world.materials[material_id(k)].stack]
 	if native_engine and k=="blood_potion":return "回复 20% 生命上限"
 	if world.potions.has(k):return world.potions[k][1]+" +"+str(int(world.potions[k][2]))
 	if not is_card(k):return relic(k)[1]+" +"+str(relic_power(k))
@@ -385,7 +442,7 @@ func offer(kind):
 func launch():
 	var fail=restriction()
 	if fail!="":return refuse(fail)
-	if occupied()>capacity():return refuse("药水超过背包容量，请先分解多余药水。")
+	if occupied()>capacity():return refuse("随身药水过多")
 	s.erase("layout")
 	bind_deck()
 	s.offers=[]
@@ -401,13 +458,12 @@ func launch():
 	s.rescued=[]
 	s.floor=[]
 	s.claimed=[]
-	s.goods=[0,0,0]
 	s.cleared=0
 	s.bosses=0
 	s.party=[]
 	for i in 1:
 		s.party.append({"hp":maxhp()})
-	s.news="周围两圈可见。悬停查看怪物池，每次进入都会重新抽取。"
+	s.news=""
 	return true
 
 func ally_place(i):
@@ -429,8 +485,8 @@ func encounter_pool(index):
 	var map=region()
 	var kind=map.nodes[index][3]
 	if kind not in BATTLES:return []
-	if kind=="boss" or not map.has("biomes"):
-		return [{"name":"首领池" if kind=="boss" else "密林","weight":100,"ids":map.pools[kind]}]
+	if kind=="boss" or not map.has("biomes") or map.biomes[index]<0:
+		return [{"name":"首领池" if kind=="boss" else map.title,"weight":100,"ids":map.pools[kind]}]
 	var local=map.biomes[index]
 	var zones=map.generator.biomes
 	var chance=map.generator.incursion if zones.size()>1 else 0
@@ -462,7 +518,7 @@ func move(to,who):
 	var kind=point[3]
 	var first=not s.visited.has(to)
 	if first:s.visited.append(to)
-	s.news=point[0]+"　已探索，可以继续移动"
+	s.news=""
 	if kind in BATTLES:
 		# Never clear, reserve or skip a combat node. Each entry generates a
 		# fresh battle, even if the other player is currently on that point.
@@ -488,17 +544,22 @@ func move(to,who):
 		if buddy and not buddy.s.claimed.has(to):buddy.s.claimed.append(to)
 	match kind:
 		"cache":loot(kind)
+		"event":
+			s.event_id=rng.randi_range(0,region().events.size()-1)
+			s.stage="event"
+		"plain":pass
 		"rest":
+			var hp=my().hp
 			for h in s.party:h.hp=mini(maxhp(),h.hp+18)
-			s.news="在火边休整，每人恢复 18 生命。再次经过时不再恢复。"
+			s.news="营火休整    生命 +%d"%(my().hp-hp)
 		"rescue":
 			var available=region().npc.filter(func(k):return not s.crew.has(k) and not s.rescued.has(k))
 			if available.is_empty():loot("cache")
 			else:
 				s.stranger=random_item(available)
 				s.stage="rescue"
-				s.news="将同伴安全带回营地，才能获得长期加成。"
-		"exit":s.news="抵达"+point[0]+"。现在可以安全撤离，也可以继续搜索。"
+				s.news=""
+		"exit":s.news=""
 	return true
 
 func loot(kind):
@@ -514,14 +575,34 @@ func loot(kind):
 			var t=pick_tier(kind)
 			var eligible=region().relics.filter(func(k):return choices(k).has(t))
 			s.floor.append(random_item(eligible)+":"+str(t))
-		s.news="获得一份战利品。收下物品后即可继续探索。"
+		s.news=""
 		return
-	for i in 3:
-		var k=roll_loot(kind)
-		if not s.floor.has(k):s.floor.append(k)
-	var gain=[rng.randi_range(1,3),rng.randi_range(1,3),rng.randi_range(0,1)]
-	for i in 3:s.goods[i]+=gain[i]
-	s.news="收获矿石 %d，草药 %d，精华 %d。材料不占容量，撤离后入库。"%gain
+	for id in world.materials:
+		var mat=world.materials[id]
+		if rng.randi_range(1,100)<=mat.chance:
+			merge_material(s.floor,id,rng.randi_range(mat.amount[0],mat.amount[1]),-1)
+	if rng.randi_range(1,100)<=region().cache_bonus_percent:s.floor.append(roll_loot(kind))
+	s.news=""
+
+func resolve_event(i):
+	var options=region().events[s.event_id].choices
+	if i<0 or i>options.size():return false
+	var choice=options[i] if i<options.size() else {}
+	var hp=choice.get("hp",0)
+	var steps=choice.get("steps",0)
+	if my().hp+hp<=0:return refuse("生命不足")
+	if steps<0 and s.steps+steps<0:return refuse("行动不足")
+	my().hp=mini(maxhp(),my().hp+hp)
+	s.steps+=steps
+	s.stage="map"
+	s.erase("event_id")
+	s.news=choice.get("label","")
+	if choice.has("material"):
+		s.floor=[]
+		s.offers=[]
+		merge_material(s.floor,choice.material,choice.count,-1)
+		s.stage="loot"
+	return true
 
 func finish(win):
 	if s.stage=="battle":wear_down()
@@ -531,11 +612,15 @@ func finish(win):
 	var names=[]
 	if win:
 		s.wins+=1
-		s.metal+=s.goods[0]
-		s.herb+=s.goods[1]
-		s.dust+=s.goods[2]
+		var gain={}
 		for i in s.bag.size():
 			var k=s.bag[i]
+			var id=material_id(k)
+			if id!="":
+				var mat=world.materials[id]
+				s[mat.stock]+=amount(k)
+				gain[id]=gain.get(id,0)+amount(k)
+				continue
 			names.append(item_title(k))
 			if is_card(k):s.stash.append(plain(k))
 			elif world.potions.has(k):
@@ -547,14 +632,17 @@ func finish(win):
 		while s.xp>=60*s.lv:
 			s.xp-=s.lv*60
 			s.lv+=1
-		s.report="撤离成功   /   +%d 经验\n探索 %d 处    战斗 %d 次    首领 %d 个\n矿石 +%d    草药 +%d    精华 +%d\n\n%s\n%s"%[reward,s.visited.size()-1,s.cleared,s.bosses,s.goods[0],s.goods[1],s.goods[2],"、".join(names),"新居民   "+"、".join(s.rescued) if s.rescued.size() else ""]
+		var harvest=[]
+		for id in gain:harvest.append(world.materials[id].name+" +"+str(gain[id]))
+		s.report="撤离成功    +%d 经验\n探索 %d 处    战斗 %d 场    首领 %d 个\n%s\n\n%s\n%s"%[reward,s.visited.size()-1,s.cleared,s.bosses,"    ".join(harvest),"、".join(names),"新居民   "+"、".join(s.rescued) if s.rescued.size() else ""]
 	else:
 		s.report="远征失利\n背包、随身药水、未入库材料和未护送的同伴均已失去。\n营地、已装备遗物和出发前的牌组保留。"
 	s.stage="report"
+	s.erase("event_id")
 	s.bag=[]
 	s.rescued=[]
 	s.floor=[]
-	s.news="捏奥在营地等你。"
+	s.news=""
 	return true
 
 func equip(k):
@@ -627,7 +715,7 @@ func craft(kind,arg):
 			if not pay(price if i==0 else 0,price if i!=0 else 0,0):return false
 			s.dust+=1
 		_:return false
-	s.news="制作完成。物品与营地进度已更新。"
+	s.news="制作完成"
 	return true
 
 func act(op,arg="",who=0):
@@ -647,7 +735,7 @@ func dispatch(op,arg,who):
 	if op=="camp" and s.stage=="report":
 		s.stage="camp"
 		s.duo=false
-		s.news="回到营地，准备下一次远征。"
+		s.news=""
 		update_kit()
 		return true
 	if s.stage=="camp":
@@ -675,7 +763,7 @@ func dispatch(op,arg,who):
 				s.map=arg
 			_:return craft(op,arg)
 		return true
-	if op=="abandon" and s.stage in ["map","battle","loot","rescue"]:
+	if op=="abandon" and s.stage in ["map","battle","loot","rescue","event"]:
 		var team=together()
 		finish(false)
 		if team:buddy.depart_battle()
@@ -684,6 +772,7 @@ func dispatch(op,arg,who):
 		if not arg.is_valid_int() or i<0:return false
 		return field_change(op,i)
 	if s.stage=="map" and op=="move":return move(i,who)
+	if s.stage=="event" and op=="event":return arg.is_valid_int() and resolve_event(i)
 	if s.stage=="loot" and op=="reward" and s.offers.size():
 		if not arg.is_valid_int() or (i!=3 and (i<0 or i>=s.offers[0].size())):return false
 		var choices_now=s.offers.pop_front()
@@ -691,10 +780,10 @@ func dispatch(op,arg,who):
 			var chosen=choices_now[i]
 			if fits(chosen):
 				s.bag.append(chosen)
-				s.news="「"+cname(chosen)+"」已放入背包。"
+				s.news=""
 			else:
 				s.floor.append(chosen)
-				s.news="背包容量不足。「"+cname(chosen)+"」暂留在战利品中。"
+				s.news="背包已满"
 		else:s.news="放弃本次选牌。"
 		return true
 	if s.stage=="map" and op=="exit" and region().nodes[s.pos][3]=="exit":
@@ -703,7 +792,7 @@ func dispatch(op,arg,who):
 	if s.stage=="rescue" and op in ["recruit","skip"]:
 		if op=="recruit":s.rescued.append(s.stranger)
 		s.stage="map"
-		s.news="继续前进，或护送同伴撤离。"
+		s.news=""
 		return true
 	if s.stage=="loot" and op=="take":return arg.is_valid_int() and take(i)
 	if s.stage=="loot" and op=="take_all":return take_all()
@@ -715,7 +804,7 @@ func dispatch(op,arg,who):
 		s.floor=[]
 		s.offers=[]
 		s.stage="map"
-		s.news="留下的战利品无法再取。"
+		s.news=""
 		return true
 	if op=="drop" and s.stage in ["map","loot","battle"] and i>=0 and i<s.bag.size():
 		if "@" in s.bag[i]:return refuse("不能丢弃出发时带来的牌")

@@ -13,7 +13,7 @@ func snap(label):
 	print("UI ",label," ",ui.s.stage)
 
 func press(part):
-	for node in ui.book.get_children():
+	for node in ui.book.find_children("*","Button",true,false):
 		if node is Button and node.text.contains(part) and not node.disabled:
 			node.pressed.emit()
 			return
