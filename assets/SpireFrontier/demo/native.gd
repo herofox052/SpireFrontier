@@ -395,3 +395,80 @@ func combat():
 	bar()
 	fan(holder)
 	return true
+
+func support_view():
+	backdrop(root)
+	var f=net.frame
+	if f.is_empty() or f.get("key")!=s.assist.key:
+		creature(root,"ironclad",702,458,226)
+		caption("赶往战场",380,488,680,58,32)
+		caption("下个玩家回合加入",380,550,680,44,21)
+		return
+	var active=f.active
+	caption("第 %d 回合    ·    "%f.round+("敌方行动" if f.enemy else "等待同伴" if f.done else "协同作战"),381,29,678,48,24)
+	for i in f.team.size():
+		var member=f.team[i]
+		var x=160+i*264
+		creature(root,"ironclad",x,418,190)
+		health(x,459,"同伴" if i==0 else "你",member.hp,member.max,member.block,"已结束" if member.done else member.powers)
+	if not f.foes.any(func(e):return e.id==v.aim and e.valid):
+		v.aim=-1
+		for enemy in f.foes:
+			if enemy.valid:
+				v.aim=enemy.id
+				break
+	for i in f.foes.size():
+		var enemy=f.foes[i]
+		var x=973+(i-(f.foes.size()-1)*.5)*minf(267.,760./maxi(1,f.foes.size()))
+		var y=420-(i%2)*67
+		var id=enemy.name if enemy.name.is_valid_ascii_identifier() else "fallback"
+		creature(root,id,x,y,185)
+		var title=enemy.title
+		caption(enemy.intent,x-105,y-246,210,34,19,"fcd091")
+		if v.aim==enemy.id:title="◆  "+title
+		health(x,y+42,title,enemy.hp,enemy.max,enemy.block,enemy.powers)
+		if enemy.valid:
+			var b=hit(title,x-92,y-182,184,256,focus_foe.bind(enemy.id))
+			b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	var picking=not f.pick.is_empty()
+	var options=f.pick if picking else f.hand
+	if picking:
+		caption("选择卡牌   %d / %d"%[f.count,f.max],466,98,508,42,22)
+		v.pager(options.size(),9,1060,42)
+	else:v.page=0
+	var start=v.page*9
+	var amount=mini(9,options.size()-start) if picking else options.size()
+	var spacing=minf(161.,930./maxi(1,amount-1))
+	for i in amount:
+		var card=options[start+i]
+		var x=720+(i-(amount-1)*.5)*spacing
+		var play=net.send_order.bind("choose" if picking else "play",card.id,v.aim)
+		var allowed=picking or (card.playable and (not card.aim or v.aim>=0))
+		if g.valid_card(card.key):
+			var piece=card_face(root,card.key,str(card.fee))
+			piece.position=Vector2(x,658)
+			piece.scale=Vector2.ONE*.58
+			if picking and card.chosen:piece.position.y-=34
+			if not allowed:piece.modulate=Color(.66,.64,.63)
+			var b=hit(g.cname(card.key),x-spacing*.5,543,spacing,237,play,g.describe(card.key))
+			b.disabled=not allowed
+			v.Motion.bind(b,piece,1.14)
+			b.mouse_entered.connect(func():
+				if is_instance_valid(piece):piece.z_index=2)
+			b.mouse_exited.connect(func():
+				if is_instance_valid(piece):piece.z_index=0)
+		else:
+			v.button(card.title+"  "+str(card.fee),x-spacing*.5,600,spacing,90,play,1 if picking and card.chosen else 0,15).disabled=not allowed
+	for i in f.potions.size():
+		var p=f.potions[i]
+		var k=s.bag[p.id]
+		v.icon(k,49+i*72,37,49)
+		var b=hit(k,43+i*72,26,62,74,net.send_order.bind("potion",p.id,v.aim),g.world.potions[k][0])
+		b.disabled=not active or picking or (p.aim and v.aim<0)
+	caption("能量   %d"%f.energy,12,573,178,62,26)
+	caption("抽牌 %d   弃牌 %d"%[f.draw,f.discard],6,648,191,36,17)
+	if picking:v.button("确认选择",1248,598,167,58,net.send_order.bind("choose"),1,21).disabled=f.count<f.min
+	else:v.button("结束回合",1248,598,167,58,net.send_order.bind("end"),1,21).disabled=not active
+func focus_foe(id):
+	v.aim=id
+	v.render()

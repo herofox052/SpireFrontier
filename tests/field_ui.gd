@@ -36,16 +36,17 @@ func test():
 	ui.demo_test=true
 	ui.sheet=FileAccess.get_file_as_string(args[0])
 	root.add_child(ui)
-	for z in 4:
+	for z in 5:
 		ui.change_zone(z)
 		await snap("zone"+str(z))
-	ui.change_zone(0)
+	click(Vector2(226,405))
 	await create_timer(.5).timeout
-	click(Vector2(260,260))
+	verify(ui.district==0,"overview entry")
+	click(Vector2(300,355))
 	verify(ui.tab=="shop" and ui.building==0,"workshop hit")
 	ui.go("")
 	await create_timer(.28).timeout
-	click(Vector2(750,442))
+	click(Vector2(720,391))
 	verify(ui.tab=="repair","repair hotspot")
 	ui.go("")
 	ui.go("deck")
@@ -60,8 +61,23 @@ func test():
 	verify(ui.s.deck.size()==10 and ui.s.stash.size()==4,"direct camp add")
 	ui.go("")
 	ui.s.crew.append_array(ui.g.region().npc)
+	ui.change_zone(1)
+	await create_timer(.4).timeout
+	click(Vector2(217,398))
+	verify(ui.resident=="药师·芦苇","herbalist")
+	click(Vector2(1223,415))
+	verify(ui.resident=="巡林人·萨因","scout")
+	click(Vector2(519,316))
+	verify(ui.tab=="shop" and ui.building==3,"brewing")
+	ui.go("")
 	ui.change_zone(2)
 	await snap("zonefull")
+	click(Vector2(720,237))
+	verify(ui.resident=="观者","pilgrim")
+	ui.change_zone(3)
+	await create_timer(.25).timeout
+	click(Vector2(177,176))
+	verify(ui.resident=="达弗","ancient avatar")
 	ui.g.fresh()
 	ui.g.rng.seed=307
 	ui.act("launch")

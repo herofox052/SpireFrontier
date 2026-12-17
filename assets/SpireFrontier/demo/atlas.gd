@@ -142,7 +142,7 @@ func select(i):
 	if m.has("rings"):line+="    ·    第 %d 圈"%m.rings[j]
 	var combat=n[3] in g.BATTLES
 	if combat:
-		if i>=0:scout_pool(j,effect)
+		if i>=0 and not ally_fighting(i):scout_pool(j,effect)
 		line+="    "+effect
 	if i>=0 and i!=g.s.pos and cleared(i):line+="  ·  已探索"
 	summary.text=line
@@ -150,8 +150,11 @@ func select(i):
 	elif i==g.s.pos:hint.text="当前位置"
 	else:
 		var move="行动 −1" if i in near else "未相邻"
+		if i in near and ally_fighting(i):move="增援同伴   ·   下个回合加入"
 		hint.text=move
 	queue_redraw()
+func ally_fighting(i):
+	return g.native_engine and v.net.live and v.net.ally.get("pos",-1)==i and v.net.ally.get("stage")=="battle"
 func cleared(i):return m.nodes[i][3] in ["cache","rest","event","rescue"] and (i in g.s.visited or i in g.s.claimed)
 func screen(i):return MID+(coords[i]-v.camera)*v.zoom
 func locate(p):

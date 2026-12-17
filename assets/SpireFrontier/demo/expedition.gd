@@ -27,6 +27,8 @@ func fighters():
 	return s.party
 
 func depart():
+	s.erase("assist")
+	s.erase("reinforcement")
 	s.duo=false
 	pair(null)
 	if s.stage=="battle":depart_battle()
@@ -52,7 +54,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-7/" if native_engine else "preview-7/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-8/" if native_engine else "preview-8/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
 	if lines.size() < 2: return "找不到卡牌表 cards.csv"
@@ -507,7 +509,7 @@ func roll_encounter(index):
 		if roll<=0:return random_item(group.ids)
 	return ""
 
-func move(to,who):
+func move(to,who,shared=null):
 	if not neighbors().has(to):return refuse("只能走到相连的地点")
 	s.pos=to
 	s.steps-=1
@@ -520,9 +522,10 @@ func move(to,who):
 	if first:s.visited.append(to)
 	s.news=""
 	if kind in BATTLES:
-		# Never clear, reserve or skip a combat node. Each entry generates a
-		# fresh battle, even if the other player is currently on that point.
-		if not native_engine and buddy and buddy.s.stage=="battle" and buddy.s.pos==to:
+		if shared:
+			fight(shared.enemy.id,shared.enemy.kind)
+			s.battle_key=shared.battle_key
+		elif not native_engine and buddy and buddy.s.stage=="battle" and buddy.s.pos==to:
 			fight(buddy.s.enemy.id,buddy.s.enemy.kind)
 			s.enemy=buddy.s.enemy
 			if not s.enemy.get("reinforced",false):
@@ -1496,7 +1499,8 @@ func enemy_turn():
 func in_engine():
 	return native_engine and s.get("stage")=="battle" and s.has("battle_key")
 
-func engine_request():
+func engine_request(target=null):
+	var battle=target if target else s
 	var loadout=[]
 	for k in s.deck:
 		var c=card(k)
@@ -1512,12 +1516,16 @@ func engine_request():
 	for name in s.crew:
 		var entry=world.npc[name]
 		effects[entry[1]]=effects.get(entry[1],0)+entry[2]
-	var name=world.native_encounters.get(s.enemy.id,"")
-	return {"key":s.battle_key,"percent":danger(s.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
+	var name=world.native_encounters.get(battle.enemy.id,"")
+	return {"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects}
 
 func can_settle(receipt):
-	if not in_engine() or not receipt is Dictionary or receipt.get("key")!=s.battle_key:return false
+	if not in_engine():return false
+	return valid_result(receipt,s.battle_key)
+
+func valid_result(receipt,key):
+	if not receipt is Dictionary or receipt.get("key")!=key:return false
 	if not receipt.get("win") is bool or not receipt.get("used") is Array:return false
 	for field in ["hp","growth","hunt"]:
 		if not receipt.get(field) is int or receipt[field]<0:return false

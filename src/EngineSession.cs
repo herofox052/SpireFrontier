@@ -17,8 +17,8 @@ using MegaCrit.Sts2.Core.Unlocks;
 
 namespace SpireFrontier;
 
-// One transient native run on this machine. No other party member enters it.
-internal sealed class EngineSession
+// The first arrival owns the native run for this encounter.
+internal sealed partial class EngineSession
 {
     internal static EngineSession? Current { get; private set; }
     internal static bool Active => Current != null;
@@ -116,6 +116,8 @@ internal sealed class EngineSession
     {
         if (!ReferenceEquals(room.CombatState.RunState, State)) return;
         _won = true;
+        if (Support != null && room.ExtraRewards.TryGetValue(Support, out var drops))
+            _allyHunt = drops.Count(r => r.GetType().Name.Contains("CardReward", StringComparison.Ordinal));
         if (Player != null && room.ExtraRewards.TryGetValue(Player, out var rewards))
             _extraCards = rewards.Count(r => r.GetType().Name.Contains("CardReward", StringComparison.Ordinal));
     }
@@ -128,6 +130,7 @@ internal sealed class EngineSession
     internal void Complete(bool win)
     {
         if (_leaving || Player == null) return;
+        bool victory = win;
         win &= Player.Creature.CurrentHp > 0;
         var used = new JsonArray();
         foreach (var (bottle, index) in _bottles)
@@ -136,12 +139,14 @@ internal sealed class EngineSession
             ["key"] = _key, ["win"] = win, ["hp"] = win ? Player.Creature.CurrentHp : 0,
             ["growth"] = Math.Max(0, Player.Creature.MaxHp - _max), ["used"] = used, ["hunt"] = _extraCards
         };
+        if (Support != null && !_offline) report["support"] = AllyResult(victory);
         GD.Print($"[SpireFrontier] Native result: victory={win} hp={Player.Creature.CurrentHp} spent={used.Count}");
         QueueReturn(report);
     }
 
     private void Detach()
     {
+        RemoveSupportHooks();
         if (!_subscribed) return;
         CombatManager.Instance.CombatWon -= OnWon;
         CombatManager.Instance.CombatEnded -= OnEnded;

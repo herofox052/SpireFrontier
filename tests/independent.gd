@@ -73,5 +73,57 @@ func _initialize():
 	var key=solo.s.battle_key
 	solo.depart()
 	check(solo.in_engine() and solo.s.battle_key==key,"disconnect mid-combat")
+	for mode in ["win","loss","early","abort","disconnect"]:
+		cooperative(mode)
 	print("INDEPENDENT_DONE failures=",failures)
 	quit(1 if failures else 0)
+
+func cooperative(mode):
+	var first=model()
+	var late=model()
+	var room=Link.new(first)
+	room.remote=late
+	room.running=true
+	first.pair(late)
+	late.pair(first)
+	late.s.deck[0]="DaggerThrow:0"
+	check(first.act("launch") and late.act("launch"),"pair launch")
+	late.s.layout=first.s.layout.duplicate(true)
+	check(room.route(first,late,"move",1),"first enter")
+	late.s.steps=0
+	late.my().hp=6
+	check(not room.route(late,first,"move",1),"lethal fatigue")
+	late.my().hp=36
+	var start=late.s.duplicate(true)
+	check(room.route(late,first,"move",1),"reserve "+mode)
+	check(not late.in_engine() and late.s.assist.key==first.s.battle_key,"no second encounter")
+	check(first.s.reinforcement.hp==30 and first.s.reinforcement.deck[0].id=="DaggerThrow","fatigue and loadout")
+	check(not room.route(late,first,"move",1) and not room.route(late,first,"field_store",0),"lock while waiting")
+	var receipt={"key":first.s.battle_key,"hp":50,"used":[],"growth":0,"hunt":0,"win":true}
+	match mode:
+		"disconnect":
+			late.depart()
+			first.depart()
+		"abort":
+			room.release(first,late)
+		"early":
+			check(room.resolve_pair(first,late,receipt),"early finish")
+		_:
+			var r=receipt.duplicate(true)
+			r.used=[1]
+			r.hp=23 if mode=="win" else 0
+			r.win=mode=="win"
+			receipt.support=r
+			r.key="stale"
+			check(not room.resolve_pair(first,late,receipt) and first.in_engine() and late.s.pos==0,"invalid receipt")
+			r.key=receipt.key
+			check(room.resolve_pair(first,late,receipt) and not room.resolve_pair(first,late,receipt),"exactly once")
+			check(first.s.stage=="loot" and first.s.bag.size()==2,"leader keeps bottles")
+			if r.win:
+				check(late.s.pos==1 and late.s.steps==-1 and late.my().hp==23,"committed arrival")
+				check(late.s.stage=="loot" and late.s.bag==["blood_potion"] and late.uses(late.s.deck[0])==5,"separate reward and wear")
+			else:check(late.s.stage=="report","one defeat")
+	check(not late.s.has("assist") and not first.s.has("reinforcement"),"remove reservation")
+	if mode in ["early","abort","disconnect"]:
+		for k in ["steps","pos","deck","bag","visited","party","stage"]:
+			check(late.s[k]==start[k],"no charge "+mode+" "+k)

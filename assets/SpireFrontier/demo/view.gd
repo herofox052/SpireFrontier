@@ -10,7 +10,12 @@ var zoom=1.
 var camera_ready=false
 var swap_from=-1
 var shown=""
-var district=0
+var district=4
+var assist_tick:Callable
+var assisting=""
+var next_frame=0
+var squad_note:Label
+var aim=-1
 var resident=""
 var focus_item=-1
 var pack_page=0
@@ -116,6 +121,8 @@ func checkpoint():
 	if fatal!="" or demo_test:return
 	# Camera state is local even when the host replaces the guest snapshot.
 	var save=s.duplicate()
+	save.erase("assist")
+	save.erase("reinforcement")
 	if camera_ready and s.stage not in ["camp","report"]:
 		save.local_camera=[roundi(camera.x*1000),roundi(camera.y*1000),roundi(zoom*1000000)]
 	var text=JSON.stringify(save)
@@ -171,7 +178,7 @@ func _input(event):
 			else:call_deferred("render")
 	if event is InputEventKey and event.pressed and not event.echo:
 		if opened and s.stage=="camp" and tab=="" and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
-			change_zone(posmod(district+(-1 if event.keycode in [KEY_LEFT,KEY_A] else 1),4))
+			change_zone(posmod(district+(-1 if event.keycode in [KEY_LEFT,KEY_A] else 1),5))
 			get_viewport().set_input_as_handled()
 		elif event.keycode==KEY_F8:
 			if embedded and not opened and can_open.is_valid() and not can_open.call():return
@@ -183,6 +190,7 @@ func _input(event):
 			act("end")
 		elif opened and event.keycode==KEY_ESCAPE:
 			if tab!="":go("")
+			elif s.stage=="camp" and district!=4:change_zone(4)
 			elif s.stage in ["loot","event"]:go("pause")
 			else:close_game()
 			get_viewport().set_input_as_handled()
@@ -193,6 +201,26 @@ func _process(_delta):
 		if embedded and can_open.is_valid():launcher.visible=can_open.call()
 		return
 	net.tick()
+	if inside_engine and assist_tick.is_valid():
+		if s.has("reinforcement"):
+			var key=s.battle_key
+			var fresh=key!=assisting
+			if fresh or net.now()>=next_frame or net.inbox.size():
+				assisting=key
+				next_frame=net.now()+85
+				var payload=assist_tick.call(JSON.stringify(s.reinforcement) if fresh else "",net.inbox.pop_front() if net.inbox.size() else "")
+				if fresh:
+					squad_note.text="同伴正在赶来   ·   下个回合加入"
+				if payload!="":
+					var body=JSON.parse_string(payload)
+					var ally=body.team[1]
+					var status="等待选牌" if body.pick.size() else "已结束回合" if body.done else "行动中"
+					squad_note.text="同伴   %d / %d    %s"%[ally.hp,ally.max,"" if body.enemy else status]
+					net.send_obj({"t":"coframe","key":key,"body":body})
+		elif assisting!="" and net.now()>=next_frame:
+			next_frame=net.now()+200
+			assist_tick.call("leave","")
+			squad_note.text="同伴已离线"
 	if net.dirty:
 		net.dirty=false
 		checkpoint()
@@ -407,6 +435,7 @@ func act(op,arg=""):
 	if ok and op in ["equip_kit","upgrade","armor","bench","print","forge","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store"]:
 		sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
+	if op=="camp":district=4
 	if op in ["abandon","camp","launch","exit","skip","recruit","pass"] and ok:tab=""
 	render()
 func pager(total,per,x,y):
@@ -449,12 +478,17 @@ func render():
 	if current!=s.stage:
 		resident=""
 		if s.stage!="battle":start_error=""
+		if s.stage=="camp":district=4
 		focus_item=-1
 		pack_page=0
 		tab=""
 		current=s.stage
 		page=0
 		confirming=false
+	if s.has("assist") and tab!="leave":
+		Native.new(self).support_view()
+		refreshing=false
+		return
 	if g.in_engine():
 		engine_page()
 		refreshing=false
@@ -472,7 +506,7 @@ func render():
 		camp_ui=Camp.new(self)
 		camp_ui.draw()
 	else:
-		var backdrop="res://SpireFrontier/demo/art/haven.png" if s.stage=="camp" else g.region().back
+		var backdrop="res://images/rooms/rest_sites/overgrowth/overgrowth_rest_site_bg.png" if s.stage=="camp" else g.region().back
 		var plate=Motion.sprite(book,texture(backdrop),Vector2(720,405),V)
 		plate.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 		var soft=ShaderMaterial.new()
@@ -552,7 +586,7 @@ func footer():
 	tx(info,910,749,482,48,17,TEAL,2)
 
 func camp():
-	var y=700 if district<2 else 682
+	var y=682
 	button("牌组   %d"%s.deck.size(),119,y,152,43,go.bind("deck"),0,17)
 	button("仓库   %d"%s.stash.size(),279,y,146,43,go.bind("stash"),0,17)
 	button("行囊",433,y,122,43,go.bind("bag"),0,17)
@@ -755,7 +789,10 @@ func workshop():
 	var b=building
 	var n=s.bench[b]
 	title(g.world.benches[b][0],"")
-	for i in 5:button(g.world.benches[i][0],65+i*260,173,240,46,open_work.bind(i),1 if i==b else 0,19)
+	var options=[0,2] if b in [0,2] else [3,4] if b in [3,4] else [1]
+	for i in options.size():
+		var idx=options[i]
+		button(g.world.benches[idx][0],65+i*260,173,240,46,open_work.bind(idx),1 if idx==b else 0,19)
 	panel(64,265,364,438)
 	tx("Lv. "+str(n),91,290,305,56,27,GOLD)
 	tx(g.world.benches[b][1],91,350,304,83,19,IVORY,0,true)
@@ -882,12 +919,12 @@ func report():
 func guide():
 	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是无名者，战士与猎人的牌可以自由混搭。")
 	var help=[
-	["准备","点击工坊制作卡牌、胸甲、药水与遗物。更高品质需要先升级设备。出发前检查牌组数量与品质上限。"],
+	["准备","工坊锻造胸甲、制作遗物并修复卡牌。药草庭酿药炼金，旅人营火制作或升级卡牌。"],
 	["探索","周围两圈可见，走过的路留在雾中。拖动地图或滚轮缩放，点击金圈移动。强度每圈增加 0.2 倍，最高 3 倍。"],
-	["战斗",("悬停查看怪物池。每次经过都要战斗，进入时重抽，即使同伴正在此处战斗。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
+	["战斗",("悬停查看怪物池。每次经过都要战斗，独自进入时重抽。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
 	["带回物资","点击战利品收入行囊。材料自动堆叠，撤离后入库。右键可选中物品再丢弃。"],
 	["失败代价","倒下或放弃会丢掉本次收集的战利品、身上的药水和未护送的同伴。已装备遗物和出发时的牌组保留。"],
-	["双人远征",("各自移动、出牌、战斗和撤离。原版战斗只含自己，队友经过同一节点时不会加入。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
+	["双人远征",("各自探索。进入同伴正在战斗的地点，在下个常规回合加入。点敌人选目标，双方结束后敌人行动。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
 	for i in help.size():
 		var x=68+int(i%2)*665
 		var y=202+int(i/2)*164
@@ -936,7 +973,7 @@ func engine_page():
 		warning()
 		return
 	if s.has("receipt"):
-		tx("正在同步独立战斗结果",240,338,960,72,27,GOLD,1)
+		tx("正在同步战斗结果",240,338,960,72,27,GOLD,1)
 		return
 	if start_error!="":
 		tx("战斗已暂停" if start_error.begins_with("已保留") else "暂时无法进入原版战斗",250,210,940,64,32,GOLD,1)
@@ -962,17 +999,30 @@ func begin_native():
 		render()
 		return
 	inside_engine=true
-	hide()
+	book.hide()
+	squad_note=Label.new()
+	squad_note.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	squad_note.add_theme_font_override("font",font)
+	squad_note.add_theme_font_size_override("font_size",18)
+	squad_note.add_theme_constant_override("outline_size",5)
+	squad_note.add_theme_color_override("font_outline_color",Color("172229"))
+	squad_note.add_theme_color_override("font_color",Color(GOLD))
+	squad_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	squad_note.position=Vector2(489,82)
+	squad_note.size=Vector2(462,38)
+	field.add_child(squad_note)
 	launch_engine.call(JSON.stringify(g.engine_request()))
 
 func engine_return(payload):
 	inside_engine=false
-	show()
+	assisting=""
+	if is_instance_valid(squad_note):squad_note.queue_free()
 	var response=g.integers(JSON.parse_string(payload))
 	start_error=response.get("error","")
 	if start_error=="" and not response.get("retry",false):
 		if not net.engine_result(response):
 			start_error="结算信息与当前战斗不符。进度保留在开战前。"
+	if response.get("retry",false) or start_error!="":net.cancel_join()
 	if response.get("retry",false):start_error="已保留开战前的状态，重试将从同一遭遇开始。"
 	checkpoint()
 	tab=""

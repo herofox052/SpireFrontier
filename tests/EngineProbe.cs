@@ -17,6 +17,7 @@ internal static class EngineProbe
     private static string Tag = "";
     private static int Round;
     private static string Key = "";
+    private static bool Reverse => Tag.Contains("reverse");
     private static bool Host => Tag.StartsWith("host");
     private static bool Guest => Tag.StartsWith("guest");
     private static string Mate => Net.Get("ally").AsGodotDictionary().TryGetValue("stage",out var stage) ? stage.AsString() : "";
@@ -40,6 +41,11 @@ internal static class EngineProbe
     {
         if (Host)
         {
+            if(Reverse)
+            {
+                var deck=Data["deck"].AsGodotArray();
+                for(int i=0;i<deck.Count;i++)deck[i]="DaggerThrow:0";
+            }
             Net.Call("host","127.0.0.1",38873);
             Net.Set("code","99417742");
             await Until(() => Net.Get("peer_ready").AsBool(), "ready",400);
@@ -48,15 +54,26 @@ internal static class EngineProbe
             // Force one reward branch for two-client action verification.
             var maps = G.Get("world").AsGodotDictionary()["maps"].AsGodotDictionary();
             maps["overgrowth"].AsGodotDictionary()["reward_weights"]=new Godot.Collections.Array{100,0,0};
-            Act("move",1);
+            if(Reverse)
+            {
+                await Until(()=>Mate=="battle","guest leader");
+                await AllyTest();
+            }
+            else Act("move",1);
         }
         else
         {
             var deck=Data["deck"].AsGodotArray();
-            for(int i=0;i<deck.Count;i++) deck[i]="PommelStrike:0+";
+            if(!Reverse) for(int i=0;i<deck.Count;i++) deck[i]="PommelStrike:0+";
             Net.Call("join","127.0.0.1","99417742",38873);
             await Until(() => Live,"join");
             Net.Call("prepare");
+            if(Reverse)
+            {
+                await Until(()=>Stage=="map","ready",220);
+                await Send("move",1,"battle");
+                return;
+            }
             await Until(() => Stage=="map" && Mate=="battle","launch",220);
             await Send("move",2,"loot");
             await Send("take",0,"loot");
@@ -75,11 +92,107 @@ internal static class EngineProbe
             if(Data["deck"].AsGodotArray().Count!=10)throw new Exception("guest field add");
             GD.Print("SF_TEST FIELD CHANGE PASS");
             await Send("move",0,"map");
-            await Send("move",1,"battle");
-            if(Mate!="battle" || Net.Get("ally").AsGodotDictionary()["pos"].AsInt32()!=1)throw new Exception("guest entering same node");
-            GD.Print("SF_TEST SAME POINT PASS");
+            await AllyTest();
         }
-        GD.Print($"SF_TEST seed={Data["layout"].AsGodotDictionary()["seed"]} paired {Stage} pos={Data["pos"]} ally={Mate}");
+    }
+
+    private static Godot.Collections.Dictionary Frame => Net.Get("frame").AsGodotDictionary();
+    private static bool Active => Frame.TryGetValue("active",out var v) && v.AsBool();
+    private static async Task Click(float x,float y)
+    {
+        var pos=View.Get("book").As<Control>().GetGlobalTransformWithCanvas()*new Vector2(x,y);
+        var viewport=View.GetViewport();
+        viewport.PushInput(new InputEventMouseMotion { Position=pos,GlobalPosition=pos },true);
+        await Delay(.15);
+        foreach(var down in new[]{true,false})
+            viewport.PushInput(new InputEventMouseButton { Position=pos,GlobalPosition=pos,ButtonIndex=MouseButton.Left,Pressed=down },true);
+    }
+    private static async Task AllyTest()
+    {
+        int steps = Data["steps"].AsInt32();
+        await Send("move",1,"map");
+        if(!Data.ContainsKey("assist") || Data["steps"].AsInt32()!=steps) throw new Exception("reserve");
+        GD.Print("SF_TEST QUEUED");
+        if(Tag.Contains("early"))
+        {
+            await Until(()=>!Data.ContainsKey("assist"),"early end",400);
+            if(Stage!="map" || Data["steps"].AsInt32()!=steps || Data["pos"].AsInt32()!=0 || Data["offers"].AsGodotArray().Count!=0)
+                throw new Exception("early result");
+            GD.Print("SF_TEST UNCHARGED PASS");
+            await Send("exit",0,"report");
+            await Send("camp",0,"camp");
+            await Until(()=>!Net.Get("running").AsBool() && Live,"end");
+            GD.Print("SF_TEST GUEST PASS");
+            View.GetTree().Quit();
+            return;
+        }
+        await Until(()=> Active,"reinforcement",400);
+        if(Frame["turn"].AsInt32()!=1 || Frame["round"].AsInt32()!=2 || Frame["team"].AsGodotArray().Count!=2)
+            throw new Exception("wrong admission turn");
+        if(Tag.Contains("drop"))
+        {
+            Net.Call("stop");
+            if(Stage!="map" || Data["steps"].AsInt32()!=steps || Data.ContainsKey("assist"))throw new Exception("drop");
+            GD.Print("SF_TEST GUEST DROP PASS");
+            await Delay(.5);
+            View.GetTree().Quit();
+            return;
+        }
+        var hand=Frame["hand"].AsGodotArray();
+        var target=Frame["foes"].AsGodotArray()[0].AsGodotDictionary();
+        var id=target["id"];
+        var hp=target["hp"].AsInt32();
+        GD.Print($"SF_TEST DRAW {hand.Count} hp={hp} {Frame["energy"]}");
+        if(Tag.Contains("show")) {
+            await Delay(.7);
+            GD.Print($"SF_TEST ally {View.GetViewport().GetTexture().GetImage().SavePng("user://ally.png")}");
+        }
+        if(Tag.Contains("show")) await Click(720,645);
+        else Net.Call("send_order","play",hand[0].AsGodotDictionary()["id"],id);
+        if(Reverse)
+        {
+            await Until(()=>Frame["pick"].AsGodotArray().Count>0,"discard options");
+            Net.Call("send_order","choose",0);
+            await Until(()=>Frame["pick"].AsGodotArray().Count==0 && Frame["hand"].AsGodotArray().Count==4,"discard");
+            GD.Print("SF_TEST DISCARD PASS");
+        }
+        else await Until(()=>Frame["energy"].AsInt32()==2 && Frame["hand"].AsGodotArray().Count==6,"ally action");
+        await Delay(.6);
+        if(Frame["foes"].AsGodotArray()[0].AsGodotDictionary()["hp"].AsInt32()>=hp)throw new Exception("damage");
+        GD.Print("SF_TEST ALLY CARD PASS");
+        if(Tag.Contains("show")) await Click(142,53);
+        else Net.Call("send_order","potion",1,id);
+        await Until(()=>Frame["potions"].AsGodotArray().Count==1,"drink");
+        await Delay(.6);
+        GD.Print("SF_TEST POTION PASS");
+        await Until(()=>Frame["team"].AsGodotArray()[0].AsGodotDictionary()["done"].AsBool(),"leader done");
+        if(Tag.Contains("show")) await Click(1320,633);
+        else Net.Call("send_order","end");
+        await Until(()=>Active && Frame["turn"].AsInt32()==2,"shared turn");
+        GD.Print("SF_TEST SHARED END PASS");
+        if(Tag.Contains("show"))
+        {
+            await Delay(.4);
+            await Click(720,645);
+            GD.Print("SF_TEST MOUSE FINISH");
+        }
+        await Until(()=>Stage=="loot","ally loot",300);
+        if(Data["steps"].AsInt32()!=steps-1 || Data["pos"].AsInt32()!=1) throw new Exception("move");
+        if(Data["deck"].AsGodotArray().Any(k=>!k.AsString().Contains("~5@")))throw new Exception("wear");
+        if(Data["bag"].AsGodotArray().Count!=1)throw new Exception("potion count");
+        if(Data["offers"].AsGodotArray().Count>0) await Send("reward",1,"loot");
+        await Extract();
+    }
+    private static async Task Extract()
+    {
+        await Send("pass",0,"map");
+        await Send("move",0,"map");
+        await Send("exit",0,"report");
+        await Send("camp",0,"camp");
+        await Until(()=>!Net.Get("running").AsBool() && Live,"extract",300);
+        GD.Print("SF_TEST "+(Host?"HOST":"GUEST")+" PASS");
+        await Delay(Host?1:.5);
+        View.GetTree().Quit();
     }
     private static GodotObject G => View.Get("g").AsGodotObject();
     private static GodotObject Net => View.Get("net").AsGodotObject();
@@ -137,17 +250,31 @@ internal static class EngineProbe
             }
             if (Tag.StartsWith("field"))
             {
-                foreach (var zone in new[]{0,1,2,3})
+                foreach (var zone in new[]{4,0,1,2,3})
                 {
                     view.Call("change_zone",zone);
                     await Delay(1.0);
                     GD.Print($"SF_TEST zone {zone} {View.GetViewport().GetTexture().GetImage().SavePng($"user://camp{zone}.png")}");
+                }
+                for (int j=0; j<9; ++j)
+                {
+                    var who = new[]{"捏奥","达弗","诺奴佩普","欧洛巴斯","佩尔","坦克斯","特兹卡塔拉","瓦库","兹拉提尔"}[j];
+                    View.Get("camp_ui").AsGodotObject().Call("select",who);
+                    await Delay(.45);
+                    if(View.Get("resident").AsString()!=who)throw new Exception("ancient "+who);
+                    GD.Print($"SF_TEST ancient {j} {View.GetViewport().GetTexture().GetImage().SavePng($"user://shrine{j}.png")}");
                 }
                 var crew = Data["crew"].AsGodotArray();
                 foreach (var name in new[] { "铁甲战士", "静默猎手", "储君", "观者", "亡灵契约师", "愚者", "故障机器人", "药师·芦苇", "巡林人·萨因" }) crew.Add(name);
                 view.Call("change_zone",2);
                 await Delay(1.2);
                 GD.Print($"SF_TEST crew {View.GetViewport().GetTexture().GetImage().SavePng("user://crew.png")}");
+                if(Tag.Contains("camp"))
+                {
+                    GD.Print("SF_TEST CAMP PASS");
+                    view.GetTree().Quit();
+                    return;
+                }
                 G.Call("fresh");
                 view.Call("change_zone",0);
                 G.Get("rng").AsGodotObject().Set("seed",307);
@@ -383,16 +510,32 @@ internal static class EngineProbe
                 await CombatManager.Instance.CheckWinCondition();
                 return;
             }
-            if (Host)
+            if (Host || Guest)
             {
-                await Until(() => Mate=="battle","both fighting",300);
-                GD.Print($"SF_TEST overlap hand={hand.Count} playerCount={session.State!.Players.Count} ally={Mate}");
+                await Until(() => Data.ContainsKey("reinforcement"),"queued",300);
+                if(Tag.Contains("early"))
+                {
+                    await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                    await CombatManager.Instance.CheckWinCondition();
+                    return;
+                }
+                await Delay(.55);
+                if(session.State!.Players.Count!=1 || session.Support!=null)throw new Exception("premature join");
+                GD.Print("SF_TEST SOLO ROUND PASS");
                 queue.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
-                await Until(() => pc.TurnNumber>1 && queue.CombatState.ToString()=="PlayPhase","host second turn");
-                GD.Print($"SF_TEST host turn {pc.TurnNumber} ally={Mate}");
-                await Until(() => Mate=="camp" && Live,"guest extracted",500);
-                GD.Print($"SF_TEST guest extracted while host in {Stage} hp={player.Creature.CurrentHp}");
-                await CreatureCmd.Kill(player.Creature,force:true);
+                await Until(() => pc.TurnNumber>1 && queue.CombatState.ToString()=="PlayPhase","second turn");
+                if (session.Support==null || state.Players.Count!=2) throw new Exception("missing ally");
+                GD.Print($"SF_TEST JOIN hp={player.Creature.CurrentHp} ally={session.Support.Creature.CurrentHp}");
+                if(Tag.Contains("show")) {
+                    await Delay(.5);
+                    GD.Print($"SF_TEST team {View.GetViewport().GetTexture().GetImage().SavePng("user://team.png")}");
+                }
+                queue.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
+                await Until(()=>pc.TurnNumber>2 && queue.CombatState.ToString()=="PlayPhase","shared end",300);
+                if(Tag.Contains("show"))return;
+                await Delay(1.5);
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
                 return;
             }
             if (Round > 0)
@@ -470,34 +613,18 @@ internal static class EngineProbe
                 View.GetTree().Quit();
                 return;
             }
-            if (Guest)
+            if (Host || Guest)
             {
-                await Until(() => Stage=="loot","remote loot");
-                if(!Live || Mate!="battle" || Data["bag"].AsGodotArray().Count!=1) throw new Exception("Player separation");
-                if(Data["offers"].AsGodotArray().Count>0) {
-                    await Send("reward",1,"loot");
-                    if(Data["floor"].AsGodotArray().Count!=0 || Data["bag"].AsGodotArray().Count!=2)throw new Exception("guest reward");
-                    GD.Print("SF_TEST REWARD PASS");
+                await Until(()=>Stage=="loot","leader loot");
+                if(Tag.Contains("drop"))
+                {
+                    if(Live || result["support"]!=null)throw new Exception("drop receipt");
+                    GD.Print("SF_TEST HOST DROP PASS");
+                    View.GetTree().Quit();
+                    return;
                 }
-                if(Data["deck"].AsGodotArray().Any(k=>!k.AsString().Contains("~5@")))throw new Exception("guest wear");
-                await Send("pass",0,"map");
-                await Send("move",0,"map");
-                await Send("exit",0,"report");
-                await Send("camp",0,"camp");
-                GD.Print($"SF_TEST guest reached camp while host in {Mate}");
-                await Until(() => !Net.Get("running").AsBool() && Live, "both camp",300);
-                GD.Print("SF_TEST GUEST PASS");
-                view.GetTree().Quit();
-                return;
-            }
-            if (Host)
-            {
-                if(!Live || Mate!="camp" || Stage!="report") throw new Exception("Expected host loss");
-                Act("camp");
-                if (Net.Get("running").AsBool()) throw new Exception("Cannot finish session");
-                GD.Print("SF_TEST HOST PASS");
-                await Delay(1.0);
-                view.GetTree().Quit();
+                if(!Live || ((result["support"]==null) != Tag.Contains("early"))) throw new Exception("missing joint receipt");
+                await Extract();
                 return;
             }
             if (Round++ == 0)
