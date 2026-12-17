@@ -249,6 +249,29 @@ internal static class EngineProbe
             G.Call("fresh");
             view.Call("open_game");
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if (Tag.StartsWith("hearth"))
+            {
+                var inventory=Data["deck"].AsGodotArray();
+                inventory.Add("WanderDefend:0");
+                inventory.Add("FeralBite:0~2");
+                if (!G.Call("grant_keyword","deck",19,"归火").AsBool()) throw new Exception("grant");
+                if (Tag.Contains("img"))
+                {
+                    view.Call("go","deck");
+                    view.Call("turn_page",1);
+                    await Delay(.94);
+                    GD.Print($"SF_TEST hearth deck {view.GetViewport().GetTexture().GetImage().SavePng("user://hearth-deck.png")}");
+                    view.Call("go","");
+                }
+                Act("launch");
+                FixturePool("mawler");
+                var bag=Data["bag"].AsGodotArray();
+                bag.Add("Backflip:0");
+                bag.Add("Backflip:0+");
+                if (!G.Call("grant_keyword","bag",3,"归火").AsBool()) throw new Exception("field grant");
+                Act("move",1);
+                return;
+            }
             if (Tag.StartsWith("wander"))
             {
                 if (Data["deck"].AsGodotArray().Count!=18 || Data["stash"].AsGodotArray().Count!=0)
@@ -637,6 +660,21 @@ internal static class EngineProbe
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
+            if (Tag.StartsWith("hearth"))
+            {
+                bool Bound(CardModel c)=>c.Keywords.Contains(ExpeditionKeywords.Hearthward);
+                var deck=player.Deck.Cards;
+                var gift=deck.First(c=>c is WanderDefend && Bound(c));
+                var ordinary=deck.Single(c=>c is WanderDefend && !Bound(c));
+                var info=gift.GetDescriptionForPile(MegaCrit.Sts2.Core.Entities.Cards.PileType.Deck);
+                GD.Print($"SF_TEST HEARTH text={info.Replace("\n"," ")} keyword={ExpeditionKeywords.Hearthward} protected={deck.Count(Bound)}");
+                if (deck.Count(Bound)!=19 || !Bound(deck.Single(c=>c is FeralBite)) ||
+                    !info.Contains("归火") || !gift.HoverTips.OfType<MegaCrit.Sts2.Core.HoverTips.HoverTip>().Any(t=>t.Title=="归火" && t.Description.Contains("阵亡")) ||
+                    ordinary.GetDescriptionForPile(MegaCrit.Sts2.Core.Entities.Cards.PileType.Deck).Contains("归火") ||
+                    hand.Count(Bound)<4) throw new Exception("native keyword");
+                await CreatureCmd.Kill(player.Creature,force:true);
+                return;
+            }
             if (Tag.StartsWith("wander"))
             {
                 var body=NCombatRoom.Instance!.GetCreatureNode(player.Creature)!.Visuals.Body;
@@ -841,6 +879,23 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if (Tag.StartsWith("hearth"))
+            {
+                var deck=Data["deck"].AsGodotArray();
+                var stash=Data["stash"].AsGodotArray();
+                if (Stage!="report" || deck.Count!=19 || !deck.Any(k=>k.AsString()=="FeralBite:0!hearth~1") ||
+                    deck.Any(k=>k.AsString()=="WanderDefend:0") || stash.Count!=1 || stash[0].AsString()!="Backflip:0!hearth+" ||
+                    Data["bag"].AsGodotArray().Count!=0)throw new Exception("hearth settlement");
+                if (Tag.Contains("img"))
+                {
+                    await Delay(.95);
+                    GD.Print($"SF_TEST hearth report {view.GetViewport().GetTexture().GetImage().SavePng("user://hearth-report.png")}");
+                }
+                Act("camp");
+                GD.Print("SF_TEST HEARTH PASS");
+                view.GetTree().Quit();
+                return;
+            }
             if (Tag.StartsWith("wander"))
             {
                 if(Stage!="loot")throw new Exception("return to field");

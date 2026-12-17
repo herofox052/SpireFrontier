@@ -122,7 +122,7 @@ func cooperative(mode):
 			if r.win:
 				check(late.s.pos==1 and late.s.steps==-1 and late.my().hp==23,"committed arrival")
 				check(late.s.stage=="loot" and late.s.bag==["blood_potion"] and late.uses(late.s.deck[0])==5,"separate reward and wear")
-			else:check(late.s.stage=="report","one defeat")
+			else:check(late.s.stage=="report" and late.s.deck.size()==17 and first.s.deck.size()==18 and not "DaggerThrow:0" in late.s.deck,"only fallen ally loses ordinary card")
 	check(not late.s.has("assist") and not first.s.has("reinforcement"),"remove reservation")
 	if mode in ["early","abort","disconnect"]:
 		for k in ["steps","pos","deck","bag","visited","party","stage"]:

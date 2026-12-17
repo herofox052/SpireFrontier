@@ -62,7 +62,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-12/" if native_engine else "preview-12/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-13/" if native_engine else "preview-13/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
 	if lines.size() < 2: return "找不到卡牌表 cards.csv"
@@ -114,23 +114,55 @@ func starter():
 		for j in KIT_COUNTS[i]:deck.append(KIT[i]+":0~i")
 	return deck
 
-# Per-copy metadata travels with the card. @ is the index in the departure
-# snapshot, ~ is remaining condition (i identifies a gifted starting copy).
-func simple(k):return k.trim_suffix("+").get_slice("#",0).get_slice("@",0).get_slice("~",0)
+# The instance ID (before ~wear, @departure or #combat) can carry an
+# enchantment. Old ~i gifts already have Hearthward and unlimited wear.
+const HEARTH="归火"
+const HEARTH_MARK="!hearth"
+const HEARTH_HELP="阵亡或放弃远征时保留此牌。"
+const GIFT_KEYWORDS=[HEARTH]
+func instance_id(k):return k.trim_suffix("+").get_slice("#",0).get_slice("@",0).get_slice("~",0)
+func simple(k):return instance_id(k).get_slice("!",0)
 func plain(k):return k.trim_suffix("+").get_slice("@",0)+("+" if k.ends_with("+") else "")
 func uses(k):
-	var raw=plain(k).trim_suffix("+")
+	var raw=plain(k).trim_suffix("+").get_slice("#",0)
 	if raw.ends_with("~i"):return -1
 	return int(raw.get_slice("~",1)) if "~" in raw else CONDITION
+func has_keyword(k,word):
+	if uses(k)==-1 and word in GIFT_KEYWORDS:return true
+	return word==HEARTH and instance_id(k).ends_with(HEARTH_MARK)
 func label_wear(k):
 	var n=uses(k)
-	return "初始 · 无限" if n<0 else "已损坏" if n==0 else "耐久 %d/%d"%[n,CONDITION]
+	return "归火 · 无限" if n<0 else "已损坏" if n==0 else "耐久 %d/%d"%[n,CONDITION]
 func valid_card(k):
 	if not cards.has(simple(k)):return false
+	var id=instance_id(k)
+	if id not in [simple(k),simple(k)+HEARTH_MARK]:return false
 	var raw=plain(k).trim_suffix("+")
-	if raw==simple(k):return true
+	if raw==id:return true
 	if uses(k)==-1:return raw==simple(k)+"~i" and card(k).id in KIT and grade(k)==0
-	return uses(k)>=0 and uses(k)<=CONDITION and raw==simple(k)+"~"+str(uses(k))
+	return uses(k)>=0 and uses(k)<=CONDITION and raw==id+"~"+str(uses(k))
+
+# Internal hook for future workshops/events. No free client action is exposed.
+# Returns false if already present, so the caller can avoid charging twice.
+func grant_keyword(zone,index,word):
+	if word!=HEARTH or s.has("assist"):return false
+	if s.stage=="camp":
+		if zone not in ["deck","stash"]:return false
+	elif s.stage in ["map","loot","event"]:
+		if zone not in ["deck","bag"]:return false
+	else:return false
+	if index<0 or index>=s[zone].size():return false
+	var k=s[zone][index]
+	if not valid_card(k) or has_keyword(k,word):return false
+	var key=simple(k)
+	var changed=key+HEARTH_MARK+k.substr(key.length())
+	if "@" in k:
+		var slot=int(k.get_slice("@",1).trim_suffix("+"))
+		if not s.has("departure") or slot<0 or slot>=s.departure.size() or plain(k)!=s.departure[slot]:return false
+		s.departure[slot]=plain(changed)
+	s[zone][index]=changed
+	return true
+
 func bind_deck():
 	s.departure=s.deck.duplicate()
 	for i in s.deck.size():
@@ -140,7 +172,7 @@ func wear_down():
 	for i in s.deck.size():
 		var k=s.deck[i]
 		if uses(k)<=0:continue
-		var value=simple(k)+"~"+str(uses(k)-1)
+		var value=instance_id(k)+"~"+str(uses(k)-1)
 		var plus="+" if k.ends_with("+") else ""
 		if "@" in k and s.has("departure"):
 			var id=int(k.get_slice("@",1).trim_suffix("+"))
@@ -410,6 +442,11 @@ func item_title(k):
 	if world.potions.has(k):return world.potions[k][0]
 	return TIERS[grade(k)]+" · "+relic(k)[0]
 func describe(k):
+	var text=effect_text(k)
+	if is_card(k) and has_keyword(k,HEARTH):text+="\n"+HEARTH+" · "+HEARTH_HELP
+	return text
+
+func effect_text(k):
 	if material_id(k)!="":
 		var mat=world.materials[material_id(k)]
 		if mat.has("source"):return "兽印台  ·  学习怪物牌    %d / %d"%[amount(k),mat.stack]
@@ -665,13 +702,28 @@ func resolve_event(i):
 		s.stage="loot"
 	return true
 
+func at_risk():
+	var count=0
+	for k in s.deck+s.bag:
+		if is_card(k) and not has_keyword(k,HEARTH):count+=1
+	return count
+
+# Only use existing gifts. A guest's private stash becomes available locally
+# after the report is merged, so this is also called by Link.receive_state.
+func refill_gifts():
+	if s.deck.size()>=minimum():return
+	for i in range(s.stash.size()-1,-1,-1):
+		if uses(s.stash[i])==-1 and has_keyword(s.stash[i],HEARTH):
+			s.deck.append(s.stash.pop_at(i))
+			if s.deck.size()>=minimum():break
+
 func finish(win):
 	if s.stage=="battle":wear_down()
-	s.deck=s.deck.map(plain) if win else s.get("departure",s.deck).duplicate()
 	s.erase("departure")
 	s.offers=[]
 	var names=[]
 	if win:
+		s.deck=s.deck.map(plain)
 		s.wins+=1
 		var gain={}
 		for i in s.bag.size():
@@ -697,7 +749,16 @@ func finish(win):
 		for id in gain:harvest.append(world.materials[id].name+" +"+str(gain[id]))
 		s.report="撤离成功    +%d 经验\n探索 %d 处    战斗 %d 场    首领 %d 个\n%s\n\n%s\n%s"%[reward,s.visited.size()-1,s.cleared,s.bosses,"    ".join(harvest),"、".join(names),"新居民   "+"、".join(s.rescued) if s.rescued.size() else ""]
 	else:
-		s.report="远征失利\n背包、随身药水、未入库材料和未护送的同伴均已失去。\n营地、已装备遗物和出发前的牌组保留。"
+		# A departure snapshot validates slot identity, never ownership after
+		# defeat. Resolve the two live inventories exactly once.
+		var lost=at_risk()
+		s.deck=s.deck.filter(func(k):return has_keyword(k,HEARTH)).map(plain)
+		var returned=0
+		for k in s.bag:
+			if is_card(k) and has_keyword(k,HEARTH):
+				s.stash.append(plain(k))
+				returned+=1
+		s.report="远征失利\n\n归火保留 %d 张牌    遗失 %d 张牌\n牌组保留 %d 张    行囊入库 %d 张\n\n其余行囊物品及未护送的同伴已失去。\n营地和已装备遗物保留。"%[s.deck.size()+returned,lost,s.deck.size(),returned]
 	s.stage="report"
 	s.erase("event_id")
 	s.bag=[]
@@ -748,7 +809,7 @@ func craft(kind,arg):
 			if i<0 or i>=list.size() or uses(list[i])<=-1 or uses(list[i])>=CONDITION:return false
 			if not pay(1,0,0):return false
 			var k=list[i]
-			list[i]=simple(k)+("+" if k.ends_with("+") else "")
+			list[i]=instance_id(k)+("+" if k.ends_with("+") else "")
 			s.news=cname(k)+" 已修复，耐久已恢复至 "+str(CONDITION)+"。"
 			return true
 		"bench":
@@ -812,6 +873,7 @@ func dispatch(op,arg,who):
 		s.duo=false
 		s.news=""
 		update_kit()
+		refill_gifts()
 		return true
 	if s.stage=="camp":
 		match op:
@@ -947,7 +1009,7 @@ func my():return s.party[0]
 func sides():return [self,buddy] if together() else [self]
 func make(h,k):
 	h.uid+=1
-	var key=simple(k)+"#"+str(h.uid)
+	var key=simple(k)+(HEARTH_MARK if has_keyword(k,HEARTH) else "")+"#"+str(h.uid)
 	h.mods[key]={}
 	return key+("+" if k.ends_with("+") else "")
 func props(h,k):
@@ -1612,7 +1674,7 @@ func engine_request(target=null):
 	var loadout=[]
 	for k in s.deck:
 		var c=card(k)
-		loadout.append({"id":c.id,"broken":uses(k)==0,"tier":grade(k),"plus":k.ends_with("+"),"base":c.v[0],"up":c.v[1]})
+		loadout.append({"id":c.id,"hearth":has_keyword(k,HEARTH),"broken":uses(k)==0,"tier":grade(k),"plus":k.ends_with("+"),"base":c.v[0],"up":c.v[1]})
 	var bottles=[]
 	for i in s.bag.size():
 		var k=s.bag[i]

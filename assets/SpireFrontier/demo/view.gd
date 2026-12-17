@@ -696,7 +696,6 @@ func deck():
 	title("整备牌组" if equipped else "卡牌仓库","%d 张    (%d–%d)         普通 %d/%d     稀有 %d/%d     传说 %d/%d     神话 %d/%d"%[s.deck.size(),g.minimum(),g.region().max,g.count_tier(0),g.limit(0),g.count_tier(1),g.limit(1),g.count_tier(2),g.limit(2),g.count_tier(3),g.limit(3)])
 	if equipped:button("装备初始牌组",925,103,227,46,act.bind("equip_kit"),4).tooltip_text="其余牌放回仓库"
 	button("切到仓库" if equipped else "切到牌组",1173,103,188,46,go.bind("stash" if equipped else "deck"),3)
-	if list.is_empty():ink_title("仓库里还没有卡牌",420,339,600,64)
 	pager(list.size(),10,1090,680)
 	var native=Native.new(self)
 	for j in 10:
@@ -830,7 +829,7 @@ func field_deck():
 			icon(k,x+65,y+3,44)
 			tx(g.cname(k),x+122,y+4,149,40,17,C[g.grade(k)] if g.uses(k) else RED)
 			tx(g.fee_text(k)+" 费",x+270,y+4,55,40,15,IVORY,1)
-			tx(g.label_wear(k) if g.uses(k)>=0 else "赠牌",x+324,y+4,98,40,15,DIM,1)
+			tx(("归火" if g.uses(k)<0 else "归火 %d/%d"%[g.uses(k),g.CONDITION]) if g.has_keyword(k,g.HEARTH) else g.label_wear(k),x+324,y+4,98,40,15,GOLD if g.has_keyword(k,g.HEARTH) else DIM,1)
 			if side:
 				var exchange=native.caption("×" if selected else "⇄",x+420,y+2,43,44,21,GOLD)
 				Motion.bind(native.hit("交换",x+418,y+1,46,44,select_bag.bind(i),"取消" if selected else "交换"),exchange,1.15)
@@ -988,7 +987,7 @@ func guide():
 	["探索","周围两圈可见，走过的路留在雾中。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色标记的回响可以学习角色牌。"],
 	["战斗",("悬停查看怪物池。每次经过都要战斗，独自进入时重抽。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
 	["带回物资","点击战利品收入行囊。材料自动堆叠，撤离后入库。右键可选中物品再丢弃。"],
-	["失败代价","倒下或放弃会丢掉本次收集的战利品、身上的药水和未护送的同伴。已装备遗物和出发时的牌组保留。"],
+	["失败代价","阵亡或放弃时，牌组和行囊中只有「归火」牌能带回营地。初始赠牌自带归火。仓库和已装备遗物安全。"],
 	["双人远征",("各自探索。进入同伴正在战斗的地点，在下个常规回合加入。点敌人选目标，双方结束后敌人行动。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
 	for i in help.size():
 		var x=68+int(i%2)*665
@@ -1000,7 +999,7 @@ func warning():
 	var abandon=tab=="abandon"
 	panel(263,245,914,315)
 	tx("放弃这次远征？" if abandon else "断开并保存？",293,274,854,66,31,GOLD,1)
-	tx("背包、未入库材料和未回营的同伴都将失去。" if abandon else "同伴可继续单人行动。重新组队需要双方都回到营地。",297,350,846,62,20,IVORY,1,true)
+	tx("将失去 %d 张没有「归火」的牌，以及其余行囊物品和未护送的同伴。\n此操作无法撤销。"%g.at_risk() if abandon else "同伴可继续单人行动。重新组队需要双方都回到营地。",297,350,846,62,20,IVORY,1,true)
 	button("继续游戏",434,451,259,54,go.bind(""))
 	button("放弃远征" if abandon else "断开并离开",736,451,259,54,act.bind("abandon") if abandon else close_game,2)
 

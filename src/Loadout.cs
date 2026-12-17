@@ -1,5 +1,6 @@
 using System.Text.Json;
 using HarmonyLib;
+using BaseLib.Patches.Content;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -46,6 +47,12 @@ internal sealed record CardSpec(string Id, int Tier, int[] Base, int[] Up)
     }
 }
 
+public static class ExpeditionKeywords
+{
+    [CustomEnum, KeywordProperties(AutoKeywordPosition.After)]
+    public static CardKeyword Hearthward;
+}
+
 internal static class Loadout
 {
     private static int[] Values(JsonElement item, string key)
@@ -84,6 +91,7 @@ internal static class Loadout
                 spec.Apply(card, true);
                 card.FinalizeUpgradeInternal();
             }
+            if (entry.GetProperty("hearth").GetBoolean()) card.AddKeyword(ExpeditionKeywords.Hearthward);
             if (entry.GetProperty("broken").GetBoolean()) card.AddKeyword(CardKeyword.Unplayable);
             player.Deck.AddInternal(card, silent: true);
         }

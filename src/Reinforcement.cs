@@ -179,6 +179,7 @@ internal sealed partial class EngineSession : ICardSelector
     private string CardName(CardModel c)
     {
         var id = Cards.TryGetValue(c,out var spec) ? $"{spec.Id}:{spec.Tier}" : c.GetType().Name+":0";
+        if (c.Keywords.Contains(ExpeditionKeywords.Hearthward)) id+="!hearth";
         return id + (c.IsUpgraded ? "+" : "");
     }
 

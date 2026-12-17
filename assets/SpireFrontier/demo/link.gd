@@ -2,7 +2,7 @@ extends RefCounted
 
 # One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
 const PORT=28742
-const PROTOCOL="sf12-1"
+const PROTOCOL="sf13-1"
 var frame={}
 var inbox=[]
 var last_order=0
@@ -231,6 +231,7 @@ func receive_state(d):
 	if incoming_state.serial!=old.serial:pending=0
 	if not incoming_state.has("assist") and not incoming_state.has("reinforcement"):clear_link()
 	game.s=incoming_state
+	if incoming_state.stage=="camp" and old.stage=="report":game.refill_gifts()
 	dirty=true
 
 # Only the expedition host can reserve a neighbor. Movement and wear commit

@@ -293,7 +293,8 @@ func card_face(par,k,fee):
 	desc.add_theme_color_override("default_color",Color("fff8ed"))
 	desc.add_theme_constant_override("outline_size",3)
 	desc.add_theme_color_override("font_outline_color",Color("2c201b"))
-	var text=g.describe(k).replace("   ","　").trim_suffix("　能力")
+	var text=g.effect_text(k).replace("   ","　").trim_suffix("　能力")
+	if g.has_keyword(k,g.HEARTH):text+="\n[color=#ffce73]归火[/color]"
 	desc.add_theme_font_size_override("normal_font_size",20 if text.length()>37 else 23)
 	desc.text="[center]"+text+"[/center]"
 	desc.show()
