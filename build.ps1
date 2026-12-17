@@ -85,12 +85,13 @@ $null = Invoke-MegaDot @('--path', "$PSScriptRoot\assets", '--export-pack', 'Mod
 if (!(Test-Path -LiteralPath $pack -PathType Leaf)) { throw 'Pack was not exported.' }
 $check = Invoke-MegaDot @('--main-pack', $pack, '--script', "$PSScriptRoot\scripts\check_pack.gd")
 if (($check -join ' ') -notmatch 'SpireFrontier pack check OK') { throw 'Resource smoke test failed.' }
-$names = @('SpireFrontier.json', 'SpireFrontier.dll', 'SpireFrontier.pck')
+$names = @('SpireFrontier.json', 'SpireFrontier.dll', 'SpireFrontier.pck', 'cards.csv')
 $extra = @(Get-ChildItem -LiteralPath $package -Force | Where-Object { $_.Name -notin $names })
 if ($extra.Count) { throw "Unexpected files in $package. Review before packaging." }
 Copy-Item -LiteralPath "$PSScriptRoot\SpireFrontier.json" -Destination $package -Force
 Copy-Item -LiteralPath "$PSScriptRoot\src\bin\Release\net9.0\SpireFrontier.dll" -Destination $package -Force
 Move-Item -LiteralPath $pack -Destination "$package\SpireFrontier.pck" -Force
+Copy-Item -LiteralPath "$PSScriptRoot\data\cards.csv" -Destination $package -Force
 $report = @(
     "Game $($game.version) ($($game.commit))"
     "BaseLib $($base.version)"

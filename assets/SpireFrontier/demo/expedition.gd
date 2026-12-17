@@ -1,0 +1,1116 @@
+extends RefCounted
+
+const TIERS = ["普通","稀有","传说","神话"]
+const STATS = ["费用","伤害","段数","格挡","抽牌","力量","敏捷","中毒","虚弱","易伤","回能","回复","失血","小刀","特效值"]
+const WORLD = "res://SpireFrontier/demo/world.json"
+var cards = {}
+var world = {}
+var fingerprint = ""
+var s = {}
+var rng = RandomNumberGenerator.new()
+var reason = ""
+var buddy_ref
+var buddy:
+	get:return buddy_ref.get_ref() if buddy_ref else null
+
+func pair(other):
+	buddy_ref=weakref(other) if other!=null else null
+
+func together():
+	return buddy!=null and s.stage=="battle" and buddy.s.stage=="battle" and buddy.s.pos==s.pos and s.duo and buddy.s.duo
+
+func fighters():
+	if together():return [s.party[0],buddy.s.party[0]]
+	return s.party
+
+func depart():
+	s.duo=false
+	pair(null)
+	if s.stage=="battle":depart_battle()
+
+func depart_battle():
+	if wiped():finish(false)
+	elif s.party[0].done:enemy_turn()
+
+func current_status():
+	var on_map=s.stage in ["battle","map","loot","rescue"]
+	return {"stage":s.stage,"pos":s.pos if on_map else -1,"hp":s.party[0].hp if on_map else 0,
+		"max":maxhp(),"level":s.lv,"items":s.bag.size(),"done":s.stage=="battle" and s.party[0].done,"ready":s.get("ready",false),"steps":s.get("steps",0)}
+
+func setup(sheet):
+	var raw = FileAccess.get_file_as_string(WORLD)
+	world = integers(JSON.parse_string(raw))
+	if not world is Dictionary: return "地图配置无法读取"
+	fingerprint = ("demo-2/" + raw + sheet).sha256_text()
+	cards.clear()
+	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
+	if lines.size() < 2: return "找不到卡牌表 cards.csv"
+	var headers=["卡牌ID","来源","名称","原版档位","类别","稀有度","特效说明"]+STATS
+	for col in STATS:headers.append("升级"+col)
+	headers.append_array(["关键词","升级后关键词","升级后特效说明","分档处理","升级前回收价格","升级后回收价格"])
+	if lines[0].replace('"','')!=",".join(headers):return "请保留 cards.csv 原有的 43 列和表头，使用 UTF-8 逗号分隔格式"
+	for i in range(1, lines.size()):
+		var r = lines[i].replace('"','').split(",")
+		if r.size()!=43 or not TIERS.has(r[5]): return "CSV 第 %d 行格式错误" % (i+1)
+		var key = r[0]+":"+str(TIERS.find(r[5]))
+		if cards.has(key): return "重复卡牌 "+key
+		var v = []
+		for j in range(7,37):
+			if not r[j].is_valid_int() or int(r[j])<0 or int(r[j])>999: return "数值无效 %s / %s" % [key,STATS[(j-7)%15]]
+			v.append(int(r[j]))
+		if v[2]<1 or v[17]<1: return "段数至少为 1  "+key
+		var prices=[]
+		for j in [41,42]:
+			var raw_price=r[j].strip_edges()
+			if raw_price.is_empty():prices.append(null)
+			elif raw_price.is_valid_int() and int(raw_price)>=0 and int(raw_price)<=2147483647:prices.append(int(raw_price))
+			else:return "回收价格须为空或非负整数，第 %d 行"%(i+1)
+		cards[key]={"prices":prices,"id":r[0],"who":r[1],"name":r[2],"kind":r[4],"tier":TIERS.find(r[5]),"fx":[r[6],r[39]],"tags":[r[37],r[38]],"v":[v.slice(0,15),v.slice(15)]}
+	for k in cards:
+		for t in 4:
+			if not cards.has(cards[k].id+":"+str(t)): return "缺少稀有度 "+k
+	for k in starter():
+		if not cards.has(k):return "缺少初始卡 "+k
+	rng.randomize()
+	fresh()
+	return ""
+
+func starter():
+	return ["StrikeIronclad:0","StrikeSilent:0","StrikeIronclad:0","DefendIronclad:0","DefendSilent:0","DefendSilent:0","PommelStrike:0","Neutralize:0","PoisonedStab:0","Bash:0"]
+
+func fresh():
+	s={"schema":2,"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":["Backflip:0","IronWave:0","DaggerThrow:1","ShrugItOff:0"],
+	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1],"crew":["捏奥"],
+	"bag":[],"news":"捏奥在雾中发现了你。你没有职业，可以混用战士和猎人的卡。","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
+
+func restore(text):
+	var loaded=JSON.parse_string(text)
+	if typeof(loaded)!=TYPE_DICTIONARY or loaded.get("schema",0)!=2: return false
+	s=integers(loaded)
+	if not world.maps.has(s.map):return false
+	for item in s.deck+s.stash:
+		if not cards.has(item.trim_suffix("+")):return false
+	for k in s.relics:
+		if not world.relics.has(k.get_slice(":",0)):return false
+	s.duo=false
+	return true
+
+func integers(x):
+	if x is float: return int(x)
+	if x is Dictionary:
+		for k in x:x[k]=integers(x[k])
+	if x is Array:
+		for i in x.size():x[i]=integers(x[i])
+	return x
+
+func region():return world.maps[s.map]
+const TOKENS={"Shiv":["小刀",0,4,2,"消耗",0],"InkShiv":["墨影小刀",0,4,2,"消耗",1],"GiantRock":["巨石",1,20,4,"无",0]}
+func simple(key):return key.trim_suffix("+").get_slice("#",0)
+func card(key):
+	var raw=simple(key)
+	if cards.has(raw):return cards[raw]
+	var id=raw.get_slice(":",0)
+	var t=TOKENS[id]
+	var a=[t[1],t[2],1,0,0,0,0,0,t[5],0,0,0,0,0,0]
+	var b=a.duplicate()
+	b[1]+=t[3]
+	return {"name":t[0],"id":id,"kind":"攻击","tier":0,"who":"猎人","tags":[t[4],t[4]],"v":[a,b],"fx":["无","无"]}
+func tags(k):return card(k).tags[int(k.ends_with("+"))]
+func fee_text(k):return "X" if "X费" in tags(k) else str(val(k)[0])
+func is_card(k):return cards.has(simple(k)) or TOKENS.has(k.get_slice(":",0))
+func val(key):return card(key).v[int(key.ends_with("+"))]
+func cname(key):return card(key).name+("+" if key.ends_with("+") else "")
+func grade(key):return int(simple(key).get_slice(":",1))
+# Null means the designer hasn't priced the card. Zero is an explicit price.
+func buyback_price(key):
+	if not cards.has(simple(key)):return null
+	return card(key).prices[int(key.ends_with("+"))]
+func relic(key):return world.relics[key.get_slice(":",0)]
+func relic_power(key):return int(relic(key)[2][grade(key)])
+func bonus(tag):
+	var n=0
+	for k in s.relics:
+		if relic(k)[1]==tag:n+=relic_power(k)
+	for k in s.crew:
+		if world.npc[k][1]==tag:n+=int(world.npc[k][2])
+	return n
+func capacity():return 8+bonus("背包")+int(s.lv/3)
+func maxhp():return 60+s.get("fed",0)+s.armor*5+bonus("生命上限")+2*(s.lv-1)
+func limit(t):return mini(int(region().limit[t]),[20,1+s.lv,int(s.lv/2),int(s.lv/3)][t])
+func count_tier(t):
+	var n=0
+	for k in s.deck:
+		if grade(k)==t:n+=1
+	return n
+func restriction():
+	if s.deck.size()<region().min:return "至少携带 %d 张牌"%region().min
+	if s.deck.size()>region().max:return "最多携带 %d 张牌"%region().max
+	for t in 4:
+		if count_tier(t)>limit(t):return "%s牌超出上限 %d 张"%[TIERS[t],limit(t)]
+	if not s.deck.any(func(k):return val(k)[1]+val(k)[7]+val(k)[13]>0):return "至少携带一张能造成伤害的牌"
+	return ""
+func choices(k):
+	var ret=[]
+	for t in 4:
+		if world.relics[k][2][t]!=null:ret.append(t)
+	return ret
+
+func item_title(k):
+	if is_card(k):return TIERS[grade(k)]+" · "+cname(k)
+	if world.potions.has(k):return world.potions[k][0]
+	return TIERS[grade(k)]+" · "+relic(k)[0]
+func describe(k):
+	if world.potions.has(k):return world.potions[k][1]+" +"+str(int(world.potions[k][2]))
+	if not is_card(k):return relic(k)[1]+" +"+str(relic_power(k))
+	var a=val(k)
+	var lines=[]
+	if card(k).id=="Aggression":
+		return "回合开始，从弃牌堆随机取回 %d 张攻击牌并升级。%s"%[a[14],"固有" if "固有" in tags(k) else ""]
+	if a[1]>0:lines.append("伤害 "+str(a[1])+(" ×"+str(a[2]) if a[2]>1 else ""))
+	for i in range(3,14):
+		if a[i]>0:lines.append(STATS[i]+" "+str(a[i]))
+	var fx=card(k).fx[int(k.ends_with("+"))]
+	if fx!="无":lines.append(fx+(" "+str(a[14]) if a[14]>0 else ""))
+	if tags(k)!="无":lines.append(tags(k))
+	if a[1]==0 and a[2]>1:lines.append("×"+str(a[2]))
+	if card(k).kind=="能力":lines.append("能力")
+	return "   ".join(lines)
+
+func random_item(arr):return arr[rng.randi_range(0,arr.size()-1)]
+func pick_tier(kind):
+	var p=rng.randi_range(1,100)
+	for t in 4:
+		p-=int(region().drops[kind][t])
+		if p<=0:return t
+	return 0
+
+func roll_loot(kind):
+	var pool=region()
+	var t=pick_tier(kind)
+	var roll=rng.randi_range(1,100)
+	if roll<=54:
+		return random_item(cards.keys().filter(func(k):return grade(k)==t and pool.pool.has(cards[k].who) and (s.duo or "联机" not in tags(k))))
+	if roll<=79 or kind=="boss":
+		var eligible=pool.relics.filter(func(k):return choices(k).has(t))
+		if eligible.size():return random_item(eligible)+":"+str(t)
+	return random_item(pool.potions)
+
+func launch():
+	var fail=restriction()
+	if fail!="":return refuse(fail)
+	s.duo=buddy!=null
+	s.stage="map"
+	s.pos=0
+	s.visited=[0]
+	s.steps=int(region().steps)+bonus("行动")
+	s.bag=s.potions.duplicate()
+	s.potions=[]
+	s.rescued=[]
+	s.floor=[]
+	s.claimed=[]
+	s.goods=[0,0,0]
+	s.cleared=0
+	s.bosses=0
+	s.party=[]
+	s.encounters={}
+	for i in region().nodes.size():
+		var node=region().nodes[i]
+		var kind=node[3]
+		if kind=="boss":s.encounters[str(i)]=node[4]
+		elif region().pools.has(kind):s.encounters[str(i)]=random_item(region().pools[kind])
+	for i in 1:
+		s.party.append({"hp":maxhp()})
+	s.news="渡口和绳梯可撤离。行走消耗行动，耗尽后每步损失 6 生命。"
+	return true
+
+func neighbors():
+	var a=[]
+	for e in region().edges:
+		if e.has(s.pos):a.append(int(e[1] if e[0]==s.pos else e[0]))
+	return a
+
+func move(to,who):
+	if not neighbors().has(to):return refuse("只能走到相连的地点")
+	s.pos=to
+	s.steps-=1
+	if s.steps<0:
+		for h in s.party:h.hp=maxi(0,h.hp-6)
+		if wiped():return finish(false)
+	var point=region().nodes[to]
+	var kind=point[3]
+	s.news=point[0]+"　已探索，可以继续移动"
+	if buddy and buddy.s.stage=="battle" and buddy.s.pos==to:
+		if not s.visited.has(to):s.visited.append(to)
+		fight(buddy.s.enemy.id,buddy.s.enemy.kind)
+		s.enemy=buddy.s.enemy
+		if not s.enemy.get("reinforced",false):
+			var extra=roundi(s.enemy.max*0.55)
+			s.enemy.max+=extra
+			s.enemy.hp+=extra
+			s.enemy.reinforced=true
+		s.enemy.vuln+=bonus("开场易伤")
+		s.news="加入同伴的战斗。敌人获得增援，双方结束回合后结算。"
+		buddy.s.news="队友已参战。你们共享目标，各自获得战利品。"
+		return true
+	if s.visited.has(to):return true
+	s.visited.append(to)
+	if s.claimed.has(to):
+		s.news="队友已经清理过这里。"
+		return true
+	if kind in ["weak","normal","elite","boss","cache"]:
+		s.claimed.append(to)
+		if buddy and not buddy.s.claimed.has(to):buddy.s.claimed.append(to)
+	match kind:
+		"weak","normal","elite","boss":fight(s.encounters[str(to)],kind)
+		"cache":loot(kind)
+		"rest":
+			for h in s.party:h.hp=mini(maxhp(),h.hp+18)
+			s.news="在火边休整，每人恢复 18 生命。再次经过时不再恢复。"
+		"rescue":
+			var available=region().npc.filter(func(k):return not s.crew.has(k) and not s.rescued.has(k))
+			if available.is_empty():loot("cache")
+			else:
+				s.stranger=random_item(available)
+				s.stage="rescue"
+				s.news="将同伴安全带回营地，才能获得长期加成。"
+		"exit":s.news="找到绳梯。现在可以安全撤离，也可以继续搜索。"
+	return true
+
+func loot(kind):
+	s.stage="loot"
+	s.floor=[]
+	for i in (4 if kind in ["elite","boss"] else 3):
+		var k=roll_loot(kind)
+		if not s.floor.has(k):s.floor.append(k)
+	var rare=kind in ["elite","boss"]
+	var gain=[rng.randi_range(1,3),rng.randi_range(1,3),2 if rare else rng.randi_range(0,1)]
+	for i in 3:s.goods[i]+=gain[i]
+	s.news="收获矿石 %d，草药 %d，精华 %d。材料不占格，撤离后入库。"%gain
+
+func finish(win):
+	var names=[]
+	if win:
+		s.wins+=1
+		s.metal+=s.goods[0]
+		s.herb+=s.goods[1]
+		s.dust+=s.goods[2]
+		for k in s.bag:
+			names.append(item_title(k))
+			if cards.has(k.trim_suffix("+")):s.stash.append(k)
+			elif world.potions.has(k):s.potions.append(k)
+			else:equip(k)
+		s.crew.append_array(s.rescued)
+		var reward=10*(s.visited.size()-1)+s.cleared*15+s.bosses*40
+		s.xp+=reward
+		while s.xp>=60*s.lv:
+			s.xp-=s.lv*60
+			s.lv+=1
+		s.report="撤离成功   /   +%d 经验\n探索 %d 处    战斗 %d 次    首领 %d 个\n矿石 +%d    草药 +%d    精华 +%d\n\n%s\n%s"%[reward,s.visited.size()-1,s.cleared,s.bosses,s.goods[0],s.goods[1],s.goods[2],"、".join(names),"新居民   "+"、".join(s.rescued) if s.rescued.size() else ""]
+	else:
+		s.report="远征失利\n背包、随身药水、未入库材料和未护送的同伴均已失去。\n营地、已装备遗物和出发前的牌组保留。"
+	s.stage="report"
+	s.bag=[]
+	s.rescued=[]
+	s.floor=[]
+	s.news="捏奥在营地等你。"
+	return true
+
+func equip(k):
+	for i in s.relics.size():
+		if s.relics[i].get_slice(":",0)==k.get_slice(":",0):
+			if grade(k)>grade(s.relics[i]):s.relics[i]=k
+			s.dust+=1
+			return
+	s.relics.append(k)
+
+func pay(m,h,d):
+	if s.metal<m or s.herb<h or s.dust<d:return refuse("材料不足，先去密林搜集")
+	s.metal-=m
+	s.herb-=h
+	s.dust-=d
+	return true
+
+func refuse(msg):
+	reason=msg
+	return false
+
+func craft(kind,arg):
+	var i=int(arg)
+	match kind:
+		"bench":
+			if i<0 or i>=5:return false
+			var n=s.bench[i]
+			if n>=4:return refuse("已达上限")
+			if not pay(n*2,n,n-1):return false
+			s.bench[i]+=1
+		"armor":
+			if s.armor>=2*s.bench[0]:return refuse("请先升级铸甲炉")
+			if not pay(3,0,1):return false
+			s.armor+=1
+		"upgrade":
+			if i<0 or i>=s.deck.size() or s.deck[i].ends_with("+"):return false
+			var t=grade(s.deck[i])
+			if t>=s.bench[1]:return refuse("刻印台等级不足")
+			if not pay(1+t,1,t):return false
+			s.deck[i]+="+"
+		"print":
+			if not cards.has(arg) or grade(arg)>=s.bench[1]:return false
+			var t=grade(arg)
+			if not pay(2+t,1,2*t):return false
+			s.stash.append(arg)
+		"forge":
+			var id=arg.get_slice(":",0)
+			var t=grade(arg)
+			if not region().relics.has(id) or not choices(id).has(t) or t>=s.bench[2]:return false
+			if s.relics.any(func(k):return k.get_slice(":",0)==id and grade(k)>=t):return refuse("已装备同等或更高档遗物")
+			if not pay(t+2,0,1+t*2):return false
+			equip(arg)
+		"brew":
+			if not region().potions.has(arg) or region().potions.find(arg)>=2*s.bench[3]:return false
+			if s.potions.size()>=capacity():return refuse("随身药水已满")
+			if not pay(0,3 if s.bench[3]<4 else 2,0):return false
+			s.potions.append(arg)
+		"alchemy":
+			var price=6-s.bench[4]
+			if not pay(price if i==0 else 0,price if i!=0 else 0,0):return false
+			s.dust+=1
+		_:return false
+	s.news="制作完成。物品与营地进度已更新。"
+	return true
+
+func act(op,arg="",who=0):
+	reason=""
+	var ok=dispatch(op,str(arg),who)
+	if ok:s.serial+=1
+	return ok
+
+func dispatch(op,arg,who):
+	var i=int(arg)
+	if who!=0:return false
+	if op=="camp" and s.stage=="report":
+		s.stage="camp"
+		s.duo=false
+		s.news="整理背包，准备下一次远征。"
+		return true
+	if s.stage=="camp":
+		match op:
+			"launch":return launch()
+			"store","add":
+				var a=s.deck if op=="store" else s.stash
+				var b=s.stash if op=="store" else s.deck
+				if i<0 or i>=a.size():return false
+				if op=="add" and s.deck.size()>=region().max:return refuse("牌组已满")
+				b.append(a.pop_at(i))
+			"salvage":
+				if i<0 or i>=s.stash.size():return false
+				s.metal+=grade(s.stash.pop_at(i))+1
+			"unbrew":
+				if i<0 or i>=s.potions.size():return false
+				s.potions.remove_at(i)
+				s.herb+=1
+			"sort":s.stash.sort()
+			"region":
+				if not world.maps.has(arg):return false
+				s.map=arg
+			_:return craft(op,arg)
+		return true
+	if op=="abandon" and s.stage in ["map","battle","loot","rescue"]:
+		var team=together()
+		finish(false)
+		if team:buddy.depart_battle()
+		return true
+	if s.stage=="map" and op=="move":return move(i,who)
+	if s.stage=="map" and op=="exit" and region().nodes[s.pos][3]=="exit":
+		if s.visited.size()<2:return refuse("至少先探索一个地点")
+		return finish(true)
+	if s.stage=="rescue" and op in ["recruit","skip"]:
+		if op=="recruit":s.rescued.append(s.stranger)
+		s.stage="map"
+		s.news="继续前进，或护送同伴撤离。"
+		return true
+	if s.stage=="loot" and op=="take":
+		if i<0 or i>=s.floor.size():return false
+		if s.bag.size()>=capacity():return refuse("背包已满，先整理或丢弃物品")
+		s.bag.append(s.floor.pop_at(i))
+		return true
+	if s.stage=="loot" and op=="pass" and who==0:
+		s.floor=[]
+		s.stage="map"
+		s.news="留下的战利品无法再取。"
+		return true
+	if op=="drop" and i>=0 and i<s.bag.size():
+		s.bag.remove_at(i)
+		return true
+	if op=="sort":
+		s.bag.sort()
+		return true
+	if op=="use" and s.stage in ["battle","map","loot"]:return potion(i,who)
+	if s.stage=="battle" and who<s.party.size() and not s.party[who].done and s.party[who].hp>0:
+		if op=="choose":return choose(i)
+		if not s.party[who].choices.is_empty():return refuse("先完成选牌")
+		if op=="play":return play(i,who)
+		if op=="end":
+			s.party[who].done=true
+			if fighters().all(func(h):return h.done or h.hp<=0):enemy_turn()
+			return true
+	return false
+
+
+func wiped():return fighters().all(func(h):return h.hp<=0)
+
+func potion(i,who):
+	if i<0 or i>=s.bag.size() or not world.potions.has(s.bag[i]):return false
+	var p=world.potions[s.bag[i]]
+	var h=s.party[who]
+	if h.hp<=0:return false
+	if s.stage!="battle" and p[1]!="回复":return refuse("这种药水需要在战斗中使用")
+	if s.stage=="battle" and h.done:return false
+	var n=int(p[2])
+	match p[1]:
+		"回复":
+			if h.hp>=maxhp():return refuse("生命已满")
+			heal(h,n)
+		"格挡":guard(h,n)
+		"力量":h.str+=n
+		"中毒":s.enemy.poison+=n
+		"伤害":s.enemy.hp-=n
+		"回能":h.energy+=n
+		_:return false
+	s.bag.remove_at(i)
+	s.news="使用 %s"%p[0]
+	if s.stage=="battle" and s.enemy.hp<=0:victory()
+	return true
+
+func victory():
+	if together():buddy.award()
+	award()
+
+func award():
+	s.cleared+=1
+	if s.enemy.kind=="boss":s.bosses+=1
+	for h in s.party:
+		h.hp=maxi(1,h.hp)
+		heal(h,bonus("战后回血"))
+	loot(s.enemy.kind)
+	for n in s.party[0].get("hunt",0):
+		var pick_reward_tier=pick_tier(s.enemy.kind)
+		s.floor.append(random_item(cards.keys().filter(func(k):return grade(k)==pick_reward_tier and "联机" not in tags(k))))
+	s.news="击败"+s.enemy.name+"！ "+s.news
+
+
+# The suffix identifies a physical card in this fight. Persistent deck IDs stay untouched.
+var depth=0
+func my():return s.party[0]
+func sides():return [self,buddy] if together() else [self]
+func make(h,k):
+	h.uid+=1
+	var key=simple(k)+"#"+str(h.uid)
+	h.mods[key]={}
+	return key+("+" if k.ends_with("+") else "")
+func props(h,k):
+	var root=k.trim_suffix("+")
+	if not h.mods.has(root):h.mods[root]={}
+	return h.mods[root]
+func copy_card(h,k):
+	var key=make(h,k)
+	h.mods[key.trim_suffix("+")]=props(h,k).duplicate()
+	return key
+func upgrade(k):return k.trim_suffix("+")+"+"
+func knife(k):return card(k).id in ["Shiv","InkShiv"]
+func power(h,tag):return h.powers.get(tag,0)
+func buff(h,tag,n):
+	if n:h.powers[tag]=power(h,tag)+n
+func heal(h,n):h.hp=mini(maxhp(),h.hp+n)
+
+func fight(id,kind):
+	var definition=world.monsters[id]
+	var hp=roundi(definition[1]*(1.2 if kind=="elite" else 1.0))
+	s.enemy={"id":id,"name":definition[0],"hp":hp,"max":hp,"kind":kind,"poison":0,"weak":0,"vuln":bonus("开场易伤"),"turn":1,"str":0,"temp":0,"burn":0,"strangle":0}
+	s.stage="battle"
+	var h=my()
+	h.merge({"draw":[],"trash":[],"spent":[],"hand":[],"block":bonus("初始格挡"),"energy":3+bonus("首轮回能"),
+	"str":bonus("力量"),"dex":bonus("敏捷"),"attacks":0,"skills":0,"temp":0,"tempdex":0,"done":h.hp<=0,"powers":{},"uid":0,"mods":{},"choices":[],"burn":0,"lost":0,"injured":false,"drawn":0,"daggers":0,"guarded":false,"night":[],"hunt":0},true)
+	var first=[]
+	for k in s.deck:
+		if "固有" in tags(k):first.append(make(h,k))
+		else:h.draw.append(make(h,k))
+	shuffle(h.draw)
+	h.draw.append_array(first)
+	draw_cards(h,maxi(first.size(),5+bonus("首轮抽牌")),false)
+	s.news="选择手牌出招。可以通过背包用药，结束回合后敌人才会行动。"
+
+func shuffle(a):
+	for i in range(a.size()-1,0,-1):
+		var j=rng.randi_range(0,i)
+		var tmp=a[i]
+		a[i]=a[j]
+		a[j]=tmp
+func give(h,k):
+	if h.hand.size()>=10:h.trash.append(k)
+	else:h.hand.append(k)
+func top(h):
+	if h.draw.is_empty() and h.trash.size():
+		h.draw=h.trash.duplicate()
+		h.trash=[]
+		shuffle(h.draw)
+	return h.draw.pop_back() if h.draw.size() else ""
+func draw_cards(h,n,mid=true):
+	var last=""
+	for j in n:
+		if h.hand.size()>=10 or power(h,"禁抽"):break
+		var k=top(h)
+		if k=="":break
+		last=k
+		h.drawn+=1
+		if mid:s.enemy.hp-=power(h,"速行")
+		s.enemy.poison+=power(h,"抽毒")
+		if power(h,"狂徒") and "打击" in cname(k):auto(h,k)
+		else:give(h,k)
+	return last
+func make_knives(h,n,up=false,ink=false):
+	for j in n:give(h,make(h,("InkShiv:0" if ink else "Shiv:0")+("+" if up else "")))
+func random_card(h,attack,up):
+	var keys=cards.keys().filter(func(k):return grade(k)==0 and "联机" not in tags(k) and (not attack or card(k).kind=="攻击"))
+	return make(h,random_item(keys)+("+" if up else ""))
+func lose(h,n,own=true):
+	if n<=0:return
+	h.hp=maxi(0,h.hp-n)
+	h.lost+=1
+	if own:
+		h.injured=true
+		h.str+=power(h,"撕裂")
+		s.enemy.hp-=power(h,"狱火")
+func guard(h,n,from_card=true):
+	if from_card:n+=h.dex+h.tempdex
+	if n<=0:return
+	if from_card and not h.guarded and power(h,"坚定"):n*=2
+	if from_card:h.guarded=true
+	if power(h,"融影"):n*=2
+	h.block+=n
+	s.enemy.hp-=power(h,"势不可当")
+func expose(h,n):
+	if n<=0:return
+	s.enemy.vuln+=n
+	draw_cards(h,power(h,"凶恶"))
+func poison_tick():
+	var times=1
+	for side in sides():times+=power(side.my(),"触媒")
+	for j in times:
+		if s.enemy.poison<=0:break
+		s.enemy.hp-=s.enemy.poison
+		s.enemy.poison-=1
+func strike(h,d,hits):
+	var e=s.enemy
+	var ratio=1.0
+	if e.vuln>0:
+		ratio=1.5
+		for side in sides():ratio+=power(side.my(),"残酷")/100.0
+	if e.weak and power(h,"跟踪"):ratio*=1.5
+	if power(h,"夹击"):ratio*=2
+	if power(h,"暗影"):ratio*=2
+	var amount=maxi(0,floori((d+h.str+h.temp)*ratio))
+	for j in hits:
+		if e.hp<=0:break
+		e.hp-=amount
+		if amount:e.poison+=power(h,"涂毒")+power(h,"调制")
+	if together() and hits>0:guard(buddy.my(),power(buddy.my(),"鬼祟"),false)
+func exhaust(h,k):
+	h.spent.append(k)
+	h.burn+=1
+	s.enemy.burn+=1
+	if card(k).id=="DrumOfBattle":h.energy+=val(k)[10]
+	draw_cards(h,power(h,"黑拥"))
+	guard(h,power(h,"无惧"),false)
+func discard(h,k):
+	if "奇巧" in tags(k) or props(h,k).get("sly") or props(h,k).get("quick"):auto(h,k)
+	else:h.trash.append(k)
+func request(h,kind,n=1,after=0,up=false):
+	var q={"kind":kind,"n":n,"after":after,"up":up}
+	h.choices.append(q)
+	trim_queue(h)
+func options(h):
+	if h.choices.is_empty():return []
+	var mode=h.choices[0].kind
+	if mode=="置顶":return h.trash.duplicate()
+	if mode=="升级":return h.hand.filter(func(k):return not k.ends_with("+"))
+	if mode=="奇巧":return h.hand.filter(func(k):return card(k).kind=="技能")
+	return h.hand.duplicate()
+func post_choice(h,q):
+	match q.kind:
+		"暗器":make_knives(h,q.after,q.up)
+		"契约":draw_cards(h,q.after)
+		"烙印":h.str+=q.after
+func trim_queue(h):
+	while h.choices.size() and options(h).is_empty():post_choice(h,h.choices.pop_front())
+func choose(i):
+	var h=my()
+	var list=options(h)
+	if i<0 or i>=list.size():return false
+	var k=list[i]
+	var q=h.choices[0]
+	q.n-=1
+	if q.n<=0:h.choices.pop_front()
+	match q.kind:
+		"升级":h.hand[h.hand.find(k)]=upgrade(k)
+		"置顶":
+			h.trash.erase(k)
+			h.draw.append(k)
+		"奇巧":props(h,k).quick=true
+		"复制":
+			for j in q.after:h.night.append(copy_card(h,k))
+		_:
+			h.hand.erase(k)
+			if q.kind in ["消耗","契约","烙印"]:exhaust(h,k)
+			else:discard(h,k)
+	if q.n<=0:post_choice(h,q)
+	trim_queue(h)
+	check_end()
+	return true
+
+func intent():
+	var e=s.enemy
+	var pattern=world.monsters[e.id][2]
+	var step=e.turn-1
+	var amount=int(pattern[step%pattern.size()])+int(step/pattern.size())*2+e.str+e.temp
+	if e.id=="ceremonial_beast" and e.hp<=e.max/2:amount+=3
+	if e.id=="kin_priest" and e.hp<=e.max/2:amount-=3
+	if e.weak>0:amount=floori(amount*0.75)
+	return maxi(0,amount)
+func incoming():
+	var h=my()
+	var amount=float(intent())
+	if power(h,"巨像") and s.enemy.vuln:amount*=0.5
+	if power(h,"肉盾"):amount*=1.5
+	if together() and power(buddy.my(),"肉盾"):amount*=0.5
+	if power(h,"无实体"):amount=minf(1,amount)
+	return floori(amount)
+func cost(h,k):
+	if "X费" in tags(k):return h.energy
+	var n=val(k)[0]
+	var mark=props(h,k)
+	if mark.get("free") or power(h,"免费"+card(k).kind) or (card(k).kind=="技能" and power(h,"腐化")):return 0
+	match card(k).id:
+		"Midnight":n-=s.enemy.burn
+		"Stomp":n-=h.attacks
+		"Pinpoint":n-=h.skills
+	return maxi(0,n-mark.get("less",0)-mark.get("once",0))
+func check_end():
+	if s.stage!="battle":return
+	if wiped():
+		if together():buddy.finish(false)
+		finish(false)
+	elif s.enemy.hp<=0:victory()
+	elif my().hp<=0:
+		my().done=true
+		if fighters().all(func(h):return h.done or h.hp<=0):enemy_turn()
+func play(i,who):
+	var h=s.party[who]
+	if i<0 or i>=h.hand.size():return false
+	var k=h.hand[i]
+	var fee=cost(h,k)
+	if card(k).id=="GrandFinale" and h.draw.size():return refuse("抽牌堆清空后才能打出")
+	if card(k).id in ["Blaze","DemonicShield","Fade","Concoct","Flanking"] and not together():return refuse("需要同伴在同一场战斗")
+	if h.energy<fee:return refuse("能量不足")
+	h.energy-=fee
+	h.hand.remove_at(i)
+	var before=s.enemy.hp
+	execute(h,k,fee)
+	trim_queue(h)
+	s.news="打出 %s    伤害 %d    格挡 %d    剩余能量 %d"%[cname(k),before-s.enemy.hp,h.block,h.energy]
+	check_end()
+	return true
+func auto(h,k,burn=false):
+	if depth>24 or h.hp<=0 or s.enemy.hp<=0 or (card(k).id=="GrandFinale" and h.draw.size()):
+		h.trash.append(k)
+		return
+	execute(h,k,h.energy if "X费" in tags(k) else 0,burn)
+func execute(h,k,fee,forced=false):
+	depth+=1
+	var c=card(k)
+	var echo="重复"+c.kind
+	var copies=1
+	if power(h,echo)>0:
+		copies=2
+		buff(h,echo,-1)
+	h.powers.erase("免费"+c.kind)
+	props(h,k).erase("once")
+	for t in copies:
+		if h.hp<=0 or s.enemy.hp<=0:break
+		var thorn=s.enemy.strangle
+		var snake=power(h,"群蛇")
+		var shield=power(h,"余像")
+		resolve(h,c,k,val(k),fee)
+		if c.kind=="攻击":
+			h.attacks+=1
+			guard(h,power(h,"狂怒"),false)
+			if h.attacks==3 and power(h,"杂耍"):give(h,copy_card(h,k))
+		if c.kind=="技能":
+			h.skills+=1
+			if power(h,"谋划"):props(h,k).sly=true
+		s.enemy.hp-=thorn+snake
+		guard(h,shield,false)
+	if c.kind!="能力":
+		if forced or "消耗" in tags(k) or (c.kind=="技能" and power(h,"腐化")):exhaust(h,k)
+		else:h.trash.append(k)
+	depth-=1
+
+
+func resolve(h,c,k,a,fee):
+	var id=c.id
+	var up=k.ends_with("+")
+	var n=a[14]
+	var e=s.enemy
+	var mark=props(h,k)
+	var d=a[1]+mark.get("extra",0)
+	var hits=a[2]
+	var blocks=a[3]
+	var draw=a[4]
+	var str_gain=a[5]
+	var dex=a[6]
+	var poison=a[7]
+	var weak=a[8]
+	var vuln=a[9]
+	var energy=a[10]
+	var knives=a[13]
+	var ally=buddy.my() if together() else null
+	if id not in ["CrimsonMantle","Inferno"]:lose(h,a[12])
+	match id:
+		"Aggression":buff(h,"斗狠",n)
+		"AshenStrike":d+=h.spent.size()*n
+		"Barricade":buff(h,"壁垒",1)
+		"Blaze":
+			if ally:ally.str+=str_gain
+			str_gain=0
+		"BodySlam":d=h.block
+		"Brand":
+			request(h,"烙印",1,str_gain)
+			str_gain=0
+		"Bully":d+=e.vuln*n
+		"BurningPact":
+			request(h,"契约",1,draw)
+			draw=0
+		"Cascade":
+			for j in (fee+int(up)):
+				var next=top(h)
+				if next=="":break
+				auto(h,next)
+		"Colossus":buff(h,"巨像",1)
+		"Corruption":buff(h,"腐化",1)
+		"CrimsonMantle":
+			buff(h,"披风",blocks)
+			buff(h,"披风失血",a[12])
+			blocks=0
+		"Cruelty":buff(h,"残酷",n)
+		"DarkEmbrace":buff(h,"黑拥",n)
+		"DemonForm":
+			buff(h,"恶魔",str_gain)
+			str_gain=0
+		"DemonicShield":
+			if ally:guard(ally,h.block,false)
+		"Dismantle":
+			if not e.vuln:hits=1
+		"DrumOfBattle":energy=0
+		"EvilEye":
+			if h.burn:guard(h,blocks)
+		"ExpectAFight":
+			for other in h.hand:
+				if card(other).kind=="攻击":props(h,other).once=props(h,other).get("once",0)+n
+		"FeelNoPain":buff(h,"无惧",n)
+		"FiendFire","Stoke","SecondWind":
+			var remove=h.hand.duplicate()
+			if id=="SecondWind":remove=remove.filter(func(o):return card(o).kind!="攻击")
+			for o in remove:
+				h.hand.erase(o)
+				exhaust(h,o)
+				if id=="SecondWind":guard(h,blocks)
+			if id=="Stoke":
+				for j in remove.size():give(h,random_card(h,false,up))
+			if id=="FiendFire":hits=remove.size()
+			blocks=0
+		"FlameBarrier":buff(h,"反伤",n)
+		"ForgottenRitual":
+			if h.burn==0:energy=0
+		"Havoc":
+			var next=top(h)
+			if next!="":auto(h,next,true)
+		"Hellraiser":buff(h,"狂徒",1)
+		"InfernalBlade":
+			var o=random_card(h,true,false)
+			props(h,o).free=true
+			give(h,o)
+		"Inferno":
+			buff(h,"狱火",n)
+			buff(h,"狱火失血",a[12])
+		"IronWave","Dash":
+			guard(h,blocks)
+			blocks=0
+		"Juggernaut":buff(h,"势不可当",n)
+		"Juggling":buff(h,"杂耍",1)
+		"OneTwoPunch":buff(h,"重复攻击",n)
+		"PactsEnd":
+			if h.spent.size()<n:hits=0
+		"PerfectedStrike":
+			for o in h.hand+h.trash+h.draw+[k]:
+				if "打击" in cname(o):d+=n
+		"PrimalForce":
+			for j in h.hand.size():
+				if card(h.hand[j]).kind=="攻击":h.hand[j]=make(h,"GiantRock:0"+("+" if up else ""))
+		"Pyre":
+			buff(h,"薪火",energy)
+			energy=0
+		"Rage":buff(h,"狂怒",n)
+		"Rampage":mark.extra=mark.get("extra",0)+n
+		"Rupture":
+			buff(h,"撕裂",str_gain)
+			str_gain=0
+		"SetupStrike":str_gain=0
+		"Spite":
+			if not h.injured:hits=1
+		"Stampede":buff(h,"惊逃",n)
+		"StoneArmor":buff(h,"覆甲",n)
+		"Tank":buff(h,"肉盾",1)
+		"TearAsunder":hits+=h.lost
+		"Unmovable":buff(h,"坚定",1)
+		"Vicious":buff(h,"凶恶",n)
+		"Whirlwind","Skewer":hits=fee
+		"Abrasive":buff(h,"荆棘",n)
+		"Accelerant":buff(h,"触媒",n)
+		"Accuracy":buff(h,"精准",n)
+		"Afterimage":buff(h,"余像",n)
+		"Anticipate":
+			h.tempdex+=dex
+			dex=0
+		"BladeSymphony":
+			if ally:buddy.make_knives(ally,knives)
+		"Blur":buff(h,"残影",1)
+		"BouncingFlask":poison*=hits
+		"BubbleBubble":
+			if e.poison==0:poison=0
+		"BulletTime":
+			buff(h,"禁抽",1)
+			for o in h.hand:props(h,o).free=true
+		"Burst":buff(h,"重复技能",n)
+		"CalculatedGamble","StormOfSteel","ShadowStep":
+			var old=h.hand
+			h.hand=[]
+			for o in old:discard(h,o)
+			if id=="CalculatedGamble":draw=old.size()
+			elif id=="ShadowStep":buff(h,"下回暗影",1)
+			else:make_knives(h,old.size(),up)
+		"CorrosiveWave":buff(h,"抽毒",n)
+		"Concoct":
+			if ally:buff(ally,"调制",n)
+		"DodgeAndRoll":buff(h,"闪躲",blocks)
+		"Envenom":buff(h,"涂毒",n)
+		"EscapePlan":
+			var last=draw_cards(h,draw)
+			if last=="" or card(last).kind!="技能":blocks=0
+			draw=0
+		"Expertise":buff(h,"保留",1)
+		"Expose":
+			e.block=0
+			e.artifact=0
+		"Fade":
+			if ally:ally.tempdex+=dex
+			dex=0
+		"FanOfKnives":buff(h,"刀扇",1)
+		"Finisher":hits=h.attacks
+		"Flanking":
+			if ally:buff(ally,"夹击",1)
+		"Flechettes":hits=h.hand.filter(func(o):return card(o).kind=="技能").size()
+		"Sidestep":
+			buff(h,"侧步",energy)
+			energy=0
+		"HiddenDaggers":
+			request(h,"暗器",n,knives,up)
+			knives=0
+		"InfiniteBlades":
+			buff(h,"无尽",knives)
+			knives=0
+		"KnifeTrap":
+			for o in h.spent.filter(knife):
+				h.spent.erase(o)
+				auto(h,upgrade(o) if up else o)
+		"Malaise":
+			weak=fee+int(up)
+			e.str-=weak
+		"MasterPlanner":buff(h,"谋划",1)
+		"Mirage":blocks=e.poison
+		"Murder":d+=n*h.drawn
+		"Nightmare":request(h,"复制",1,n)
+		"NoxiousFumes":
+			buff(h,"毒雾",poison)
+			poison=0
+		"PhantomBlades":buff(h,"幻影",n)
+		"PiercingWail":e.temp-=n
+		"PreciseCut":d-=n*h.hand.size()
+		"Predator":
+			buff(h,"猎杀",draw)
+			draw=0
+		"SerpentForm":buff(h,"群蛇",n)
+		"Shadowmeld":buff(h,"融影",1)
+		"Sneaky":buff(h,"鬼祟",n)
+		"Speedster":buff(h,"速行",n)
+		"ToolsOfTheTrade":
+			buff(h,"工具",draw)
+			draw=0
+		"Tracking":buff(h,"跟踪",1)
+		"UpMySleeve":mark.less=mark.get("less",0)+1
+		"WellLaidPlans":buff(h,"计划",1)
+		"WraithForm":
+			buff(h,"无实体",n)
+			buff(h,"幽魂",1)
+		"Shiv","InkShiv":
+			d+=power(h,"精准")+(power(h,"幻影") if h.daggers==0 else 0)
+			h.daggers+=1
+	var live=e.hp>0
+	if c.kind=="攻击":strike(h,d,hits)
+	if blocks:guard(h,blocks)
+	h.str+=str_gain
+	h.dex+=dex
+	e.poison+=poison
+	e.weak+=weak
+	expose(h,vuln)
+	h.energy+=energy
+	if a[11]:heal(h,a[11])
+	if knives:make_knives(h,knives,false,id=="BladeOfInk")
+	if draw:draw_cards(h,draw)
+	match id:
+		"Anger","Outrage":
+			h.trash.append(copy_card(h,k))
+			if id=="Outrage" and ally:ally.trash.append(buddy.make(ally,simple(k)+("+" if up else "")))
+		"Armaments":
+			if up:
+				for j in h.hand.size():h.hand[j]=upgrade(h.hand[j])
+			else:request(h,"升级")
+		"BattleTrance":buff(h,"禁抽",1)
+		"Cinder","TrueGrit":
+			if id=="TrueGrit" and up:request(h,"消耗")
+			elif h.hand.size():exhaust(h,h.hand.pop_at(rng.randi_range(0,h.hand.size()-1)))
+		"Dominate":h.str+=e.vuln*n
+		"Feed":
+			if live and e.hp<=0:
+				s.fed=s.get("fed",0)+n
+				heal(h,n)
+		"FightMe":e.str+=n
+		"Headbutt":request(h,"置顶")
+		"Mangle":e.temp-=n
+		"MoltenFist":expose(h,e.vuln)
+		"Pillage":
+			for j in 10:
+				var o=draw_cards(h,1)
+				if o=="" or card(o).kind!="攻击":break
+		"SetupStrike":h.temp+=a[5]
+		"Thrash":
+			var picks=h.hand.filter(func(o):return card(o).kind=="攻击")
+			if picks.size():
+				var o=random_item(picks)
+				h.hand.erase(o)
+				mark.extra=mark.get("extra",0)+val(o)[1]+props(h,o).get("extra",0)
+				exhaust(h,o)
+		"Unrelenting":buff(h,"免费攻击",1)
+		"Acrobatics","DaggerThrow","Survivor","Prepared":request(h,"丢弃",draw if id=="Prepared" else 1)
+		"HandTrick":request(h,"奇巧")
+		"Outbreak":poison_tick()
+		"Pounce":buff(h,"免费技能",1)
+		"Strangle":e.strangle+=n
+		"TheHunt":
+			if live and e.hp<=0:h.hunt+=1
+
+
+func end_side():
+	var h=my()
+	if h.hp<=0:return
+	var picks=h.hand.filter(func(o):return card(o).kind=="攻击")
+	shuffle(picks)
+	for k in picks.slice(0,power(h,"惊逃")):
+		if h.hand.has(k):
+			h.hand.erase(k)
+			auto(h,k)
+	for k in h.spent.duplicate():
+		if card(k).id=="HowlFromBeyond":
+			h.spent.erase(k)
+			auto(h,k)
+	h.choices=[]
+	if not power(h,"保留") and not power(h,"计划"):
+		for k in h.hand.duplicate():
+			if "保留" in tags(k) or (knife(k) and power(h,"幻影")):continue
+			h.hand.erase(k)
+			h.trash.append(k)
+	guard(h,power(h,"覆甲"),false)
+
+func defend():
+	var h=my()
+	if h.hp<=0:return
+	var hit=incoming()
+	var damage=maxi(0,hit-h.block)
+	h.block=maxi(0,h.block-hit)
+	lose(h,damage,false)
+	if power(h,"覆甲"):buff(h,"覆甲",-1)
+	s.enemy.hp-=power(h,"荆棘")+power(h,"反伤")
+	if power(h,"无实体"):buff(h,"无实体",-1)
+
+func new_turn():
+	var h=my()
+	if h.hp<=0:return
+	if not power(h,"壁垒") and not power(h,"残影"):h.block=0
+	if power(h,"残影"):buff(h,"残影",-1)
+	for tag in ["巨像","反伤","狂怒","禁抽","抽毒","保留","调制","重复攻击","重复技能","夹击","暗影","融影"]:h.powers.erase(tag)
+	for mark in h.mods.values():
+		mark.erase("free")
+		mark.erase("quick")
+	h.done=false
+	h.injured=false
+	h.guarded=false
+	h.burn=0
+	h.temp=0
+	h.tempdex=0
+	h.attacks=0
+	h.skills=0
+	h.daggers=0
+	h.energy=3+power(h,"薪火")+power(h,"侧步")
+	h.str+=power(h,"恶魔")
+	h.dex-=power(h,"幽魂")
+	s.enemy.poison+=power(h,"毒雾")
+	buff(h,"暗影",power(h,"下回暗影"))
+	# Aggression resolves before the normal draw. It moves the original instance.
+	if power(h,"斗狠")>0:
+		var picks=h.trash.filter(func(o):return card(o).kind=="攻击")
+		shuffle(picks)
+		for o in picks.slice(0,power(h,"斗狠")):
+			if h.hand.size()>=10:break
+			h.trash.erase(o)
+			give(h,upgrade(o))
+	for o in h.night:give(h,o)
+	h.night=[]
+	lose(h,power(h,"狱火失血"))
+	lose(h,power(h,"披风失血"))
+	guard(h,power(h,"披风"),false)
+	guard(h,power(h,"闪躲"),false)
+	draw_cards(h,5+power(h,"猎杀"),false)
+	make_knives(h,power(h,"无尽"))
+	if power(h,"工具"):
+		draw_cards(h,power(h,"工具"))
+		request(h,"丢弃",power(h,"工具"))
+	for tag in ["猎杀","闪躲","侧步","下回暗影"]:h.powers.erase(tag)
+
+func enemy_turn():
+	var e=s.enemy
+	for side in sides():side.end_side()
+	if e.hp>0:poison_tick()
+	var hit=intent()
+	if e.hp>0:
+		for side in sides():side.defend()
+	if wiped() or e.hp<=0:
+		check_end()
+		return
+	e.turn+=1
+	e.weak=maxi(0,e.weak-1)
+	e.vuln=maxi(0,e.vuln-1)
+	e.temp=0
+	e.strangle=0
+	for side in sides():
+		side.new_turn()
+		side.s.news="敌人发动攻击 %d。回合 %d 开始。"%[hit,e.turn]
+		if side.my().hp<=0:side.my().done=true
+	check_end()

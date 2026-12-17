@@ -1,0 +1,656 @@
+extends CanvasLayer
+
+const Native=preload("res://SpireFrontier/demo/native.gd")
+const Model=preload("res://SpireFrontier/demo/expedition.gd")
+const Link=preload("res://SpireFrontier/demo/link.gd")
+const Art=preload("res://SpireFrontier/demo/landscape.gd")
+const Halo=preload("res://SpireFrontier/demo/rarity.gd")
+const C=Halo.COLORS
+const GOLD="ffdb92"
+const IVORY="f3ecdc"
+const TEAL="88e5cf"
+const DIM="a1b9bd"
+const RED="ff9983"
+var g=Model.new()
+var net
+var s:
+	get:return g.s
+var embedded=false
+var sheet=""
+var read_save:Callable
+var write_save:Callable
+var can_open:Callable
+var field
+var book
+var canvas
+var launcher
+var font
+var tab=""
+var page=0
+var chosen=0
+var building=0
+var tier=0
+var source=0
+var server_index=0
+var search=""
+var current=""
+var notice=""
+var save_error=""
+var fatal=""
+var confirming=false
+var last_size=Vector2.ZERO
+var tex_cache={}
+var last_serial=-1
+var opened=false
+var refreshing=false
+var demo_test=false
+var drag_card=-1
+var drag_piece
+const V=Vector2(1440,810)
+const MAP="res://images/atlases/ui_atlas.sprites/map/icons/map_"
+
+func _ready():
+	font=SystemFont.new()
+	font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","SimHei"])
+	field=Control.new()
+	add_child(field)
+	field.size=V
+	field.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	book=field
+	launcher=button("雾境远征   F8",1170,663,232,54,open_game,1,21)
+	launcher.tooltip_text="SpireFrontier   /   搜索、战斗、撤离"
+	var from_disk=""
+	if embedded:
+		if read_save.is_valid():from_disk=read_save.call()
+	else:
+		var args=OS.get_cmdline_user_args()
+		var master=ProjectSettings.globalize_path("res://").path_join("../data/cards.csv").simplify_path()
+		if args.size() and args[0].ends_with(".csv"):master=args[0]
+		if sheet.is_empty():sheet=FileAccess.get_file_as_string(master)
+		if not demo_test and FileAccess.file_exists("user://expedition-v2.json"):from_disk=FileAccess.get_file_as_string("user://expedition-v2.json")
+	fatal=g.setup(sheet)
+	if fatal=="" and from_disk!="":
+		if not g.restore(from_disk):fatal="营地记录格式不匹配，已暂停写入以保护存档。"
+		elif s.stage=="battle":g.depart_battle()
+	net=Link.new(g)
+	reframe()
+	if not embedded:open_game()
+
+func reframe():
+	last_size=get_viewport().get_visible_rect().size
+	var factor=minf(last_size.x/V.x,last_size.y/V.y)
+	field.scale=Vector2.ONE*factor
+	field.position=(last_size-V*factor)*.5
+func checkpoint():
+	if fatal!="" or demo_test:return
+	var text=JSON.stringify(s)
+	var ok=false
+	if embedded:
+		if write_save.is_valid():ok=write_save.call(text)
+	else:
+		var f=FileAccess.open("user://expedition-v2.json",FileAccess.WRITE)
+		if f:
+			f.store_string(text)
+			f.close()
+			ok=true
+	save_error="" if ok else "存档写入失败，请勿关闭"
+func open_game():
+	if opened:return
+	if embedded and can_open.is_valid() and not can_open.call():return
+	opened=true
+	launcher.hide()
+	render()
+func close_game():
+	if net.live and tab!="leave":
+		go("leave")
+		return
+	net.stop()
+	checkpoint()
+	if not embedded:
+		get_tree().quit()
+		return
+	opened=false
+	tab=""
+	if is_instance_valid(book) and book!=field:book.queue_free()
+	book=field
+	launcher.show()
+func _exit_tree():
+	if net:net.stop()
+func begin_card(index,piece):
+	drag_card=index
+	drag_piece=piece
+func _input(event):
+	if opened and drag_card>=0 and is_instance_valid(drag_piece):
+		var point=field.get_local_mouse_position()
+		if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			drag_piece.position=point
+			drag_piece.scale=Vector2.ONE*.68
+			drag_piece.z_index=9
+		elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed:
+			var index=drag_card
+			drag_card=-1
+			if point.y<510:
+				get_viewport().set_input_as_handled()
+				act("play",index)
+			else:call_deferred("render")
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_F8:
+			if opened:close_game()
+			else:open_game()
+			get_viewport().set_input_as_handled()
+		elif opened and event.keycode==KEY_SPACE and s.get("stage")=="battle" and tab=="":
+			get_viewport().set_input_as_handled()
+			act("end")
+		elif opened and event.keycode==KEY_ESCAPE:
+			if tab!="":go("")
+			else:close_game()
+			get_viewport().set_input_as_handled()
+func _process(_delta):
+	if not net:return
+	if get_viewport().get_visible_rect().size!=last_size:reframe()
+	if not opened:
+		if embedded and can_open.is_valid():launcher.visible=can_open.call()
+		return
+	net.tick()
+	if net.dirty:
+		net.dirty=false
+		checkpoint()
+	if net.changed:
+		net.changed=false
+		if tab=="net" and net.live and not net.running:tab=""
+		render()
+
+func box(fill,border="45616a",radius=7):
+	var st=StyleBoxFlat.new()
+	st.bg_color=Color(fill)
+	st.border_color=Color(border)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(radius)
+	return st
+func put(n,x,y,w,h):
+	n.position=Vector2(x,y)
+	n.size=Vector2(w,h)
+	book.add_child(n)
+	return n
+func panel(x,y,w,h,fill="102532ed",border="415663",radius=10):
+	var p=Panel.new()
+	p.add_theme_stylebox_override("panel",box(fill,border,radius))
+	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	return put(p,x,y,w,h)
+func tx(message,x,y,w,h,px=20,ink=IVORY,align=0,wrap=false):
+	var n=Label.new()
+	n.add_theme_font_override("font",font)
+	n.add_theme_font_size_override("font_size",px)
+	n.add_theme_color_override("font_color",Color(ink))
+	n.text=str(message)
+	n.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	n.horizontal_alignment=align
+	n.clip_text=true
+	n.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	if wrap:n.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	return put(n,x,y,w,h)
+func button(message,x,y,w,h,cb,kind=0,px=18):
+	var n=Button.new()
+	n.text=message
+	n.focus_mode=Control.FOCUS_NONE
+	n.clip_text=true
+	n.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	n.add_theme_font_override("font",font)
+	n.add_theme_font_size_override("font_size",px)
+	var fills=["193340","d5a158","683936","29564f","382a24","15252f"]
+	var edges=["50717a","ffe29a","d28a68","7acabd","9d7548","35454b"]
+	var text_col=Color("251f17" if kind==1 else "fff0d2" if kind==4 else IVORY)
+	n.add_theme_color_override("font_color",text_col)
+	n.add_theme_color_override("font_hover_color",text_col)
+	n.add_theme_color_override("font_pressed_color",text_col)
+	n.add_theme_stylebox_override("normal",box(fills[kind],edges[kind]))
+	n.add_theme_stylebox_override("hover",box(Color(fills[kind]).lightened(.14),GOLD))
+	n.add_theme_stylebox_override("pressed",box(Color(fills[kind]).darkened(.15),TEAL))
+	n.add_theme_stylebox_override("disabled",box("233039","384b53"))
+	n.add_theme_color_override("font_disabled_color",Color("779198"))
+	n.pressed.connect(cb)
+	return put(n,x,y,w,h)
+func edit(value,placeholder,x,y,w):
+	var a=LineEdit.new()
+	a.text=value
+	a.placeholder_text=placeholder
+	a.add_theme_font_override("font",font)
+	a.add_theme_font_size_override("font_size",22)
+	a.add_theme_stylebox_override("normal",box("091820","53737f"))
+	a.add_theme_color_override("font_color",Color(IVORY))
+	a.max_length=32
+	return put(a,x,y,w,50)
+func texture(path):
+	if not tex_cache.has(path):
+		tex_cache[path]=load(path) if ResourceLoader.exists(path) else null
+	return tex_cache[path]
+func image(path,x,y,w,h):
+	var res=texture(path)
+	if not res:return false
+	var n=TextureRect.new()
+	n.texture=res
+	n.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	n.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	n.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	put(n,x,y,w,h)
+	return true
+func icon(key,x,y,sz):
+	var is_card=g.is_card(key)
+	var is_potion=g.world.potions.has(key)
+	var t=0 if is_potion else g.grade(key)
+	var file=""
+	if is_card:
+		var def=g.card(key)
+		file="card_atlas.sprites/"+("ironclad/" if def.who=="战士" else "silent/")+def.id.to_snake_case()
+	elif is_potion:file="potion_atlas.sprites/"+key
+	else:
+		var glow=Halo.new()
+		glow.tier=t
+		put(glow,x-6,y-6,sz+12,sz+12)
+		file="relic_atlas.sprites/"+key.get_slice(":",0)
+	if not image("res://images/atlases/"+file+".tres",x,y,sz,sz):
+		tx(g.item_title(key).split(" · ")[-1].left(1),x,y,sz,sz,int(sz*.54),C[t],1)
+
+func go(name):
+	tab=name
+	page=0
+	chosen=0
+	confirming=false
+	notice=""
+	net.note=""
+	render()
+func act(op,arg=""):
+	notice=""
+	confirming=false
+	net.note=""
+	var ok=net.action(op,arg)
+	if net.dirty:
+		net.dirty=false
+		checkpoint()
+	if ok and not net.guest and op in ["sort","add","store","salvage","upgrade","bench","armor","brew","print","forge","alchemy","unbrew"]:notice=s.news if op not in ["store","add","sort","salvage","unbrew"] else "整理完成"
+	if op in ["abandon","camp","launch","exit","skip","recruit","pass"] and ok:tab=""
+	render()
+func pager(total,per,x,y):
+	var pages=maxi(1,ceili(float(total)/per))
+	page=clampi(page,0,pages-1)
+	button("上一页",x,y,90,39,turn_page.bind(-1)).disabled=page<=0
+	tx("%d / %d"%[page+1,pages],x+91,y,93,39,18,DIM,1)
+	button("下一页",x+185,y,90,39,turn_page.bind(1)).disabled=page>=pages-1
+func turn_page(n):
+	page+=n
+	render()
+func render():
+	if refreshing or not opened:return
+	refreshing=true
+	drag_card=-1
+	drag_piece=null
+	if is_instance_valid(book) and book!=field:
+		book.visible=false
+		book.queue_free()
+	book=Control.new()
+	field.add_child(book)
+	book.size=V
+	var block=ColorRect.new()
+	block.color=Color("0b1720")
+	put(block,-3000,-3000,7440,6810)
+	if fatal!="":
+		tx("远征无法启动",300,200,840,58,36,GOLD,1)
+		tx(fatal,120,293,1200,110,23,IVORY,1,true)
+		button("关闭",620,500,200,52,close_game)
+		refreshing=false
+		return
+	if current!=s.stage:
+		tab=""
+		current=s.stage
+		page=0
+		confirming=false
+	if tab in ["","route"] and s.stage in ["map","battle"]:
+		var native=Native.new(self)
+		var ok=native.combat() if s.stage=="battle" and tab!="route" else native.map_view(tab=="route")
+		if not ok:
+			tx("无法加载游戏场景。请在游戏主菜单中启动，或使用工程的原版场景预览。",108,298,1224,80,24,IVORY,1)
+			button("保存并退出",594,452,252,58,close_game)
+		refreshing=false
+		return
+	canvas=Art.new()
+	canvas.game=g
+	canvas.mode=tab if tab!="" else s.stage
+	canvas.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	put(canvas,0,0,1440,810)
+	header()
+	if tab.begins_with("pile_"):read_pile()
+	match canvas.mode:
+		"pause":pause_menu()
+		"camp":camp()
+		"net":network()
+		"deck","stash":deck()
+		"shop":workshop()
+		"crew":residents()
+		"bag":bag()
+		"loot":loot()
+		"rescue":rescue()
+		"report":report()
+		"help":guide()
+		"leave","abandon":warning()
+	footer()
+	refreshing=false
+
+func header():
+	panel(0,0,1440,76,"0c1b25fa","475457",0)
+	tx("雾境远征",38,11,176,53,30,GOLD)
+	tx("无名者   Lv.%d     %d / %d 经验"%[s.lv,s.xp,60*s.lv],220,14,320,48,18,IVORY)
+	if s.stage in ["camp","report"]:
+		tx("矿石  %d       草药  %d       精华  %d"%[s.metal,s.herb,s.dust],525,14,398,48,19,TEAL)
+	else:
+		tx("生命  %d / %d     行动  %d     背包  %d / %d"%[s.party[0].hp,g.maxhp(),s.steps,s.bag.size(),g.capacity()],507,14,422,48,19,TEAL)
+	var mode="已联机" if net.live else "等待加入" if net.hosting else "连接中" if net.guest else "双人联机"
+	button(mode,958,15,136,45,go.bind("net"),3 if net.live else 0)
+	button("玩法",1106,15,93,45,go.bind("help"))
+	if tab!="":button("返回",1211,15,181,45,go.bind(""),1)
+	elif s.stage=="camp":button("返回主菜单" if embedded else "保存并退出",1211,15,181,45,close_game)
+	else:button("保存并离开",1211,15,181,45,close_game)
+func footer():
+	panel(0,741,1440,69,"0b1a23fa","394e56",0)
+	var msg=save_error if save_error else (net.note if net.note else (notice if notice else s.news))
+	tx(msg,34,744,868,61,17,RED if save_error else IVORY,0,true)
+	var info="单人远征    /    进度自动保存"
+	if net.live and net.ally.size():
+		var mate=net.ally
+		var pos=mate.get("pos",-1)
+		var zone=g.region().nodes[pos][0] if pos>=0 and pos<g.region().nodes.size() else "营地"
+		info="同伴   "+zone+"   "+{"battle":"战斗","loot":"搜刮","report":"已结算","camp":"整备","map":"探索","rescue":"营救"}.get(mate.stage,"")+"   "+("生命 %d / %d"%[mate.hp,mate.max] if pos>=0 else ("已准备" if net.peer_ready else ""))
+	elif net.hosting:info=net.endpoint+"     房间码  "+net.code
+	tx(info,910,749,482,48,17,TEAL,2)
+
+func camp():
+	panel(37,104,475,114,"10212ad9","58676a")
+	tx("月栖营地",61,110,232,52,32,GOLD)
+	tx("第 %d 次出发    /    常驻 %d 人    /    胸甲 +%d"%[s.wins+1,s.crew.size(),s.armor],62,163,441,36,18,IVORY)
+	for i in 5:
+		var x=[178,437,717,996,1254][i]
+		var y=[510,460,440,460,510][i]+18
+		button("%s   Lv.%d"%[g.world.benches[i][0],s.bench[i]],x-92,y,184,48,open_work.bind(i),4,19)
+	panel(40,639,1360,85,"0e202bed","677271")
+	button("整备牌组   %d"%s.deck.size(),59,656,189,52,go.bind("deck"))
+	button("仓库   %d"%s.stash.size(),262,656,160,52,go.bind("stash"))
+	button("遗物与药水",436,656,165,52,go.bind("bag"))
+	button("营地居民",615,656,142,52,go.bind("crew"))
+	button("地图   "+g.region().title,786,656,212,52,next_region,0)
+	var title="进入"+g.region().title if not net.hosting else "队伍出发"
+	if net.guest:title="取消准备" if net.ready else "准备出发"
+	if net.running:title="等候同伴撤离"
+	button(title,1019,653,358,58,act.bind("launch"),1,23).disabled=net.running
+	if net.hosting:
+		panel(987,109,411,81,"10252ee8","53747b")
+		tx("房主  "+net.endpoint,1006,115,368,30,18,TEAL,1)
+		tx("房间码   "+net.code,1006,145,368,36,23,GOLD,1)
+func next_region():
+	if net.guest or net.running:return
+	var keys=g.world.maps.keys()
+	if keys.size()==1:
+		notice="当前开放密林，地图有两处撤离点。"
+		render()
+		return
+	act("region",keys[(keys.find(s.map)+1)%keys.size()])
+func open_work(i):
+	building=i
+	tier=0
+	search=""
+	go("shop")
+
+
+func title(name,detail):
+	tx(name,65,87,1280,58,33,GOLD)
+	tx(detail,67,147,1310,38,18,DIM)
+func network():
+	title("双人远征","两位玩家各用自己的营地与牌组。可分头探索，进入同一战斗时合流。只在信任的局域网或虚拟局域网使用。")
+	panel(60,210,645,469)
+	panel(735,210,645,469)
+	tx("创建房间",95,235,505,45,27,TEAL)
+	tx("选择朋友能访问的本机 IPv4，房间使用 TCP 28742。",95,293,575,46,18,IVORY,0,true)
+	var addr=net.addresses[server_index%net.addresses.size()]
+	button(addr+"    切换网卡",95,363,540,50,cycle_addr).disabled=net.hosting or net.guest
+	tx("127.0.0.1 仅供本机双开测试。" if addr=="127.0.0.1" else "将上面的地址和创建后的 8 位房间码告诉朋友。",95,424,560,45,17,GOLD)
+	if net.hosting:
+		tx("房间码    "+net.code,95,478,550,55,29,GOLD)
+		button("关闭房间",95,566,540,60,disconnect_lan,2)
+	else:
+		button("创建房间",95,566,540,60,start_host,1).disabled=net.guest or s.stage!="camp"
+	tx("加入朋友",770,235,544,45,27,TEAL)
+	tx("请使用相同版本的 Mod、卡牌表与地图数据。",770,293,556,46,18)
+	var ip=edit(net.endpoint if net.guest else "","房主 IPv4",770,360,535)
+	var code=edit("","8 位房间码",770,431,535)
+	code.max_length=8
+	tx("加入后点「准备出发」，由房主开始。",770,501,552,42,17,DIM)
+	if net.guest:button("断开连接",770,566,535,60,disconnect_lan,2)
+	else:button("加入房间",770,566,535,60,start_join.bind(ip,code),1).disabled=net.hosting or s.stage!="camp"
+	tx("中途断开后，双方可继续各自的单人进度。重新联机须先回营。",65,685,1300,42,18,GOLD,1)
+func cycle_addr():
+	server_index=(server_index+1)%net.addresses.size()
+	render()
+func start_host():
+	net.host(net.addresses[server_index])
+	render()
+func start_join(ip,pin):
+	net.join(ip.text.strip_edges(),pin.text.strip_edges())
+	render()
+func disconnect_lan():
+	net.stop()
+	tab=""
+	render()
+func deck():
+	var equipped=tab=="deck"
+	var list=s.deck if equipped else s.stash
+	title("整备牌组" if equipped else "卡牌仓库","当前 %d 张，允许 %d 至 %d 张。  普通 %d/%d     稀有 %d/%d     传说 %d/%d     神话 %d/%d"%[s.deck.size(),g.region().min,g.region().max,g.count_tier(0),g.limit(0),g.count_tier(1),g.limit(1),g.count_tier(2),g.limit(2),g.count_tier(3),g.limit(3)])
+	button("切到仓库" if equipped else "切到牌组",1173,103,188,46,go.bind("stash" if equipped else "deck"),3)
+	pager(list.size(),8,1090,680)
+	for j in 8:
+		var i=page*8+j
+		if i>=list.size():break
+		var x=65+(j%2)*662
+		var y=202+int(j/2)*117
+		var k=list[i]
+		var t=g.grade(k)
+		panel(x,y,645,107,"132833f3",C[t])
+		icon(k,x+15,y+17,70)
+		tx("%s    %s    %s 费"%[g.item_title(k),g.card(k).who,g.fee_text(k)],x+100,y+7,417,36,19,C[t])
+		tx(g.describe(k),x+100,y+43,399,55,16,IVORY,0,true)
+		button("卸下" if equipped else "带上",x+515,y+10,115,40,act.bind("store" if equipped else "add",i),3)
+		if equipped:
+			button("已升级" if k.ends_with("+") else "升级",x+515,y+57,115,39,act.bind("upgrade",i),4).disabled=k.ends_with("+")
+		else:button("分解 +%d"%(1+t),x+515,y+57,115,39,act.bind("salvage",i),4)
+	if list.size()==0:tx("暂时没有卡牌",225,301,960,122,28,DIM,1)
+	if not equipped:button("按名称整理",64,681,152,39,act.bind("sort"))
+	var hint=g.restriction()
+	if hint=="":hint="升级消耗 1 至 4 矿石、1 草药、0 至 3 精华，刻印台等级须覆盖品质。" if equipped else "分解只返还矿石。价格回收尚未开放，带上后在牌组里升级。"
+	tx(hint,82 if equipped else 253,674,805,54,17,GOLD)
+
+func choose_tier(t):
+	tier=t
+	page=0
+	render()
+func filter_print(index):
+	source=index
+	page=0
+	render()
+func find_card(input):
+	search=input.text.strip_edges()
+	page=0
+	render()
+func workshop():
+	var b=building
+	var n=s.bench[b]
+	title("营地工坊","材料在成功撤离后入库。所有升级只影响自己的营地。")
+	for i in 5:button(g.world.benches[i][0],65+i*260,199,240,46,open_work.bind(i),1 if i==b else 0,19)
+	panel(64,265,364,438)
+	tx(g.world.benches[b][0]+"    Lv."+str(n),91,290,305,56,27,GOLD)
+	tx(g.world.benches[b][1],91,350,304,83,19,IVORY,0,true)
+	tx("升级工作台所需",91,468,300,47,18,TEAL)
+	tx("矿石 %d　草药 %d　精华 %d"%[n*2,n,n-1] if n<4 else "已达到最高等级",91,515,320,45,18,IVORY)
+	button("升级工作台",90,603,307,59,act.bind("bench",b),1).disabled=n>=4
+	if b==0 or b==4:
+		panel(453,265,912,438)
+		if b==0:
+			tx("远征胸甲    +"+str(s.armor),510,325,785,59,29,GOLD)
+			tx("每次锻造提升 5 点生命上限。当前生命上限 %d，每级铸甲炉可锻造两次。"%g.maxhp(),510,406,740,90,21,IVORY,0,true)
+			button("锻造    3 矿石 + 1 精华",510,557,385,64,act.bind("armor"),3)
+		else:
+			tx("精华萃取",510,325,785,59,29,GOLD)
+			tx("每升一级，单次萃取少消耗一份材料。",510,405,787,75,21)
+			for i in 2:button("%d %s    换 1 精华"%[6-n,["矿石","草药"][i]],510+i*386,557,347,64,act.bind("alchemy",i),3)
+		return
+	var list=[]
+	if b in [1,2]:
+		for t in 4:
+			button(g.TIERS[t],454+t*111,269,102,41,choose_tier.bind(t),3 if tier==t else 0).disabled=t>=n
+	if b==1:
+		var f=edit(search,"按牌名检索",912,266,251)
+		f.text_submitted.connect(func(_q):find_card(f))
+		button("检索",1173,269,90,42,find_card.bind(f))
+		button(["全部","战士","猎人"][source],1273,269,91,42,filter_print.bind((source+1)%3))
+		for k in g.cards:
+			if g.grade(k)==tier and (source==0 or g.card(k).who==["全部","战士","猎人"][source]) and (search.is_empty() or search in g.cname(k)):list.append(k)
+	elif b==2:
+		for k in g.region().relics:
+			if g.choices(k).has(tier):list.append(k+":"+str(tier))
+	else:
+		list=g.region().potions.slice(0,n*2)
+		tx("升级增加可酿制的药水，满级后配方消耗减少。",460,264,899,46,18,TEAL)
+	pager(list.size(),6,1088,663)
+	tx(["","消耗 %d 矿石、1 草药、%d 精华"%[2+tier,tier*2],"消耗 %d 矿石、%d 精华"%[tier+2,1+2*tier],"消耗 %d 草药"%(3 if n<4 else 2)][b],461,659,599,48,18,GOLD)
+	for j in 6:
+		var i=page*6+j
+		if i>=list.size():break
+		var k=list[i]
+		var x=454+j%2*460
+		var y=329+int(j/2)*107
+		panel(x,y,449,98)
+		icon(k,x+19,y+25,50)
+		var name_text=g.item_title(k)+("   %s费"%g.fee_text(k) if b==1 else "")
+		tx(name_text,x+85,y+6,279,36,18,C[tier])
+		tx(g.describe(k),x+85,y+41,267,50,15,IVORY,0,true)
+		button("制作",x+359,y+24,76,49,act.bind(["","print","forge","brew"][b],k),3)
+	if list.is_empty():tx("没有匹配的物品",536,414,722,114,24,DIM,1)
+
+func residents():
+	title("营地居民","在林中遇到同伴后，请带他们一起撤离。每位居民会提供永久加成。")
+	var names=["捏奥"]+g.region().npc
+	for i in names.size():
+		var k=names[i]
+		var x=65+i%2*661
+		var y=194+int(i/2)*103
+		var unlocked=s.crew.has(k)
+		panel(x,y,642,93,"173638" if unlocked else "12232eef","508780" if unlocked else "30434c")
+		tx(k,x+19,y+10,185,34,22,GOLD if unlocked else DIM)
+		tx(g.world.npc[k][0] if unlocked else "尚未回营",x+19,y+46,599,38,16,IVORY if unlocked else DIM)
+		tx(g.world.npc[k][1]+(" +"+str(g.world.npc[k][2]) if i else ""),x+207,y+10,413,34,18,TEAL if unlocked else DIM,2)
+func bag():
+	var base=s.stage=="camp"
+	var list=s.relics+s.potions if base else s.bag
+	title("遗物与随身药水" if base else "远征背包   %d / %d"%[list.size(),g.capacity()],"同名遗物自动装备最高档，多余副本转为 1 精华。药水随身携带，失败会丢失。" if base else "战利品撤离后生效。药水可直接使用，丢弃的东西无法恢复。")
+	pager(list.size(),8,1090,684)
+	for j in 8:
+		var i=page*8+j
+		if i>=list.size():break
+		var x=66+j%2*661
+		var y=207+int(j/2)*117
+		var k=list[i]
+		var potion=g.world.potions.has(k)
+		panel(x,y,643,106)
+		icon(k,x+25,y+25,55)
+		tx(g.item_title(k),x+109,y+9,380,37,20,TEAL if potion else C[g.grade(k)])
+		tx(g.describe(k),x+109,y+46,382,51,16,IVORY,0,true)
+		if base:
+			if potion:button("分解 +1 草药",x+499,y+29,127,47,act.bind("unbrew",i-s.relics.size()),4,16)
+			else:tx("已装备",x+486,y+25,127,52,19,GOLD,1)
+		else:
+			if potion:button("使用",x+505,y+9,115,38,act.bind("use",i),3)
+			button("丢弃",x+505,y+55,115,38,act.bind("drop",i),2)
+	if not base:button("整理背包",65,681,170,42,act.bind("sort"))
+	if not base:tx("本次收集    矿石 %d     草药 %d     精华 %d"%s.goods,266,679,669,46,18,TEAL)
+
+
+func loot():
+	title("整理战利品","物品可逐件带走，空间不足时先整理背包。离开后这里的物品将消失。")
+	button("背包  %d / %d"%[s.bag.size(),g.capacity()],1144,103,220,46,go.bind("bag"),3)
+	pager(s.floor.size(),4,63,662)
+	for j in 4:
+		var i=page*4+j
+		if i>=s.floor.size():break
+		var k=s.floor[i]
+		var x=720-166*mini(4,s.floor.size())+332*j
+		var t=0 if g.world.potions.has(k) else g.grade(k)
+		panel(x,225,311,390,"142d38ee",C[t])
+		icon(k,x+98,266,115)
+		tx(g.item_title(k),x+14,396,283,42,22,C[t],1)
+		tx(g.describe(k),x+24,437,263,91,17,IVORY,1,true)
+		button("收入背包",x+28,541,255,49,act.bind("take",i),3)
+	if s.floor.is_empty():tx("此地已搜空",372,328,700,80,33,TEAL,1)
+	button("继续探索" if s.floor.is_empty() else "留下其余物品并离开",966,647,406,65,act.bind("pass"),1,21)
+
+func rescue():
+	title("林间相遇","护送同伴到撤离点，即可邀请其常驻营地。")
+	var person=g.world.npc[s.stranger]
+	panel(255,220,930,416)
+	tx(s.stranger,277,265,886,62,39,GOLD,1)
+	tx("「"+person[0]+"」",280,346,880,64,23,IVORY,1,true)
+	tx("常驻效果    "+person[1]+" +"+str(person[2]),277,421,886,53,21,TEAL,1)
+	button("独自离开",396,519,277,59,act.bind("skip"))
+	button("护送回营",744,519,277,59,act.bind("recruit"),1)
+
+func report():
+	panel(187,137,1066,538)
+	tx(s.report,239,182,961,330,23,IVORY,1,true)
+	button("回到月栖营地",526,557,390,65,act.bind("camp"),1,23)
+
+func guide():
+	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是无名者，战士与猎人的牌可以自由混搭。")
+	var help=[
+	["准备","点击工坊制作卡牌、胸甲、药水与遗物。更高品质需要先升级设备。出发前检查牌组数量与品质上限。"],
+	["探索","沿金色地点自由移动，来路也能走。每步消耗一次行动，耗尽后每步消耗 6 点生命。营火只能治疗一次。"],
+	["战斗","点击手牌或向上拖动出牌。点背包使用药水。空格结束回合。右上角齿轮可以保存离开或放弃。"],
+	["带回物资","回到南岸渡口或前往北侧绳梯，点安全撤离。成功后材料和战利品入库，幸存者加入营地。"],
+	["失败代价","倒下或放弃会丢掉本次收集的战利品、身上的药水和未护送的同伴。已装备遗物和出发时的牌组保留。"],
+	["双人远征","各自移动、出牌和撤离。进入队友正在战斗的节点即可增援。此时共享敌人，各自结束回合后敌人才行动。"]]
+	for i in help.size():
+		var x=68+int(i%2)*665
+		var y=202+int(i/2)*164
+		panel(x,y,636,148)
+		tx(help[i][0],x+22,y+9,584,40,22,GOLD)
+		tx(help[i][1],x+22,y+49,584,82,18,IVORY,0,true)
+func warning():
+	var abandon=tab=="abandon"
+	panel(263,245,914,315)
+	tx("放弃这次远征？" if abandon else "断开并保存？",293,274,854,66,31,GOLD,1)
+	tx("背包、未入库材料和未回营的同伴都将失去。" if abandon else "同伴可继续单人行动。重新组队需要双方都回到营地。",297,350,846,62,20,IVORY,1,true)
+	button("继续游戏",434,451,259,54,go.bind(""))
+	button("放弃远征" if abandon else "断开并离开",736,451,259,54,act.bind("abandon") if abandon else close_game,2)
+
+
+func pause_menu():
+	title("远征菜单","各自保存进度。联机双方断开后，都能独立完成本次探索。")
+	button("继续远征",490,238,460,63,go.bind(""),1)
+	button("玩法",490,329,460,63,go.bind("help"))
+	button("保存并离开",490,420,460,63,close_game)
+	button("放弃本次远征",490,511,460,63,go.bind("abandon"),2)
+
+func read_pile():
+	var list=s.deck
+	var text="出发牌组"
+	var h=g.my()
+	if tab!="pile_deck":
+		text=tab.trim_prefix("pile_")
+		list={"抽牌堆":h.draw,"弃牌堆":h.trash,"消耗堆":h.spent}[text].duplicate()
+		if text=="抽牌堆":list.sort()
+	title(text,"共 %d 张牌"%list.size())
+	pager(list.size(),8,1090,682)
+	for j in 8:
+		var i=page*8+j
+		if i>=list.size():break
+		var k=list[i]
+		var x=65+(j%2)*661
+		var y=192+int(j/2)*118
+		panel(x,y,642,106)
+		icon(k,x+17,y+16,70)
+		tx(g.item_title(k)+"     "+g.fee_text(k)+" 费",x+107,y+8,522,37,19,C[g.grade(k)])
+		tx(g.describe(k),x+107,y+43,515,52,16,IVORY,0,true)

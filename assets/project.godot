@@ -6,3 +6,9 @@ config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
+
+[display]
+window/size/viewport_width=1440
+window/size/viewport_height=810
+window/size/window_width_override=1200
+window/size/window_height_override=675

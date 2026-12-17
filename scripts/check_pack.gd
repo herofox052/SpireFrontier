@@ -18,5 +18,18 @@ func _initialize() -> void:
                 push_error("Missing %s.%s" % [lang, key])
                 quit(1)
                 return
+    var demo = load("res://SpireFrontier/demo/frontier.tscn")
+    if demo == null or not FileAccess.file_exists("res://SpireFrontier/demo/world.json"):
+        push_error("Missing expedition resources")
+        quit(1)
+        return
+    var ui = demo.instantiate()
+    var view = load("res://SpireFrontier/demo/native.gd")
+    var ready = ui.has_method("render") and view != null and view.can_instantiate()
+    ui.free()
+    if not ready:
+        push_error("Expedition script unavailable")
+        quit(1)
+        return
     print("SpireFrontier pack check OK")
     quit(0)

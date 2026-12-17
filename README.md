@@ -1,8 +1,6 @@
-# SpireFrontier
+# SpireFrontier 雾境远征
 
-《杀戮尖塔 2》合作探索 Mod 的开发工程，名称暂定。目标是保留原版节点地图的表现，允许队伍在地点间自由移动、折返并升级起始基地。
-
-目前的 v0.1.0 只检查加载入口、地图与联机接口和资源包，不会修改地图、战斗、存档或基地数据。这个版本用于搭建和验证开发环境。
+双人可分路的搜打撤原型，当前为 v0.2.0。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -18,7 +16,7 @@
 .\build.cmd
 ~~~
 
-第一条只编译，第二条会编译、导出资源并从导出的 PCK 回读中英文标签。构建完成时查看 artifacts\compatibility.txt，核对游戏、依赖和包文件的 SHA-256。构建不会写入 Steam 目录。
+第一条只编译，第二条会编译、导出资源并从导出的 PCK 回读中英文标签及场景入口。构建完成时查看 artifacts\compatibility.txt，核对游戏、依赖和包文件的 SHA-256。构建不会写入 Steam 目录。
 
 ## 工程结构
 
@@ -28,21 +26,29 @@
 | assets/project.godot | 独立资源工程，使用 MegaDot 打开。只打包本项目的资源 |
 | SpireFrontier.json | 模组清单。保留 affects_gameplay 为 true，让游戏检查联机双方的玩法模组 |
 | scripts/check_pack.gd | 仅在开发时回读资源包，不随 Mod 发布 |
-| artifacts/SpireFrontier | 构建成功后生成的同名 JSON、DLL 和 PCK 文件 |
+| artifacts/SpireFrontier | 构建成功后生成的同名 JSON、DLL、PCK 和 cards.csv |
 
 如需在 IDE 中直接编译，先设置 STS2_GAME 和 STS2_BASELIB 环境变量，再打开解决方案。只使用 build.cmd 时不需要配置系统环境变量。
 
-## 协作及测试
 
-- 从 main 建立功能分支。每次提交前运行完整构建，检查 git status，勿提交游戏程序集、拆出的素材、本地配置或个人存档。
-- 手动测试前先退出游戏。将完整的 artifacts\SpireFrontier 目录放在游戏安装目录的 mods 下，避免保留多份同名模组。在游戏的模组设置中确认加载状态，检查日志中标签是否为 True。此步骤会让游戏加载开发版，日常游玩可先移出该目录。
-- 联机时双方使用同一游戏版本、BaseLib 和同一份构建产物，并核对影响玩法的其他模组。朋友只参与游玩时不需要 SDK 或编辑器。
-- 后续测试至少覆盖两人选点分歧、反复往返、基地升级的重复扣费、切换房间、存读档和掉线重连。以上项目还没有实机验证。
+## 远征结构
 
-## 地图与联机设计笔记
+- src/Entry.cs 在 NMainMenu 准备完毕后挂接 F8 入口，通过 ModStorage 读取卡牌表，写入本地独立存档。
+- assets/SpireFrontier/demo/world.json 定义地图、邻接边、特殊目的地、敌人、掉率、居民、遗物和药水。节点编号从 0 开始，索引 0 是入场点。新增地图后在营地切换。遗物的四个数值按普通、稀有、传说、神话排列，以 null 禁用某档。新增独特机制还需在 expedition.gd 接线。
+- native.gd 在本机加载原版 PackedScene，只在新实例进入场景树之前移除常规爬塔脚本并绑定远征操作，不替换其他实例或共享资源。战斗场景保留原版组件树与角色骨骼，房间状态独立。view.gd 管理营地、背包、操作与存档，landscape.gd 绘制营地，rarity.gd 绘制遗物光效。
+- expedition.gd 处理规则、卡牌实例、掉落与结算。data/cards.csv 以 ID 和品质为复合主键。修改数值无需重新编译，游戏内重启前将表同步到 mods/SpireFrontier。不要用构建产物覆盖正在编辑的设计表。
+- link.gd 实现双人局域网直连和版本校验，房主处理远征输入，双方保有各自的营地。联机房间码只用于可信网络上的入房确认。协议改变时更新 PROTOCOL。
 
-- 地图视图可从 NMapScreen 入手，图结构使用 ActMap 和 MapCoord。当前版本 RunState.AddVisitedMapCoord 对已经记录过的坐标会返回 false。自由折返需要区分探索记录、队伍当前位置和本次访问的房间。
-- 优先验证 MapSelectionSynchronizer 的选点投票流程，以及 ActionQueueSynchronizer 的同步动作流程。基地升级需要同步资源花费与等级变更。队伍是否能分开走、基地是否跨局继承都还没有定案。
-- 复用原版美术时从玩家自己的游戏安装中引用。不要把游戏的原始资源放入 Git 或打包分发。
+## 测试与协作
 
-[社区 Mod 开发文档](https://github.com/Alchyr/ModTemplate-StS2/wiki) · [创意工坊发布规则](https://megacrit.com/sts2-mod-rules/)
+Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上文准备 local.json。独立预览需本机 Steam 版游戏资源，预览绑定的本机路径只写到被忽略的 artifacts 目录。
+
+~~~powershell
+.\build.cmd
+.\preview.ps1 -Check
+.\preview.ps1
+~~~
+
+- tests/rules.gd 验证出发、结算、救援、升级、好勇斗狠、价格和卡牌执行路径。tests/pair.gd 用两个 MegaDot 进程跑 TCP 回环测试，端口 38853。tests/ui.gd 以真实场景测试按钮、鼠标点选、选牌、工作台和撤离。测试目录及本地扩展描述不会进入交付包。
+- 游戏内测试时将 artifacts/SpireFrontier 完整目录放入游戏 mods 下。启动日志中应出现 [SpireFrontier] Menu attached。主菜单按 F8。联机请采用相同构建和卡牌表。
+- 使用本地 Git 功能分支协作，只提交源码、数据和测试。游戏程序集、资源、缓存、个人配置与存档均不提交。
