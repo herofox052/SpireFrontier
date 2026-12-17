@@ -66,8 +66,7 @@
           "密林部落",
           835,
           113,
-          "boss",
-          "kin_priest"
+          "boss"
         ],
         [
           "月影苔地",
@@ -91,8 +90,7 @@
           "仪式场地",
           1030,
           483,
-          "boss",
-          "ceremonial_beast"
+          "boss"
         ],
         [
           "北侧绳梯",
@@ -202,6 +200,10 @@
         "elite": [
           "byrdonis",
           "vine_shambler"
+        ],
+        "boss": [
+          "kin_priest",
+          "ceremonial_beast"
         ]
       },
       "drops": {
@@ -307,8 +309,7 @@
           ],
           [
             "密林部落",
-            "boss",
-            "kin_priest"
+            "boss"
           ],
           [
             "月影苔地",
@@ -324,8 +325,7 @@
           ],
           [
             "仪式场地",
-            "boss",
-            "ceremonial_beast"
+            "boss"
           ],
           [
             "北侧绳梯",
@@ -429,7 +429,8 @@
           {
             "name": "墨灵沼泽",
             "weak": [
-              "scroll_of_biting"
+              "scroll_of_biting",
+              "sludge_spinner"
             ],
             "normal": [
               "inklet",
@@ -437,13 +438,15 @@
               "fogmog"
             ],
             "elite": [
-              "phantasmal_gardener"
+              "phantasmal_gardener",
+              "bygone_effigy"
             ]
           },
           {
             "name": "蔓生林地",
             "weak": [
-              "leaf_slime_s"
+              "leaf_slime_s",
+              "thieving_hopper"
             ],
             "normal": [
               "vine_shambler",
@@ -451,7 +454,8 @@
               "flyconid"
             ],
             "elite": [
-              "skulking_colony"
+              "skulking_colony",
+              "entomancer"
             ]
           },
           {
@@ -466,7 +470,8 @@
               "crawlers"
             ],
             "elite": [
-              "byrdonis"
+              "byrdonis",
+              "phrog_parasite"
             ]
           }
         ],
@@ -477,7 +482,8 @@
         20,
         15
       ],
-      "mythic_per_10000": 10
+      "mythic_per_10000": 10,
+      "sight": 2
     }
   },
   "monsters": {
@@ -634,6 +640,51 @@
         10,
         11,
         12
+      ]
+    ],
+    "sludge_spinner": [
+      "淤泥旋螺",
+      29,
+      [
+        5,
+        9,
+        7
+      ]
+    ],
+    "thieving_hopper": [
+      "偷窃草蜢",
+      26,
+      [
+        6,
+        8,
+        7
+      ]
+    ],
+    "bygone_effigy": [
+      "旧日雕像",
+      60,
+      [
+        11,
+        13,
+        15
+      ]
+    ],
+    "entomancer": [
+      "蜂群术士",
+      56,
+      [
+        11,
+        14,
+        13
+      ]
+    ],
+    "phrog_parasite": [
+      "异蛙寄生虫",
+      59,
+      [
+        10,
+        15,
+        14
       ]
     ]
   },
@@ -842,46 +893,11 @@
     "leaf_slime_s": "SlimesWeak",
     "flyconid": "FlyconidNormal",
     "skulking_colony": "SkulkingColonyElite",
-    "crawlers": "OvergrowthCrawlers"
-  },
-  "preview_groups": {
-    "kin_priest": [
-      "kin_follower",
-      "kin_priest",
-      "kin_follower"
-    ],
-    "crawlers": [
-      "shrinker_beetle",
-      "fuzzy_wurm_crawler"
-    ],
-    "inklet": [
-      "inklet",
-      "inklet",
-      "inklet"
-    ],
-    "leaf_slime_s": [
-      "leaf_slime_s",
-      "twig_slime_m",
-      "twig_slime_s"
-    ],
-    "snapping_jaxfruit": [
-      "snapping_jaxfruit",
-      "flyconid"
-    ],
-    "flyconid": [
-      "leaf_slime_m",
-      "flyconid"
-    ],
-    "phantasmal_gardener": [
-      "phantasmal_gardener",
-      "phantasmal_gardener",
-      "phantasmal_gardener",
-      "phantasmal_gardener"
-    ],
-    "scroll_of_biting": [
-      "scroll_of_biting",
-      "scroll_of_biting",
-      "scroll_of_biting"
-    ]
+    "crawlers": "OvergrowthCrawlers",
+    "sludge_spinner": "SludgeSpinnerWeak",
+    "thieving_hopper": "ThievingHopperWeak",
+    "bygone_effigy": "BygoneEffigyElite",
+    "entomancer": "EntomancerElite",
+    "phrog_parasite": "PhrogParasiteElite"
   }
 }

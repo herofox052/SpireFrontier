@@ -7,10 +7,9 @@ var last_hover=-100
 var travel=false
 var camera=Vector2.ZERO
 var zoom=1.
-var last_node=-1
+var camera_ready=false
 var swap_from=-1
 var shown=""
-var pack_ui
 var district=0
 var resident=""
 var focus_item=-1
@@ -95,6 +94,13 @@ func _ready():
 		elif g.in_engine() and s.has("receipt"):
 			if not g.settle(s.receipt):fatal="战斗结算记录无效，已停止写入"
 		elif s.stage=="battle":g.depart_battle()
+	if fatal=="" and s.has("local_camera"):
+		var saved=s.local_camera
+		s.erase("local_camera")
+		if s.stage not in ["camp","report"] and saved is Array and saved.size()==3 and saved.all(func(n):return n is int):
+			camera=Vector2(saved[0],saved[1])/1000.
+			zoom=clampf(saved[2]/1000000.,.218,1.6)
+			camera_ready=true
 	net=Link.new(g)
 	reframe()
 	if not embedded:open_game()
@@ -106,7 +112,11 @@ func reframe():
 	field.position=(last_size-V*factor)*.5
 func checkpoint():
 	if fatal!="" or demo_test:return
-	var text=JSON.stringify(s)
+	# Camera state is local even when the host replaces the guest snapshot.
+	var save=s.duplicate()
+	if camera_ready and s.stage not in ["camp","report"]:
+		save.local_camera=[roundi(camera.x*1000),roundi(camera.y*1000),roundi(zoom*1000000)]
+	var text=JSON.stringify(save)
 	var ok=false
 	if embedded:
 		if write_save.is_valid():ok=write_save.call(text)
@@ -137,9 +147,6 @@ func close_game():
 	if is_instance_valid(book) and book!=field:book.queue_free()
 	book=field
 	launcher.show()
-func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(pack_ui) and pack_ui.dragging():
-		pack_ui.release(true)
 func _exit_tree():
 	if net:net.stop()
 func begin_card(index,piece):
@@ -147,9 +154,6 @@ func begin_card(index,piece):
 	drag_piece=piece
 func _input(event):
 	if inside_engine:return
-	if opened and is_instance_valid(pack_ui) and pack_ui.handle(event):
-		get_viewport().set_input_as_handled()
-		return
 	if opened and drag_card>=0 and is_instance_valid(drag_piece):
 		var point=field.get_local_mouse_position()
 		if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -190,7 +194,7 @@ func _process(_delta):
 	if net.dirty:
 		net.dirty=false
 		checkpoint()
-	if net.changed and not (is_instance_valid(pack_ui) and pack_ui.dragging()):
+	if net.changed:
 		net.changed=false
 		if tab=="net" and net.live and not net.running:tab=""
 		render()
@@ -337,7 +341,7 @@ func act(op,arg=""):
 	confirming=false
 	net.note=""
 	var ok=net.action(op,arg)
-	if op=="launch":last_node=-1
+	focus_item=-1
 	if op in ["field_add","field_store","swap"]:swap_from=-1
 
 	if net.dirty:
@@ -345,7 +349,7 @@ func act(op,arg=""):
 		checkpoint()
 	if ok and not net.guest and op in ["sort","add","store","salvage","upgrade","bench","armor","brew","print","forge","alchemy","unbrew"]:notice=s.news if op not in ["store","add","sort","salvage","unbrew"] else "整理完成"
 	if ok and op=="equip_kit":page=0
-	if ok and op in ["equip_kit","upgrade","armor","bench","print","forge","brew","alchemy","recruit","stow","pack","tidy","repair","reward","field_add","swap","field_store"]:
+	if ok and op in ["equip_kit","upgrade","armor","bench","print","forge","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store"]:
 		sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op in ["abandon","camp","launch","exit","skip","recruit","pass"] and ok:tab=""
@@ -362,7 +366,6 @@ func turn_page(n):
 func render():
 	if refreshing or not opened or inside_engine:return
 	refreshing=true
-	pack_ui=null
 	drag_card=-1
 	drag_piece=null
 	if is_instance_valid(book) and book!=field:
@@ -374,7 +377,7 @@ func render():
 	var next=s.get("stage","")+tab+str(district)+str(page)+str(building)+str(tier)+str(source)
 	if shown!=next:
 		shown=next
-		Motion.appear(book,0.,8)
+		if s.get("stage")!="map" or tab!="":Motion.appear(book,0.,8)
 	var block=ColorRect.new()
 	block.color=Color("0b1720")
 	put(block,-3000,-3000,7440,6810)
@@ -384,6 +387,7 @@ func render():
 		button("关闭",620,500,200,52,close_game)
 		refreshing=false
 		return
+	if s.stage in ["camp","report"]:camera_ready=false
 	if current!=s.stage:
 		resident=""
 		if s.stage!="battle":start_error=""
@@ -454,7 +458,7 @@ func footer():
 	if net.live and net.ally.size():
 		var mate=net.ally
 		var pos=mate.get("pos",-1)
-		var zone=g.region().nodes[pos][0] if pos>=0 and pos<g.region().nodes.size() else "营地"
+		var zone=g.ally_place(pos)
 		info="同伴   "+zone+"   "+{"battle":"战斗","loot":"搜刮","report":"已结算","camp":"整备","map":"探索","rescue":"营救"}.get(mate.stage,"")+"   "+("开战时生命 %d / %d"%[mate.hp,mate.max] if g.native_engine and mate.stage=="battle" else "生命 %d / %d"%[mate.hp,mate.max] if pos>=0 else ("已准备" if net.peer_ready else ""))
 	elif net.hosting:info=net.endpoint+"     房间码  "+net.code
 	tx(info,910,749,482,48,17,TEAL,2)
@@ -484,7 +488,7 @@ func next_region():
 	if net.guest or net.running:return
 	var keys=g.world.maps.keys()
 	if keys.size()==1:
-		notice="每次进入密林都会生成新路线，中央渡口和外围两处出口可撤离。"
+		notice="每次进入密林都会生成新路线。注意寻找散落在雾中的撤离点。"
 		render()
 		return
 	act("region",keys[(keys.find(s.map)+1)%keys.size()])
@@ -499,7 +503,7 @@ func title(name,detail):
 	tx(name,65,87,1280,58,33,GOLD)
 	tx(detail,67,147,1310,38,18,DIM)
 func network():
-	title("双人远征",("原版独立战斗。各自出牌、结束回合与撤离。经过队友的战斗节点不会参战。请在可信局域网使用。" if g.native_engine else "旧版预览战斗，仅可与预览版联机。进入同一战斗时合流。"))
+	title("双人远征",("原版独立战斗。各自出牌、结束回合与撤离。同一个战斗点也会各自抽取遭遇。请在可信局域网使用。" if g.native_engine else "旧版预览战斗，仅可与预览版联机。进入同一战斗时合流。"))
 	panel(60,210,645,469)
 	panel(735,210,645,469)
 	tx("创建房间",95,235,505,45,27,TEAL)
@@ -713,14 +717,13 @@ func residents():
 		tx(g.world.npc[k][0] if unlocked else "尚未回营",x+19,y+46,599,38,16,IVORY if unlocked else DIM)
 		tx(g.world.npc[k][1]+(" +"+str(g.world.npc[k][2]) if i else ""),x+207,y+10,413,34,18,TEAL if unlocked else DIM,2)
 func bag():
-	pack_ui=PackView.new()
-	pack_ui.attach(self)
+	PackView.new().attach(self)
 
 func loot():
 	if s.offers.is_empty():
 		bag()
 		return
-	title("选择一张卡牌","选择后请拖入背包。没选中的卡牌会留在这里。")
+	title("选择一张卡牌","选中的卡牌自动收下，占用 2 容量。空间不足时可先放下其他物品。")
 	var native=Native.new(self)
 	var candidates=s.offers[0]
 	for j in candidates.size():
@@ -753,9 +756,9 @@ func guide():
 	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是无名者，战士与猎人的牌可以自由混搭。")
 	var help=[
 	["准备","点击工坊制作卡牌、胸甲、药水与遗物。更高品质需要先升级设备。出发前检查牌组数量与品质上限。"],
-	["探索","拖动地图、滚轮缩放，点击相邻金圈移动。由内向外每圈增加 0.2 倍强度，最高 3 倍。行动耗尽后每步扣 6 生命。"],
-	["战斗",("先看地图敌人，点「调整牌组」把背包卡换上。非初始出战牌每战扣 1 耐久，损坏后回营地修复台修理。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
-	["带回物资","把物品拖进背包，可按 R 旋转卡牌。到渡口、绳梯或木筏点安全撤离。成功后物资入库，幸存者回营。"],
+	["探索","周围两圈可见，走过的路留在雾中。拖动地图或滚轮缩放，点击金圈移动。强度每圈增加 0.2 倍，最高 3 倍。"],
+	["战斗",("悬停查看怪物池。每次经过都要战斗，进入时重抽，即使同伴正在此处战斗。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
+	["带回物资","药水占 1 容量，卡牌占 2，遗物占 4。点击拾取，撤离后物资入库，幸存者回营。"],
 	["失败代价","倒下或放弃会丢掉本次收集的战利品、身上的药水和未护送的同伴。已装备遗物和出发时的牌组保留。"],
 	["双人远征",("各自移动、出牌、战斗和撤离。原版战斗只含自己，队友经过同一节点时不会加入。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
 	for i in help.size():

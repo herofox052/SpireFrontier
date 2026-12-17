@@ -123,7 +123,7 @@ func bar():
 		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("bag"),g.item_title(key)+"  "+g.describe(key)),root.get_child(-2))
 	if net.live and net.ally.size():
 		var m=net.ally
-		var place_name=g.region().nodes[m.pos][0] if m.pos>=0 else "营地"
+		var place_name=g.ally_place(m.pos)
 		caption("队友在"+place_name+("  ·  战斗中" if g.native_engine and m.stage=="battle" else "  ·  生命 "+str(m.hp) if m.pos>=0 else ""),970,74,430,36,18,v.TEAL)
 	var msg=v.save_error if v.save_error else net.note if net.note else v.notice
 	if msg:caption(msg,261,80,881,37,19,v.RED)
@@ -145,117 +145,13 @@ func map_view(preview=false):
 	mid.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	mid.stretch_mode=TextureRect.STRETCH_SCALE
 	mid.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	if s.get("layout",{}).has("rings"):
-		bg.position.x=-187
-		bg.size.x=1814
-		var atlas=preload("res://SpireFrontier/demo/atlas.gd").new()
-		atlas.attach(v,preview)
-		bar()
-		atlas.controls(self)
-		return true
-	var coords=[]
-	var region=g.region()
-	for pt in region.nodes:
-		coords.append(Vector2(pt[1],pt[2]) if s.has("layout") else Vector2(155+pt[1]*.94,70+pt[2]*.96))
-	var layer=map.get_node("Paths")
-	var near=g.neighbors()
-	var dots={}
-	for edge in region.edges:
-		var a=coords[edge[0]]
-		var b=coords[edge[1]]
-		var count=maxi(7,roundi(a.distance_to(b)/13.))
-		var route=edge.has(s.pos)
-		var dest=edge[0] if edge[0]!=s.pos else edge[1]
-		if route:dots[dest]=[]
-		for j in range(2,count-1):
-			var frac=float(j)/count
-			var p=a.lerp(b,frac)+(b-a).normalized().orthogonal()*6.*sin(frac*PI)
-			var dot=scene("ui/map_dot")
-			place(layer,dot,p.x-5,p.y-5,10,10)
-			dot.modulate=Color("b2381e") if route else Color("543318b5")
-			if route:
-				if edge[0]==s.pos:dots[dest].append(dot)
-				else:dots[dest].push_front(dot)
-	var legend={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"休息","elite":"精英","rescue":"营救","cache":"补给","boss":"首领"}
-	var symbols={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","rescue":"unknown","cache":"chest","boss":"chest_boss"}
-	for i in coords.size():
-		var p=coords[i]
-		var pt=region.nodes[i]
-		var type=pt[3]
-		var live=not preview and near.has(i)
-		var done=s.visited.has(i) or s.claimed.has(i)
-		var mate=net.ally.get("pos")==i
-		var group=Control.new()
-		group.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		v.put(group,p.x-50,p.y-39,100,78)
-		group.pivot_offset=Vector2(50,39)
-		var path=symbols[type]
-		var tip=pt[0]+"  ·  "+legend[type]
-		if type=="boss":tip+="  "+g.world.monsters[pt[4]][0]
-		var center=Vector2(50,39)
-		var sz=Vector2.ONE*(58 if type=="boss" else 64 if live or i==s.pos else 54)
-		if live:
-			var halo=v.Motion.sprite(group,v.texture(AT+"map_"+path+"_outline.tres"),center,sz*1.23)
-			halo.modulate=Color("ffed93")
-			v.Motion.pulse(halo,1.12)
-		var file=v.MAP+path+".tres"
-		if type=="boss":
-			var boss_file="res://images/ui/run_history/"+("ceremonial_beast" if pt[4]=="ceremonial_beast" else "the_kin")+"_boss.png"
-			if v.texture(boss_file):file=boss_file
-		var ico=v.Motion.sprite(group,v.texture(file),center,sz)
-		if done and i!=s.pos:ico.modulate=Color("736047ad")
-		if done or mate:
-			var ring=v.Motion.sprite(group,v.texture(AT+"map_circle_4.tres"),center,Vector2.ONE*(87 if i==s.pos else 70))
-			ring.modulate=Color("539dde" if mate and s.pos!=i else "c5371b" if s.pos==i else "65442899")
-			if i==s.pos:v.Motion.pulse(ring,1.1)
-		if mate:caption("队友",p.x+17,p.y-27,52,25,14,"9feeff")
-		var text=pt[0]
-		if type=="boss":text+=" · 首领"
-		if mate and net.ally.get("stage")=="battle":text+=(" · 经过" if g.native_engine else " · 合流")
-		if live or i==s.pos or type in ["exit","boss"]:
-			caption(text,p.x-74,p.y+24,148,24,15,"ffe597" if live else "fff5da",4)
-		if live:
-			var b=hit(pt[0],p.x-48,p.y-35,96,76,v.walk.bind(i,p,coords[s.pos]),tip)
-			hot(b,group)
-			b.mouse_entered.connect(light_path.bind(dots[i],true))
-			b.mouse_exited.connect(light_path.bind(dots[i],false))
-		else:
-			var hover=Control.new()
-			hover.tooltip_text=tip+(" · 已探索" if done else "")
-			hover.mouse_filter=Control.MOUSE_FILTER_STOP
-			v.put(hover,p.x-25,p.y-24,50,48)
-			hover.mouse_entered.connect(func():if is_instance_valid(group):group.scale=Vector2.ONE*1.12)
-			hover.mouse_exited.connect(func():if is_instance_valid(group):group.scale=Vector2.ONE)
+	bg.position.x=-187
+	bg.size.x=1814
+	var atlas=preload("res://SpireFrontier/demo/atlas.gd").new()
+	atlas.attach(v,preview)
 	bar()
-	v.panel(0,726,1440,84,"10212bf6","736449",0)
-	var x=145
-	for key in ["normal","elite","rest","rescue","cache","boss","exit"]:
-		v.image(v.MAP+symbols[key]+".tres",x-5,730,38,38)
-		caption(legend[key],x+30,734,53,30,16)
-		x+=132
-	var hint=s.news if not preview else "查看路线"
-	caption(hint,103,766,1005,31,16,"f3daad")
-	if preview or (region.nodes[s.pos][3]=="exit" and s.visited.size()>1):
-		var action=scene("ui/proceed_button")
-		place(root,action,1172,640,269,108,.87)
-		hide_all(action,["HotkeyIcon","MultiplayerVoteContainer","Image/Outline"])
-		action.modulate=Color.WHITE
-		var title="返回战斗" if preview else "安全撤离"
-		label(action.get_node("Image/Label"),title,27)
-		hot(hit(title,1172,635,260,111,v.go.bind("") if preview else v.act.bind("exit")),action)
-	else:caption("沿亮起的路线移动",1150,743,260,47,18,"ffda85")
+	atlas.controls()
 	return true
-
-func light_path(dots,active):
-	for i in dots.size():
-		var dot=dots[i]
-		if not is_instance_valid(dot) or not dot.is_inside_tree():continue
-		var old=dot.get_meta("trail") if dot.has_meta("trail") else null
-		if old and old.is_valid():old.kill()
-		var t=dot.create_tween()
-		dot.set_meta("trail",t)
-		t.tween_property(dot,"modulate",Color("ffe186" if active else "b2381e"),.08).set_delay(i*.021 if active else 0.)
-
 
 func backdrop(layer):
 	var bg=scene("backgrounds/overgrowth/overgrowth_background")

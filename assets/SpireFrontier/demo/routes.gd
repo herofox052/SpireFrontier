@@ -104,3 +104,25 @@ static func generate(config,seed_value):
 		for i in row.size():
 			if counts[ids[row[i]]]<2:join.call(ids[row[i]],ids[row[posmod(i+(-1 if rng.randi()%2 else 1),row.size())]])
 	return {"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"steps":config.steps}
+
+# Jitter never reaches half a cell, so the unjittered axial coordinates
+# can be reconstructed even when loading an existing 0.5 expedition.
+static func axial(pt):
+	var r=roundi((pt[2]-405)/112.)
+	return Vector2i(roundi((pt[1]-720)/176.-.5*r),r)
+
+static func sight(map,pos):
+	var radius=map.get("sight",2)
+	var lit={pos:true}
+	if map.has("rings"):
+		var anchor=axial(map.nodes[pos])
+		for i in map.nodes.size():
+			var d=axial(map.nodes[i])-anchor
+			if maxi(absi(d.x),maxi(absi(d.y),absi(d.x+d.y)))<=radius:lit[i]=true
+	else:
+		for step in radius:
+			var prev=lit.duplicate()
+			for edge in map.edges:
+				if prev.has(edge[0]):lit[edge[1]]=true
+				if prev.has(edge[1]):lit[edge[0]]=true
+	return lit

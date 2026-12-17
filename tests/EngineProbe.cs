@@ -27,6 +27,14 @@ internal static class EngineProbe
         Act(name,arg);
         await Until(() => Stage==expected && Net.Get("pending").AsInt64()==0, "sent " + name);
     }
+    // Constrain a fixture's candidate list, leaving the real on-entry roll in place.
+    private static void FixturePool(string encounter)
+    {
+        var region=G.Call("region").AsGodotDictionary();
+        var biomes=region["generator"].AsGodotDictionary()["biomes"].AsGodotArray();
+        foreach(var area in biomes)
+            area.AsGodotDictionary()["weak"]=new Godot.Collections.Array {encounter};
+    }
     private static async Task PairedStart()
     {
         if (Host)
@@ -35,10 +43,7 @@ internal static class EngineProbe
             Net.Set("code","99417742");
             await Until(() => Net.Get("peer_ready").AsBool(), "ready",400);
             Act("launch");
-            var encounters = Data["encounters"].AsGodotDictionary();
-            encounters["1"]="nibbit";
-            var remote = Net.Get("remote").AsGodotObject().Get("s").AsGodotDictionary()["encounters"].AsGodotDictionary();
-            remote["3"]=encounters["3"]="shrinker_beetle";
+            FixturePool("shrinker_beetle");
             // Force one reward branch for two-client action verification.
             var maps = G.Get("world").AsGodotDictionary()["maps"].AsGodotDictionary();
             maps["overgrowth"].AsGodotDictionary()["reward_weights"]=new Godot.Collections.Array{100,0,0};
@@ -53,19 +58,20 @@ internal static class EngineProbe
             Net.Call("prepare");
             await Until(() => Stage=="map" && Mate=="battle","launch",220);
             await Send("move",2,"loot");
-            await Send("pack",46,"loot");
-            if (Data["slots"].AsGodotArray()[0].AsInt32()!=46) throw new Exception("Guest pack move failed");
-            await Send("stow",4,"loot");
-            if(Data["bag"].AsGodotArray().Count!=3) throw new Exception("Guest stow failed");
+            await Send("take",0,"loot");
+            if(Data["bag"].AsGodotArray().Count!=3 || Data.ContainsKey("slots")) throw new Exception("guest capacity");
             await Send("unpack",2,"loot");
-            GD.Print("SF_TEST GRID PASS");
+            GD.Print("SF_TEST CAPACITY PASS");
             await Send("pass",0,"map");
             await Send("field_store",0,"map");
             if(Data["deck"].AsGodotArray().Count!=9)throw new Exception("guest field store");
             await Send("field_add",2,"map");
             if(Data["deck"].AsGodotArray().Count!=10)throw new Exception("guest field add");
             GD.Print("SF_TEST FIELD CHANGE PASS");
-            await Send("move",3,"battle");
+            await Send("move",0,"map");
+            await Send("move",1,"battle");
+            if(Mate!="battle" || Net.Get("ally").AsGodotDictionary()["pos"].AsInt32()!=1)throw new Exception("guest entering same node");
+            GD.Print("SF_TEST SAME POINT PASS");
         }
         GD.Print($"SF_TEST seed={Data["layout"].AsGodotDictionary()["seed"]} paired {Stage} pos={Data["pos"]} ally={Mate}");
     }
@@ -114,7 +120,7 @@ internal static class EngineProbe
             if (Tag.StartsWith("way"))
             {
                 Act("launch");
-                Data["encounters"].AsGodotDictionary()["1"]="inklet";
+                FixturePool("inklet");
                 Data["layout"].AsGodotDictionary()["rings"].AsGodotArray()[1]=6;
                 Data["party"].AsGodotArray()[0].AsGodotDictionary()["hp"]=42;
                 var cards=Data["deck"].AsGodotArray();
@@ -138,35 +144,27 @@ internal static class EngineProbe
                 GD.Print($"SF_TEST crew {View.GetViewport().GetTexture().GetImage().SavePng("user://crew.png")}");
                 G.Call("fresh");
                 view.Call("change_zone",0);
+                G.Get("rng").AsGodotObject().Set("seed",307);
                 Act("launch");
                 await Delay(1.0);
                 GD.Print($"SF_TEST field {View.GetViewport().GetTexture().GetImage().SavePng("user://field.png")}");
                 var atlas=view.Get("book").As<Node>().GetChildren().First(n=>n.HasMethod("locate"));
                 var control=(Control)atlas;
-                Data["encounters"].AsGodotDictionary()["1"]="inklet";
-                var cursor=control.GetGlobalTransformWithCanvas()*atlas.Call("screen",1).AsVector2();
+                var cursor=control.GetGlobalTransformWithCanvas()*atlas.Call("screen",3).AsVector2();
                 View.GetViewport().PushInput(new InputEventMouseMotion { Position=cursor, GlobalPosition=cursor },true);
                 await Delay(.5);
                 GD.Print($"SF_TEST hover={atlas.Get("hover")} scout={atlas.Get("scout")}");
                 GD.Print($"SF_TEST scout {View.GetViewport().GetTexture().GetImage().SavePng("user://scout.png")}");
-                foreach(var encounterId in G.Get("world").AsGodotDictionary()["native_encounters"].AsGodotDictionary().Keys)
-                {
-                    Data["encounters"].AsGodotDictionary()["1"]=encounterId;
-                    atlas.Call("select",1);
-                    await Delay(.08);
-                }
                 atlas.Call("frame",true);
                 await Delay(.6);
                 GD.Print($"SF_TEST atlas {View.GetViewport().GetTexture().GetImage().SavePng("user://atlas.png")}");
                 Data["bag"].AsGodotArray().Add("Backflip:1");
-                Data["slots"].AsGodotArray().Add(4);
                 Data["deck"].AsGodotArray()[0]="PommelStrike:0~1@0+";
                 view.Call("go","field_deck");
                 await Delay(.65);
                 GD.Print($"SF_TEST deck {View.GetViewport().GetTexture().GetImage().SavePng("user://change.png")}");
                 view.Call("go","");
                 Data["bag"].AsGodotArray().RemoveAt(2);
-                Data["slots"].AsGodotArray().RemoveAt(2);
                 Act("move",2);
                 Data["news"]="选择一张牌，或跳过本次奖励。";
                 Data["offers"].AsGodotArray().Add(new Godot.Collections.Array{"WayfarerElixir:1","CrushingSweep:2","Backflip:0"});
@@ -177,11 +175,14 @@ internal static class EngineProbe
                 var ground = Data["floor"].AsGodotArray();
                 ground.Clear();
                 foreach (var item in new[] { "PommelStrike:3+", "vajra:2", "anchor:1", "block_potion" }) ground.Add(item);
-                Act("stow",5);
-                Act("stow",12);
-                Act("stow",20);
+                Act("take",1);
                 await Delay(1.0);
-                GD.Print($"SF_TEST grid {View.GetViewport().GetTexture().GetImage().SavePng("user://grid.png")}");
+                GD.Print($"SF_TEST inventory {View.GetViewport().GetTexture().GetImage().SavePng("user://inventory.png")}");
+                Act("pass");
+                await Delay(.75);
+                if(Math.Abs(view.Get("zoom").AsDouble()-.218)>.00001 || view.Get("camera").AsVector2()!=new Vector2(720,405))
+                    throw new Exception("camera jumped after loot");
+                GD.Print("SF_TEST STABLE CAMERA PASS");
                 G.Call("fresh");
                 Data["stash"].AsGodotArray().Add("Backflip:1~0");
                 Data["deck"].AsGodotArray()[0]="PommelStrike:1~2+";
@@ -193,6 +194,13 @@ internal static class EngineProbe
                 return;
             }
             Act("launch");
+            if(Tag.StartsWith("repeat"))
+            {
+                view.Set("camera",new Vector2(681,378));
+                view.Set("zoom",1.12);
+                Act("move",1);
+                return;
+            }
             Move();
         }
         catch (Exception ex) { Fail(ex); }
@@ -241,8 +249,7 @@ internal static class EngineProbe
     }
     private static void Move()
     {
-        var encounters = Data["encounters"].AsGodotDictionary();
-        encounters["1"] = Tag.StartsWith("pause") ? "kin_priest" : "shrinker_beetle";
+        FixturePool(Tag.StartsWith("pause") ? "kin_priest" : "shrinker_beetle");
         var deck = Data["deck"].AsGodotArray();
         if(!Tag.StartsWith("screen"))
             for (int i = 0; i < deck.Count; i++) deck[i] = "PommelStrike:3+";
@@ -321,6 +328,14 @@ internal static class EngineProbe
                 }
                 return;
             }
+            if (Tag.StartsWith("repeat"))
+            {
+                if(Data["pos"].AsInt32()!=1 || Key==Data["battle_key"].AsString()) throw new Exception("Reused encounter");
+                Key=Data["battle_key"].AsString();
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if (Tag.StartsWith("screen"))
             {
                 await Delay(1.6);
@@ -391,6 +406,22 @@ internal static class EngineProbe
             if (result["error"] != null || view.Get("start_error").AsString()!="") throw new Exception("Return failed");
             await Delay(.8);
             if (Tag.StartsWith("way")) { if(Stage!="loot") throw new Exception("special transition"); GD.Print("SF_TEST WAY PASS"); view.GetTree().Quit(); return; }
+            if (Tag.StartsWith("repeat"))
+            {
+                if (Stage!="loot") throw new Exception("Expected reward");
+                Act("pass");
+                if (Stage!="map" || view.Get("camera").AsVector2()!=new Vector2(681,378)
+                    || Math.Abs(view.Get("zoom").AsDouble()-1.12)>.00001) throw new Exception("View changed after combat");
+                if(++Round<3)
+                {
+                    Act("move",0);
+                    Act("move",1);
+                    return;
+                }
+                GD.Print("SF_TEST REPEAT PASS");
+                View.GetTree().Quit();
+                return;
+            }
             if (Tag.StartsWith("screen"))
             {
                 if (Stage!="loot") throw new Exception("Expected loot");
@@ -406,12 +437,11 @@ internal static class EngineProbe
                 if(!Live || Mate!="battle" || Data["bag"].AsGodotArray().Count!=1) throw new Exception("Player separation");
                 if(Data["offers"].AsGodotArray().Count>0) {
                     await Send("reward",1,"loot");
-                    if(Data["floor"].AsGodotArray().Count!=1)throw new Exception("guest reward");
+                    if(Data["floor"].AsGodotArray().Count!=0 || Data["bag"].AsGodotArray().Count!=2)throw new Exception("guest reward");
                     GD.Print("SF_TEST REWARD PASS");
                 }
                 if(Data["deck"].AsGodotArray().Any(k=>!k.AsString().Contains("~5@")))throw new Exception("guest wear");
                 await Send("pass",0,"map");
-                await Send("move",2,"map");
                 await Send("move",0,"map");
                 await Send("exit",0,"report");
                 await Send("camp",0,"camp");

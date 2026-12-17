@@ -18,8 +18,10 @@ var hint
 var summary
 var icons={}
 var pulse=0.
+var lit={}
+var known={}
+var fog
 var scout
-var native
 
 func attach(view,inspect):
 	v=view
@@ -27,19 +29,37 @@ func attach(view,inspect):
 	m=g.region()
 	preview=inspect
 	near=g.neighbors()
-	for n in m.nodes:coords.append(Vector2(n[1],n[2]))
+	lit=g.Route.sight(m,g.s.pos)
+	known=lit.duplicate()
+	for i in g.s.visited:known[i]=true
+	for n in m.nodes:
+		coords.append(Vector2(n[1],n[2]) if g.s.has("layout") else Vector2(155+n[1]*.94,70+n[2]*.96))
+	fog=ShaderMaterial.new()
+	fog.shader=preload("res://SpireFrontier/demo/mist.gdshader")
+	fog.set_shader_parameter("clouds",v.texture("res://images/vfx/noise_cloud_seamless.png"))
+	fog.set_shader_parameter("location",coords[g.s.pos])
+	fog.set_shader_parameter("radius",float(m.get("sight",2)))
+	if not m.has("rings"):fog.set_shader_parameter("unit_size",Vector2(185,157))
+	var veil=ColorRect.new()
+	veil.material=fog
+	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	v.put(veil,0,60,1440,660)
 	for type in SYMBOL:icons[type]=v.texture(v.MAP+SYMBOL[type]+".tres")
 	v.put(self,0,60,1440,660)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(func():select(-1))
-	if v.last_node!=g.s.pos:
-		v.last_node=g.s.pos
+	if not v.camera_ready:
+		v.camera_ready=true
 		v.camera=coords[g.s.pos]
 		v.zoom=1.
 	clip_contents=true
+	sync_fog()
 
-func controls(scene):
-	native=scene
+func sync_fog():
+	fog.set_shader_parameter("camera",v.camera)
+	fog.set_shader_parameter("zoom",v.zoom)
+
+func controls():
 	v.panel(0,720,1440,90,"0e1e28fb","916b40",0)
 	summary=v.tx("",27,725,953,38,20,v.GOLD)
 	hint=v.tx("",27,763,1000,36,16,v.IVORY)
@@ -48,34 +68,67 @@ func controls(scene):
 	elif m.nodes[g.s.pos][3]=="exit" and g.s.visited.size()>1:v.button("安全撤离",1219,741,188,48,v.act.bind("exit"),1,20)
 	else:v.button("行囊",1219,741,188,48,v.go.bind("bag"))
 	v.panel(19,620,312,84,"101d28ed","957349",10)
-	for i in 3:
+	for i in (3 if m.has("biomes") else 0):
 		v.tx(m.generator.biomes[i].name,24+i*101,625,98,30,16,["c8bcff","a7eda2","ffb77e"][i],1)
 	v.tx("滚轮缩放   ·   拖动地图   ·   点击金圈移动",22,658,305,39,15,v.IVORY,1)
-	v.button("全图",1166,658,113,46,frame.bind(true))
+	v.button("探索总览",1166,658,113,46,frame.bind(true))
 	v.button("回到当前位置",1280,658,141,46,frame.bind(false),4,16)
 	select(-1)
 func frame(all):
 	v.camera=coords[0 if all else g.s.pos]
-	v.zoom=.218 if all else 1.
+	v.zoom=.218 if all and m.has("rings") else 1.
 	select(-1)
 	queue_redraw()
-func scout_enemy(i,k,effect,intruder):
-	if not ClassDB.class_exists("SpineSprite"):return
-	var units=g.world.preview_groups.get(k,[k])
-	var px=955 if screen(i).x<720 else 65
-	scout=v.panel(px,139,416,239,"0d1f2afa","bc9760",13)
+func scout_pool(i,effect):
+	var groups=g.encounter_pool(i)
+	if groups.is_empty():return
+	var total=0
+	for group in groups:total+=group.weight
+	var local=groups[0]
+	var ids=[]
+	for k in local.ids:
+		if not ids.has(k):ids.append(k)
+	var w=484
+	var x=908 if screen(i).x<720 else 48
+	var height=108+46*ids.size()+68*(groups.size()-1)
+	scout=v.panel(x,139,w,height,"0c202cfb","ac895c",14)
 	scout.clip_contents=true
 	scout.z_index=20
-	var old=v.book
+	var previous=v.book
 	v.book=scout
-	v.tx(("乱入 · " if intruder else "")+g.world.monsters[k][0],5,9,406,39,21,v.GOLD,1)
-	v.tx("生命   /   格挡   /   攻击     "+effect,8,194,400,35,17,v.TEAL,1)
-	for j in units.size():
-		native.creature(scout,units[j],208+(j-(units.size()-1)*.5)*minf(160.,354./units.size()),180,mini(124,356/units.size()),false)
-	v.book=old
-	v.Motion.appear(scout,0.,6)
+	var kind=m.nodes[i][3]
+	var title="首领池" if kind=="boss" else local.name+"  ·  怪物池"
+	v.panel(20,15,44,44,"ecd6ad","ab8756",22)
+	v.image(v.MAP+SYMBOL[kind]+".tres",23,18,38,38)
+	v.tx(title,76,11,270,34,22,v.GOLD)
+	v.tx("强度  "+effect,336,11,124,34,18,v.TEAL,2)
+	v.tx("每次进入独立抽取一组",76,43,230,29,16,v.DIM)
+	if groups.size()>1:v.tx("本地 %d%%"%roundi(local.weight*100./total),320,43,140,29,16,v.IVORY,2)
+	for j in ids.size():
+		var k=ids[j]
+		var y=84+j*46
+		var rate=local.weight*100.*local.ids.count(k)/(total*local.ids.size())
+		v.panel(17,y,450,41,"183543","294654",6)
+		v.tx(g.world.monsters[k][0],29,y,213,40,17,v.IVORY)
+		v.panel(248,y+16,130,9,"0a1c26","0a1c26",4)
+		v.panel(248,y+16,1.3*rate,9,"e7bc68","e7bc68",4)
+		v.tx(("%.1f"%rate).trim_suffix(".0")+"%",380,y,74,40,17,v.GOLD,2)
+	for j in range(1,groups.size()):
+		var group=groups[j]
+		var names=[]
+		for k in group.ids:
+			var name=g.world.monsters[k][0]
+			if name not in names:names.append(name)
+		var y=92+46*ids.size()+(j-1)*68
+		v.panel(17,y,450,62,"183543","294654",6)
+		v.tx(group.name+"乱入   %d%%"%roundi(group.weight*100./total),29,y+1,422,28,16,v.TEAL)
+		v.tx("、".join(names),29,y+27,427,30,15,v.IVORY)
+	v.book=previous
+	v.Motion.appear(scout,0.,5)
 func select(i):
+	sync_fog()
 	if not is_instance_valid(hint):return
+	if not known.has(i):i=-1
 	if hover!=i and i>=0:v.sfx("hover")
 	if is_instance_valid(scout):
 		scout.hide()
@@ -84,30 +137,29 @@ func select(i):
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if i in near else Control.CURSOR_DRAG
 	var j=i if i>=0 else g.s.pos
 	var n=m.nodes[j]
-	var biome=m.generator.biomes[m.biomes[j]]
 	var effect="%.1f 倍"%(g.danger(j)/100.)
-	var label="林心" if j==0 else biome.name
-	var line=label+"    /    "+n[0]+" · "+LEGEND[n[3]]+"    /    第 %d 圈    %s"%[m.rings[j],effect]
-	var k=g.s.encounters.get(str(j),"")
-	if k!="":
-		var intruder=n[3]!="boss" and not k in biome.get(n[3],[])
-		if i>=0 and not cleared(i):scout_enemy(i,k,effect,intruder)
-		line+="    /    "+("乱入 · " if intruder else "")+g.world.monsters[k][0]
+	var label="林心" if j==0 else m.generator.biomes[m.biomes[j]].name if m.has("biomes") else m.title
+	var line=label+"    /    "+n[0]+" · "+LEGEND[n[3]]
+	if m.has("rings"):line+="    /    第 %d 圈    %s"%[m.rings[j],effect]
+	var combat=n[3] in g.BATTLES
+	if combat:
+		if i>=0:scout_pool(j,effect)
+		line+="    /    每次进入重抽"
 	if i>=0 and i!=g.s.pos and cleared(i):line+="  ·  已探索"
 	summary.text=line
 	if i<0:hint.text=g.s.news
 	elif i==g.s.pos:hint.text="当前位置"
 	else:
 		var move="相邻地点，可前往" if i in near else "沿相连路线抵达"
-		if k!="" and not cleared(i):move+="    ·    生命、格挡与攻击伤害均按 "+effect+" 计算。可先调整牌组。"
+		if combat:move+="    ·    敌人的生命、格挡和攻击按 "+effect+" 计算。可先调整牌组。"
 		hint.text=move
 	queue_redraw()
-func cleared(i):return i in g.s.visited or i in g.s.claimed
+func cleared(i):return m.nodes[i][3] not in g.BATTLES and (i in g.s.visited or i in g.s.claimed)
 func screen(i):return MID+(coords[i]-v.camera)*v.zoom
 func locate(p):
 	var best=-1
 	var d=clampf(42.*v.zoom,11,51)
-	for i in coords.size():
+	for i in known:
 		var dist=screen(i).distance_to(p)
 		if dist<d:
 			best=i
@@ -142,11 +194,11 @@ func _gui_input(event):
 			dragging=false
 			var i=locate(p)
 			if moved or i<0 or event.button_index!=MOUSE_BUTTON_LEFT:return
-			if v.zoom<.60 or not i in near:
+			if v.zoom<.60:
 				v.camera=coords[i]
 				v.zoom=1.
 				select(i)
-			elif not preview:v.walk(i,screen(i)+position,screen(g.s.pos)+position)
+			elif i in near and not preview:v.walk(i,screen(i)+position,screen(g.s.pos)+position)
 func _process(delta):
 	pulse+=delta
 	if pulse>.055:
@@ -161,13 +213,14 @@ func _draw():
 	if not v:return
 	var z=v.zoom
 	var rect=Rect2(-135,-85,1710,830)
-	var positions=[]
+	var positions={}
 	var visible_ids=[]
-	for i in coords.size():
+	for i in known:
 		var p=screen(i)
-		positions.append(p)
+		positions[i]=p
 		if not rect.has_point(p):continue
 		visible_ids.append(i)
+		if not m.has("biomes") or not lit.has(i):continue
 		var tint=Color(COLORS[m.biomes[i]],.235 if i else .04)
 		var poly=PackedVector2Array()
 		var origin=MID+(Vector2(720+round((coords[i].x-720)/88.)*88,405+round((coords[i].y-405)/112.)*112)-v.camera)*z
@@ -192,11 +245,13 @@ func _draw():
 						draw_line(mark+Vector2(j*5,-9)*z,mark+Vector2(j*5-8,9)*z,tint,2.4*z,true)
 	var wave=sin(Time.get_ticks_msec()*.004)
 	for edge in m.edges:
+		if not known.has(edge[0]) or not known.has(edge[1]):continue
 		var a=positions[edge[0]]
 		var b=positions[edge[1]]
 		if not rect.has_point(a) and not rect.has_point(b):continue
 		var hot=g.s.pos in edge
 		var color=Color("ae3e15" if hot else "452718a6")
+		if not lit.has(edge[0]) or not lit.has(edge[1]):color=Color("acb7b5bb")
 		if hot and hover in edge:color=Color("ffcf54")
 		var direction=(b-a).normalized()
 		if z<.60:draw_line(a,b,color,2 if hot else 1,true)
@@ -214,17 +269,15 @@ func _draw():
 			var col=Color("b12719" if here else "2175ad" if mate else "ffc14c")
 			draw_circle(p,radius+5.+wave,col)
 			draw_arc(p,radius+6.+wave,0,TAU,30,Color("5a3019"),1.8,true)
-		draw_circle(p,radius,Color("ecd6ad" if not done or here else "ad967f"))
-		draw_arc(p,radius,0,TAU,30,Color(COLORS[m.biomes[i]]),maxf(1,3*z),true)
+		draw_circle(p,radius,Color("91a7ad" if not lit.has(i) else "ecd6ad" if not done or here else "ad967f"))
+		draw_arc(p,radius,0,TAU,30,Color(COLORS[m.biomes[i]] if m.has("biomes") else "634938"),maxf(1,3*z),true)
 		var icon=icons[kind]
-		if kind=="boss":icon=v.texture("res://images/ui/run_history/"+("ceremonial_beast" if n[4]=="ceremonial_beast" else "the_kin")+"_boss.png")
 		if icon:draw_texture_rect(icon,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color.WHITE if not done or here else Color("635443a4"))
 		if mate:stamp("队友",p+Vector2(0,-radius-15),15,"83e8ff")
 		if z<.61 and not (kind in ["exit","boss"] or here):continue
-		var k=g.s.encounters.get(str(i),"")
 		if here or kind in ["boss","exit"] or z>.8 or live or hover==i:
-			var text=(g.world.monsters[k][0] if k!="" and not done else n[0])
+			var text=n[0]
 			if here:text="你在这里"
+			elif kind in g.BATTLES:text=LEGEND[kind]+"  %.1f倍"%(g.danger(i)/100.)
 			elif done:text="✓ "+n[0]
-			if k!="" and not done:text+="  %.1f倍"%(g.danger(i)/100.)
-			stamp(text,p+Vector2(0,radius+16),mini(15 if z>.8 else 12,maxi(11,int(159*z/maxi(1,text.length()-2)))),"ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")
+			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")

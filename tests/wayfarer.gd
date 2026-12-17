@@ -52,13 +52,14 @@ func _initialize():
 	g.act("launch")
 	var counts=[0,0,0]
 	for i in 500:
+		g.s.bag=[]
 		g.loot(["weak","normal","elite","boss"][i%4])
 		check(g.s.offers.size()+g.s.floor.size()==1 and g.s.goods==[0,0,0],"single reward")
 		if g.s.offers.size():
 			counts[0]+=1
 			var choices=g.s.offers[0]
 			check(choices.size()==3 and g.cname(choices[0])!=g.cname(choices[1]) and g.cname(choices[1])!=g.cname(choices[2]) and g.cname(choices[0])!=g.cname(choices[2]),"three distinct")
-			check(not g.act("reward",9) and g.act("reward",1) and not g.act("reward",0) and g.s.floor==[choices[1]],"one choice")
+			check(not g.act("reward",9) and g.act("reward",1) and not g.act("reward",0) and g.s.floor.is_empty() and g.s.bag==[choices[1]],"one choice")
 		elif g.world.potions.has(g.s.floor[0]):counts[1]+=1
 		else:counts[2]+=1
 	check(counts.min()>30,"distribution")

@@ -13,7 +13,6 @@ func _initialize():
 		quit(1)
 		return
 	g.s.potions=["fire_potion","fire_potion","fire_potion"]
-	g.Pack.arrange(g,g.s.potions)
 	net=preload("res://SpireFrontier/demo/link.gd").new(g)
 	if host:
 		net.host("127.0.0.1",38853)
