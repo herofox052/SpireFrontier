@@ -51,6 +51,9 @@ internal static class MenuHook
             overlay.Name = "FrontierMenu";
             overlay.ProcessMode = Node.ProcessModeEnum.Always;
             overlay.Set("embedded", true);
+            var descriptions = new CardText();
+            overlay.Get("g").AsGodotObject().Set("render_card",
+                Callable.From<Godot.Collections.Dictionary,bool,bool,bool,Godot.Collections.Dictionary>(descriptions.Render));
             overlay.Set("sheet", storage.ReadModFolderText("cards.csv") ?? "");
             overlay.Set("can_open", Callable.From(() => !RunManager.Instance.IsInProgress &&
                 NModalContainer.Instance?.OpenModal == null && game.MainMenu is { } current && current.IsVisibleInTree() && !current.SubmenuStack.SubmenusOpen));

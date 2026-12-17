@@ -22,6 +22,9 @@ func _init(view):
 	root=v.book
 
 func neutral(node):
+	# Keep just the native typesetter. The card scene itself must not run
+	# gameplay callbacks when opened in a camp or on the assisting client.
+	if node.name=="DescriptionLabel" and node is RichTextLabel and node.has_method("SetTextAutoSize") and g.render_card.is_valid():return
 	if node.get_script():node.set_script(null)
 	if node is Control:
 		node.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -287,16 +290,20 @@ func card_face(par,k,fee):
 	label(face.get_node("TitleLabel"),g.cname(k),26 if c.name.length()<7 else 21,"92ff8f" if k.ends_with("+") else "fff7e2")
 	label(face.get_node("TypePlaque/TypeLabel"),c.kind,18,"31231a",0)
 	var desc=face.get_node("DescriptionLabel")
-	desc.bbcode_enabled=true
-	desc.scroll_active=false
-	desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_color_override("default_color",Color("fff8ed"))
-	desc.add_theme_constant_override("outline_size",3)
-	desc.add_theme_color_override("font_outline_color",Color("2c201b"))
-	var text=g.effect_text(k).replace("   ","　").trim_suffix("　能力")
-	if g.has_keyword(k,g.HEARTH):text+="\n[color=#ffce73]归火[/color]"
-	desc.add_theme_font_size_override("normal_font_size",20 if text.length()>37 else 23)
-	desc.text="[center]"+text+"[/center]"
+	var preview=g.native_text(k)
+	if not preview.is_empty() and desc.has_method("SetTextAutoSize"):
+		desc.call("SetTextAutoSize","[center]"+preview.rich+"[/center]")
+	else:
+		desc.bbcode_enabled=true
+		desc.scroll_active=false
+		desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		desc.add_theme_color_override("default_color",Color("fff8ed"))
+		desc.add_theme_constant_override("outline_size",3)
+		desc.add_theme_color_override("font_outline_color",Color("2c201b"))
+		var text=g.effect_text(k).replace("   ","　").trim_suffix("　能力") if preview.is_empty() else preview.plain
+		if preview.is_empty() and g.has_keyword(k,g.HEARTH):text+="\n[color=#ffce73]归火[/color]"
+		desc.add_theme_font_size_override("normal_font_size",18 if text.length()>52 else 20 if text.length()>37 else 23)
+		desc.text="[center]"+text+"[/center]"
 	desc.show()
 	piece.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	par.add_child(piece)

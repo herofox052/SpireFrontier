@@ -15,6 +15,32 @@ func _initialize():
 	check(g.act("launch"),"start")
 	g.s.steps=10000
 	var m=g.region()
+	var start=g.Route.sight(m,0)
+	var mate=Game.new()
+	mate.native_engine=true
+	mate.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+	mate.rng.seed=307
+	mate.launch()
+	check(g.s.charted.size()==19 and mate.s.charted==g.s.charted,"same initial terrain")
+	check(g.act("move",2),"move to cache")
+	var lit=g.Route.sight(m,g.s.pos)
+	var hidden=start.keys().filter(func(i):return not lit.has(i) and not i in g.s.visited)[0]
+	var fresh=lit.keys().filter(func(i):return not start.has(i))[0]
+	check(hidden in g.s.charted and fresh in g.s.charted and not fresh in mate.s.charted,"memory and private vision")
+	check(g.ally_place(hidden)!="迷雾中" and not g.s.claimed.has(hidden),"unvisited remembered landmark")
+	g.s.roaming=[{"node":hidden,"name":"moving-foe"},{"node":hidden,"name":"moving-event"},{"node":fresh,"name":"in-sight"}]
+	check(g.visible_roamers(lit)=={fresh:["in-sight"]},"both kinds hidden outside vision")
+	var remembered=g.s.charted.duplicate()
+	check(g.restore(JSON.stringify(g.s)) and g.s.charted==remembered,"save map memory")
+	g.s.erase("charted")
+	check(g.restore(JSON.stringify(g.s)) and g.s.charted==remembered,"reconstruct old history")
+	check(g.act("pass") and g.act("move",0) and g.visible_roamers(start)=={hidden:["moving-foe","moving-event"]},"restore live visibility")
+	check(g.act("exit") and g.act("camp") and g.act("launch") and g.s.charted.size()==19 and not g.s.has("roaming"),"fresh map reset")
+	g.rng.seed=307
+	g.fresh()
+	g.act("launch")
+	g.s.steps=10000
+	m=g.region()
 	var mapped={}
 	var sample={}
 	for i in m.nodes.size():

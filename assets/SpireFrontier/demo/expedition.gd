@@ -6,6 +6,8 @@ const TIERS = ["普通","稀有","传说","神话"]
 const STATS = ["费用","伤害","段数","格挡","抽牌","力量","敏捷","中毒","虚弱","易伤","回能","回复","失血","小刀","特效值"]
 const WORLD = "res://SpireFrontier/demo/world.json"
 var cards = {}
+var render_card:Callable
+var previews={}
 var world = {}
 var fingerprint = ""
 var s = {}
@@ -62,8 +64,9 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-13/" if native_engine else "preview-13/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-14/" if native_engine else "preview-14/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
+	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
 	if lines.size() < 2: return "找不到卡牌表 cards.csv"
 	var headers=["卡牌ID","来源","名称","原版档位","类别","稀有度","特效说明"]+STATS
@@ -108,10 +111,13 @@ const LEGACY=["StrikeIronclad:0","StrikeSilent:0","StrikeIronclad:0","DefendIron
 const KIT=["WanderStrike","WanderDefend","WayfarerElixir","CrushingSweep"]
 const KIT_VERSION=2
 const KIT_COUNTS=[7,7,2,2]
+const GIFT_TIER={"WanderStrike":1,"WanderDefend":1,"WayfarerElixir":1,"CrushingSweep":2}
+func gift_key(id):return id+":"+str(GIFT_TIER[id])+"~i"
+
 func starter():
 	var deck=[]
 	for i in KIT.size():
-		for j in KIT_COUNTS[i]:deck.append(KIT[i]+":0~i")
+		for j in KIT_COUNTS[i]:deck.append(gift_key(KIT[i]))
 	return deck
 
 # The instance ID (before ~wear, @departure or #combat) can carry an
@@ -139,7 +145,7 @@ func valid_card(k):
 	if id not in [simple(k),simple(k)+HEARTH_MARK]:return false
 	var raw=plain(k).trim_suffix("+")
 	if raw==id:return true
-	if uses(k)==-1:return raw==simple(k)+"~i" and card(k).id in KIT and grade(k)==0
+	if uses(k)==-1:return card(k).id in KIT and raw==gift_key(card(k).id)
 	return uses(k)>=0 and uses(k)<=CONDITION and raw==id+"~"+str(uses(k))
 
 # Internal hook for future workshops/events. No free client action is exposed.
@@ -256,10 +262,25 @@ func fresh():
 	for key in stock_keys():
 		if not s.has(key):s[key]=0
 
+# Regrade only the old gifted copies, never crafted or found duplicates.
+# Include the departure snapshot so field swaps stay valid after a reload.
+func promote_gift(k):
+	var id=k.get_slice(":",0)
+	if not id in KIT:return k
+	var old=id+":0~i"
+	if plain(k).trim_suffix("+")!=old:return k
+	return gift_key(id)+k.substr(old.length())
+
 func restore(text):
 	var loaded=JSON.parse_string(text)
 	if typeof(loaded)!=TYPE_DICTIONARY or loaded.get("schema",0)!=2: return false
 	s=integers(loaded)
+	for zone in ["deck","stash","bag","departure"]:
+		if not s.has(zone):continue
+		if not s[zone] is Array:return false
+		for i in s[zone].size():
+			if not s[zone][i] is String:return false
+			s[zone][i]=promote_gift(s[zone][i])
 	if not s.has("offers"):s.offers=[]
 	if s.has("departure"):
 		if not s.departure is Array:return false
@@ -292,6 +313,13 @@ func restore(text):
 	s.erase("extra_rows")
 	if s.stage in ["map","battle","rescue","loot","event"]:
 		var nodes=region().nodes
+		# Discovery is a derived cache, never a reason to reject an old save.
+		# Reconstruct it on a legacy map or if indices belong to another layout.
+		if not s.get("charted") is Array or not s.has("layout") or s.charted.any(
+			func(pos):return not pos is int or pos<0 or pos>=nodes.size()):
+			s.charted=[]
+			for pos in s.visited:remember_sight(pos)
+		remember_sight(s.pos)
 		s.claimed=s.get("claimed",[]).filter(func(idx):return idx>=0 and idx<nodes.size() and nodes[idx][3]=="cache")
 	if not s.has("claimed"):s.claimed=[]
 	return true
@@ -410,7 +438,14 @@ func take_all():
 	return true
 func maxhp():return 60+s.get("fed",0)+s.armor*5+bonus("生命上限")+2*(s.lv-1)
 func minimum():return int(region().min)
-func limit(t):return mini(int(region().limit[t]),[20,1+s.lv,int(s.lv/2),int(s.lv/3)][t])
+func limit(t):
+	var slots=mini(int(region().limit[t]),[20,1+s.lv,int(s.lv/2),int(s.lv/3)][t])
+	# An equipped gift provides exactly its own slot. Storing it frees no
+	# extra slot for a different rare card, even one with the same name.
+	for k in s.deck:
+		if uses(k)<0 and grade(k)==t:slots+=1
+	return mini(region().max,slots)
+func upgrade_cost_tier(k):return 0 if uses(k)<0 else grade(k)
 func count_tier(t):
 	var n=0
 	for k in s.deck:
@@ -441,10 +476,32 @@ func item_title(k):
 	if is_card(k):return TIERS[grade(k)]+" · "+cname(k)
 	if world.potions.has(k):return world.potions[k][0]
 	return TIERS[grade(k)]+" · "+relic(k)[0]
+# Cache by the inputs that change visible text, not by the departure slot
+# or combat card id. setup() invalidates everything when the sheet reloads.
+func native_text(k):
+	if not render_card.is_valid() or not cards.has(simple(k)):return {}
+	var plus=k.ends_with("+")
+	var hearth=has_keyword(k,HEARTH)
+	var broken=uses(k)==0
+	var key=simple(k)+("+" if plus else "")+("!" if hearth else "")+("x" if broken else "")
+	if not previews.has(key):
+		previews[key]=render_card.call(card(k),plus,hearth,broken)
+	return previews[key]
+
 func describe(k):
+	var preview=native_text(k)
+	if not preview.is_empty():
+		var text=preview.plain
+		if has_keyword(k,HEARTH):text+=" "+HEARTH_HELP
+		return text
 	var text=effect_text(k)
 	if is_card(k) and has_keyword(k,HEARTH):text+="\n"+HEARTH+" · "+HEARTH_HELP
 	return text
+
+func compact_text(k):
+	var preview=native_text(k)
+	var text=effect_text(k) if preview.is_empty() else preview.plain
+	return text.replace("\n"," ")
 
 func effect_text(k):
 	if material_id(k)!="":
@@ -456,14 +513,18 @@ func effect_text(k):
 	if not is_card(k):return relic(k)[1]+" +"+str(relic_power(k))
 	var a=val(k)
 	var lines=[]
+	if card(k).id in ["WanderStrike","StrikeIronclad","StrikeSilent"]:return "造成 %d 点伤害。"%a[1]
+	if card(k).id in ["WanderDefend","DefendIronclad","DefendSilent"]:return "获得 %d 点格挡。"%a[3]
 	if card(k).id=="FeralBite":return "造成 %d 点伤害 %d 次。获得 %d 点格挡。对小啃兽、蛮兽造成 1.5 倍伤害。"%[a[1],a[2],a[3]]
 	if card(k).id=="CrushingSweep":return "对所有敌人造成 %d 点伤害。"%a[1]
 	if card(k).id=="WayfarerElixir":return "恢复 %d 点生命，获得 %d 点能量。"%[a[11],a[10]]
 	if card(k).id=="Aggression":
 		return "回合开始，从弃牌堆随机取回 %d 张攻击牌并升级。%s"%[a[14],"固有" if "固有" in tags(k) else ""]
-	if a[1]>0:lines.append("伤害 "+str(a[1])+(" ×"+str(a[2]) if a[2]>1 else ""))
+	# Standalone MegaDot has no game assembly or localization tables.
+	if a[1]>0:lines.append("造成 %d 点伤害"%a[1]+(" %d 次"%a[2] if a[2]>1 else "")+"。")
+	var patterns=["获得 %d 点格挡。","抽 %d 张牌。","获得 %d 点力量。","获得 %d 点敏捷。","施加 %d 层中毒。","施加 %d 层虚弱。","施加 %d 层易伤。","获得 %d 点能量。","恢复 %d 点生命。","失去 %d 点生命。","添加 %d 张小刀。"]
 	for i in range(3,14):
-		if a[i]>0:lines.append(STATS[i]+" "+str(a[i]))
+		if a[i]>0:lines.append(patterns[i-3]%a[i])
 	var fx=card(k).fx[int(k.ends_with("+"))]
 	if fx!="无":lines.append(fx+(" "+str(a[14]) if a[14]>0 else ""))
 	if tags(k)!="无":lines.append(tags(k))
@@ -521,6 +582,9 @@ func launch():
 	s.stage="map"
 	s.pos=0
 	s.visited=[0]
+	s.charted=[]
+	s.erase("roaming")
+	remember_sight(0)
 	s.steps=int(region().steps)+bonus("行动")
 	s.bag=s.potions.duplicate()
 	s.potions=[]
@@ -535,10 +599,33 @@ func launch():
 	s.news=""
 	return true
 
+# Only immutable terrain indices survive the fog. Never store live occupants
+# or payloads in this list. Visiting and revealing are distinct for rewards.
+func remember_sight(pos):
+	var map=region()
+	if pos<0 or pos>=map.nodes.size():return
+	for i in Route.sight(map,pos):
+		if i not in s.charted:s.charted.append(i)
+
+func known_nodes(lit):
+	var known=lit.duplicate()
+	for i in s.get("charted",[]):known[i]=true
+	return known
+
+# Optional moving encounters belong in s.roaming, never in layout.nodes.
+# Both hover and markers consume this per-player, visibility-filtered view.
+func visible_roamers(lit):
+	var nearby={}
+	for actor in s.get("roaming",[]):
+		if not lit.has(actor.node):continue
+		if not nearby.has(actor.node):nearby[actor.node]=[]
+		nearby[actor.node].append(actor.name)
+	return nearby
+
 func ally_place(i):
 	var map=region()
 	if i<0 or i>=map.nodes.size():return "营地"
-	if s.stage not in ["camp","report"] and (i in s.visited or Route.sight(map,s.pos).has(i)):
+	if s.stage not in ["camp","report"] and (i in s.get("charted",[]) or Route.sight(map,s.pos).has(i)):
 		return map.nodes[i][0]
 	return "迷雾中"
 
@@ -589,7 +676,9 @@ func move(to,who,shared=null):
 	var point=region().nodes[to]
 	var kind=point[3]
 	var first=not s.visited.has(to)
-	if first:s.visited.append(to)
+	if first:
+		s.visited.append(to)
+		remember_sight(to)
 	s.news=""
 	if kind in BATTLES:
 		if shared:
@@ -825,7 +914,7 @@ func craft(kind,arg):
 		"upgrade":
 			if i<0 or i>=s.deck.size() or s.deck[i].ends_with("+"):return false
 			if pending_upgrade(s.deck[i]):return refuse("这张牌的升级数值暂与基础相同。")
-			var t=grade(s.deck[i])
+			var t=upgrade_cost_tier(s.deck[i])
 			if t>=s.bench[1]:return refuse("刻印台等级不足")
 			if not pay(1+t,1,t):return false
 			s.deck[i]+="+"

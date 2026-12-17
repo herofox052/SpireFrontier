@@ -21,6 +21,7 @@ var icons={}
 var pulse=0.
 var lit={}
 var known={}
+var nearby={}
 var fog
 var scout
 var lower=Vector2(INF,INF)
@@ -50,8 +51,8 @@ func attach(view,inspect):
 	preview=inspect
 	near=g.neighbors()
 	lit=g.Route.sight(m,g.s.pos)
-	known=lit.duplicate()
-	for i in g.s.visited:known[i]=true
+	known=g.known_nodes(lit)
+	nearby=g.visible_roamers(lit)
 	for n in m.nodes:
 		coords.append(Vector2(n[1],n[2]) if g.s.has("layout") else Vector2(155+n[1]*.94,70+n[2]*.96))
 		lower=lower.min(coords.back())
@@ -168,9 +169,11 @@ func select(i):
 		if g.surge(j)>0:line+="    ·    强敌出没"
 	if n[3]=="echo" and not cleared(j):line+="    ·    "+m.events[n[4]].choices[0].mentor
 	if i>=0 and i!=g.s.pos and cleared(i):line+="  ·  已探索"
+	if nearby.has(j):line+="    ·    "+"、".join(nearby[j])
 	summary.text=line
 	if i<0:hint.text=g.s.news
 	elif i==g.s.pos:hint.text="当前位置"
+	elif not lit.has(i):hint.text="视野外   ·   已记录地形"
 	else:
 		var move="行动 −1" if i in near else "未相邻"
 		if i in near and ally_fighting(i):move="增援同伴   ·   下个回合加入"
@@ -293,6 +296,7 @@ func _draw():
 		var kind=n[3]
 		var live=i in near
 		var here=i==g.s.pos
+		var remembered=not lit.has(i)
 		var mate=v.net.ally.get("pos",-1)==i
 		var done=cleared(i)
 		var radius=clampf((10 if kind=="plain" and not here else 20)*z,5,31)*(1.17 if i==hover else 1.)
@@ -301,11 +305,13 @@ func _draw():
 			draw_circle(p,radius+5.+wave,col)
 			draw_arc(p,radius+6.+wave,0,TAU,30,Color("5a3019"),1.8,true)
 		draw_circle(p,radius,Color("91a7ad" if not lit.has(i) else "ecd6ad" if not done or here else "ad967f"))
-		draw_arc(p,radius,0,TAU,30,Color(zone_color(i)),maxf(1,3*z),true)
-		if kind=="echo" and not done:
+		draw_arc(p,radius,0,TAU,30,Color("647d86" if remembered else zone_color(i)),maxf(1,3*z),true)
+		if kind=="echo" and not done and not remembered:
 			draw_arc(p,radius+2*z,0,TAU,32,Color("34e0d5"),maxf(1.,3*z),true)
 		var icon=icons[kind]
 		if icon and kind!="plain":draw_texture_rect(icon,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color.WHITE if not done or here else Color("635443a4"))
+		if nearby.has(i):
+			draw_circle(p+Vector2(-.8,-.85)*radius,maxf(4.,8*z),Color("ffb865"))
 		if g.surge(i)>0:
 			var danger_mark=p+Vector2(.84,-.77)*radius
 			draw_circle(danger_mark,maxf(4,11*z),Color("fbd17a"))
@@ -319,4 +325,4 @@ func _draw():
 			elif kind=="boss":text=n[0]
 			elif kind in g.BATTLES:text="强敌" if g.surge(i)>0 else LEGEND[kind]
 			elif done:text="✓ "+text
-			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")
+			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"b9ced6" if remembered else "ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")

@@ -2,7 +2,7 @@ extends RefCounted
 
 # One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
 const PORT=28742
-const PROTOCOL="sf13-1"
+const PROTOCOL="sf14-1"
 var frame={}
 var inbox=[]
 var last_order=0
@@ -327,7 +327,10 @@ func action(op,arg="",actor=0):
 		remote.act("launch")
 	if route(game,remote,op,arg,actor):
 		if op=="launch" and running:
-			if game.s.has("layout"):remote.s.layout=game.s.layout.duplicate(true)
+			if game.s.has("layout"):
+				remote.s.layout=game.s.layout.duplicate(true)
+				remote.s.charted=[]
+				remote.remember_sight(remote.s.pos)
 		dirty=true
 		changed=true
 		note=""

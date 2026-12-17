@@ -124,9 +124,9 @@ func inspect(i):
 	title.text=g.item_title(k)
 	title.add_theme_color_override("font_color",Color(v.INK))
 	points.text=str(g.volume(k))
-	detail.text=g.describe(k)
+	detail.text=g.compact_text(k)
 	if g.is_card(k):detail.text=g.label_wear(k)+"    "+detail.text
-	detail.tooltip_text=detail.text
+	detail.tooltip_text=g.describe(k)
 	detail.mouse_filter=Control.MOUSE_FILTER_PASS
 	discard.visible="@" not in k
 	discard.tooltip_text="返还 1 药草" if base else "留在此处" if loot else "丢弃整叠" if g.material_id(k)!="" else "丢弃"

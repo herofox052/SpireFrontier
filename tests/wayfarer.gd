@@ -11,12 +11,12 @@ func settle(win):
 func _initialize():
 	g.native_engine=true
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","csv")
-	check(g.s.deck.count("WanderStrike:0~i")==7 and g.s.deck.count("WanderDefend:0~i")==7 and g.s.deck.size()==18 and g.s.stash.is_empty(),"kit")
+	check(g.s.deck.count("WanderStrike:1~i")==7 and g.s.deck.count("WanderDefend:1~i")==7 and g.s.deck.size()==18 and g.s.stash.is_empty(),"kit")
 	for t in 4:
 		var a=g.val("WayfarerElixir:"+str(t))
 		var b=g.val("CrushingSweep:"+str(t))
 		check(a[0]==0 and a[11]==[1,1,2,2][t] and a[10]==[1,2,2,3][t] and b[0]==1 and b[1]==5+t,"new stats")
-		check(g.val("WanderStrike:"+str(t))[1]==6 and g.val("WanderDefend:"+str(t))[3]==5,"vanilla base")
+		check(g.val("WanderStrike:"+str(t))[1]==[6,7,6,6][t] and g.val("WanderDefend:"+str(t))[3]==[5,6,5,5][t],"base stats")
 	g.s.erase("kit_version")
 	g.s.erase("kit")
 	g.s.deck=Game.LEGACY.duplicate()
@@ -49,7 +49,7 @@ func _initialize():
 	var snapshot=g.s.duplicate(true)
 	check(not g.act("swap",103) and g.s==snapshot,"rarity rollback")
 	check(g.act("swap",102) and g.s.deck[1]=="Backflip:0" and g.uses(g.s.bag[2])==-1,"swap")
-	check(g.act("move",0) and g.act("exit") and "Backflip:0" in g.s.deck and "WanderStrike:0~i" in g.s.stash,"keep swap")
+	check(g.act("move",0) and g.act("exit") and "Backflip:0" in g.s.deck and "WanderStrike:1~i" in g.s.stash,"keep swap")
 	g.fresh()
 	g.rng.seed=2751
 	g.act("launch")

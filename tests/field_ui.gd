@@ -181,6 +181,13 @@ func test():
 	ui.act("pass")
 	await snap("steady")
 	verify(ui.camera==pan and ui.zoom==1.23,"no recenter after pickup")
+	atlas=ui.book.get_children().filter(func(n):return n.has_method("locate"))[0]
+	var initial=ui.g.Route.sight(ui.g.region(),0)
+	var faded=initial.keys().filter(func(i):return not atlas.lit.has(i) and not i in ui.s.visited)[0]
+	verify(atlas.known.has(faded) and atlas.locate(atlas.screen(faded))==faded,"remembered unvisited node")
+	atlas.select(faded)
+	verify(atlas.summary.text.contains(ui.g.region().nodes[faded][0]) and "视野外" in atlas.hint.text,"remembered type and name")
+	atlas.select(-1)
 	ui.go("field_deck")
 	await create_timer(.35).timeout
 	click(Vector2(332,302))

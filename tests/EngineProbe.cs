@@ -249,6 +249,83 @@ internal static class EngineProbe
             G.Call("fresh");
             view.Call("open_game");
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if (Tag.StartsWith("cartography"))
+            {
+                G.Get("rng").AsGodotObject().Set("seed",307);
+                Act("launch");
+                Act("move",2);
+                Act("pass");
+                var atlas=view.Get("book").As<Node>().GetChildren().First(n=>n.HasMethod("locate"));
+                var known=atlas.Get("known").AsGodotDictionary();
+                var lit=atlas.Get("lit").AsGodotDictionary();
+                var previous=known.Keys.First(k=>!lit.ContainsKey(k));
+                if (known.Count<=lit.Count || lit.Count!=19)throw new Exception("fog coverage");
+                view.Set("zoom",.72f);
+                atlas.Call("select",previous);
+                await Delay(.94);
+                GD.Print($"SF_TEST map {view.GetViewport().GetTexture().GetImage().SavePng("user://memory14.png")}");
+                GD.Print($"SF_TEST CARTOGRAPHY PASS known={known.Count} live={lit.Count}");
+                view.GetTree().Quit();
+                return;
+            }
+            if (Tag.StartsWith("text"))
+            {
+                var table=G.Get("cards").AsGodotDictionary();
+                var samples=new[]{"PommelStrike:1","PommelStrike:3+","Pillage:0","Aggression:0+","Backflip:0",
+                    "BladeDance:0","WayfarerElixir:1~i","WanderStrike:1~i+","CrushingSweep:2~i","FeralBite:0"};
+                int verified=0,missing=0;
+                foreach(var key in table.Keys)
+                {
+                    foreach (var suffix in new[]{"","+"})
+                    {
+                        var name=key.AsString()+suffix;
+                        var result=G.Call("native_text",name).AsGodotDictionary();
+                        if (!result.ContainsKey("rich") || string.IsNullOrWhiteSpace(result["plain"].AsString())
+                            || result["plain"].AsString().Contains("res://") || result["plain"].AsString().Contains("{"))
+                        {
+                            GD.Print($"SF_TEST MISSING TEXT {name}");
+                            missing++;
+                        }
+                        verified++;
+                    }
+                }
+                GD.Print($"SF_TEST descriptions={verified} missing={missing}");
+                foreach (var k in samples)
+                    GD.Print($"SF_TEXT {k} "+G.Call("describe",k).AsString().Replace("\n"," "));
+                if (Tag.Contains("img"))
+                {
+                    var deck=Data["deck"].AsGodotArray();
+                    view.Call("go","deck");
+                    view.Call("turn_page",1);
+                    await Delay(.94);
+                    GD.Print($"SF_TEST starter {view.GetViewport().GetTexture().GetImage().SavePng("user://starter14.png")}");
+                    deck.Clear();
+                    foreach (var k in samples) deck.Add(k);
+                    for (var j=0;j<8;j++) deck.Add(j<5?"WanderStrike:1~i":"WanderDefend:1~i");
+                    Data["lv"]=3;
+                    view.Call("go","deck");
+                    await Delay(.24);
+                    view.GetViewport().PushInput(new InputEventMouseMotion {Position=new Vector2(30,60),GlobalPosition=new Vector2(30,60)},true);
+                    await Delay(.24);
+                    GD.Print($"SF_TEST samples {view.GetViewport().GetTexture().GetImage().SavePng("user://texts14.png")}");
+                }
+                if (missing!=0 || verified!=1482)throw new Exception("descriptions");
+                // Load an edited in-memory CSV to check the cache, formatting and upgrades.
+                var lines=view.Get("sheet").AsString().Split('\n');
+                int index=Array.FindIndex(lines,l=>l.StartsWith("PommelStrike,") && l.Split(',')[5]=="稀有");
+                var cols=lines[index].Split(',');
+                cols[8]="37"; cols[11]="4"; cols[23]="41"; cols[26]="6";
+                lines[index]=string.Join(',',cols);
+                if (G.Call("setup",string.Join('\n',lines)).AsString()!="")throw new Exception("custom CSV");
+                var normal=G.Call("describe","PommelStrike:1").AsString();
+                var upgraded=G.Call("describe","PommelStrike:1+").AsString();
+                if (!normal.Contains("37") || !normal.Contains("4") || !upgraded.Contains("41") || !upgraded.Contains("6"))
+                    throw new Exception($"custom descriptions {normal} / {upgraded}");
+                GD.Print("SF_TEST EDITED CSV PASS");
+                GD.Print("SF_TEST TEXT PASS");
+                view.GetTree().Quit();
+                return;
+            }
             if (Tag.StartsWith("hearth"))
             {
                 var inventory=Data["deck"].AsGodotArray();
@@ -296,7 +373,7 @@ internal static class EngineProbe
                     // Force a comparison hand only in the screenshot fixture.
                     var deck=Data["deck"].AsGodotArray();
                     deck.Clear();
-                    foreach (var k in new[]{"WanderStrike:0~i","WanderDefend:0~i","WayfarerElixir:0~i","CrushingSweep:0~i","FeralBite:0"})
+                    foreach (var k in new[]{"WanderStrike:1~i","WanderDefend:1~i","WayfarerElixir:1~i","CrushingSweep:2~i","FeralBite:0"})
                         deck.Add(k);
                 }
                 Act("move",1);
@@ -330,7 +407,7 @@ internal static class EngineProbe
                 Data["party"].AsGodotArray()[0].AsGodotDictionary()["hp"]=42;
                 var cards=Data["deck"].AsGodotArray();
                 cards.Clear();
-                foreach(var k in new[]{"CrushingSweep:3","WayfarerElixir:3","WanderDefend:0~0","CrushingSweep:0","WanderDefend:0~i"})cards.Add(k);
+                foreach(var k in new[]{"CrushingSweep:3","WayfarerElixir:3","WanderDefend:0~0","CrushingSweep:0","WanderDefend:1~i"})cards.Add(k);
                 Act("move",1);
                 return;
             }
@@ -692,14 +769,14 @@ internal static class EngineProbe
                     queue.RequestEnqueue(new PlayCardAction(strike,target));
                     await Until(()=>target.CurrentHp<hp,"strike");
                     await Delay(.5);
-                    if (body.Get("motions").AsInt32()==0 || hp-target.CurrentHp!=6)throw new Exception("strike motion/amount");
+                    if (body.Get("motions").AsInt32()==0 || hp-target.CurrentHp!=7)throw new Exception("strike motion/amount");
                     var block=player.Creature.Block;
                     var defend=hand.Single(c=>session.Cards[c].Id=="WanderDefend");
                     queue.RequestEnqueue(new PlayCardAction(defend,null));
-                    await Until(()=>player.Creature.Block>=block+5,"guard");
+                    await Until(()=>player.Creature.Block>=block+6,"guard");
                     await Delay(.5);
                     queue.RequestEnqueue(new PlayCardAction(hand.Single(c=>c is WayfarerElixir),null));
-                    await Until(()=>pc.Energy==2,"elixir");
+                    await Until(()=>pc.Energy==3,"elixir");
                     if (body.Get("motions").AsInt32()<3)throw new Exception("guard/cast animations");
                     GD.Print($"SF_TEST WANDER actions={body.Get("motions")} damage={hp-target.CurrentHp} block={player.Creature.Block-block}");
                 }

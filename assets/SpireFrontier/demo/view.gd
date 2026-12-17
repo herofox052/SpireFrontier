@@ -704,7 +704,7 @@ func deck():
 		var x=194+(j%5)*263
 		var y=288+int(j/5)*243
 		var k=list[i]
-		var t=g.grade(k)
+		var t=g.upgrade_cost_tier(k)
 		var piece=native.card_face(book,k,g.fee_text(k))
 		piece.position=Vector2(x,y)
 		piece.scale=Vector2.ONE*.446
@@ -903,8 +903,8 @@ func workshop():
 		icon(k,x+19,y+25,50)
 		var name_text=g.item_title(k)+("   %s费"%g.fee_text(k) if b==1 else "")
 		tx(name_text,x+85,y+6,279,36,18,C[tier])
-		tx(g.describe(k),x+85,y+41,342,50,15,IVORY,0,true)
-		var craft=Native.new(self).hit("制作 "+name_text,x,y,449,98,act.bind(["","print","forge","brew"][b],k),"制作  ·  "+name_text)
+		tx(g.compact_text(k),x+85,y+41,342,50,15,IVORY,0,true)
+		var craft=Native.new(self).hit("制作 "+name_text,x,y,449,98,act.bind(["","print","forge","brew"][b],k),"制作  ·  "+name_text+"\n"+g.describe(k))
 		Motion.bind(craft,recipe,1.035)
 	if list.is_empty():tx("没有匹配的物品",536,414,722,114,24,DIM,1)
 
@@ -984,7 +984,7 @@ func guide():
 	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是游荡者，战士与猎人的牌可以自由混搭。")
 	var help=[
 	["准备","工坊的兽印台可用兽牙学习怪物牌。旅人营火制作或升级角色牌。药草庭酿药炼金。"],
-	["探索","周围两圈可见，走过的路留在雾中。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色标记的回响可以学习角色牌。"],
+	["探索","周围两圈为当前视野，见过的地点和道路会留在地图上。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色标记的回响可以学习角色牌。"],
 	["战斗",("悬停查看怪物池。每次经过都要战斗，独自进入时重抽。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
 	["带回物资","点击战利品收入行囊。材料自动堆叠，撤离后入库。右键可选中物品再丢弃。"],
 	["失败代价","阵亡或放弃时，牌组和行囊中只有「归火」牌能带回营地。初始赠牌自带归火。仓库和已装备遗物安全。"],
@@ -1030,7 +1030,7 @@ func read_pile():
 		panel(x,y,642,106)
 		icon(k,x+17,y+16,70)
 		tx(g.item_title(k)+"     "+g.fee_text(k)+" 费",x+107,y+8,522,37,19,C[g.grade(k)])
-		tx(g.describe(k),x+107,y+43,515,52,16,IVORY,0,true)
+		tx(g.compact_text(k),x+107,y+43,515,52,16,IVORY,0,true)
 
 func engine_page():
 	if tab in ["abandon","leave"]:

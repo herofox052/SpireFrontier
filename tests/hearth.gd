@@ -28,8 +28,8 @@ func _initialize():
 	var loss={"key":request.key,"hp":0,"win":false,"used":[],"growth":0,"hunt":0}
 	check(g.settle(loss) and not g.settle(loss),"one settlement")
 	check(g.s.deck.size()==17 and g.s.deck[-1]=="WanderStrike:0!hearth~5+" and g.s.deck.all(func(k):return g.has_keyword(k,g.HEARTH)),"deck loss")
-	check(g.s.stash==["FeralBite:0","Backflip:0","WanderStrike:0~i+","FeralBite:0!hearth","WanderStrike:0~i"] and g.s.bag.is_empty(),"stash and bag")
-	check(g.s.report.contains("遗失 3 张") and g.act("camp") and g.act("equip_kit") and g.s.deck.has("WanderStrike:0~i+"),"kit retains upgrade")
+	check(g.s.stash==["FeralBite:0","Backflip:0","WanderStrike:1~i+","FeralBite:0!hearth","WanderStrike:1~i"] and g.s.bag.is_empty(),"stash and bag")
+	check(g.s.report.contains("遗失 3 张") and g.act("camp") and g.act("equip_kit") and g.s.deck.has("WanderStrike:1~i+"),"kit retains upgrade")
 	g.fresh()
 	g.s.deck.append_array(["PommelStrike:0","FeralBite:0"])
 	check(g.launch() and g.grant_keyword("deck",18,g.HEARTH) and g.act("field_store",19) and g.grant_keyword("bag",2,g.HEARTH),"enchant departure cards in either zone")

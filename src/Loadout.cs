@@ -73,6 +73,21 @@ internal static class Loadout
         return models;
     }
 
+    // Previews use the same mutation order and keyword handling as native fights.
+    internal static void Configure(CardModel card, CardSpec spec, bool plus, bool hearth, bool broken)
+    {
+        card.FloorAddedToDeck = 1;
+        spec.Apply(card, false);
+        if (plus)
+        {
+            card.UpgradeInternal(silent: true);
+            spec.Apply(card, true);
+            card.FinalizeUpgradeInternal();
+        }
+        if (hearth) card.AddKeyword(ExpeditionKeywords.Hearthward);
+        if (broken) card.AddKeyword(CardKeyword.Unplayable);
+    }
+
     internal static void Fill(Player player, JsonElement request, Dictionary<CardModel, CardSpec> specs,
         Dictionary<PotionModel, int> bottles)
     {
@@ -83,16 +98,8 @@ internal static class Loadout
             var spec = new CardSpec(id, entry.GetProperty("tier").GetInt32(), Values(entry, "base"), Values(entry, "up"));
             var card = pool[id].ToMutable();
             specs.Add(card, spec);
-            card.FloorAddedToDeck = 1;
-            spec.Apply(card, false);
-            if (entry.GetProperty("plus").GetBoolean())
-            {
-                card.UpgradeInternal(silent: true);
-                spec.Apply(card, true);
-                card.FinalizeUpgradeInternal();
-            }
-            if (entry.GetProperty("hearth").GetBoolean()) card.AddKeyword(ExpeditionKeywords.Hearthward);
-            if (entry.GetProperty("broken").GetBoolean()) card.AddKeyword(CardKeyword.Unplayable);
+            Configure(card,spec,entry.GetProperty("plus").GetBoolean(),entry.GetProperty("hearth").GetBoolean(),
+                entry.GetProperty("broken").GetBoolean());
             player.Deck.AddInternal(card, silent: true);
         }
         var bonuses = new Dictionary<string, int>();
