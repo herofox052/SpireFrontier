@@ -28,9 +28,8 @@ func _initialize():
 			check(g.act("event",option) and not g.act("event",option),"one choice")
 			check(g.my().hp==40+def.get("hp",0) and g.s.steps==33+def.get("steps",0),"choice costs")
 			if def.has("mentor"):
-				check(g.s.stage=="loot" and g.s.offers.size()==1 and g.s.offers[0].size()==3,"memory reward")
-				check(g.s.offers[0].all(func(k):return g.card(k).who==def.mentor),"mentor pool")
-				check(g.act("reward",3) and g.act("pass"),"leave after memory")
+				check(g.s.stage=="loot" and g.s.offers.is_empty() and g.s.floor==[g.stack("essence",2)],"memory essence")
+				check(g.act("pass"),"leave after memory")
 			if def.has("material"):
 				check(g.s.stage=="loot" and g.s.floor==[g.stack(def.material,def.count)] and g.act("pass"),"story reward")
 			check(g.act("move",0) and g.act("move",14) and g.s.stage=="map","no repeat event")

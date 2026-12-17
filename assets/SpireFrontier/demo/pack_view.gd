@@ -25,7 +25,7 @@ func attach(view):
 	g=v.g
 	s=g.s
 	native=Native.new(v)
-	loot=s.stage=="loot"
+	loot=s.stage=="loot" and v.tab!="bag"
 	base=s.stage=="camp"
 	items=g.contents()
 	var left=s.floor if loot else s.relics
@@ -102,7 +102,8 @@ func attach(view):
 	discard=v.button("丢弃",1074,518,93,34,drop,2,15)
 	discard.hide()
 	if not items.is_empty():inspect(clampi(v.focus_item,start,mini(start+PAGE,items.size())-1))
-	if loot:v.button("继续探索",620,650,200,46,v.act.bind("pass"),1,18)
+	if s.stage=="loot" and not loot:v.button("返回奖励",620,650,200,46,v.go.bind(""),1,18)
+	elif loot:v.button("继续探索",620,650,200,46,v.act.bind("pass"),1,18)
 	elif s.stage=="map":v.button("调整牌组",620,650,200,46,v.go.bind("field_deck"),0,18)
 
 func ink(k):
@@ -129,7 +130,7 @@ func inspect(i):
 	detail.tooltip_text=g.describe(k)
 	detail.mouse_filter=Control.MOUSE_FILTER_PASS
 	discard.visible="@" not in k
-	discard.tooltip_text="返还 1 药草" if base else "留在此处" if loot else "丢弃整叠" if g.material_id(k)!="" else "丢弃"
+	discard.tooltip_text="返还 1 药草" if base else "留在此处" if s.stage=="loot" else "丢弃整叠" if g.material_id(k)!="" else "丢弃"
 func interact(i):
 	pinned=not pinned or i!=active
 	inspect(i)
@@ -146,11 +147,11 @@ func context(event,i):
 		inspect(i)
 func drop():
 	if active<0 or active>=items.size():return
-	if not loot and not confirming:
+	if s.stage!="loot" and not confirming:
 		confirming=true
 		discard.text="确认丢弃"
 		return
-	v.act("unbrew" if base else "unpack" if loot else "drop",active)
+	v.act("unbrew" if base else "unpack" if s.stage=="loot" else "drop",active)
 func pages(right,cx,y,page,last):
 	if page>0:v.button("‹",cx-74,y,40,31,turn.bind(right,-1),0,21)
 	native.caption("%d / %d"%[page+1,last+1],cx-34,y,68,30,14,v.DIM)

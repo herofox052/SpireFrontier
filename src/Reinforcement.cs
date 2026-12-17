@@ -154,7 +154,7 @@ internal sealed partial class EngineSession : ICardSelector
                 draw=pc.DrawPile.Cards.Count, discard=pc.DiscardPile.Cards.Count,
                 pick=_options.Select((c,i)=>new {id=i,key=CardName(c),fee=c.EnergyCost.GetWithModifiers(CostModifiers.All),
                     title=c.Title,chosen=_chosen.Contains(i)}), min=_min,max=_limit,count=_chosen.Count,
-                team=combat.Players.Select(p=>new {hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
+                team=combat.Players.OrderBy(p=>p==Escort).Select(p=>new {escort=p==Escort,hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
                     seq=HeroMotions.GetValueOrDefault(p).Seq, motion=HeroMotions.GetValueOrDefault(p).Motion ?? "",
                     powers=Powers(p.Creature),done=cm.IsPlayerReadyToEndTurn(p)}),
                 foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),
@@ -287,7 +287,7 @@ internal static class WaitForBoth
         .Single(m=>m.Name=="AllPlayersReadyToEndTurn" && m.GetParameters().Length==1);
     private static void Postfix(CombatManager __instance, ref bool __result)
     {
-        if (EngineSession.Current is {Support:not null} s && __instance.DebugOnlyGetState() is {} c &&
+        if (EngineSession.Current is {} s && (s.Support != null || s.Escort != null) && __instance.DebugOnlyGetState() is {} c &&
             ReferenceEquals(c.RunState,s.State))
             __result=c.CurrentSide==CombatSide.Player && c.Players.All(__instance.IsPlayerReadyToEndTurn);
     }
@@ -298,6 +298,6 @@ internal static class WaitForBoth
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.Combat.NCardPlayQueue),"OnActionEnqueued")]
 internal static class RemoteCardCursor
 {
-    private static bool Prefix(GameAction action) => EngineSession.Current?.Support is not {} ally ||
-        action is not PlayCardAction play || play.Player != ally;
+    private static bool Prefix(GameAction action) => EngineSession.Current is not {} s ||
+        action is not PlayCardAction play || (play.Player != s.Support && play.Player != s.Escort);
 }

@@ -56,6 +56,16 @@ internal static class EngineProbe
             Act("launch");
             FixturePool(Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
             if (Tag.Contains("tooth"))FixturePool("mawler");
+            if(Tag.Contains("raiders"))
+            {
+                var other=Net.Get("remote").AsGodotObject().Get("s").AsGodotDictionary();
+                foreach(var account in new[]{Data,other})
+                {
+                    var layout=account["layout"].AsGodotDictionary();
+                    layout["camp"]=new Godot.Collections.Array {1};
+                    layout["nodes"].AsGodotArray()[1].AsGodotArray()[3]="normal";
+                }
+            }
             if(Reverse)
             {
                 await Until(()=>Mate=="battle","guest leader");
@@ -129,7 +139,7 @@ internal static class EngineProbe
             return;
         }
         await Until(()=> Active,"reinforcement",400);
-        if(Frame["turn"].AsInt32()!=1 || Frame["round"].AsInt32()!=2 || Frame["team"].AsGodotArray().Count!=2)
+        if(Frame["turn"].AsInt32()!=1 || Frame["round"].AsInt32()!=2 || Frame["team"].AsGodotArray().Count!=(Tag.Contains("raiders")?3:2))
             throw new Exception("wrong admission turn");
         if(Tag.Contains("drop"))
         {
@@ -205,7 +215,14 @@ internal static class EngineProbe
     }
     private static async Task Extract()
     {
-        await Send("pass",0,"map");
+        if (Tag.Contains("raiders"))
+        {
+            await Send("pass",0,"rescue");
+            await Send("recruit",0,"map");
+            if(Data["quest"].AsString()!="return")throw new Exception("personal quest");
+            GD.Print("SF_TEST TEAM QUEST PASS");
+        }
+        else await Send("pass",0,"map");
         await Send("move",0,"map");
         await Send("exit",0,"report");
         await Send("camp",0,"camp");
@@ -235,6 +252,13 @@ internal static class EngineProbe
         GD.PrintErr($"SF_TEST FAIL {ex}");
         View.GetTree().Quit(1);
     }
+    private static async Task Capture(string name)
+    {
+        if (!Tag.Contains("img"))return;
+        await Delay(.7);
+        GD.Print($"SF_TEST screenshot {name} {View.GetViewport().GetTexture().GetImage().SavePng("user://"+name+".png")}");
+    }
+
     internal static async void Start(CanvasLayer view)
     {
         var arg = OS.GetCmdlineArgs().FirstOrDefault(s => s.StartsWith("--sf-check="));
@@ -249,6 +273,21 @@ internal static class EngineProbe
             G.Call("fresh");
             view.Call("open_game");
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if (Tag.StartsWith("quest"))
+            {
+                G.Get("rng").AsGodotObject().Set("seed",307);
+                Act("launch");
+                var target = G.Call("objective").AsInt32();
+                if (target<0) throw new Exception("no raiders");
+                var atlas=view.Get("book").As<Node>().GetChildren().First(n=>n.HasMethod("locate"));
+                if (atlas.Get("known").AsGodotDictionary().ContainsKey(target))throw new Exception("leaked fog");
+                await Capture("qmap");
+                var edges=Data["layout"].AsGodotDictionary()["edges"].AsGodotArray();
+                var edge=edges.Select(x=>x.AsGodotArray()).First(x=>x.Contains(target));
+                Data["pos"]=edge[0].AsInt32()+edge[1].AsInt32()-target;
+                Act("move",target);
+                return;
+            }
             if (Tag.StartsWith("cartography"))
             {
                 G.Get("rng").AsGodotObject().Set("seed",307);
@@ -737,6 +776,60 @@ internal static class EngineProbe
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
+            if (Tag.StartsWith("quest"))
+            {
+                var ally=session.Escort ?? throw new Exception("missing escort");
+                if(state.Enemies.Count!=3 || state.Enemies.Any(e=>!e.Monster!.GetType().Name.EndsWith("RubyRaider")))throw new Exception("enemy pool");
+                if(Tag.Contains("natural"))
+                {
+                    // This path uses only the new character's starting deck and fire potion.
+                    for(int n=0;n<14 && EngineSession.Current==session;n++)
+                    {
+                        var turn=pc.TurnNumber;
+                        await Until(()=>CombatManager.Instance.IsPlayerReadyToEndTurn(ally) || EngineSession.Current!=session,"auto",230);
+                        if(EngineSession.Current!=session || !state.HittableEnemies.Any())return;
+                        if(n==0)
+                        {
+                            await Capture("qbattle");
+                            var bottle=player.Potions.First(x=>x.Id.Entry=="FIRE_POTION");
+                            queue.RequestEnqueue(new UsePotionAction(bottle,state.HittableEnemies.MinBy(c=>c.CurrentHp),true));
+                            await Until(()=>!player.Potions.Contains(bottle),"fire");
+                            await Delay(.5);
+                        }
+                        foreach(var c in pc.Hand.Cards.OrderBy(c=>c switch {WayfarerElixir=>0, CrushingSweep=>1, WanderDefend when player.Creature.Block<5=>2, WanderStrike=>3,_=>4}).ToArray())
+                        {
+                            if(EngineSession.Current!=session || !state.HittableEnemies.Any())return;
+                            var t=c is WanderStrike ? state.HittableEnemies.MinBy(e=>e.CurrentHp+e.Block) : null;
+                            if(!c.CanPlayTargeting(t))continue;
+                            queue.RequestEnqueue(new PlayCardAction(c,t));
+                            await Until(()=>!pc.Hand.Cards.Contains(c) || EngineSession.Current!=session,"play");
+                            await Delay(.5);
+                        }
+                        if(!state.HittableEnemies.Any() || EngineSession.Current!=session)return;
+                        GD.Print($"SF_TEST natural turn={turn} hp={player.Creature.CurrentHp} foes={state.HittableEnemies.Count}");
+                        queue.RequestEnqueue(new EndPlayerTurnAction(player,turn));
+                        await Until(()=>EngineSession.Current!=session || (pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase"),"natural turn",320);
+                    }
+                    return;
+                }
+                for(int n=0;n<2;n++)
+                {
+                    var turn=pc.TurnNumber;
+                    await Until(()=>CombatManager.Instance.IsPlayerReadyToEndTurn(ally),"escort turn");
+                    var ap=ally.PlayerCombatState!;
+                    GD.Print($"SF_TEST AI turn={turn} block={ally.Creature.Block} hp={ally.Creature.CurrentHp} used={string.Join(",",ap.DiscardPile.Cards.Select(c=>c.Id))}");
+                    if(ap.DiscardPile.Cards.Count!=3 || ap.Energy!=0 || ally.Creature.Block<=0 ||
+                        ap.DiscardPile.Cards.Count(c=>c.Id.Entry=="DEFEND_IRONCLAD")!=2 ||
+                        ap.DiscardPile.Cards.Count(c=>c.Id.Entry=="BREAKTHROUGH")!=1)throw new Exception("escort action mismatch");
+                    if(n==1)break;
+                    await Capture("qbattle");
+                    queue.RequestEnqueue(new EndPlayerTurnAction(player,turn));
+                    await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","second turn",250);
+                }
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if (Tag.StartsWith("hearth"))
             {
                 bool Bound(CardModel c)=>c.Keywords.Contains(ExpeditionKeywords.Hearthward);
@@ -904,13 +997,13 @@ internal static class EngineProbe
                     return;
                 }
                 await Delay(.55);
-                if(session.State!.Players.Count!=1 || session.Support!=null)throw new Exception("premature join");
+                if(session.State!.Players.Count!=(Tag.Contains("raiders")?2:1) || session.Support!=null)throw new Exception("premature join");
                 GD.Print("SF_TEST SOLO ROUND PASS");
                 queue.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
                 await Until(() => pc.TurnNumber>1 && queue.CombatState.ToString()=="PlayPhase","second turn");
-                if (session.Support==null || state.Players.Count!=2) throw new Exception("missing ally");
+                if (session.Support==null || state.Players.Count!=(Tag.Contains("raiders")?3:2)) throw new Exception("missing ally");
                 foreach(var member in state.Players)
-                    if(!NCombatRoom.Instance!.GetCreatureNode(member.Creature)!.Visuals.Body.HasMethod("perform"))
+                    if(member!=session.Escort && !NCombatRoom.Instance!.GetCreatureNode(member.Creature)!.Visuals.Body.HasMethod("perform"))
                         throw new Exception("reinforcement character");
                 GD.Print($"SF_TEST JOIN hp={player.Creature.CurrentHp} ally={session.Support.Creature.CurrentHp}");
                 if(Tag.Contains("show")) {
@@ -956,6 +1049,57 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if (Tag.StartsWith("quest"))
+            {
+                if(Stage!="loot") throw new Exception("quest outcome");
+                if(!Tag.Contains("img"))
+                {
+                    GD.Print("SF_TEST NATURAL PASS");
+                    view.GetTree().Quit();
+                    return;
+                }
+                await Capture("qloot");
+                await Click(680,291);
+                await Delay(.5);
+                if (Data["floor"].AsGodotArray().Count!=0)throw new Exception("loot click");
+                await Click(1252,620);
+                await Delay(.6);
+                if(Stage!="rescue")throw new Exception("conversation");
+                await Capture("qtalk");
+                Act("recruit");
+                Data["pos"]=0;
+                Act("exit");
+                Act("camp");
+                view.Call("change_zone",3);
+                view.Get("camp_ui").AsGodotObject().Call("select","捏奥");
+                await Capture("qneow");
+                view.Call("act","report_job","捏奥");
+                if(Data["quest"].AsString()!="done")throw new Exception("turn in");
+                view.Call("go","");
+                view.Call("change_zone",2);
+                view.Get("camp_ui").AsGodotObject().Call("select","铁甲战士");
+                await Capture("qmentor");
+                view.Call("go","study");
+                await Capture("qlearn");
+                await Click(121,259);
+                if(Data["stash"].AsGodotArray().Count!=1) throw new Exception("lesson click");
+                await Delay(.6);
+                var scroll=view.Get("book").As<Node>().GetNode<ScrollContainer>("Scroll_study");
+                scroll.ScrollVertical=500;
+                await Delay(.3);
+                if(scroll.ScrollVertical<470)throw new Exception("scroll");
+                await Capture("qscroll");
+                await Click(121,259);
+                await Delay(.6);
+                if(view.Get("book").As<Node>().GetNode<ScrollContainer>("Scroll_study").ScrollVertical<470 || Data["stash"].AsGodotArray().Count!=2)
+                    throw new Exception("scrolled lesson");
+                GD.Print("SF_TEST SCROLL PASS");
+                view.Call("go","deck");
+                await Capture("qdeck");
+                GD.Print("SF_TEST QUEST PASS");
+                view.GetTree().Quit();
+                return;
+            }
             if (Tag.StartsWith("hearth"))
             {
                 var deck=Data["deck"].AsGodotArray();

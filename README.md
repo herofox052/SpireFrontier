@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-双人可分路的搜打撤原型，当前为 v0.14.0。两人可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+双人可分路的搜打撤原型，当前为 v0.15.0。两人可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -45,7 +45,7 @@
 - world.json 的 materials 以稳定 ID 定义名称、图标 art、每叠上限 stack、营地库存字段 stock、搜刮概率 chance 和数量范围 amount。为兼容旧存档，石材、药草和精华继续对应 metal、herb、dust。新材料应使用独立的库存字段并提供图标。地图的 cache_bonus_percent 单独控制额外物品。常规工坊仍使用原有三类材料。
 - maps.overgrowth.common_battle 定义普通掉落。trophies 以战斗实际抽到的遭遇 ID 为键，逐项判定 chance 和 count。当前两种遭遇只有一种目标，混编和召唤物尚未按每只个体计算。专属材料不设置搜刮 chance，因此不会随机出现在缓存里。材料的 stock 随撤离、存档、读档和客机结算同步。
 - world.json 的 monster_cards 以原版引擎注册的类名为键，stats 沿用 CSV 十五项数值的顺序，recipe 按材料 ID 扣除。新增怪物牌需注册 CustomCardModel 和 Loadout.Models，并补充预览逻辑。撕咬的伤害加成由 FeralBite.ModifyDamageMultiplicative 按当前卡牌实例和目标类型判定。新牌暂时独立于用户 CSV。
-- tests/beast.gd 覆盖普通掉落、强敌选牌、配方缺料、撤离失败、专属材料、选牌池和重复到访。EngineProbe 用 toothimg11 驱动原版战斗与学习界面，host11tooth 和 guest11tooth 覆盖同点增援并各自取得牙齿。
+- tests/beast.gd 覆盖普通掉落、强敌精华、配方缺料、撤离失败、专属材料、力量回响和重复到访。EngineProbe 用 toothimg11 驱动原版战斗与学习界面，host11tooth 和 guest11tooth 覆盖同点增援并各自取得牙齿。
 - expedition.gd 处理规则、卡牌实例、掉落与结算。data/cards.csv 以 ID 和品质为复合主键。修改数值无需重新编译，游戏内重启前将表同步到 mods/SpireFrontier。不要用构建产物覆盖正在编辑的设计表。
 - link.gd 实现双人局域网直连和版本校验，房主处理远征输入，双方保有各自的营地。联机房间码只用于可信网络上的入房确认。协议改变时更新 PROTOCOL。
 
@@ -78,3 +78,10 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 - CardText.cs 和战斗共用 Loadout.Configure，将 CSV 中对应品质、升级状态的数值写入临时卡牌实例，再请求原版牌库描述。native.gd 保留原版文本控件以渲染词条和图标。纯文本提示单独清理格式标签。每次 setup 都清空缓存。独立预览程序未加载原版程序集时使用简化描述。
 - GIFT_TIER 决定各赠牌的初始档位。~i 赠牌提供自己的品质名额，仍计入牌组总数。profile.gd 验证开局属性和旧档升级，text14bimg 测试读取全部卡面并在内存里修改 CSV 验证数值更新。
 - 地图用 charted 保存曾经看到的静态节点编号，visited 单独记录实际到访。当前视野由 Route.sight 计算，动态对象可单独放入 s.roaming，每项包含 node 和 name。地图图标和悬停信息都通过 visible_roamers 筛选。请勿把移动实体写进静态节点。tests/fog.gd 测试地图记忆、读档、分路、移动事件和敌人的可见性。
+
+## 居民、委托与援军
+
+- jobs.gd 定义发放人、委托、所需材料、专属遗物和导师牌池。新增导师时应让 MENTORS 的值匹配 CSV 来源。声望、物资委托和主线进度分别由 rep、errands、quest 保存。测试见 tests/quest.gd。
+- routes.gd 在常规节点中选取三个相连地点作为强盗营地。地图上的额外任务标记不会写入 charted。初次进入旧远征保留原路线。任务阶段依次为 search、talk、return、done。
+- src/Escort.cs 使用第三个玩家编号，保留第二个编号用于真人增援。仅目标战会设置 escort，读取原版角色与卡牌模型。驱动器在原版出牌阶段依次提交出牌和结束回合动作，退出时解除订阅。quest 测试核对两回合弃牌，questnatural 用初始牌组和火焰药水实战，hostraiders、guestraiders 验证双人同场。
+- native.gd 的 rewards 使用游戏本机奖励窗口和按钮场景，移除依赖原版局的逻辑脚本，接入远征结算。背包规则、物品序号和操作校验仍归 expedition.gd 管理。

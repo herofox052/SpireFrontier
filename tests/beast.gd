@@ -43,7 +43,8 @@ func _initialize():
 	var hits=0
 	for i in 300:
 		g.loot("normal","bramble_bear")
-		if g.s.offers.size():hits+=1
+		check(g.s.offers.is_empty(),"no wild cards")
+		if g.material_id(g.s.floor[0])=="essence":hits+=1
 	check(hits>145 and hits<242,"powerful foes")
 	g.s=home.duplicate(true)
 	var count=0
@@ -57,11 +58,10 @@ func _initialize():
 		check(g.act("move",i) and g.s.stage=="event","enter echo")
 		var mentor=g.region().events[g.s.event_id].choices[0].mentor
 		check(g.act("event",0) and g.restore(JSON.stringify(g.s)),"save memory")
-		var offer=g.s.offers[0]
-		check(offer.size()==3 and offer.all(func(k):return g.card(k).who==mentor),"memory cards")
-		check(g.act("reward",1) and g.s.bag.has(offer[1]) and g.act("pass"),"pick one")
+		check(g.s.floor==[g.stack("essence",2)] and g.s.offers.is_empty(),"memory essence")
+		check(g.act("take",0) and g.act("pass"),"take essence")
 		g.s.pos=before
 		check(g.act("move",i) and g.s.stage=="map","no repeat")
 	check(count==6,"locations")
-	print("BEAST_DONE potions=",potions,"/3000 offers=",hits,"/300 echoes=",count," failures=",failures)
+	print("BEAST_DONE potions=",potions,"/3000 essence=",hits,"/300 echoes=",count," failures=",failures)
 	quit(int(failures>0))

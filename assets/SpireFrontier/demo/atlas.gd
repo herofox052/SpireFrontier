@@ -95,7 +95,14 @@ func controls():
 	else:v.button("行囊",1235,746,144,41,v.go.bind("bag"),0,17)
 	v.button("总览",1177,661,84,37,frame.bind(true),0,16)
 	v.button("回到当前位置",1268,661,133,37,frame.bind(false),4,15)
+	if g.objective()>=0:
+		v.button("寻找铁甲战士",42,74,192,41,track,1,17).tooltip_text="定位强盗营地"
 	select(-1)
+func track():
+	v.camera=coords[g.objective()]
+	v.zoom=1.
+	select(g.objective())
+	queue_redraw()
 func frame(all):
 	v.camera=(lower+upper)*.5 if all else coords[g.s.pos]
 	v.zoom=overview if all else 1.
@@ -152,6 +159,13 @@ func scout_pool(i):
 func select(i):
 	sync_fog()
 	if not is_instance_valid(hint):return
+	if i>=0 and i==g.objective() and not known.has(i):
+		hover=i
+		if is_instance_valid(scout):scout.hide()
+		summary.text="寻找铁甲战士   ·   强盗营地"
+		hint.text="穿过密林，与被围困的战士并肩作战"
+		queue_redraw()
+		return
 	if not known.has(i):i=-1
 	if hover!=i and i>=0:v.sfx("hover")
 	if is_instance_valid(scout):
@@ -184,6 +198,8 @@ func ally_fighting(i):
 func cleared(i):return m.nodes[i][3] in ["cache","rest","event","echo","rescue"] and (i in g.s.visited or i in g.s.claimed)
 func screen(i):return MID+(coords[i]-v.camera)*v.zoom
 func locate(p):
+	var target=g.objective()
+	if target>=0 and screen(target).distance_to(p)<maxf(13,35*v.zoom):return target
 	var best=-1
 	var d=clampf(42.*v.zoom,11,51)
 	for i in known:
@@ -326,3 +342,24 @@ func _draw():
 			elif kind in g.BATTLES:text="强敌" if g.surge(i)>0 else LEGEND[kind]
 			elif done:text="✓ "+text
 			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"b9ced6" if remembered else "ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")
+
+	# The objective is a separate marker, never a reveal of terrain or actors.
+	var target=g.objective()
+	if target>=0:
+		var spot=screen(target)
+		var pin=spot.clamp(Vector2(66,76),Vector2(1370,571))
+		if not Rect2(14,14,1412,632).has_point(spot):
+			var along=(spot-pin).normalized()
+			var arrow=pin+along*23
+			var side=along.orthogonal()*11
+			draw_colored_polygon(PackedVector2Array([arrow,pin+side,pin-side]),Color("ffcf69"))
+			stamp("强盗营地",pin-along*26,16,"ffde89")
+			return
+		pin=spot
+		var r=clampf(34*z,14,44)
+		draw_arc(pin,r,0,TAU,48,Color("ffcf69"),3,true)
+		var tip=pin+Vector2(0,-r)
+		draw_circle(tip,13,Color("66311a"))
+		draw_arc(tip,13,0,TAU,24,Color("ffda83"),2,true)
+		stamp("!",tip,19,"ffde89")
+		stamp("强盗营地",pin+Vector2(0,-r-28 if pin.y>r+40 else r+30),16,"ffde89")

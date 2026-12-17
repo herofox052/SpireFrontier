@@ -78,14 +78,21 @@ func test():
 		await snap(tab)
 	for i in 5:
 		ui.open_work(i)
-		if i==1:
-			press("制作")
-			if ui.s.stash.size()!=1:
-				printerr("Card crafting failed")
-				quit(1)
-				return
+		if i==1 and ui.g.act("print","PommelStrike:0"):
+			printerr("obsolete card crafting")
+			quit(1)
+			return
 		await snap("shop"+str(i))
+	ui.visit("捏奥")
+	press("学习力量")
+	await snap("lessons")
+	press("打击")
+	if ui.s.stash.size()!=1:
+		printerr("no lesson")
+		quit(1)
+		return
 	ui.go("")
+	ui.change_zone(4)
 	press("进入密林")
 	await snap("map")
 	travel(1)

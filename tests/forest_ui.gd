@@ -58,11 +58,9 @@ func test():
 	ui.s.pos=ui.g.neighbors()[0]
 	ui.act("move",echo)
 	await snap("mentor-event")
-	var mentor=ui.g.region().events[ui.s.event_id].choices[0].mentor
 	ui.act("event",0)
-	if not ui.s.offers[0].all(func(k):return ui.g.card(k).who==mentor):failures+=1
-	await snap("mentor-cards")
-	ui.act("reward",3)
+	if ui.s.floor!=["mat/essence/2"] or not ui.s.offers.is_empty():failures+=1
+	await snap("mentor-essence")
 	ui.act("pass")
 	ui.s.pos=0
 	ui.g.fight("widow","normal")

@@ -81,7 +81,9 @@ internal sealed partial class EngineSession
             Player.Creature.SetMaxHpInternal(_max);
             Player.Creature.SetCurrentHpInternal(request.GetProperty("hp").GetInt32());
 
-            State = RunState.CreateForNewRun([Player], [ModelDb.Act<Overgrowth>().ToMutable()], [],
+            if (request.TryGetProperty("escort", out var escort) && escort.GetBoolean())
+                Escort = CreateEscort();
+            State = RunState.CreateForNewRun(Escort == null ? [Player] : [Player, Escort], [ModelDb.Act<Overgrowth>().ToMutable()], [],
                 GameMode.Standard, isCustom: true, ascensionLevel: 0, seed: _key[..10].ToUpperInvariant());
             run.SetUpNewSingleplayer(State, shouldSave: false);
             await game.Transition.FadeOut();
@@ -96,6 +98,7 @@ internal sealed partial class EngineSession
             CombatManager.Instance.CombatWon += OnWon;
             CombatManager.Instance.CombatEnded += OnEnded;
             _subscribed = true;
+            if (Escort != null) _overlay.GetTree().ProcessFrame += DriveEscort;
             GD.Print($"[SpireFrontier] Native start: {encounterName} scale={Scale} cards={Player.Deck.Cards.Count} players={State.Players.Count}");
             // This entry point accepts an explicit mutable encounter, writes room
             // history and performs the normal enter / preload / combat lifecycle.
@@ -150,6 +153,7 @@ internal sealed partial class EngineSession
         if (!_subscribed) return;
         CombatManager.Instance.CombatWon -= OnWon;
         CombatManager.Instance.CombatEnded -= OnEnded;
+        if (Escort != null) _overlay.GetTree().ProcessFrame -= DriveEscort;
         _subscribed = false;
     }
 

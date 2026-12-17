@@ -65,7 +65,10 @@ func _initialize():
 			check(not g.act("reward",9) and g.act("reward",1) and not g.act("reward",0) and g.s.floor.is_empty() and g.s.bag==[choices[1]],"one choice")
 		elif g.world.potions.has(g.s.floor[0]):counts[1]+=1
 		else:counts[2]+=1
-	check(counts.min()>30,"distribution")
+	check(counts[0]==0 and counts[1]>30 and counts[2]>30,"distribution")
+	g.s.floor=[]
+	g.offer("normal")
+	check(g.s.offers[0].size()==3 and g.act("reward",0),"bonus from a card effect")
 	var tiers=[0,0,0,0]
 	for i in 100000:tiers[g.card_tier("normal")]+=1
 	check(tiers[3]>50 and tiers[3]<150,"mythic")

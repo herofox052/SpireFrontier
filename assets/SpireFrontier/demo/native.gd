@@ -450,13 +450,14 @@ func support_view():
 	caption("第 %d 回合    ·    "%f.round+("敌方行动" if f.enemy else "等待同伴" if f.done else "协同作战"),381,29,678,48,24)
 	for i in f.team.size():
 		var member=f.team[i]
-		var x=160+i*264
-		var hero=creature(root,"wanderer",x,418,190,i==0)
+		var npc=member.get("escort",false)
+		var x=118+i*199 if f.team.size()==3 else 160+i*264
+		var hero=creature(root,"ironclad" if npc else "wanderer",x,418,172 if f.team.size()==3 else 190,i==0)
 		var token="%s/%d"%[f.key,member.get("seq",0)]
 		if member.get("seq",0)>0 and v.last_hero_motion.get(i,"")!=token:
 			v.last_hero_motion[i]=token
 			hero.perform(member.motion)
-		health(x,459,"同伴" if i==0 else "你",member.hp,member.max,member.block,"已结束" if member.done else member.powers)
+		health(x,459,"铁甲战士" if npc else "同伴" if i==0 else "你",member.hp,member.max,member.block,"已结束" if member.done else member.powers)
 	if not f.foes.any(func(e):return e.id==v.aim and e.valid):
 		v.aim=-1
 		for enemy in f.foes:
@@ -531,3 +532,64 @@ func support_view():
 func focus_foe(id):
 	v.aim=id
 	v.render()
+
+# Keep the game's reward screen and buttons, but the expedition owns
+# material stacks, full-bag remainders and the return route.
+func rewards():
+	var screen=scene("screens/rewards_screen")
+	if not screen:return false
+	place(root,screen,0,0,1920,1080,.75)
+	var window=screen.get_node("Rewards")
+	place_window(window,Vector2(720,388)/.75,1.14)
+	window.show()
+	window.modulate=Color.WHITE
+	hide_all(window,["Scrollbar","RewardContainerMask/RewardsContainer"])
+	var heading=window.get_node("Background/Banner/HeaderLabel")
+	label(heading,"战斗奖励" if g.region().nodes[s.pos][3] in g.BATTLES else "搜刮所得",36)
+	var next=screen.get_node("ProceedButton")
+	place_window(next,Vector2(1540,773),1.)
+	next.show()
+	next.modulate=Color.WHITE
+	hide_all(next,["HotkeyIcon","Image/Outline"])
+	label(next.get_node("Image/Label"),"交谈" if s.quest=="talk" else "继续",31)
+	v.Motion.bind(hit("继续",1155,580,209,85,v.act.bind("pass")),next,1.07)
+	var scroll=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_theme_constant_override("scrollbar_width",8)
+	v.put(scroll,528,248,384,355)
+	var rows=Control.new()
+	rows.custom_minimum_size=Vector2(350,maxi(335,s.floor.size()*81))
+	scroll.add_child(rows)
+	var previous=v.book
+	v.book=rows
+	for i in s.floor.size():
+		var k=s.floor[i]
+		var row=scene("rewards/reward_button")
+		place(rows,row,14,5+i*81,402,86,.86)
+		hide_all(row,["SelectionReticle","LabelContainer"])
+		var ok=g.fits(k)
+		v.book=row
+		v.icon(k,19,15,56)
+		var text=caption(g.item_title(k),91,6,296,74,22,v.IVORY if ok else v.DIM)
+		text.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		v.book=rows
+		var b=hit(g.item_title(k),14,5+i*81,345,73,v.act.bind("take",i),g.describe(k) if ok else "背包空间不足")
+		b.disabled=not ok
+		b.mouse_filter=Control.MOUSE_FILTER_PASS
+		if not ok:row.modulate=Color("978c87")
+		else:
+			v.Motion.bind(b,row,1.035)
+			b.mouse_entered.connect(row.get_node("SelectionReticle").show)
+			b.mouse_exited.connect(row.get_node("SelectionReticle").hide)
+	v.book=previous
+	if s.floor.is_empty():caption("已收齐",563,362,314,61,22,v.GOLD)
+	v.button("行囊   %d / %d"%[g.occupied(),g.capacity()],611,681,218,45,v.go.bind("bag"),0,17)
+	return true
+
+func place_window(n,at,factor):
+	var original=n.size
+	n.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	n.size=original
+	n.pivot_offset=Vector2.ZERO
+	n.scale=Vector2.ONE*factor
+	n.position=at-original*factor*.5 if n.name=="Rewards" else at

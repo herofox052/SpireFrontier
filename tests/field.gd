@@ -27,6 +27,10 @@ func _initialize():
 		check(m.nodes.size()==397 and m.nodes[0].slice(1,3)==[720,405],"central start")
 		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==5,"special nodes")
 		check(m.nodes.filter(func(n):return n[3]=="echo").size()==6,"six echoes")
+		check(m.camp.size()==3 and g.objective()==m.camp[0] and not g.objective() in g.s.charted,"hidden mission marker "+str(seed_value))
+		for site in m.camp:
+			check(m.nodes[site][3]=="normal" and g.encounter_pool(site)[0].ids==["ruby_raiders"] and g.surge(site)==0,"camp pool")
+			if site!=m.camp[0]:check(m.edges.has([mini(site,m.camp[0]),maxi(site,m.camp[0])]),"connected camp")
 		var clusters={}
 		var sites=[]
 		var roles={}

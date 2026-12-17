@@ -62,6 +62,8 @@ func test():
 	await camp_click(619,362)
 	verify(ui.resident=="铁匠·烬锤" and "左边" in ui.camp_ui.message,"smith dialogue")
 	await snap("smith-talk")
+	ui.camp_ui.dismiss()
+	await process_frame
 	await camp_click(339,695)
 	verify(ui.tab=="imprint" and not ui.g.can_learn("FeralBite"),"imprint table")
 	ui.go("")
@@ -76,12 +78,12 @@ func test():
 	verify(ui.district==4,"forge door")
 	ui.go("deck")
 	await create_timer(.32).timeout
-	click(Vector2(268,305))
+	click(Vector2(123,252))
 	await process_frame
 	verify(ui.s.deck.size()==17 and ui.s.stash.size()==1,"direct camp store")
 	ui.go("stash")
 	await create_timer(.32).timeout
-	click(Vector2(268,305))
+	click(Vector2(123,252))
 	await process_frame
 	verify(ui.s.deck.size()==18 and ui.s.stash.size()==0,"direct camp add")
 	ui.go("")
@@ -89,8 +91,12 @@ func test():
 	ui.change_zone(1)
 	await camp_click(624,436)
 	verify(ui.resident=="药师·芦苇","herbalist")
+	ui.camp_ui.dismiss()
+	await process_frame
 	await camp_click(1468,435)
 	verify(ui.resident=="巡林人·萨因","ranger")
+	ui.camp_ui.dismiss()
+	await process_frame
 	await camp_click(1291,210)
 	verify(ui.tab=="shop" and ui.building==3,"brewing")
 	ui.go("")
@@ -99,9 +105,29 @@ func test():
 	ui.go("")
 	ui.change_zone(2)
 	await snap("zonefull")
+	await camp_click(540,441)
+	click(Vector2(1117,553))
+	await create_timer(.36).timeout
+	verify(ui.tab=="study","open lessons")
+	mouse(Vector2(122,258))
+	await process_frame
+	verify(ui.book.has_node("Magnified"),"hover enlarges card")
+	var wheel=InputEventMouseButton.new()
+	wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed=true
+	wheel.position=ui.book.get_global_transform_with_canvas()*Vector2(122,258)
+	root.push_input(wheel,true)
+	await process_frame
+	var offset=ui.book.get_node("Scroll_study").scroll_vertical
+	verify(offset>0,"mouse wheel over a card")
+	ui.go("")
+	ui.camp_ui.dismiss()
+	await process_frame
 	for item in [[390,354,"静默猎手"],[1111,382,"愚者"],[749,413,"储君"],[1259,489,"亡灵契约师"],[540,441,"铁甲战士"],[712,603,"观者"],[1420,570,"故障机器人"]]:
 		await camp_click(item[0],item[1])
 		verify(ui.resident==item[2],"traveller "+item[2])
+		ui.camp_ui.dismiss()
+		await process_frame
 	for item in [[154,673,"shop"],[995,539,"deck"],[224,260,"stash"],[1599,517,"bag"]]:
 		await camp_click(item[0],item[1])
 		verify(ui.tab==item[2],"camp tool "+item[2])
@@ -126,7 +152,7 @@ func test():
 	for item in [[280,355,"欧洛巴斯"],[1084,375,"瓦库"],[1399,489,"坦克斯"],[480,493,"特兹卡塔拉"],[867,509,"捏奥"],[1122,591,"诺奴佩普"],[229,621,"达弗"],[1420,708,"佩尔"]]:
 		await camp_click(item[0],item[1])
 		verify(ui.resident==item[2],"shrine "+item[2])
-		click(Vector2(1325,111))
+		click(Vector2(1153,628))
 		await process_frame
 		verify(ui.resident=="","shrine back")
 	await camp_click(681,372)
@@ -140,6 +166,12 @@ func test():
 	await snap("routes")
 	var atlas=ui.book.get_children().filter(func(n):return n.has_method("locate"))[0]
 	verify(atlas.known.size()==19,"fog")
+	var goal=ui.g.objective()
+	var start=ui.s.pos
+	click(Vector2(112,93))
+	await process_frame
+	verify(ui.camera==atlas.coords[goal] and atlas.locate(atlas.screen(goal))==goal,"track hidden camp")
+	verify(ui.s.pos==start and not atlas.known.has(goal) and not atlas.lit.has(goal),"no free movement or reveal")
 	atlas.frame(true)
 	verify(atlas.locate(atlas.screen(8))==-1,"hidden hit test")
 	atlas.select(8)
@@ -157,19 +189,21 @@ func test():
 	ui.s.floor=["PommelStrike:0+","vajra:2","anchor:1","block_potion"]
 	ui.render()
 	await snap("capacity")
-	click(Vector2(391,319))
+	click(Vector2(662,291))
 	verify(ui.s.floor.size()==3 and ui.g.occupied()==4,"one click")
 	for j in 3:
 		await process_frame
-		click(Vector2(412,317))
+		click(Vector2(662,291))
 	verify(ui.s.floor.is_empty() and ui.g.occupied()==13,"direct reward clicks")
 	ui.s.floor=["mat/stone/4","mat/stone/3","mat/essence/1"]
 	ui.render()
 	await process_frame
 	for j in 3:
-		click(Vector2(402,311))
+		click(Vector2(662,291))
 		await process_frame
 	verify(ui.s.floor.is_empty() and ui.g.occupied()==15 and ui.s.bag[6]=="mat/stone/7","merged material")
+	click(Vector2(720,701))
+	await create_timer(.31).timeout
 	click(Vector2(787,374))
 	mouse(Vector2(858,375))
 	verify(ui.pack_ui.active==6 and ui.pack_ui.pinned,"stable item selection")
@@ -193,9 +227,11 @@ func test():
 	click(Vector2(332,302))
 	await process_frame
 	verify(ui.s.deck.size()==17,"field store click")
+	await create_timer(.2).timeout
 	click(Vector2(1166,296))
 	await process_frame
 	verify(ui.swap_from==2,"select swap")
+	await create_timer(.2).timeout
 	click(Vector2(332,305))
 	await process_frame
 	verify(ui.s.deck[0]=="PommelStrike:0+" and ui.g.restriction()=="","swap respects caps")

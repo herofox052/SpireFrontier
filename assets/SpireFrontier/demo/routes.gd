@@ -246,7 +246,30 @@ static func generate(config,seed_value):
 			if rng.randi_range(1,100)<=config.surge.chance:
 				boost=rng.randi_range(config.surge.min,config.surge.max)
 		surges.append(boost)
-	return {"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"steps":config.steps,"cells":cells,"surges":surges}
+	# Choose a connected cluster just beyond sight. Do not overwrite a
+	# landmark, a crossing, an echo or any of the biome guarantees.
+	var camp=[]
+	if config.get("raiders",false):
+		var free_sites=[]
+		for i in nodes.size():
+			if rings[i] in [3,4,5] and biomes[i]<0 and not config.places.has(str(i)) and nodes[i][3] not in ["exit","echo"]:
+				free_sites.append(i)
+		free_sites=shuffled(free_sites,rng)
+		free_sites.sort_custom(func(a,b):return rings[a]<rings[b])
+		for i in free_sites:
+			var group=[i]
+			for edge in edges:
+				if i in edge:
+					var j=edge[0]+edge[1]-i
+					if j in free_sites:group.append(j)
+			if group.size()>camp.size():camp=group.slice(0,3)
+			if camp.size()==3:break
+		for n in camp.size():
+			var i=camp[n]
+			nodes[i][0]=["强盗营地","营地哨塔","营地栅门"][n]
+			nodes[i][3]="normal"
+			surges[i]=0
+	return {"camp":camp,"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"steps":config.steps,"cells":cells,"surges":surges}
 
 static func cell(map,i):
 	if map.has("cells"):return Vector2i(map.cells[i][0],map.cells[i][1])

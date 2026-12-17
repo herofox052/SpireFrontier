@@ -5,7 +5,7 @@ const Layout=preload("res://SpireFrontier/demo/camp_layout.gd")
 const Hotspot=preload("res://SpireFrontier/demo/hotspot.gd")
 const ART="res://SpireFrontier/demo/art/camp/"
 const ZONES=["铸造工坊","药草庭","旅人营火","先古圣所","月栖营地"]
-const TASKS=["锻造与修复   ·   兽印台   ·   拜访铁匠","酿制药水   ·   炼制精华   ·   拜访药师与巡林人","整备牌组   ·   制作与升级卡牌   ·   拜访旅人","拜访先古之民   ·   查阅居民名册"]
+const TASKS=["锻造与修复   ·   兽印台   ·   拜访铁匠","酿制药水   ·   炼制精华   ·   拜访药师与巡林人","整备牌组   ·   学习与升级卡牌   ·   拜访旅人","拜访先古之民   ·   查阅居民名册"]
 const HEROES=["铁甲战士","静默猎手","储君","观者","亡灵契约师","愚者","故障机器人"]
 const FACES=["ironclad","silent","regent","watcher","necrobinder","fool","defect"]
 const ANCIENTS={"捏奥":"neow","达弗":"darv","诺奴佩普":"nonupeipe","欧洛巴斯":"orobas","佩尔":"pael","坦克斯":"tanx","特兹卡塔拉":"tezcatara","瓦库":"vakuu"}
@@ -70,6 +70,9 @@ func draw():
 		audience()
 	elif v.resident in names:
 		message=detail(v.resident)
+	if v.g.Jobs.present(v.s,v.resident) and (v.resident in names or v.resident in ANCIENTS):
+		if v.resident!=SMITH:message=""
+		v.contact()
 	hint=native.caption(message,134,694,1172,43,18,v.GOLD,5)
 	refresh_names()
 
@@ -143,7 +146,7 @@ func detail(k):
 		return "烬锤   「"+speech+"」"
 	if k=="repair":return "修复一张卡牌    ·    石材 ×1"
 	if k in QUICK or k=="back":return ""
-	if k in ANCIENTS and k!="捏奥":return k+"   ·   尚未现身"
+	if k in ANCIENTS and k!="捏奥":return k+"   ·   "+v.g.Jobs.WORK[k][0]
 	if not v.s.crew.has(k):return k+"   ·   尚未回营"
 	var data=v.g.world.npc[k]
 	return k+"   「"+data[0]+"」    "+data[1]+(" +"+str(data[2]) if k!="捏奥" else "")
@@ -158,7 +161,7 @@ func use(key):
 func select(k):
 	if not (k in ANCIENTS or v.g.world.npc.has(k)):return
 	v.resident=k
-	if v.district==3:
+	if v.g.Jobs.present(v.s,k):
 		v.render()
 		return
 	message=detail(k)
@@ -212,10 +215,10 @@ func bind_name(key,button,p,painted=false):
 
 func refresh_names():
 	for key in names:
-		var on=(v.camp_names or focus==key or v.resident==key) and v.resident not in ANCIENTS
+		var on=(v.camp_names or focus==key or v.resident==key) and not v.g.Jobs.present(v.s,v.resident)
 		names[key].visible=on
 		if key in crests:crests[key].visible=on
-		if key in sparks:sparks[key].visible=not on and v.resident not in ANCIENTS
+		if key in sparks:sparks[key].visible=not on and not v.g.Jobs.present(v.s,v.resident)
 
 func over(k):
 	focus=k
@@ -388,11 +391,10 @@ func audience():
 	scrim.mouse_filter=Control.MOUSE_FILTER_STOP
 	v.put(scrim,0,57,1440,753)
 	var panel=Control.new()
-	v.put(panel,195,90,1050,590)
+	v.put(panel,42,115,876,493)
 	panel.clip_contents=true
 	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	event_view(panel,id,Vector2.ZERO,1050./1920.)
+	event_view(panel,id,Vector2.ZERO,876./1920.)
 	Motion.appear(panel,0.,11)
-	native.caption(k,420,611,600,55,32,v.GOLD)
-	v.button("返回圣所",1263,93,142,40,dismiss,0,17)
+	native.caption(k,177,611,600,55,32,v.GOLD)
 	message=detail(k)

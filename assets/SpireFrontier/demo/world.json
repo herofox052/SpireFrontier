@@ -275,6 +275,7 @@
         "strength_potion"
       ],
       "generator": {
+        "raiders": true,
         "steps": 36,
         "places": {
           "0": [
@@ -616,7 +617,7 @@
           "text": "石上的刀痕还留着余温。你握住无形的剑柄，跟着铁甲战士的身影挥出最后一击。",
           "choices": [
             {
-              "label": "铭刻剑招",
+              "label": "凝聚剑痕",
               "mentor": "战士"
             },
             {
@@ -631,7 +632,7 @@
           "text": "叶尖微微颤动。静默猎手从树影间掠过，匕首在半空留下一弯冷光。",
           "choices": [
             {
-              "label": "追随残影",
+              "label": "凝聚残影",
               "mentor": "猎人"
             },
             {
@@ -668,6 +669,7 @@
     }
   },
   "monsters": {
+    "ruby_raiders": ["红宝石劫掠者", 78, [9, 12, 10]],
     "nibbit": [
       "小啃兽",
       25,
@@ -1047,7 +1049,7 @@
     ],
     [
       "刻印台",
-      "制作卡牌，也可升级牌组中的牌"
+      "提升卡牌升级上限。向回营的旅人学习新牌"
     ],
     [
       "遗物工坊",
@@ -1063,6 +1065,7 @@
     ]
   ],
   "native_encounters": {
+    "ruby_raiders": "RubyRaidersNormal",
     "nibbit": "NibbitsWeak",
     "shrinker_beetle": "ShrinkerBeetleWeak",
     "fuzzy_wurm_crawler": "FuzzyWurmCrawlerWeak",

@@ -2,7 +2,7 @@ extends RefCounted
 
 # One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
 const PORT=28742
-const PROTOCOL="sf14-1"
+const PROTOCOL="sf15-1"
 var frame={}
 var inbox=[]
 var last_order=0
@@ -164,7 +164,7 @@ func prepare():
 		return
 	ready=not ready
 	send_obj({"t":"ready","on":ready,"deck":game.s.deck,"potions":game.s.potions,"relics":game.s.relics,
-		"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
+		"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
 	inform("等待房主出发" if ready else "已取消准备")
 
 func receive_loadout(d):
@@ -194,6 +194,8 @@ func receive_loadout(d):
 					if not m.world.relics.has(id) or not m.choices(id).has(m.grade(k)) or k!=id+":"+str(m.grade(k)):return false
 		m.s[tag]=d[tag]
 	if not str(d.get("level")).is_valid_int() or not str(d.get("armor")).is_valid_int():return false
+	m.s.quest=d.get("quest","return" if "铁甲战士" in m.s.crew else "search")
+	if m.s.quest not in ["search","return","done"] or (m.s.quest=="search")==("铁甲战士" in m.s.crew):return false
 	m.s.lv=clampi(int(d.level),1,1000)
 	m.s.armor=clampi(int(d.armor),0,8)
 	m.s.fed=clampi(int(str(d.get("fed",0))),0,10000)
@@ -225,6 +227,8 @@ func receive_state(d):
 	else:
 		for key in game.stock_keys()+["xp","wins","stash","lv"]:incoming_state[key]=old[key]
 	incoming_state.bench=old.bench
+	incoming_state.rep=old.rep
+	incoming_state.errands=old.errands
 	if old.stage=="camp" and incoming_state.stage=="camp":return
 	# A publish triggered by the host's own move may cross a guest action
 	# in flight. Only a new guest revision acknowledges that action.
@@ -351,7 +355,7 @@ func usable_frame(f):
 		if not f.get(k) is Array or f[k].size()>256:return false
 		for item in f[k]:
 			if not item is Dictionary:return false
-	if f.team.size()!=2 or f.foes.size()>32:return false
+	if f.team.size() not in [2,3] or f.foes.size()>32:return false
 	for m in f.team+f.foes:
 		if not m.get("hp") is int or not m.get("max") is int or m.max<=0 or not m.get("block") is int or not m.get("powers") is String:return false
 	for a in f.team:

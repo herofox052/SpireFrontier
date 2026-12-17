@@ -64,7 +64,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-14/" if native_engine else "preview-14/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-15/" if native_engine else "preview-15/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -255,10 +255,15 @@ func update_kit():
 	s.kit=true
 	if not gifts.is_empty():s.news="已补齐游荡者的初始赠牌，原有卡牌均已保留。"
 
+const Jobs=preload("res://SpireFrontier/demo/jobs.gd")
+func objective():
+	var camp=s.get("layout",{}).get("camp",[])
+	return camp[0] if s.quest=="search" and not camp.is_empty() else -1
+
 func fresh():
 	s={"schema":2,"kit":true,"kit_version":KIT_VERSION,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":[],
 	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1],"crew":["捏奥"],
-	"bag":[],"news":"捏奥在雾中发现了你。游荡者，愿你平安归来。","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
+	"quest":"search","rep":{},"errands":{},"bag":[],"news":"捏奥的委托 · 寻找铁甲战士","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
 	for key in stock_keys():
 		if not s.has(key):s[key]=0
 
@@ -275,6 +280,11 @@ func restore(text):
 	var loaded=JSON.parse_string(text)
 	if typeof(loaded)!=TYPE_DICTIONARY or loaded.get("schema",0)!=2: return false
 	s=integers(loaded)
+	s.quest=s.get("quest","return" if "铁甲战士" in s.crew else "search")
+	if s.quest not in ["search","talk","return","done"]:return false
+	if not s.has("rep"):s.rep={}
+	if not s.has("errands"):s.errands={}
+	if not s.rep is Dictionary or not s.errands is Dictionary:return false
 	for zone in ["deck","stash","bag","departure"]:
 		if not s.has(zone):continue
 		if not s[zone] is Array:return false
@@ -641,6 +651,7 @@ func encounter_pool(index):
 	var map=region()
 	var kind=map.nodes[index][3]
 	if kind not in BATTLES:return []
+	if index in map.get("camp",[]):return [{"name":"强盗营地","weight":100,"ids":["ruby_raiders"]}]
 	if kind=="boss" and map.has("biomes") and map.biomes[index]>=0:
 		var site=map.generator.biomes[map.biomes[index]]
 		if site.has("boss"):return [{"name":site.name,"weight":100,"ids":site.boss}]
@@ -721,7 +732,7 @@ func move(to,who,shared=null):
 			for h in s.party:h.hp=mini(maxhp(),h.hp+18)
 			s.news="营火休整    生命 +%d"%(my().hp-hp)
 		"rescue":
-			var available=region().npc.filter(func(k):return not s.crew.has(k) and not s.rescued.has(k))
+			var available=region().npc.filter(func(k):return k!="铁甲战士" and not s.crew.has(k) and not s.rescued.has(k))
 			if available.is_empty():loot("cache")
 			else:
 				s.stranger=random_item(available)
@@ -762,7 +773,7 @@ func loot(kind,enemy_id=""):
 		return
 	var weights=map.reward_weights
 	var roll=rng.randi_range(1,weights[0]+weights[1]+weights[2])
-	if roll<=weights[0]:offer(kind)
+	if roll<=weights[0]:merge_material(s.floor,"essence",2 if kind=="boss" else 1,-1)
 	elif roll<=weights[0]+weights[1]:s.floor.append(random_item(map.potions))
 	else:s.floor.append(relic_or_potion(kind))
 
@@ -782,7 +793,7 @@ func resolve_event(i):
 	if choice.has("mentor"):
 		s.floor=[]
 		s.offers=[]
-		offer("normal",choice.mentor)
+		merge_material(s.floor,"essence",2,-1)
 		s.stage="loot"
 	if choice.has("material"):
 		s.floor=[]
@@ -829,6 +840,7 @@ func finish(win):
 				s.potions.append(k)
 			else:equip(k)
 		s.crew.append_array(s.rescued)
+		if "铁甲战士" in s.crew and s.quest=="search":s.quest="return"
 		var reward=10*(s.visited.size()-1)+s.cleared*15+s.bosses*40
 		s.xp+=reward
 		while s.xp>=60*s.lv:
@@ -848,6 +860,7 @@ func finish(win):
 				s.stash.append(plain(k))
 				returned+=1
 		s.report="远征失利\n\n归火保留 %d 张牌    遗失 %d 张牌\n牌组保留 %d 张    行囊入库 %d 张\n\n其余行囊物品及未护送的同伴已失去。\n营地和已装备遗物保留。"%[s.deck.size()+returned,lost,s.deck.size(),returned]
+	if s.quest=="talk":s.quest="search"
 	s.stage="report"
 	s.erase("event_id")
 	s.bag=[]
@@ -918,12 +931,8 @@ func craft(kind,arg):
 			if t>=s.bench[1]:return refuse("刻印台等级不足")
 			if not pay(1+t,1,t):return false
 			s.deck[i]+="+"
-		"print":
-			if not cards.has(arg) or card(arg).id in world.monster_cards or requires_ally(arg) or grade(arg)>=s.bench[1]:return false
-			var t=grade(arg)
-			if not pay(2+t,1,2*t):return false
-			s.stash.append(arg)
 		"forge":
+			if Jobs.owner(arg)!="":return refuse("向"+Jobs.owner(arg)+"购买这件遗物")
 			var id=arg.get_slice(":",0)
 			var t=grade(arg)
 			if not region().relics.has(id) or not choices(id).has(t) or t>=s.bench[2]:return false
@@ -966,6 +975,7 @@ func dispatch(op,arg,who):
 		return true
 	if s.stage=="camp":
 		match op:
+			"errand","deliver","report_job","lesson","trade":return Jobs.interact(self,op,arg)
 			"launch":return launch()
 			"equip_kit":return equip_kit()
 			"store","add":
@@ -1017,6 +1027,13 @@ func dispatch(op,arg,who):
 		if s.visited.size()<2:return refuse("至少先探索一个地点")
 		return finish(true)
 	if s.stage=="rescue" and op in ["recruit","skip"]:
+		if s.quest=="talk":
+			if op!="recruit" or s.stranger!="铁甲战士":return false
+			if s.stranger not in s.crew:s.crew.append(s.stranger)
+			s.quest="return"
+			s.news="铁甲战士已回到营地。回到先古圣所向捏奥复命。"
+			s.stage="map"
+			return true
 		if op=="recruit":s.rescued.append(s.stranger)
 		s.stage="map"
 		s.news=""
@@ -1030,6 +1047,10 @@ func dispatch(op,arg,who):
 	if s.stage=="loot" and op=="pass" and who==0:
 		s.floor=[]
 		s.offers=[]
+		if s.quest=="talk":
+			s.stranger="铁甲战士"
+			s.stage="rescue"
+			return true
 		s.stage="map"
 		s.news=""
 		return true
@@ -1086,6 +1107,7 @@ func award():
 	for h in s.party:
 		h.hp=maxi(1,h.hp)
 		heal(h,bonus("战后回血"))
+	if s.pos==objective() and s.enemy.id=="ruby_raiders":s.quest="talk"
 	loot(s.enemy.kind,s.enemy.id)
 	for n in s.party[0].get("hunt",0):
 		offer(s.enemy.kind)
@@ -1122,6 +1144,7 @@ func fight(id,kind):
 		s.stage="battle"
 		s.battle_key=Crypto.new().generate_random_bytes(12).hex_encode()
 		s.enemy={"id":id,"name":definition[0],"kind":kind}
+		if id=="ruby_raiders" and (objective()==s.pos or (buddy and buddy.objective()==s.pos)):s.enemy.escort=true
 		s.party=[{"hp":my().hp,"done":false}]
 		s.news="进入独立战斗"
 		return
@@ -1776,7 +1799,7 @@ func engine_request(target=null):
 		var entry=world.npc[name]
 		effects[entry[1]]=effects.get(entry[1],0)+entry[2]
 	var name=world.native_encounters.get(battle.enemy.id,"")
-	return {"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
+	return {"escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects}
 
 func can_settle(receipt):

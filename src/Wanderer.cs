@@ -40,7 +40,7 @@ internal static class PaintedActor
 internal static class Wanderer
 {
     private static bool InExpedition(Creature creature) =>
-        creature.Player is { } p && EngineSession.Current?.State?.Players.Contains(p) == true;
+        creature.Player is { } p && EngineSession.Current is {} s && p != s.Escort && s.State?.Players.Contains(p) == true;
 
     [HarmonyPrefix, HarmonyPatch(typeof(Creature),nameof(Creature.CreateVisuals))]
     private static bool Create(Creature __instance, ref NCreatureVisuals __result)
