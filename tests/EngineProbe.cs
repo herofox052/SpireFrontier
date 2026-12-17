@@ -50,10 +50,16 @@ internal static class EngineProbe
             Net.Call("prepare");
             await Until(() => Stage=="map" && Mate=="battle","launch",220);
             await Send("move",2,"loot");
+            await Send("pack",46,"loot");
+            if (Data["slots"].AsGodotArray()[0].AsInt32()!=46) throw new Exception("Guest pack move failed");
+            await Send("stow",4,"loot");
+            if(Data["bag"].AsGodotArray().Count!=3) throw new Exception("Guest stow failed");
+            await Send("unpack",2,"loot");
+            GD.Print("SF_TEST GRID PASS");
             await Send("pass",0,"map");
             await Send("move",3,"battle");
         }
-        GD.Print($"SF_TEST paired {Stage} pos={Data["pos"]} ally={Mate}");
+        GD.Print($"SF_TEST seed={Data["layout"].AsGodotDictionary()["seed"]} paired {Stage} pos={Data["pos"]} ally={Mate}");
     }
     private static GodotObject G => View.Get("g").AsGodotObject();
     private static GodotObject Net => View.Get("net").AsGodotObject();
@@ -97,6 +103,36 @@ internal static class EngineProbe
                 return;
             }
             if (Host || Guest) { await PairedStart(); return; }
+            if (Tag.StartsWith("field"))
+            {
+                foreach (var zone in new[]{0,1,2,3})
+                {
+                    view.Call("change_zone",zone);
+                    await Delay(1.0);
+                    GD.Print($"SF_TEST zone {zone} {View.GetViewport().GetTexture().GetImage().SavePng($"user://camp{zone}.png")}");
+                }
+                var crew = Data["crew"].AsGodotArray();
+                foreach (var name in new[] { "铁甲战士", "静默猎手", "储君", "观者", "亡灵契约师", "愚者", "故障机器人", "药师·芦苇", "巡林人·萨因" }) crew.Add(name);
+                view.Call("change_zone",2);
+                await Delay(1.2);
+                GD.Print($"SF_TEST crew {View.GetViewport().GetTexture().GetImage().SavePng("user://crew.png")}");
+                G.Call("fresh");
+                view.Call("change_zone",0);
+                Act("launch");
+                await Delay(1.0);
+                GD.Print($"SF_TEST field {View.GetViewport().GetTexture().GetImage().SavePng("user://field.png")}");
+                Act("move",2);
+                var ground = Data["floor"].AsGodotArray();
+                ground.Clear();
+                foreach (var item in new[] { "PommelStrike:3+", "vajra:2", "anchor:1", "block_potion" }) ground.Add(item);
+                Act("stow",5);
+                Act("stow",12);
+                Act("stow",20);
+                await Delay(1.0);
+                GD.Print($"SF_TEST grid {View.GetViewport().GetTexture().GetImage().SavePng("user://grid.png")}");
+                view.GetTree().Quit();
+                return;
+            }
             Act("launch");
             Move();
         }

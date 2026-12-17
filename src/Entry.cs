@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Commands;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes;
@@ -53,6 +54,16 @@ internal static class MenuHook
             overlay.Set("sheet", storage.ReadModFolderText("cards.csv") ?? "");
             overlay.Set("can_open", Callable.From(() => !RunManager.Instance.IsInProgress &&
                 NModalContainer.Instance?.OpenModal == null && game.MainMenu is { } current && current.IsVisibleInTree() && !current.SubmenuStack.SubmenusOpen));
+            overlay.Set("sound", Callable.From<string>(evt =>
+            {
+                switch (evt)
+                {
+                    case "hover": SfxCmd.Play("event:/sfx/ui/clicks/ui_hover", .55f); break;
+                    case "click": SfxCmd.Play("event:/sfx/ui/clicks/ui_click", .75f); break;
+                    case "move": SfxCmd.Play("event:/sfx/ui/map/map_select", .8f); break;
+                    case "gain": SfxCmd.Play("event:/sfx/ui/cards/card_movement_B_into_deck", .65f); break;
+                }
+            }));
             overlay.Set("launch_engine", Callable.From<string>(json => EngineSession.Start(overlay, json)));
             overlay.Set("read_save", Callable.From(() => storage.ReadText(FileName) ?? ""));
             overlay.Set("write_save", Callable.From<string, bool>(json => storage.WriteText(FileName, json)));

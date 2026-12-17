@@ -17,7 +17,7 @@ func _init(view):
 	v=view
 	g=view.g
 	s=g.s
-	h=g.my()
+	h=g.my() if s.get('party',[]).size() else {}
 	net=v.net
 	root=v.book
 
@@ -82,11 +82,10 @@ func hit(name,x,y,w,height,cb,tip=""):
 	b.tooltip_text=tip
 	b.pressed.connect(cb)
 	v.put(b,x,y,w,height)
+	v.sound_button(b)
 	return b
 func hot(button,item):
-	var previous=item.modulate
-	button.mouse_entered.connect(func():item.modulate=Color(1.35,1.3,1.22))
-	button.mouse_exited.connect(func():item.modulate=previous)
+	v.Motion.bind(button,item,1.16 if item.size==Vector2(100,78) else 1.055)
 func bar():
 	var bar=scene("ui/top_bar")
 	if not bar:return
@@ -102,26 +101,26 @@ func bar():
 	only(right,["Map","Deck","PauseButton"])
 	hide_all(right,["Map/Control/HotkeyIcon","Deck/HotkeyIcon","PauseButton/HotkeyIcon"])
 	label(right.get_node("Deck/DeckCardCount"),s.deck.size(),22)
-	caption("背包 %d / %d"%[s.bag.size(),g.capacity()],265,7,125,45,19)
-	hit("背包",254,4,145,54,v.go.bind("bag"),"查看战利品或使用药水")
+	var bag_label=caption("背包 %d / %d"%[g.occupied(),g.capacity()],265,7,125,45,19)
+	hot(hit("背包",254,4,145,54,v.go.bind("bag"),"查看战利品或使用药水"),bag_label)
 	var slot=0
 	for i in s.bag.size():
 		if not g.world.potions.has(s.bag[i]):continue
 		var x=405+slot*48
 		v.icon(s.bag[i],x,7,42)
-		hit("药水",x,7,42,43,v.go.bind("bag"),g.describe(s.bag[i]))
+		hot(hit("药水",x,7,42,43,v.go.bind("bag"),g.describe(s.bag[i])),root.get_child(-2))
 		slot+=1
 		if slot>=4:break
 	caption(g.region().title+"   ·   "+g.region().nodes[s.pos][0],586,6,260,47,21)
-	caption("双人远征" if net.live else "单人远征",943,6,155,47,17,v.TEAL)
-	hit("联机",943,6,155,47,v.go.bind("net"))
-	hit("地图",1230,0,74,60,v.go.bind("route") if s.stage=="battle" else v.go.bind("help"),"查看地图" if s.stage=="battle" else "玩法")
-	hit("牌组",1304,0,69,60,v.go.bind("pile_deck"),"查看出发牌组")
-	hit("设置",1373,0,65,60,v.go.bind("pause"),"远征菜单")
+	var online=caption("双人远征" if net.live else "单人远征",943,6,155,47,17,v.TEAL)
+	hot(hit("联机",943,6,155,47,v.go.bind("net")),online)
+	hot(hit("地图",1230,0,74,60,v.go.bind("route") if s.stage=="battle" else v.go.bind("help"),"查看地图" if s.stage=="battle" else "玩法"),right.get_node("Map"))
+	hot(hit("牌组",1304,0,69,60,v.go.bind("pile_deck"),"查看出发牌组"),right.get_node("Deck"))
+	hot(hit("设置",1373,0,65,60,v.go.bind("pause"),"远征菜单"),right.get_node("PauseButton"))
 	for i in s.relics.size():
 		var key=s.relics[i]
 		v.icon(key,21+i*57,72,39)
-		hit("遗物",15+i*57,67,52,52,v.go.bind("bag"),g.item_title(key)+"  "+g.describe(key))
+		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("bag"),g.item_title(key)+"  "+g.describe(key)),root.get_child(-2))
 	if net.live and net.ally.size():
 		var m=net.ally
 		var place_name=g.region().nodes[m.pos][0] if m.pos>=0 else "营地"
@@ -133,12 +132,12 @@ func map_view(preview=false):
 	if not screen:return false
 	place(root,screen,0,0,1440,810)
 	screen.show()
-	only(screen,["Backstop","TheMap","MapLegend"])
+	only(screen,["Backstop","TheMap"])
 	var map=screen.get_node("TheMap")
 	only(map,["MapBg","Paths","Points"])
 	var bg=map.get_node("MapBg")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	bg.position=Vector2(0,0)
+	bg.position=Vector2.ZERO
 	bg.size=Vector2(1440,810)
 	only(bg,["MapMid"])
 	var mid=bg.get_node("MapMid")
@@ -146,84 +145,108 @@ func map_view(preview=false):
 	mid.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	mid.stretch_mode=TextureRect.STRETCH_SCALE
 	mid.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	var legend=screen.get_node("MapLegend")
-	legend.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	legend.size=Vector2(340,454)
-	legend.pivot_offset=Vector2.ZERO
-	legend.modulate=Color.WHITE
-	legend.scale=Vector2.ONE*.82
-	legend.position=Vector2(1155,185)
-	hide_all(legend,["LegendHotkeyIcon"])
-	label(legend.get_node("Header"),"地图图例",29,ink,0)
-	var index=0
-	for ch in legend.get_node("LegendItems").get_children():
-		var text=label(ch.get_node("MegaLabel"),["营救","撤离点","补给","休息处","敌人","精英"][index],24,ink,0)
-		text.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
-		index+=1
 	var coords=[]
-	for pt in g.region().nodes:coords.append(Vector2(91+pt[1]*.825,74+pt[2]*.96))
+	var region=g.region()
+	for pt in region.nodes:
+		coords.append(Vector2(pt[1],pt[2]) if s.has("layout") else Vector2(155+pt[1]*.94,70+pt[2]*.96))
 	var layer=map.get_node("Paths")
-	for edge in g.region().edges:
+	var near=g.neighbors()
+	var dots={}
+	for edge in region.edges:
 		var a=coords[edge[0]]
 		var b=coords[edge[1]]
-		var count=roundi(a.distance_to(b)/17.)
+		var count=maxi(7,roundi(a.distance_to(b)/13.))
+		var route=edge.has(s.pos)
+		var dest=edge[0] if edge[0]!=s.pos else edge[1]
+		if route:dots[dest]=[]
 		for j in range(2,count-1):
 			var frac=float(j)/count
-			var p=a.lerp(b,frac)+Vector2(0,12*sin(frac*PI))
+			var p=a.lerp(b,frac)+(b-a).normalized().orthogonal()*6.*sin(frac*PI)
 			var dot=scene("ui/map_dot")
-			place(layer,dot,p.x-6,p.y-6,12,12)
-			dot.modulate=Color("af4626") if edge.has(s.pos) else Color("513521cf")
+			place(layer,dot,p.x-5,p.y-5,10,10)
+			dot.modulate=Color("b2381e") if route else Color("543318b5")
+			if route:
+				if edge[0]==s.pos:dots[dest].append(dot)
+				else:dots[dest].push_front(dot)
+	var legend={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"休息","elite":"精英","rescue":"营救","cache":"补给","boss":"首领"}
 	var symbols={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","rescue":"unknown","cache":"chest","boss":"chest_boss"}
-	var near=g.neighbors()
 	for i in coords.size():
 		var p=coords[i]
-		var pt=g.region().nodes[i]
+		var pt=region.nodes[i]
 		var type=pt[3]
-		var node=scene("ui/normal_map_point")
 		var live=not preview and near.has(i)
 		var done=s.visited.has(i) or s.claimed.has(i)
 		var mate=net.ally.get("pos")==i
-		var path="elite" if type=="boss" else symbols[type]
-		var tip=g.world.monsters[pt[4]][0] if type=="boss" else pt[0]
-		var size=1.3 if type=="boss" else 1.0
-		place(map.get_node("Points"),node,p.x-28*size,p.y-28*size,56,56,size)
-		only(node,["IconContainer"])
-		var icon=node.get_node("IconContainer/Icon")
-		icon.material=null
-		icon.texture=v.texture(v.MAP+path+".tres")
-		icon.get_node("Outline").texture=v.texture(AT+"map_"+path+"_outline.tres")
-		icon.get_node("Outline").visible=live
-		if live:icon.get_node("Outline").modulate=Color("ffefa6")
-		if type=="boss" and pt[4]=="ceremonial_beast":
-			icon.texture=v.texture("res://images/ui/run_history/ceremonial_beast_boss.png")
-			icon.get_node("Outline").hide()
-			icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-			icon.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-			icon.size=Vector2(69,69)
-			icon.position=Vector2(-7,-7)
-		if (done or mate) and v.texture(AT+"map_circle_4.tres"):
-			v.image(AT+"map_circle_4.tres",p.x-60,p.y-60,120,120)
-			var ring=root.get_child(-1)
-			ring.modulate=Color("539dde" if mate and s.pos!=i else "d43a28" if s.pos==i else "604438ae")
-		if mate:caption("队友",p.x-48,p.y-69,96,27,16,"9feeff")
-		var target=pt[0]+(" · 首领" if type=="boss" else "")+((" · 经过" if g.native_engine else " · 合流") if mate and net.ally.get("stage")=="battle" else "")
-		if live or i==s.pos:caption(target,p.x-90,p.y+40,180,32,18,"ffe1a0" if live else "fff8ed")
-		else:caption(target,p.x-90,p.y+40,180,32,17,ink,0)
+		var group=Control.new()
+		group.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		v.put(group,p.x-50,p.y-39,100,78)
+		group.pivot_offset=Vector2(50,39)
+		var path=symbols[type]
+		var tip=pt[0]+"  ·  "+legend[type]
+		if type=="boss":tip+="  "+g.world.monsters[pt[4]][0]
+		var center=Vector2(50,39)
+		var sz=Vector2.ONE*(58 if type=="boss" else 64 if live or i==s.pos else 54)
 		if live:
-			var btn=hit(pt[0],p.x-60,p.y-42,120,113,v.act.bind("move",i),tip)
-			hot(btn,node)
+			var halo=v.Motion.sprite(group,v.texture(AT+"map_"+path+"_outline.tres"),center,sz*1.23)
+			halo.modulate=Color("ffed93")
+			v.Motion.pulse(halo,1.12)
+		var file=v.MAP+path+".tres"
+		if type=="boss":
+			var boss_file="res://images/ui/run_history/"+("ceremonial_beast" if pt[4]=="ceremonial_beast" else "the_kin")+"_boss.png"
+			if v.texture(boss_file):file=boss_file
+		var ico=v.Motion.sprite(group,v.texture(file),center,sz)
+		if done and i!=s.pos:ico.modulate=Color("736047ad")
+		if done or mate:
+			var ring=v.Motion.sprite(group,v.texture(AT+"map_circle_4.tres"),center,Vector2.ONE*(87 if i==s.pos else 70))
+			ring.modulate=Color("539dde" if mate and s.pos!=i else "c5371b" if s.pos==i else "65442899")
+			if i==s.pos:v.Motion.pulse(ring,1.1)
+		if mate:caption("队友",p.x+17,p.y-27,52,25,14,"9feeff")
+		var text=pt[0]
+		if type=="boss":text+=" · 首领"
+		if mate and net.ally.get("stage")=="battle":text+=(" · 经过" if g.native_engine else " · 合流")
+		if live or i==s.pos or type in ["exit","boss"]:
+			caption(text,p.x-74,p.y+24,148,24,15,"ffe597" if live else "fff5da",4)
+		if live:
+			var b=hit(pt[0],p.x-48,p.y-35,96,76,v.walk.bind(i,p,coords[s.pos]),tip)
+			hot(b,group)
+			b.mouse_entered.connect(light_path.bind(dots[i],true))
+			b.mouse_exited.connect(light_path.bind(dots[i],false))
+		else:
+			var hover=Control.new()
+			hover.tooltip_text=tip+(" · 已探索" if done else "")
+			hover.mouse_filter=Control.MOUSE_FILTER_STOP
+			v.put(hover,p.x-25,p.y-24,50,48)
+			hover.mouse_entered.connect(func():if is_instance_valid(group):group.scale=Vector2.ONE*1.12)
+			hover.mouse_exited.connect(func():if is_instance_valid(group):group.scale=Vector2.ONE)
 	bar()
-	caption("沿亮起的相邻地点移动，可原路折返。渡口与绳梯可以撤离。" if not preview else "进入相同战斗地点可以增援。",180,738,961,45,18,ink,0)
-	if s.news and not preview:caption(s.news,168,688,973,39,16,ink,0)
-	if preview or (g.region().nodes[s.pos][3]=="exit" and s.visited.size()>1):
+	v.panel(0,726,1440,84,"10212bf6","736449",0)
+	var x=145
+	for key in ["normal","elite","rest","rescue","cache","boss","exit"]:
+		v.image(v.MAP+symbols[key]+".tres",x-5,730,38,38)
+		caption(legend[key],x+30,734,53,30,16)
+		x+=132
+	var hint=s.news if not preview else "查看路线"
+	caption(hint,103,766,1005,31,16,"f3daad")
+	if preview or (region.nodes[s.pos][3]=="exit" and s.visited.size()>1):
 		var action=scene("ui/proceed_button")
-		place(root,action,1172,638,269,108,.87)
+		place(root,action,1172,640,269,108,.87)
 		hide_all(action,["HotkeyIcon","MultiplayerVoteContainer","Image/Outline"])
 		action.modulate=Color.WHITE
 		var title="返回战斗" if preview else "安全撤离"
 		label(action.get_node("Image/Label"),title,27)
-		hot(hit(title,1172,632,260,116,v.go.bind("") if preview else v.act.bind("exit")),action)
+		hot(hit(title,1172,635,260,111,v.go.bind("") if preview else v.act.bind("exit")),action)
+	else:caption("沿亮起的路线移动",1150,743,260,47,18,"ffda85")
 	return true
+
+func light_path(dots,active):
+	for i in dots.size():
+		var dot=dots[i]
+		if not is_instance_valid(dot) or not dot.is_inside_tree():continue
+		var old=dot.get_meta("trail") if dot.has_meta("trail") else null
+		if old and old.is_valid():old.kill()
+		var t=dot.create_tween()
+		dot.set_meta("trail",t)
+		t.tween_property(dot,"modulate",Color("ffe186" if active else "b2381e"),.08).set_delay(i*.021 if active else 0.)
 
 
 func backdrop(layer):

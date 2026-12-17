@@ -6,8 +6,7 @@ func _initialize():
 	call_deferred("test")
 
 func snap(label):
-	await process_frame
-	await process_frame
+	await create_timer(.43).timeout
 	if out!="" and DisplayServer.get_name()!="headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out.path_join(label+".png"))
@@ -75,7 +74,7 @@ func test():
 	press("进入密林")
 	await snap("map")
 	pointer_click("苔径")
-	await process_frame
+	await create_timer(.64).timeout
 	if ui.s.stage!="battle":
 		printerr("Map node did not accept the click")
 		quit(1)
@@ -98,22 +97,27 @@ func test():
 	ui.act("choose",0)
 	ui.act("end")
 	ui.go("bag")
-	press("使用") if h.hp<ui.g.maxhp() else ui.go("")
+	if h.hp<ui.g.maxhp():ui.act("use",0)
 	ui.go("")
 	if ui.s.stage=="battle":
 		ui.s.enemy.hp=1
 		ui.act("use",ui.s.bag.find("fire_potion"))
 	await snap("loot")
-	press("收入背包")
+	ui.act("take",0)
 	ui.act("pass")
-	press("南岸渡口")
+	press("林心渡口")
+	await create_timer(.4).timeout
 	press("旧猎棚")
+	await create_timer(.4).timeout
 	ui.act("pass")
 	press("失踪哨所")
+	await create_timer(.4).timeout
 	await snap("rescue")
 	press("护送回营")
 	press("旧猎棚")
-	press("南岸渡口")
+	await create_timer(.4).timeout
+	press("林心渡口")
+	await create_timer(.4).timeout
 	await snap("evac")
 	press("安全撤离")
 	await snap("report")

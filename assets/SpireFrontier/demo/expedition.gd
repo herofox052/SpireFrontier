@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Route=preload("res://SpireFrontier/demo/routes.gd")
+const Pack=preload("res://SpireFrontier/demo/pack.gd")
 const TIERS = ["普通","稀有","传说","神话"]
 const STATS = ["费用","伤害","段数","格挡","抽牌","力量","敏捷","中毒","虚弱","易伤","回能","回复","失血","小刀","特效值"]
 const WORLD = "res://SpireFrontier/demo/world.json"
@@ -90,7 +92,7 @@ func starter():
 func fresh():
 	s={"schema":2,"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":["Backflip:0","IronWave:0","DaggerThrow:1","ShrugItOff:0"],
 	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1],"crew":["捏奥"],
-	"bag":[],"news":"捏奥在雾中发现了你。你没有职业，可以混用战士和猎人的卡。","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
+	"bag":[],"slots":[0,2],"news":"捏奥在雾中发现了你。你没有职业，可以混用战士和猎人的卡。","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
 
 func restore(text):
 	var loaded=JSON.parse_string(text)
@@ -103,6 +105,12 @@ func restore(text):
 	for k in s.relics:
 		if not world.relics.has(k.get_slice(":",0)):return false
 	s.duo=false
+	if not s.has("slots"):
+		# Older in-progress expeditions can have up to one large relic per old slot.
+		while not Pack.arrange(self,contents()):
+			if rows()>=40:return false
+			s.extra_rows=s.get("extra_rows",0)+1
+	elif not Pack.valid(self,contents(),s.slots):return false
 	return true
 
 func integers(x):
@@ -113,7 +121,9 @@ func integers(x):
 		for i in x.size():x[i]=integers(x[i])
 	return x
 
-func region():return world.maps[s.map]
+func region():
+	var config=world.maps[s.map]
+	return config.merged(s.layout,true) if s.has("layout") else config
 const TOKENS={"Shiv":["小刀",0,4,2,"消耗",0],"InkShiv":["墨影小刀",0,4,2,"消耗",1],"GiantRock":["巨石",1,20,4,"无",0]}
 func simple(key):return key.trim_suffix("+").get_slice("#",0)
 func card(key):
@@ -144,7 +154,13 @@ func bonus(tag):
 	for k in s.crew:
 		if world.npc[k][1]==tag:n+=int(world.npc[k][2])
 	return n
-func capacity():return 8+bonus("背包")+int(s.lv/3)
+func contents():return s.potions if s.stage in ["camp","report"] else s.bag
+func rows():return mini(6,4+int(bonus("背包")/6)+int(s.lv/3))+s.get("extra_rows",0)
+func capacity():return Pack.COLS*rows()
+func occupied():return Pack.used(self,contents())
+func remove_item(i):
+	s.slots.remove_at(i)
+	return contents().pop_at(i)
 func maxhp():return 60+s.get("fed",0)+s.armor*5+bonus("生命上限")+2*(s.lv-1)
 func limit(t):return mini(int(region().limit[t]),[20,1+s.lv,int(s.lv/2),int(s.lv/3)][t])
 func count_tier(t):
@@ -213,6 +229,9 @@ func roll_loot(kind):
 func launch():
 	var fail=restriction()
 	if fail!="":return refuse(fail)
+	if not Pack.valid(self,s.potions,s.slots) and not Pack.arrange(self,s.potions):return refuse("出发物品放不进背包")
+	s.erase("layout")
+	if region().has("generator"):s.layout=Route.generate(region().generator,rng.randi())
 	s.duo=buddy!=null
 	s.stage="map"
 	s.pos=0
@@ -235,7 +254,7 @@ func launch():
 		elif region().pools.has(kind):s.encounters[str(i)]=random_item(region().pools[kind])
 	for i in 1:
 		s.party.append({"hp":maxhp()})
-	s.news="渡口和绳梯可撤离。行走消耗行动，耗尽后每步损失 6 生命。"
+	s.news="从地图中央出发，沿亮起的路线探索。渡口、绳梯和木筏均可撤离。"
 	return true
 
 func neighbors():
@@ -292,7 +311,7 @@ func move(to,who):
 				s.stranger=random_item(available)
 				s.stage="rescue"
 				s.news="将同伴安全带回营地，才能获得长期加成。"
-		"exit":s.news="找到绳梯。现在可以安全撤离，也可以继续搜索。"
+		"exit":s.news="抵达"+point[0]+"。现在可以安全撤离，也可以继续搜索。"
 	return true
 
 func loot(kind):
@@ -308,15 +327,19 @@ func loot(kind):
 
 func finish(win):
 	var names=[]
+	var kept=[]
 	if win:
 		s.wins+=1
 		s.metal+=s.goods[0]
 		s.herb+=s.goods[1]
 		s.dust+=s.goods[2]
-		for k in s.bag:
+		for i in s.bag.size():
+			var k=s.bag[i]
 			names.append(item_title(k))
 			if cards.has(k.trim_suffix("+")):s.stash.append(k)
-			elif world.potions.has(k):s.potions.append(k)
+			elif world.potions.has(k):
+				s.potions.append(k)
+				kept.append(s.slots[i])
 			else:equip(k)
 		s.crew.append_array(s.rescued)
 		var reward=10*(s.visited.size()-1)+s.cleared*15+s.bosses*40
@@ -328,6 +351,9 @@ func finish(win):
 	else:
 		s.report="远征失利\n背包、随身药水、未入库材料和未护送的同伴均已失去。\n营地、已装备遗物和出发前的牌组保留。"
 	s.stage="report"
+	s.slots=kept
+	s.erase("extra_rows")
+	if not Pack.valid(self,s.potions,kept):Pack.arrange(self,s.potions)
 	s.bag=[]
 	s.rescued=[]
 	s.floor=[]
@@ -386,9 +412,11 @@ func craft(kind,arg):
 			equip(arg)
 		"brew":
 			if not region().potions.has(arg) or region().potions.find(arg)>=2*s.bench[3]:return false
-			if s.potions.size()>=capacity():return refuse("随身药水已满")
+			var slot=Pack.first_fit(self,s.potions,s.slots,arg)
+			if slot<0:return refuse("随身药水已满")
 			if not pay(0,3 if s.bench[3]<4 else 2,0):return false
 			s.potions.append(arg)
+			s.slots.append(slot)
 		"alchemy":
 			var price=6-s.bench[4]
 			if not pay(price if i==0 else 0,price if i!=0 else 0,0):return false
@@ -412,6 +440,11 @@ func dispatch(op,arg,who):
 		return refuse("此处由原版战斗接管")
 	var i=int(arg)
 	if who!=0:return false
+	if op in ["pack","stow","tidy"] and s.stage in ["camp","map","loot","battle"]:
+		if op=="tidy":return Pack.arrange(self,contents()) or refuse("无法自动整理，请手动调整")
+		if op=="stow" and s.stage!="loot":return false
+		if not arg.is_valid_int() or i<0 or i>999999:return false
+		return Pack.move(self,contents(),op=="stow",int(i/1000),i%1000)
 	if op=="camp" and s.stage=="report":
 		s.stage="camp"
 		s.duo=false
@@ -432,7 +465,7 @@ func dispatch(op,arg,who):
 				s.metal+=grade(s.stash.pop_at(i))+1
 			"unbrew":
 				if i<0 or i>=s.potions.size():return false
-				s.potions.remove_at(i)
+				remove_item(i)
 				s.herb+=1
 			"sort":s.stash.sort()
 			"region":
@@ -456,20 +489,20 @@ func dispatch(op,arg,who):
 		return true
 	if s.stage=="loot" and op=="take":
 		if i<0 or i>=s.floor.size():return false
-		if s.bag.size()>=capacity():return refuse("背包已满，先整理或丢弃物品")
-		s.bag.append(s.floor.pop_at(i))
+		var slot=Pack.first_fit(self,s.bag,s.slots,s.floor[i])
+		return Pack.move(self,s.bag,true,i,slot)
+	if s.stage=="loot" and op=="unpack" and i>=0 and i<s.bag.size():
+		s.floor.append(remove_item(i))
 		return true
 	if s.stage=="loot" and op=="pass" and who==0:
 		s.floor=[]
 		s.stage="map"
 		s.news="留下的战利品无法再取。"
 		return true
-	if op=="drop" and i>=0 and i<s.bag.size():
-		s.bag.remove_at(i)
+	if op=="drop" and s.stage in ["map","loot","battle"] and i>=0 and i<s.bag.size():
+		remove_item(i)
 		return true
-	if op=="sort":
-		s.bag.sort()
-		return true
+	if op=="sort":return Pack.arrange(self,s.bag)
 	if op=="use" and s.stage in ["battle","map","loot"]:return potion(i,who)
 	if s.stage=="battle" and who<s.party.size() and not s.party[who].done and s.party[who].hp>0:
 		if op=="choose":return choose(i)
@@ -503,7 +536,7 @@ func potion(i,who):
 		"伤害":s.enemy.hp-=n
 		"回能":h.energy+=n
 		_:return false
-	s.bag.remove_at(i)
+	remove_item(i)
 	s.news="使用 %s"%p[0]
 	if s.stage=="battle" and s.enemy.hp<=0:victory()
 	return true
@@ -1206,7 +1239,7 @@ func settle(receipt):
 	var used=receipt.used.duplicate()
 	used.sort()
 	used.reverse()
-	for i in used:s.bag.remove_at(i)
+	for i in used:remove_item(i)
 	my().hunt=receipt.hunt
 	award()
 	return true

@@ -2,7 +2,7 @@ extends RefCounted
 
 # One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
 const PORT=28742
-const PROTOCOL="sf03-1"
+const PROTOCOL="sf04-1"
 var server=null
 var peer=null
 var hosting=false
@@ -154,7 +154,7 @@ func prepare():
 		inform(err)
 		return
 	ready=not ready
-	send_obj({"t":"ready","on":ready,"deck":game.s.deck,"potions":game.s.potions,"relics":game.s.relics,
+	send_obj({"t":"ready","on":ready,"deck":game.s.deck,"slots":game.s.slots,"potions":game.s.potions,"relics":game.s.relics,
 		"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
 	inform("等待房主出发" if ready else "已取消准备")
 
@@ -194,6 +194,8 @@ func receive_loadout(d):
 	m.s.xp=0
 	m.s.wins=0
 	if m.restriction()!="" or m.s.potions.size()>m.capacity():return false
+	if not m.Pack.valid(m,m.s.potions,d.get("slots")):return false
+	m.s.slots=d.slots
 	remote=m
 	peer_ready=true
 	ally=m.current_status()
@@ -266,7 +268,9 @@ func action(op,arg="",actor=0):
 		running=true
 		remote.act("launch")
 	if game.act(op,arg,actor):
-		if op=="launch" and running:remote.s.encounters=game.s.encounters.duplicate(true)
+		if op=="launch" and running:
+			remote.s.encounters=game.s.encounters.duplicate(true)
+			if game.s.has("layout"):remote.s.layout=game.s.layout.duplicate(true)
 		dirty=true
 		changed=true
 		note=""
@@ -321,7 +325,11 @@ func decode(d):
 			inform(str(d.get("msg","")).left(60))
 		return
 	if d.t=="ready" and not running:
-		if not receive_loadout(game.integers(d)):send_obj({"t":"error","msg":"请检查配装"})
+		if not receive_loadout(game.integers(d)):
+			publish()
+			send_obj({"t":"error","msg":"请检查配装和格位"})
+			inform("同伴配装或背包位置无效")
+			return
 		inform("同伴已准备" if peer_ready else "同伴正在整备")
 		publish()
 		return
@@ -335,8 +343,8 @@ func decode(d):
 			return
 		publish()
 		return
-	if d.t!="act" or not d.get("op") in ["play","choose","end","move","take","use","pass","drop","sort","recruit","skip","exit","abandon","camp"]:return
-	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>4 or (d.a!="" and not d.a.is_valid_int()):return
+	if d.t!="act" or not d.get("op") in ["play","choose","end","move","take","pack","stow","unpack","tidy","use","pass","drop","sort","recruit","skip","exit","abandon","camp"]:return
+	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>6 or (d.a!="" and not d.a.is_valid_int()):return
 	if d.get("seq")!=remote.s.serial:
 		publish()
 		send_obj({"t":"error","msg":"队伍状态刚更新，请重新选择"})

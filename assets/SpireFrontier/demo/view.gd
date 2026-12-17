@@ -1,9 +1,20 @@
 extends CanvasLayer
 
+const PackView=preload("res://SpireFrontier/demo/pack_view.gd")
+const Motion=preload("res://SpireFrontier/demo/motion.gd")
+var sound:Callable
+var last_hover=-100
+var travel=false
+var shown=""
+var pack_ui
+var district=0
+var resident=""
+var focus_item=-1
+var pack_page=0
 const Native=preload("res://SpireFrontier/demo/native.gd")
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const Link=preload("res://SpireFrontier/demo/link.gd")
-const Art=preload("res://SpireFrontier/demo/landscape.gd")
+const Camp=preload("res://SpireFrontier/demo/camp.gd")
 const Halo=preload("res://SpireFrontier/demo/rarity.gd")
 const C=Halo.COLORS
 const GOLD="ffdb92"
@@ -26,7 +37,6 @@ var write_save:Callable
 var can_open:Callable
 var field
 var book
-var canvas
 var launcher
 var font
 var tab=""
@@ -55,6 +65,8 @@ const MAP="res://images/atlases/ui_atlas.sprites/map/icons/map_"
 
 func _ready():
 	font=SystemFont.new()
+	font.oversampling=2.0
+	font.multichannel_signed_distance_field=false
 	font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","SimHei"])
 	field=Control.new()
 	add_child(field)
@@ -121,6 +133,9 @@ func close_game():
 	if is_instance_valid(book) and book!=field:book.queue_free()
 	book=field
 	launcher.show()
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(pack_ui) and pack_ui.dragging():
+		pack_ui.release(true)
 func _exit_tree():
 	if net:net.stop()
 func begin_card(index,piece):
@@ -128,6 +143,9 @@ func begin_card(index,piece):
 	drag_piece=piece
 func _input(event):
 	if inside_engine:return
+	if opened and is_instance_valid(pack_ui) and pack_ui.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if opened and drag_card>=0 and is_instance_valid(drag_piece):
 		var point=field.get_local_mouse_position()
 		if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -142,7 +160,10 @@ func _input(event):
 				act("play",index)
 			else:call_deferred("render")
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode==KEY_F8:
+		if opened and s.stage=="camp" and tab=="" and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
+			change_zone(posmod(district+(-1 if event.keycode in [KEY_LEFT,KEY_A] else 1),4))
+			get_viewport().set_input_as_handled()
+		elif event.keycode==KEY_F8:
 			if embedded and not opened and can_open.is_valid() and not can_open.call():return
 			if opened:close_game()
 			else:open_game()
@@ -152,6 +173,7 @@ func _input(event):
 			act("end")
 		elif opened and event.keycode==KEY_ESCAPE:
 			if tab!="":go("")
+			elif s.stage=="loot":go("pause")
 			else:close_game()
 			get_viewport().set_input_as_handled()
 func _process(_delta):
@@ -164,7 +186,7 @@ func _process(_delta):
 	if net.dirty:
 		net.dirty=false
 		checkpoint()
-	if net.changed:
+	if net.changed and not (is_instance_valid(pack_ui) and pack_ui.dragging()):
 		net.changed=false
 		if tab=="net" and net.live and not net.running:tab=""
 		render()
@@ -218,7 +240,43 @@ func button(message,x,y,w,h,cb,kind=0,px=18):
 	n.add_theme_stylebox_override("disabled",box("233039","384b53"))
 	n.add_theme_color_override("font_disabled_color",Color("779198"))
 	n.pressed.connect(cb)
-	return put(n,x,y,w,h)
+	Motion.skin(self,n,kind)
+	put(n,x,y,w,h)
+	Motion.bind(n,n,minf(1.07,1.+10./w))
+	sound_button(n)
+	return n
+func sfx(event):
+	if not sound.is_valid():return
+	if event=="hover":
+		if Time.get_ticks_msec()-last_hover<85:return
+		last_hover=Time.get_ticks_msec()
+	sound.call(event)
+
+func sound_button(b):
+	b.mouse_entered.connect(func():
+		if not b.disabled:sfx("hover"))
+	b.button_down.connect(func():
+		if b.disabled:return
+		sfx("click")
+		Motion.burst(self,field.get_local_mouse_position(),Color(GOLD),5))
+
+func walk(i,target,origin):
+	if travel or net.pending>net.now():return
+	travel=true
+	sfx("move")
+	var marker=Motion.sprite(field,texture(MAP+"marker_ironclad.tres"),origin,Vector2(56,56))
+	marker.z_index=20
+	Motion.burst(self,origin)
+	var t=marker.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(marker,"position",(origin+target)*.5-Vector2(28,49),.13)
+	t.tween_property(marker,"position",target-Vector2(28,28),.13)
+	t.tween_callback(func():
+		marker.queue_free()
+		travel=false
+		if opened and s.stage=="map" and tab=="":
+			Motion.burst(self,target)
+			act("move",i))
+
 func edit(value,placeholder,x,y,w):
 	var a=LineEdit.new()
 	a.text=value
@@ -261,6 +319,8 @@ func icon(key,x,y,sz):
 		tx(g.item_title(key).split(" · ")[-1].left(1),x,y,sz,sz,int(sz*.54),C[t],1)
 
 func go(name):
+	focus_item=-1
+	pack_page=0
 	tab=name
 	page=0
 	chosen=0
@@ -273,10 +333,14 @@ func act(op,arg=""):
 	confirming=false
 	net.note=""
 	var ok=net.action(op,arg)
+
 	if net.dirty:
 		net.dirty=false
 		checkpoint()
 	if ok and not net.guest and op in ["sort","add","store","salvage","upgrade","bench","armor","brew","print","forge","alchemy","unbrew"]:notice=s.news if op not in ["store","add","sort","salvage","unbrew"] else "整理完成"
+	if ok and op in ["upgrade","armor","bench","print","forge","brew","alchemy","recruit","stow","pack","tidy"]:
+		sfx("gain")
+		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op in ["abandon","camp","launch","exit","skip","recruit","pass"] and ok:tab=""
 	render()
 func pager(total,per,x,y):
@@ -291,6 +355,7 @@ func turn_page(n):
 func render():
 	if refreshing or not opened or inside_engine:return
 	refreshing=true
+	pack_ui=null
 	drag_card=-1
 	drag_piece=null
 	if is_instance_valid(book) and book!=field:
@@ -299,6 +364,10 @@ func render():
 	book=Control.new()
 	field.add_child(book)
 	book.size=V
+	var next=s.get("stage","")+tab+str(district)+str(page)+str(building)+str(tier)+str(source)
+	if shown!=next:
+		shown=next
+		Motion.appear(book,0.,8)
 	var block=ColorRect.new()
 	block.color=Color("0b1720")
 	put(block,-3000,-3000,7440,6810)
@@ -309,7 +378,10 @@ func render():
 		refreshing=false
 		return
 	if current!=s.stage:
+		resident=""
 		if s.stage!="battle":start_error=""
+		focus_item=-1
+		pack_page=0
 		tab=""
 		current=s.stage
 		page=0
@@ -326,14 +398,16 @@ func render():
 			button("保存并退出",594,452,252,58,close_game)
 		refreshing=false
 		return
-	canvas=Art.new()
-	canvas.game=g
-	canvas.mode=tab if tab!="" else s.stage
-	canvas.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	put(canvas,0,0,1440,810)
+	var mode=tab if tab!="" else s.stage
+	if mode=="camp":
+		Camp.new(self).draw()
+	else:
+		var plate=Motion.sprite(book,texture("res://images/rooms/rest_sites/overgrowth/overgrowth_rest_site_bg.png"),Vector2(720,405),V)
+		plate.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		panel(-1,-1,1442,812,"081522db","081522db",0)
 	header()
 	if tab.begins_with("pile_"):read_pile()
-	match canvas.mode:
+	match mode:
 		"pause":pause_menu()
 		"camp":camp()
 		"net":network()
@@ -356,7 +430,7 @@ func header():
 	if s.stage in ["camp","report"]:
 		tx("矿石  %d       草药  %d       精华  %d"%[s.metal,s.herb,s.dust],525,14,398,48,19,TEAL)
 	else:
-		tx("生命  %d / %d     行动  %d     背包  %d / %d"%[s.party[0].hp,g.maxhp(),s.steps,s.bag.size(),g.capacity()],507,14,422,48,19,TEAL)
+		tx("生命  %d / %d     行动  %d     背包  %d / %d"%[s.party[0].hp,g.maxhp(),s.steps,g.occupied(),g.capacity()],507,14,422,48,19,TEAL)
 	var mode="已联机" if net.live else "等待加入" if net.hosting else "连接中" if net.guest else "双人联机"
 	button(mode,958,15,136,45,go.bind("net"),3 if net.live else 0)
 	button("玩法",1106,15,93,45,go.bind("help"))
@@ -377,33 +451,30 @@ func footer():
 	tx(info,910,749,482,48,17,TEAL,2)
 
 func camp():
-	panel(37,104,475,114,"10212ad9","58676a")
-	tx("月栖营地",61,110,232,52,32,GOLD)
-	tx("第 %d 次出发    /    常驻 %d 人    /    胸甲 +%d"%[s.wins+1,s.crew.size(),s.armor],62,163,441,36,18,IVORY)
-	for i in 5:
-		var x=[178,437,717,996,1254][i]
-		var y=[510,460,440,460,510][i]+18
-		button("%s   Lv.%d"%[g.world.benches[i][0],s.bench[i]],x-92,y,184,48,open_work.bind(i),4,19)
 	panel(40,639,1360,85,"0e202bed","677271")
 	button("整备牌组   %d"%s.deck.size(),59,656,189,52,go.bind("deck"))
 	button("仓库   %d"%s.stash.size(),262,656,160,52,go.bind("stash"))
-	button("遗物与药水",436,656,165,52,go.bind("bag"))
+	button("背包与遗物",436,656,165,52,go.bind("bag"))
 	button("营地居民",615,656,142,52,go.bind("crew"))
 	button("地图   "+g.region().title,786,656,212,52,next_region,0)
 	var title="进入"+g.region().title if not net.hosting else "队伍出发"
 	if net.guest:title="取消准备" if net.ready else "准备出发"
 	if net.running:title="等候同伴撤离"
 	button(title,1019,653,358,58,act.bind("launch"),1,23).disabled=net.running
-	if not net.hosting:tx("原版独立战斗" if g.native_engine else "原型预览 · 自定义战斗",1021,101,355,39,18,IVORY,2)
+
 	if net.hosting:
-		panel(987,109,411,81,"10252ee8","53747b")
-		tx("房主  "+net.endpoint,1006,115,368,30,18,TEAL,1)
-		tx("房间码   "+net.code,1006,145,368,36,23,GOLD,1)
+		tx("房间已创建",1267,591,159,34,16,TEAL,1)
+func change_zone(i):
+	if district==i:return
+	district=i
+	resident=""
+	sfx("move")
+	render()
 func next_region():
 	if net.guest or net.running:return
 	var keys=g.world.maps.keys()
 	if keys.size()==1:
-		notice="当前开放密林，地图有两处撤离点。"
+		notice="每次进入密林都会生成新路线，中央渡口和外围两处出口可撤离。"
 		render()
 		return
 	act("region",keys[(keys.find(s.map)+1)%keys.size()])
@@ -561,48 +632,11 @@ func residents():
 		tx(g.world.npc[k][0] if unlocked else "尚未回营",x+19,y+46,599,38,16,IVORY if unlocked else DIM)
 		tx(g.world.npc[k][1]+(" +"+str(g.world.npc[k][2]) if i else ""),x+207,y+10,413,34,18,TEAL if unlocked else DIM,2)
 func bag():
-	var base=s.stage=="camp"
-	var list=s.relics+s.potions if base else s.bag
-	title("遗物与随身药水" if base else "远征背包   %d / %d"%[list.size(),g.capacity()],"同名遗物自动装备最高档，多余副本转为 1 精华。药水随身携带，失败会丢失。" if base else "战利品撤离后生效。药水可直接使用，丢弃的东西无法恢复。")
-	pager(list.size(),8,1090,684)
-	for j in 8:
-		var i=page*8+j
-		if i>=list.size():break
-		var x=66+j%2*661
-		var y=207+int(j/2)*117
-		var k=list[i]
-		var potion=g.world.potions.has(k)
-		panel(x,y,643,106)
-		icon(k,x+25,y+25,55)
-		tx(g.item_title(k),x+109,y+9,380,37,20,TEAL if potion else C[g.grade(k)])
-		tx(g.describe(k),x+109,y+46,382,51,16,IVORY,0,true)
-		if base:
-			if potion:button("分解 +1 草药",x+499,y+29,127,47,act.bind("unbrew",i-s.relics.size()),4,16)
-			else:tx("已装备",x+486,y+25,127,52,19,GOLD,1)
-		else:
-			if potion:button("使用",x+505,y+9,115,38,act.bind("use",i),3)
-			button("丢弃",x+505,y+55,115,38,act.bind("drop",i),2)
-	if not base:button("整理背包",65,681,170,42,act.bind("sort"))
-	if not base:tx("本次收集    矿石 %d     草药 %d     精华 %d"%s.goods,266,679,669,46,18,TEAL)
-
+	pack_ui=PackView.new()
+	pack_ui.attach(self)
 
 func loot():
-	title("整理战利品","物品可逐件带走，空间不足时先整理背包。离开后这里的物品将消失。")
-	button("背包  %d / %d"%[s.bag.size(),g.capacity()],1144,103,220,46,go.bind("bag"),3)
-	pager(s.floor.size(),4,63,662)
-	for j in 4:
-		var i=page*4+j
-		if i>=s.floor.size():break
-		var k=s.floor[i]
-		var x=720-166*mini(4,s.floor.size())+332*j
-		var t=0 if g.world.potions.has(k) else g.grade(k)
-		panel(x,225,311,390,"142d38ee",C[t])
-		icon(k,x+98,266,115)
-		tx(g.item_title(k),x+14,396,283,42,22,C[t],1)
-		tx(g.describe(k),x+24,437,263,91,17,IVORY,1,true)
-		button("收入背包",x+28,541,255,49,act.bind("take",i),3)
-	if s.floor.is_empty():tx("此地已搜空",372,328,700,80,33,TEAL,1)
-	button("继续探索" if s.floor.is_empty() else "留下其余物品并离开",966,647,406,65,act.bind("pass"),1,21)
+	bag()
 
 func rescue():
 	title("林间相遇","护送同伴到撤离点，即可邀请其常驻营地。")
@@ -625,7 +659,7 @@ func guide():
 	["准备","点击工坊制作卡牌、胸甲、药水与遗物。更高品质需要先升级设备。出发前检查牌组数量与品质上限。"],
 	["探索","沿金色地点自由移动，来路也能走。每步消耗一次行动，耗尽后每步消耗 6 点生命。营火只能治疗一次。"],
 	["战斗",("使用原版操作选牌、指向目标、使用顶部药水并结束回合。战斗中保存离开后将从本场开头重试。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
-	["带回物资","回到南岸渡口或前往北侧绳梯，点安全撤离。成功后材料和战利品入库，幸存者加入营地。"],
+	["带回物资","把物品拖进背包，可按 R 旋转卡牌。到渡口、绳梯或木筏点安全撤离。成功后物资入库，幸存者回营。"],
 	["失败代价","倒下或放弃会丢掉本次收集的战利品、身上的药水和未护送的同伴。已装备遗物和出发时的牌组保留。"],
 	["双人远征",("各自移动、出牌、战斗和撤离。原版战斗只含自己，队友经过同一节点时不会加入。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
 	for i in help.size():
