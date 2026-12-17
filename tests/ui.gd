@@ -20,6 +20,21 @@ func press(part):
 	printerr("UI button not found ",part)
 	quit(1)
 
+func travel(index):
+	for n in ui.book.get_children():
+		if not n.has_method("locate"):continue
+		var pos=n.get_global_transform_with_canvas()*n.screen(index)
+		var motion=InputEventMouseMotion.new()
+		motion.position=pos
+		root.push_input(motion,true)
+		for flag in [true,false]:
+			var ev=InputEventMouseButton.new()
+			ev.position=pos
+			ev.button_index=MOUSE_BUTTON_LEFT
+			ev.pressed=flag
+			root.push_input(ev,true)
+		return
+	quit(1)
 func pointer_click(part):
 	for n in ui.book.get_children():
 		if n is Button and n.text.contains(part):
@@ -73,7 +88,7 @@ func test():
 	ui.go("")
 	press("进入密林")
 	await snap("map")
-	pointer_click("苔径")
+	travel(1)
 	await create_timer(.64).timeout
 	if ui.s.stage!="battle":
 		printerr("Map node did not accept the click")
@@ -85,6 +100,9 @@ func test():
 	await snap("route")
 	press("返回战斗")
 	await process_frame
+	h.hand.push_front("Neutralize:0")
+	ui.render()
+	await create_timer(.34).timeout
 	pointer_click("中和")
 	await process_frame
 	if ui.s.enemy.weak==0:
@@ -103,20 +121,21 @@ func test():
 		ui.s.enemy.hp=1
 		ui.act("use",ui.s.bag.find("fire_potion"))
 	await snap("loot")
+	if ui.s.offers.size():ui.act("reward",0)
 	ui.act("take",0)
 	ui.act("pass")
-	press("林心渡口")
+	travel(0)
 	await create_timer(.4).timeout
-	press("旧猎棚")
+	travel(2)
 	await create_timer(.4).timeout
 	ui.act("pass")
-	press("失踪哨所")
+	travel(5)
 	await create_timer(.4).timeout
 	await snap("rescue")
 	press("护送回营")
-	press("旧猎棚")
+	travel(2)
 	await create_timer(.4).timeout
-	press("林心渡口")
+	travel(0)
 	await create_timer(.4).timeout
 	await snap("evac")
 	press("安全撤离")

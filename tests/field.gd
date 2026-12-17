@@ -17,22 +17,27 @@ func _initialize():
 		g.rng.seed=seed_value
 		check(g.act("launch"),"start")
 		var m=g.region()
-		check(m.nodes.size()==37 and m.nodes[0].slice(1,3)==[720,405],"central start")
-		check(m.nodes.filter(func(n):return n[3]=="exit").size()==3 and m.nodes.filter(func(n):return n[3]=="boss").size()==2,"special nodes")
+		check(m.nodes.size()==397 and m.nodes[0].slice(1,3)==[720,405],"central start")
+		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==2,"special nodes")
+		var adj=[]
+		for j in m.nodes.size():adj.append([])
+		for edge in m.edges:
+			var a=edge[0]
+			var b=edge[1]
+			adj[a].append(b)
+			adj[b].append(a)
+			check(abs(g.danger(a)-g.danger(b))<=20,"smooth neighbour")
 		var seen={0:true}
 		var queue=[0]
 		while queue.size():
 			var pt=queue.pop_back()
-			var degree=0
-			for edge in m.edges:
-				if not edge.has(pt):continue
-				degree+=1
-				var other=edge[1] if edge[0]==pt else edge[0]
+			check(adj[pt].size()>=2,"no dead ends")
+			for other in adj[pt]:
 				if not seen.has(other):
 					queue.append(other)
 					seen[other]=true
-			check(degree>=2,"no dead ends")
-		check(seen.size()==37 and m.edges.size()>40,"connected")
+		check(g.danger(0)==100 and g.danger(1)==100 and g.danger(8)==300,"gradient endpoints")
+		check(seen.size()==397 and m.edges.size()>40,"connected")
 		hashes[hash(m.edges)]=true
 	check(hashes.size()==512,"different topology")
 	var before=g.s.layout.duplicate(true)

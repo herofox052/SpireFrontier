@@ -23,6 +23,7 @@ internal sealed class EngineSession
     internal static EngineSession? Current { get; private set; }
     internal static bool Active => Current != null;
     internal readonly Dictionary<CardModel, CardSpec> Cards = new(ReferenceEqualityComparer.Instance);
+    internal decimal Scale { get; private set; } = 1m;
     internal Player? Player { get; private set; }
     internal RunState? State { get; private set; }
     internal ProgressState? Progress { get; private set; }
@@ -60,6 +61,7 @@ internal sealed class EngineSession
             using var data = JsonDocument.Parse(_input);
             var request = data.RootElement;
             _key = request.GetProperty("key").GetString()!;
+            Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 300) / 100m;
             _max = request.GetProperty("max").GetInt32();
             var encounterName = request.GetProperty("encounter").GetString();
             var encounter = ModelDb.AllEncounters.FirstOrDefault(e => e.GetType().Name == encounterName)
@@ -94,7 +96,7 @@ internal sealed class EngineSession
             CombatManager.Instance.CombatWon += OnWon;
             CombatManager.Instance.CombatEnded += OnEnded;
             _subscribed = true;
-            GD.Print($"[SpireFrontier] Native start: {encounterName} cards={Player.Deck.Cards.Count} players={State.Players.Count}");
+            GD.Print($"[SpireFrontier] Native start: {encounterName} scale={Scale} cards={Player.Deck.Cards.Count} players={State.Players.Count}");
             // This entry point accepts an explicit mutable encounter, writes room
             // history and performs the normal enter / preload / combat lifecycle.
             await run.EnterMapCoordDebug(State.Map.StartingMapPoint.coord, encounter.RoomType,

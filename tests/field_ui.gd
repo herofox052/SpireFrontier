@@ -41,8 +41,12 @@ func test():
 		await snap("zone"+str(z))
 	ui.change_zone(0)
 	await create_timer(.5).timeout
-	click(Vector2(260,350))
+	click(Vector2(260,260))
 	verify(ui.tab=="shop" and ui.building==0,"workshop hit")
+	ui.go("")
+	await create_timer(.28).timeout
+	click(Vector2(750,442))
+	verify(ui.tab=="repair","repair hotspot")
 	ui.go("")
 	ui.s.crew.append_array(ui.g.region().npc)
 	ui.change_zone(2)

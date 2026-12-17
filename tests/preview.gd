@@ -17,7 +17,7 @@ func boot():
 	root.title="Spire Frontier | 雾境远征 · 本地试玩"
 	root.add_child(view)
 	if args.size()>3 and args[3]=="check":
-		if view.fatal!="" or view.g.cards.size()<724:
+		if view.fatal!="" or view.g.cards.size()<740:
 			printerr(view.fatal)
 			quit(1)
 			return

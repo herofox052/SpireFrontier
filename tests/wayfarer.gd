@@ -1,0 +1,69 @@
+extends SceneTree
+const Game=preload("res://SpireFrontier/demo/expedition.gd")
+var g=Game.new()
+var failures=0
+func check(ok,msg):
+	if not ok:
+		failures+=1
+		if failures<12:printerr("FAIL ",msg)
+func settle(win):
+	return g.settle({"key":g.s.battle_key,"hp":38 if win else 0,"win":win,"growth":0,"used":[],"hunt":0})
+func _initialize():
+	g.native_engine=true
+	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","csv")
+	check(g.s.deck.count("WanderStrike:0~i")==4 and g.s.deck.count("WanderDefend:0~i")==4 and g.s.deck.size()==10,"kit")
+	for t in 4:
+		var a=g.val("WayfarerElixir:"+str(t))
+		var b=g.val("CrushingSweep:"+str(t))
+		check(a[0]==0 and a[11]==[1,1,2,2][t] and a[10]==[1,2,2,3][t] and b[0]==1 and b[1]==5+t,"new stats")
+		check(g.val("WanderStrike:"+str(t))[1]==6 and g.val("WanderDefend:"+str(t))[3]==5,"vanilla base")
+	g.s.erase("kit")
+	g.s.deck=Game.LEGACY.duplicate()
+	check(g.restore(JSON.stringify(g.s)) and g.s.deck==g.starter() and g.s.stash.size()==14,"legacy")
+	g.s.erase("kit")
+	g.s.deck[2]="Backflip:0+"
+	check(g.restore(JSON.stringify(g.s)) and g.s.deck[2]=="Backflip:0+" and g.s.stash.size()==24,"custom")
+	check(g.restore(JSON.stringify(g.s)) and g.s.stash.size()==24,"idempotent")
+	check(g.act("equip_kit") and g.s.deck==g.starter() and "Backflip:0+" in g.s.stash and g.s.stash.size()==24,"one click starter")
+	check(g.act("equip_kit") and g.s.stash.size()==24,"no duplication")
+	g.fresh()
+	g.s.deck[2]="PommelStrike:0~1+"
+	g.s.deck[3]="PommelStrike:0+"
+	check(g.act("launch") and g.act("move",1) and not g.act("field_store",0),"locked")
+	check(settle(true) and g.uses(g.s.deck[2])==0 and g.uses(g.s.deck[3])==5 and g.uses(g.s.deck[0])==-1,"per-copy wear")
+	check(g.act("pass") and g.act("field_store",2) and not g.act("drop",2),"protect departure cards")
+	check(g.act("field_add",2) and g.act("move",3),"add on route")
+	check(g.engine_request().deck[9].broken and g.engine_request().percent==120,"disabled and scale")
+	check(g.restore(JSON.stringify(g.s)) and settle(false),"loss save")
+	check(g.s.deck[2]=="PommelStrike:0~0+" and g.s.deck[3]=="PommelStrike:0~4+","recovery")
+	check(g.act("camp") and not g.act("repair",0) and g.act("repair",2) and g.s.metal==5 and g.s.deck[2]=="PommelStrike:0+","repair")
+	check(g.act("store",3) and g.act("repair",104) and not g.act("repair",104),"stash")
+	g.fresh()
+	g.act("launch")
+	g.act("move",2)
+	g.s.floor=["Backflip:0","Backflip:3"]
+	check(g.act("take",0) and g.act("take",0) and g.act("pass"),"field loot")
+	var snapshot=g.s.duplicate(true)
+	check(not g.act("swap",103) and g.s==snapshot,"rarity rollback")
+	check(g.act("swap",102) and g.s.deck[1]=="Backflip:0" and g.uses(g.s.bag[2])==-1,"swap")
+	check(g.act("move",0) and g.act("exit") and "Backflip:0" in g.s.deck and "WanderStrike:0~i" in g.s.stash,"keep swap")
+	g.fresh()
+	g.rng.seed=2751
+	g.act("launch")
+	var counts=[0,0,0]
+	for i in 500:
+		g.loot(["weak","normal","elite","boss"][i%4])
+		check(g.s.offers.size()+g.s.floor.size()==1 and g.s.goods==[0,0,0],"single reward")
+		if g.s.offers.size():
+			counts[0]+=1
+			var choices=g.s.offers[0]
+			check(choices.size()==3 and g.cname(choices[0])!=g.cname(choices[1]) and g.cname(choices[1])!=g.cname(choices[2]) and g.cname(choices[0])!=g.cname(choices[2]),"three distinct")
+			check(not g.act("reward",9) and g.act("reward",1) and not g.act("reward",0) and g.s.floor==[choices[1]],"one choice")
+		elif g.world.potions.has(g.s.floor[0]):counts[1]+=1
+		else:counts[2]+=1
+	check(counts.min()>30,"distribution")
+	var tiers=[0,0,0,0]
+	for i in 100000:tiers[g.card_tier("normal")]+=1
+	check(tiers[3]>50 and tiers[3]<150,"mythic")
+	print("WAYFARER_DONE rewards=",counts," tiers=",tiers," failures=",failures)
+	quit(1 if failures else 0)

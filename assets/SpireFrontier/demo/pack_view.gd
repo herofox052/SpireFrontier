@@ -111,7 +111,7 @@ func art(k):
 	if g.world.potions.has(k):return v.texture("res://images/atlases/potion_atlas.sprites/"+k+".tres")
 	if g.is_card(k):
 		var d=g.card(k)
-		return v.texture("res://images/atlases/card_atlas.sprites/"+("ironclad/" if d.who=="战士" else "silent/")+d.id.to_snake_case()+".tres")
+		return v.texture(g.card_art(k))
 	var name=k.get_slice(":",0)
 	var res=v.texture("res://images/relics/"+name+".png")
 	return res if res else v.texture("res://images/atlases/relic_atlas.sprites/"+name+".tres")
@@ -194,7 +194,7 @@ func inspect_item(e):
 	info_name.text=g.item_title(e.key)
 	info_name.add_theme_color_override("font_color",tint(e.key))
 	info_icon.texture=art(e.key)
-	info_text.text=g.describe(e.key)
+	info_text.text=g.describe(e.key)+("   ·   "+g.label_wear(e.key) if g.is_card(e.key) else "")
 	var shape=Grid.shape(g,e.key,e.rot)
 	info_size.text="已装备 · 不占格" if e.source=="relic" else "%d × %d 格     %s"%[shape.x,shape.y,"地面" if e.source=="floor" else "背包"]
 	for n in controls.get_children():n.hide();n.queue_free()
@@ -208,8 +208,8 @@ func inspect_item(e):
 				var b=v.button("使用",1044,553,146,48,request.bind("use",e),3)
 				b.disabled=g.s.stage!="battle" and e.key!="blood_potion"
 				if b.disabled:b.tooltip_text="仅限战斗使用"
-			var label="放回地面" if ground else "确认丢弃" if prompt else "丢弃"
-			v.button(label,1210,553,156,48,request.bind("unpack" if ground else "drop",e),2)
+			var label="出发牌" if "@" in e.key else "放回地面" if ground else "确认丢弃" if prompt else "丢弃"
+			v.button(label,1210,553,156,48,request.bind("unpack" if ground else "drop",e),2).disabled="@" in e.key
 	else:
 		v.tx("拖入背包，撤离后带回" if e.source=="floor" else "远征时自动生效",1045,553,326,48,17,v.DIM,1)
 	v.book=old

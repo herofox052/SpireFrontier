@@ -81,16 +81,113 @@ func setup(sheet):
 		for t in 4:
 			if not cards.has(cards[k].id+":"+str(t)): return "缺少稀有度 "+k
 	for k in starter():
-		if not cards.has(k):return "缺少初始卡 "+k
+		if not cards.has(simple(k)):return "缺少初始卡 "+k
 	rng.randomize()
 	fresh()
 	return ""
 
+const CONDITION=6
+const LEGACY=["StrikeIronclad:0","StrikeSilent:0","StrikeIronclad:0","DefendIronclad:0","DefendSilent:0","DefendSilent:0","PommelStrike:0","Neutralize:0","PoisonedStab:0","Bash:0"]
+const KIT=["WanderStrike","WanderDefend","WayfarerElixir","CrushingSweep"]
 func starter():
-	return ["StrikeIronclad:0","StrikeSilent:0","StrikeIronclad:0","DefendIronclad:0","DefendSilent:0","DefendSilent:0","PommelStrike:0","Neutralize:0","PoisonedStab:0","Bash:0"]
+	var deck=[]
+	for i in 10:deck.append(KIT[0 if i<4 else 1 if i<8 else i-6]+":0~i")
+	return deck
+
+# Per-copy metadata travels with the card. @ is the index in the departure
+# snapshot, ~ is remaining condition (i identifies a gifted starting copy).
+func simple(k):return k.trim_suffix("+").get_slice("#",0).get_slice("@",0).get_slice("~",0)
+func plain(k):return k.trim_suffix("+").get_slice("@",0)+("+" if k.ends_with("+") else "")
+func uses(k):
+	var raw=plain(k).trim_suffix("+")
+	if raw.ends_with("~i"):return -1
+	return int(raw.get_slice("~",1)) if "~" in raw else CONDITION
+func label_wear(k):
+	var n=uses(k)
+	return "初始 · 无限" if n<0 else "已损坏" if n==0 else "耐久 %d/%d"%[n,CONDITION]
+func valid_card(k):
+	if not cards.has(simple(k)):return false
+	var raw=plain(k).trim_suffix("+")
+	if raw==simple(k):return true
+	if uses(k)==-1:return raw==simple(k)+"~i" and card(k).id in KIT and grade(k)==0
+	return uses(k)>=0 and uses(k)<=CONDITION and raw==simple(k)+"~"+str(uses(k))
+func bind_deck():
+	s.departure=s.deck.duplicate()
+	for i in s.deck.size():
+		var k=s.deck[i]
+		s.deck[i]=k.trim_suffix("+")+"@"+str(i)+("+" if k.ends_with("+") else "")
+func wear_down():
+	for i in s.deck.size():
+		var k=s.deck[i]
+		if uses(k)<=0:continue
+		var value=simple(k)+"~"+str(uses(k)-1)
+		var plus="+" if k.ends_with("+") else ""
+		if "@" in k and s.has("departure"):
+			var id=int(k.get_slice("@",1).trim_suffix("+"))
+			s.departure[id]=value+plus
+			value+="@"+str(id)
+		s.deck[i]=value+plus
+func field_change(op,i):
+	var before=s.deck.duplicate()
+	var index=int(i/100) if op=="swap" else i
+	var bag_index=i%100 if op=="swap" else i
+	if op!="field_add" and (index<0 or index>=s.deck.size()):return false
+	if op!="field_store" and (bag_index<0 or bag_index>=s.bag.size() or not is_card(s.bag[bag_index])):return false
+	var slot=-1
+	if op=="field_store":
+		slot=Pack.first_fit(self,s.bag,s.slots,s.deck[index])
+		if slot<0:return refuse("没有两个相邻空格，可以选择一张背包卡直接交换。")
+		s.deck.remove_at(index)
+	elif op=="swap":s.deck[index]=s.bag[bag_index]
+	else:s.deck.append(s.bag[bag_index])
+	var error=restriction()
+	if error!="":
+		s.deck=before
+		return refuse(error)
+	if op=="field_store":
+		s.bag.append(before[index])
+		s.slots.append(slot)
+	elif op=="swap":s.bag[bag_index]=before[index]
+	else:remove_item(bag_index)
+	s.news="出战牌组已更新，下次战斗生效。"
+	return true
+
+func card_art(k):
+	var c=card(k)
+	if c.id in ["WayfarerElixir","CrushingSweep"]:
+		return "res://SpireFrontier/demo/art/"+("sweep" if c.id=="CrushingSweep" else "elixir")+".png"
+	var id={"WanderStrike":"StrikeIronclad","WanderDefend":"DefendIronclad"}.get(c.id,c.id)
+	if id=="InkShiv":id="Shiv"
+	return "res://images/atlases/card_atlas.sprites/"+("silent/" if c.who=="猎人" else "ironclad/")+id.to_snake_case()+".tres"
+func danger(i):
+	if not s.get("layout",{}).has("rings"):return 100
+	return clampi(100+(s.layout.rings[i]-1)*20,100,300)
+func equip_kit():
+	var all_cards=s.deck+s.stash
+	var next=[]
+	for expected in starter():
+		var idx=all_cards.find(expected)
+		if idx<0:idx=all_cards.find(expected+"+")
+		if idx<0:return refuse("初始赠牌不完整，原配装未改变。")
+		next.append(all_cards.pop_at(idx))
+	s.deck=next
+	s.stash=all_cards
+	s.news="已装备无名者的十张初始赠牌，其余卡牌均保留在仓库。"
+	return true
+
+func update_kit():
+	if s.get("kit",false):return
+	if s.deck==LEGACY:
+		s.stash.append_array(s.deck)
+		s.deck=starter()
+		s.news="无名者初始牌组已装备，旧牌组已收入仓库。"
+	else:
+		s.stash.append_array(starter())
+		s.news="已保留你的配装，无名者的十张初始牌已放入仓库。"
+	s.kit=true
 
 func fresh():
-	s={"schema":2,"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":["Backflip:0","IronWave:0","DaggerThrow:1","ShrugItOff:0"],
+	s={"schema":2,"kit":true,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":["Backflip:0","IronWave:0","DaggerThrow:1","ShrugItOff:0"],
 	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1],"crew":["捏奥"],
 	"bag":[],"slots":[0,2],"news":"捏奥在雾中发现了你。你没有职业，可以混用战士和猎人的卡。","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
 
@@ -98,10 +195,20 @@ func restore(text):
 	var loaded=JSON.parse_string(text)
 	if typeof(loaded)!=TYPE_DICTIONARY or loaded.get("schema",0)!=2: return false
 	s=integers(loaded)
+	if not s.has("offers"):s.offers=[]
+	if s.has("departure"):
+		if not s.departure is Array:return false
+		for k in s.deck+s.bag:
+			if not k is String:return false
+			if "@" in k:
+				var slot=k.get_slice("@",1).trim_suffix("+")
+				if not slot.is_valid_int() or int(slot)<0 or int(slot)>=s.departure.size() or plain(k)!=s.departure[int(slot)]:return false
+	if s.stage=="camp":update_kit()
+	if not s.has("departure") and s.stage in ["map","battle","loot","rescue"]:bind_deck()
 	if s.stage=="battle" and s.has("battle_key") and not native_engine:return false
 	if not world.maps.has(s.map):return false
 	for item in s.deck+s.stash:
-		if not cards.has(item.trim_suffix("+")):return false
+		if not valid_card(item):return false
 	for k in s.relics:
 		if not world.relics.has(k.get_slice(":",0)):return false
 	s.duo=false
@@ -125,7 +232,6 @@ func region():
 	var config=world.maps[s.map]
 	return config.merged(s.layout,true) if s.has("layout") else config
 const TOKENS={"Shiv":["小刀",0,4,2,"消耗",0],"InkShiv":["墨影小刀",0,4,2,"消耗",1],"GiantRock":["巨石",1,20,4,"无",0]}
-func simple(key):return key.trim_suffix("+").get_slice("#",0)
 func card(key):
 	var raw=simple(key)
 	if cards.has(raw):return cards[raw]
@@ -170,6 +276,9 @@ func count_tier(t):
 	return n
 func requires_ally(k):
 	return native_engine and "联机" in tags(k)
+func pending_upgrade(k):
+	var c=card(k)
+	return c.id in ["WayfarerElixir","CrushingSweep"] and c.v[0]==c.v[1]
 func restriction():
 	for k in s.deck:
 		if requires_ally(k):return "独立战斗暂不支持同场联机牌，请将「"+cname(k)+"」放回仓库"
@@ -177,7 +286,7 @@ func restriction():
 	if s.deck.size()>region().max:return "最多携带 %d 张牌"%region().max
 	for t in 4:
 		if count_tier(t)>limit(t):return "%s牌超出上限 %d 张"%[TIERS[t],limit(t)]
-	if not s.deck.any(func(k):return val(k)[1]+val(k)[7]+val(k)[13]>0):return "至少携带一张能造成伤害的牌"
+	if not s.deck.any(func(k):return uses(k)!=0 and val(k)[1]+val(k)[7]+val(k)[13]>0):return "至少携带一张未损坏的伤害牌"
 	return ""
 func choices(k):
 	var ret=[]
@@ -195,6 +304,8 @@ func describe(k):
 	if not is_card(k):return relic(k)[1]+" +"+str(relic_power(k))
 	var a=val(k)
 	var lines=[]
+	if card(k).id=="CrushingSweep":return "对所有敌人造成 %d 点伤害。"%a[1]
+	if card(k).id=="WayfarerElixir":return "恢复 %d 点生命，获得 %d 点能量。"%[a[11],a[10]]
 	if card(k).id=="Aggression":
 		return "回合开始，从弃牌堆随机取回 %d 张攻击牌并升级。%s"%[a[14],"固有" if "固有" in tags(k) else ""]
 	if a[1]>0:lines.append("伤害 "+str(a[1])+(" ×"+str(a[2]) if a[2]>1 else ""))
@@ -220,17 +331,45 @@ func roll_loot(kind):
 	var t=pick_tier(kind)
 	var roll=rng.randi_range(1,100)
 	if roll<=54:
+		if rng.randi_range(0,9999)<pool.mythic_per_10000:t=3
 		return random_item(cards.keys().filter(func(k):return grade(k)==t and pool.pool.has(cards[k].who) and ((s.duo and not native_engine) or "联机" not in tags(k))))
 	if roll<=79 or kind=="boss":
 		var eligible=pool.relics.filter(func(k):return choices(k).has(t))
 		if eligible.size():return random_item(eligible)+":"+str(t)
 	return random_item(pool.potions)
 
+# Native A0 odds use a per-candidate rare offset. The campaign retains this
+# even though each separate engine battle starts a transient run.
+func card_tier(kind):
+	var rates=region().drops["normal" if kind=="weak" else kind]
+	var threshold=100 if kind=="boss" else rates[2]+s.get("pity",-5)
+	var n=rng.randi_range(0,99)
+	var tier=2 if n<threshold else 1 if n<threshold+rates[1] else 0
+	s.pity=-5 if tier==2 else mini(40,s.get("pity",-5)+1)
+	return 3 if rng.randi_range(0,9999)<region().mythic_per_10000 else tier
+func offer(kind):
+	var options=[]
+	var names=[]
+	var pool=region().pool
+	for j in 3:
+		var t=card_tier(kind)
+		var eligible=cards.keys().filter(func(k):
+			var c=cards[k]
+			return c.tier==t and c.who in pool and c.name not in names and "联机" not in tags(k) and c.id not in ["StrikeSilent","StrikeIronclad","DefendSilent","DefendIronclad"])
+		if eligible.is_empty():break
+		var k=random_item(eligible)
+		names.append(cname(k))
+		options.append(k)
+	if options.size():s.offers.append(options)
+
 func launch():
 	var fail=restriction()
 	if fail!="":return refuse(fail)
 	if not Pack.valid(self,s.potions,s.slots) and not Pack.arrange(self,s.potions):return refuse("出发物品放不进背包")
 	s.erase("layout")
+	bind_deck()
+	s.offers=[]
+	s.pity=-5
 	if region().has("generator"):s.layout=Route.generate(region().generator,rng.randi())
 	s.duo=buddy!=null
 	s.stage="map"
@@ -247,11 +386,18 @@ func launch():
 	s.bosses=0
 	s.party=[]
 	s.encounters={}
-	for i in region().nodes.size():
-		var node=region().nodes[i]
+	var map=region()
+	for i in map.nodes.size():
+		var node=map.nodes[i]
 		var kind=node[3]
 		if kind=="boss":s.encounters[str(i)]=node[4]
-		elif region().pools.has(kind):s.encounters[str(i)]=random_item(region().pools[kind])
+		elif map.pools.has(kind):
+			if not map.has("biomes"):
+				s.encounters[str(i)]=random_item(map.pools[kind])
+				continue
+			var zone=map.biomes[i]
+			if rng.randi_range(1,100)<=map.generator.incursion:zone=(zone+rng.randi_range(1,2))%3
+			s.encounters[str(i)]=random_item(map.generator.biomes[zone][kind])
 	for i in 1:
 		s.party.append({"hp":maxhp()})
 	s.news="从地图中央出发，沿亮起的路线探索。渡口、绳梯和木筏均可撤离。"
@@ -317,15 +463,30 @@ func move(to,who):
 func loot(kind):
 	s.stage="loot"
 	s.floor=[]
-	for i in (4 if kind in ["elite","boss"] else 3):
+	s.offers=[]
+	if kind!="cache":
+		var weights=region().reward_weights
+		var roll=rng.randi_range(1,weights[0]+weights[1]+weights[2])
+		if roll<=weights[0]:offer(kind)
+		elif roll<=weights[0]+weights[1]:s.floor.append(random_item(region().potions))
+		else:
+			var t=pick_tier(kind)
+			var eligible=region().relics.filter(func(k):return choices(k).has(t))
+			s.floor.append(random_item(eligible)+":"+str(t))
+		s.news="获得一份战利品。卡牌奖励三选一，物品需要放进背包。"
+		return
+	for i in 3:
 		var k=roll_loot(kind)
 		if not s.floor.has(k):s.floor.append(k)
-	var rare=kind in ["elite","boss"]
-	var gain=[rng.randi_range(1,3),rng.randi_range(1,3),2 if rare else rng.randi_range(0,1)]
+	var gain=[rng.randi_range(1,3),rng.randi_range(1,3),rng.randi_range(0,1)]
 	for i in 3:s.goods[i]+=gain[i]
 	s.news="收获矿石 %d，草药 %d，精华 %d。材料不占格，撤离后入库。"%gain
 
 func finish(win):
+	if s.stage=="battle":wear_down()
+	s.deck=s.deck.map(plain) if win else s.get("departure",s.deck).duplicate()
+	s.erase("departure")
+	s.offers=[]
 	var names=[]
 	var kept=[]
 	if win:
@@ -336,7 +497,7 @@ func finish(win):
 		for i in s.bag.size():
 			var k=s.bag[i]
 			names.append(item_title(k))
-			if cards.has(k.trim_suffix("+")):s.stash.append(k)
+			if is_card(k):s.stash.append(plain(k))
 			elif world.potions.has(k):
 				s.potions.append(k)
 				kept.append(s.slots[i])
@@ -382,6 +543,15 @@ func refuse(msg):
 func craft(kind,arg):
 	var i=int(arg)
 	match kind:
+		"repair":
+			var list=s.deck if i<100 else s.stash
+			if i>=100:i-=100
+			if i<0 or i>=list.size() or uses(list[i])<=-1 or uses(list[i])>=CONDITION:return false
+			if not pay(1,0,0):return false
+			var k=list[i]
+			list[i]=simple(k)+("+" if k.ends_with("+") else "")
+			s.news=cname(k)+" 已修复，耐久已恢复至 "+str(CONDITION)+"。"
+			return true
 		"bench":
 			if i<0 or i>=5:return false
 			var n=s.bench[i]
@@ -394,6 +564,7 @@ func craft(kind,arg):
 			s.armor+=1
 		"upgrade":
 			if i<0 or i>=s.deck.size() or s.deck[i].ends_with("+"):return false
+			if pending_upgrade(s.deck[i]):return refuse("这张牌的升级数值暂与基础相同。")
 			var t=grade(s.deck[i])
 			if t>=s.bench[1]:return refuse("刻印台等级不足")
 			if not pay(1+t,1,t):return false
@@ -449,10 +620,12 @@ func dispatch(op,arg,who):
 		s.stage="camp"
 		s.duo=false
 		s.news="整理背包，准备下一次远征。"
+		update_kit()
 		return true
 	if s.stage=="camp":
 		match op:
 			"launch":return launch()
+			"equip_kit":return equip_kit()
 			"store","add":
 				var a=s.deck if op=="store" else s.stash
 				var b=s.stash if op=="store" else s.deck
@@ -462,6 +635,7 @@ func dispatch(op,arg,who):
 				b.append(a.pop_at(i))
 			"salvage":
 				if i<0 or i>=s.stash.size():return false
+				if uses(s.stash[i])==-1:return refuse("初始赠牌不能分解")
 				s.metal+=grade(s.stash.pop_at(i))+1
 			"unbrew":
 				if i<0 or i>=s.potions.size():return false
@@ -478,7 +652,18 @@ func dispatch(op,arg,who):
 		finish(false)
 		if team:buddy.depart_battle()
 		return true
+	if s.stage=="map" and op in ["field_add","field_store","swap"]:
+		if not arg.is_valid_int() or i<0:return false
+		return field_change(op,i)
 	if s.stage=="map" and op=="move":return move(i,who)
+	if s.stage=="loot" and op=="reward" and s.offers.size():
+		if not arg.is_valid_int() or (i!=3 and (i<0 or i>=s.offers[0].size())):return false
+		var choices_now=s.offers.pop_front()
+		if i!=3:
+			s.floor.append(choices_now[i])
+			s.news="已选择「"+cname(choices_now[i])+"」，请把它拖入背包。"
+		else:s.news="放弃本次选牌。"
+		return true
 	if s.stage=="map" and op=="exit" and region().nodes[s.pos][3]=="exit":
 		if s.visited.size()<2:return refuse("至少先探索一个地点")
 		return finish(true)
@@ -492,14 +677,17 @@ func dispatch(op,arg,who):
 		var slot=Pack.first_fit(self,s.bag,s.slots,s.floor[i])
 		return Pack.move(self,s.bag,true,i,slot)
 	if s.stage=="loot" and op=="unpack" and i>=0 and i<s.bag.size():
+		if "@" in s.bag[i]:return refuse("不能丢弃出发时带来的牌")
 		s.floor.append(remove_item(i))
 		return true
 	if s.stage=="loot" and op=="pass" and who==0:
 		s.floor=[]
+		s.offers=[]
 		s.stage="map"
 		s.news="留下的战利品无法再取。"
 		return true
 	if op=="drop" and s.stage in ["map","loot","battle"] and i>=0 and i<s.bag.size():
+		if "@" in s.bag[i]:return refuse("不能丢弃出发时带来的牌")
 		remove_item(i)
 		return true
 	if op=="sort":return Pack.arrange(self,s.bag)
@@ -546,6 +734,7 @@ func victory():
 	award()
 
 func award():
+	wear_down()
 	s.cleared+=1
 	if s.enemy.kind=="boss":s.bosses+=1
 	for h in s.party:
@@ -553,8 +742,7 @@ func award():
 		heal(h,bonus("战后回血"))
 	loot(s.enemy.kind)
 	for n in s.party[0].get("hunt",0):
-		var pick_reward_tier=pick_tier(s.enemy.kind)
-		s.floor.append(random_item(cards.keys().filter(func(k):return grade(k)==pick_reward_tier and "联机" not in tags(k))))
+		offer(s.enemy.kind)
 	s.news="击败"+s.enemy.name+"！ "+s.news
 
 
@@ -591,7 +779,7 @@ func fight(id,kind):
 		s.party=[{"hp":my().hp,"done":false}]
 		s.news="进入独立战斗"
 		return
-	var hp=roundi(definition[1]*(1.2 if kind=="elite" else 1.0))
+	var hp=roundi(definition[1]*danger(s.pos)/100.)
 	s.enemy={"id":id,"name":definition[0],"hp":hp,"max":hp,"kind":kind,"poison":0,"weak":0,"vuln":bonus("开场易伤"),"turn":1,"str":0,"temp":0,"burn":0,"strangle":0}
 	s.stage="battle"
 	var h=my()
@@ -599,6 +787,7 @@ func fight(id,kind):
 	"str":bonus("力量"),"dex":bonus("敏捷"),"attacks":0,"skills":0,"temp":0,"tempdex":0,"done":h.hp<=0,"powers":{},"uid":0,"mods":{},"choices":[],"burn":0,"lost":0,"injured":false,"drawn":0,"daggers":0,"guarded":false,"night":[],"hunt":0},true)
 	var first=[]
 	for k in s.deck:
+		if uses(k)==0:continue
 		if "固有" in tags(k):first.append(make(h,k))
 		else:h.draw.append(make(h,k))
 	shuffle(h.draw)
@@ -741,6 +930,7 @@ func intent():
 	var amount=int(pattern[step%pattern.size()])+int(step/pattern.size())*2+e.str+e.temp
 	if e.id=="ceremonial_beast" and e.hp<=e.max/2:amount+=3
 	if e.id=="kin_priest" and e.hp<=e.max/2:amount-=3
+	amount=roundi(amount*danger(s.pos)/100.)
 	if e.weak>0:amount=floori(amount*0.75)
 	return maxi(0,amount)
 func incoming():
@@ -1191,7 +1381,7 @@ func engine_request():
 	var loadout=[]
 	for k in s.deck:
 		var c=card(k)
-		loadout.append({"id":c.id,"tier":grade(k),"plus":k.ends_with("+"),"base":c.v[0],"up":c.v[1]})
+		loadout.append({"id":c.id,"broken":uses(k)==0,"tier":grade(k),"plus":k.ends_with("+"),"base":c.v[0],"up":c.v[1]})
 	var bottles=[]
 	for i in s.bag.size():
 		var k=s.bag[i]
@@ -1204,7 +1394,7 @@ func engine_request():
 		var entry=world.npc[name]
 		effects[entry[1]]=effects.get(entry[1],0)+entry[2]
 	var name=world.native_encounters.get(s.enemy.id,"")
-	return {"key":s.battle_key,"encounter":name,"hp":my().hp,"max":maxhp(),
+	return {"key":s.battle_key,"percent":danger(s.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects}
 
 func can_settle(receipt):

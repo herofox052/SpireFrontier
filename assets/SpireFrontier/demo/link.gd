@@ -2,7 +2,7 @@ extends RefCounted
 
 # One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
 const PORT=28742
-const PROTOCOL="sf04-1"
+const PROTOCOL="sf05-1"
 var server=null
 var peer=null
 var hosting=false
@@ -175,7 +175,7 @@ func receive_loadout(d):
 			if not k is String:return false
 			match tag:
 				"deck":
-					if not m.cards.has(k.trim_suffix("+")):return false
+					if not m.valid_card(k) or "@" in k:return false
 				"crew":
 					if not m.world.npc.has(k):return false
 				"potions":
@@ -343,7 +343,7 @@ func decode(d):
 			return
 		publish()
 		return
-	if d.t!="act" or not d.get("op") in ["play","choose","end","move","take","pack","stow","unpack","tidy","use","pass","drop","sort","recruit","skip","exit","abandon","camp"]:return
+	if d.t!="act" or not d.get("op") in ["play","choose","field_add","field_store","swap","reward","end","move","take","pack","stow","unpack","tidy","use","pass","drop","sort","recruit","skip","exit","abandon","camp"]:return
 	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>6 or (d.a!="" and not d.a.is_valid_int()):return
 	if d.get("seq")!=remote.s.serial:
 		publish()

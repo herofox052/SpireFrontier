@@ -115,7 +115,7 @@ func bar():
 	var online=caption("双人远征" if net.live else "单人远征",943,6,155,47,17,v.TEAL)
 	hot(hit("联机",943,6,155,47,v.go.bind("net")),online)
 	hot(hit("地图",1230,0,74,60,v.go.bind("route") if s.stage=="battle" else v.go.bind("help"),"查看地图" if s.stage=="battle" else "玩法"),right.get_node("Map"))
-	hot(hit("牌组",1304,0,69,60,v.go.bind("pile_deck"),"查看出发牌组"),right.get_node("Deck"))
+	hot(hit("牌组",1304,0,69,60,v.go.bind("field_deck" if s.stage=="map" else "pile_deck"),"调整出战牌组"),right.get_node("Deck"))
 	hot(hit("设置",1373,0,65,60,v.go.bind("pause"),"远征菜单"),right.get_node("PauseButton"))
 	for i in s.relics.size():
 		var key=s.relics[i]
@@ -145,6 +145,14 @@ func map_view(preview=false):
 	mid.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	mid.stretch_mode=TextureRect.STRETCH_SCALE
 	mid.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	if s.get("layout",{}).has("rings"):
+		bg.position.x=-187
+		bg.size.x=1814
+		var atlas=preload("res://SpireFrontier/demo/atlas.gd").new()
+		atlas.attach(v,preview)
+		bar()
+		atlas.controls(self)
+		return true
 	var coords=[]
 	var region=g.region()
 	for pt in region.nodes:
@@ -320,7 +328,7 @@ func card_face(par,k,fee):
 	var piece=scene("cards/card")
 	var c=g.card(k)
 	var type={"攻击":"attack","技能":"skill","能力":"power"}[c.kind]
-	var pool="ironclad" if c.who=="战士" else "silent"
+	var pool="silent" if c.who=="猎人" else "ironclad"
 	var face=piece.get_node("CardContainer")
 	var high=c.tier==3
 	var color=Color("d06a55" if c.who=="战士" else "50a976")
@@ -339,7 +347,7 @@ func card_face(par,k,fee):
 	var portrait=face.get_node("PortraitCanvasGroup/Portrait")
 	var art=c.id.to_snake_case()
 	if c.id=="InkShiv":art="shiv"
-	portrait.texture=v.texture("res://images/atlases/card_atlas.sprites/"+pool+"/"+art+".tres")
+	portrait.texture=v.texture(g.card_art(k))
 	if not portrait.texture:portrait.texture=v.texture("res://images/atlases/card_atlas.sprites/token/"+art+".tres")
 	portrait.show()
 	portrait.material=null

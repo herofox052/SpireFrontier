@@ -5,6 +5,10 @@ const Motion=preload("res://SpireFrontier/demo/motion.gd")
 var sound:Callable
 var last_hover=-100
 var travel=false
+var camera=Vector2.ZERO
+var zoom=1.
+var last_node=-1
+var swap_from=-1
 var shown=""
 var pack_ui
 var district=0
@@ -307,8 +311,7 @@ func icon(key,x,y,sz):
 	var t=0 if is_potion else g.grade(key)
 	var file=""
 	if is_card:
-		var def=g.card(key)
-		file="card_atlas.sprites/"+("ironclad/" if def.who=="战士" else "silent/")+def.id.to_snake_case()
+		if image(g.card_art(key),x,y,sz,sz):return
 	elif is_potion:file="potion_atlas.sprites/"+key
 	else:
 		var glow=Halo.new()
@@ -319,6 +322,7 @@ func icon(key,x,y,sz):
 		tx(g.item_title(key).split(" · ")[-1].left(1),x,y,sz,sz,int(sz*.54),C[t],1)
 
 func go(name):
+	swap_from=-1
 	focus_item=-1
 	pack_page=0
 	tab=name
@@ -333,12 +337,15 @@ func act(op,arg=""):
 	confirming=false
 	net.note=""
 	var ok=net.action(op,arg)
+	if op=="launch":last_node=-1
+	if op in ["field_add","field_store","swap"]:swap_from=-1
 
 	if net.dirty:
 		net.dirty=false
 		checkpoint()
 	if ok and not net.guest and op in ["sort","add","store","salvage","upgrade","bench","armor","brew","print","forge","alchemy","unbrew"]:notice=s.news if op not in ["store","add","sort","salvage","unbrew"] else "整理完成"
-	if ok and op in ["upgrade","armor","bench","print","forge","brew","alchemy","recruit","stow","pack","tidy"]:
+	if ok and op=="equip_kit":page=0
+	if ok and op in ["equip_kit","upgrade","armor","bench","print","forge","brew","alchemy","recruit","stow","pack","tidy","repair","reward","field_add","swap","field_store"]:
 		sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op in ["abandon","camp","launch","exit","skip","recruit","pass"] and ok:tab=""
@@ -412,6 +419,8 @@ func render():
 		"camp":camp()
 		"net":network()
 		"deck","stash":deck()
+		"field_deck":field_deck()
+		"repair":repair()
 		"shop":workshop()
 		"crew":residents()
 		"bag":bag()
@@ -451,16 +460,17 @@ func footer():
 	tx(info,910,749,482,48,17,TEAL,2)
 
 func camp():
-	panel(40,639,1360,85,"0e202bed","677271")
-	button("整备牌组   %d"%s.deck.size(),59,656,189,52,go.bind("deck"))
-	button("仓库   %d"%s.stash.size(),262,656,160,52,go.bind("stash"))
-	button("背包与遗物",436,656,165,52,go.bind("bag"))
-	button("营地居民",615,656,142,52,go.bind("crew"))
-	button("地图   "+g.region().title,786,656,212,52,next_region,0)
+	var offset=28 if district<2 else 0
+	if district>=2:panel(40,639,1360,85,"0e202bed","677271")
+	button("整备牌组   %d"%s.deck.size(),59,656+offset,189,52,go.bind("deck"))
+	button("仓库   %d"%s.stash.size(),262,656+offset,160,52,go.bind("stash"))
+	button("背包与遗物",436,656+offset,165,52,go.bind("bag"))
+	button("营地居民",615,656+offset,142,52,go.bind("crew"))
+	button("地图   "+g.region().title,786,656+offset,212,52,next_region,0)
 	var title="进入"+g.region().title if not net.hosting else "队伍出发"
 	if net.guest:title="取消准备" if net.ready else "准备出发"
 	if net.running:title="等候同伴撤离"
-	button(title,1019,653,358,58,act.bind("launch"),1,23).disabled=net.running
+	button(title,1019,653+offset,358,58,act.bind("launch"),1,23).disabled=net.running
 
 	if net.hosting:
 		tx("房间已创建",1267,591,159,34,16,TEAL,1)
@@ -528,6 +538,7 @@ func deck():
 	var equipped=tab=="deck"
 	var list=s.deck if equipped else s.stash
 	title("整备牌组" if equipped else "卡牌仓库","当前 %d 张，允许 %d 至 %d 张。  普通 %d/%d     稀有 %d/%d     传说 %d/%d     神话 %d/%d"%[s.deck.size(),g.region().min,g.region().max,g.count_tier(0),g.limit(0),g.count_tier(1),g.limit(1),g.count_tier(2),g.limit(2),g.count_tier(3),g.limit(3)])
+	if equipped:button("装备初始牌组",925,103,227,46,act.bind("equip_kit"),4).tooltip_text="换上十张初始赠牌，其余牌全部保存在仓库。"
 	button("切到仓库" if equipped else "切到牌组",1173,103,188,46,go.bind("stash" if equipped else "deck"),3)
 	pager(list.size(),8,1090,680)
 	for j in 8:
@@ -539,17 +550,87 @@ func deck():
 		var t=g.grade(k)
 		panel(x,y,645,107,"132833f3",C[t])
 		icon(k,x+15,y+17,70)
-		tx("%s    %s    %s 费"%[g.item_title(k),g.card(k).who,g.fee_text(k)],x+100,y+7,417,36,19,C[t])
+		tx("%s    %s    %s 费"%[g.item_title(k),g.label_wear(k),g.fee_text(k)],x+100,y+7,417,36,19,C[t])
 		tx(g.describe(k),x+100,y+43,399,55,16,IVORY,0,true)
 		button("卸下" if equipped else "带上",x+515,y+10,115,40,act.bind("store" if equipped else "add",i),3)
 		if equipped:
-			button("已升级" if k.ends_with("+") else "升级",x+515,y+57,115,39,act.bind("upgrade",i),4).disabled=k.ends_with("+")
-		else:button("分解 +%d"%(1+t),x+515,y+57,115,39,act.bind("salvage",i),4)
+			button("已升级" if k.ends_with("+") else "升级待定" if g.pending_upgrade(k) else "升级",x+515,y+57,115,39,act.bind("upgrade",i),4).disabled=k.ends_with("+") or g.pending_upgrade(k)
+		else:button("分解 +%d"%(1+t),x+515,y+57,115,39,act.bind("salvage",i),4).disabled=g.uses(k)==-1
 	if list.size()==0:tx("暂时没有卡牌",225,301,960,122,28,DIM,1)
 	if not equipped:button("按名称整理",64,681,152,39,act.bind("sort"))
 	var hint=g.restriction()
 	if hint=="":hint="升级消耗 1 至 4 矿石、1 草药、0 至 3 精华，刻印台等级须覆盖品质。" if equipped else "分解只返还矿石。价格回收尚未开放，带上后在牌组里升级。"
 	tx(hint,82 if equipped else 253,674,805,54,17,GOLD)
+
+func repair():
+	title("修复台","每张 1 矿石，直接恢复至 %d 点耐久。初始赠牌无需修复。"%g.CONDITION)
+	var damaged=[]
+	for id in [0,1]:
+		var list=s.deck if id==0 else s.stash
+		for i in list.size():
+			var n=g.uses(list[i])
+			if n>=0 and n<g.CONDITION:damaged.append([list[i],id,i])
+	pager(damaged.size(),8,1090,680)
+	if damaged.is_empty():tx("目前没有受损的卡牌。",200,306,1040,95,29,TEAL,1)
+	for j in 8:
+		var idx=page*8+j
+		if idx>=damaged.size():break
+		var data=damaged[idx]
+		var k=data[0]
+		var x=62+j%2*666
+		var y=204+int(j/2)*117
+		panel(x,y,645,106,"142d38",C[g.grade(k)])
+		icon(k,x+15,y+12,82)
+		tx(g.item_title(k),x+118,y+9,301,40,21,C[g.grade(k)])
+		tx(("出战" if data[1]==0 else "仓库")+"    "+g.label_wear(k),x+118,y+54,300,36,18,TEAL if g.uses(k) else RED)
+		button("修复 · 1 矿石",x+438,y+28,185,51,act.bind("repair",data[1]*100+data[2]),1).disabled=s.metal<1
+func select_bag(i):
+	swap_from=i if i!=swap_from else -1
+	render()
+func field_turn(delta):
+	pack_page+=delta
+	render()
+func field_deck():
+	title("临战换牌   ·   %d / %d"%[s.deck.size(),g.region().max],"牌组至少 %d 张。出战牌每战损耗 1 点，损坏后无法打出。背包里的牌不损耗。"%g.region().min)
+	button("继续探索",1142,102,230,52,go.bind(""),1,20)
+	var stored=[]
+	for i in s.bag.size():
+		if g.is_card(s.bag[i]):stored.append(i)
+	if swap_from not in stored:swap_from=-1
+	tx("出战牌组",57,181,169,37,20,GOLD)
+	var counts=[]
+	for t in 4:counts.append("%s %d/%d"%[g.TIERS[t],g.count_tier(t),g.limit(t)])
+	tx("    ".join(counts),199,181,541,37,16,TEAL)
+	tx("背包卡牌   ·   %d 张"%stored.size(),740,181,440,37,20,GOLD)
+	pager(s.deck.size(),6,54,685)
+	var last=maxi(0,int((stored.size()-1)/6))
+	pack_page=clampi(pack_page,0,last)
+	if last>0:
+		button("上一页",1072,685,95,40,field_turn.bind(-1)).disabled=pack_page==0
+		tx("%d / %d"%[pack_page+1,last+1],1167,685,95,40,18,IVORY,1)
+		button("下一页",1262,685,95,40,field_turn.bind(1)).disabled=pack_page==last
+	if stored.is_empty():tx("背包里还没有卡牌。\n搜刮后可以在这里换牌。",757,348,604,129,22,DIM,1,true)
+	for side in 2:
+		for j in 6:
+			var idx=(pack_page if side else page)*6+j
+			if idx>=(stored.size() if side else s.deck.size()):break
+			var i=stored[idx] if side else idx
+			var k=s.bag[i] if side else s.deck[i]
+			var x=51+side*680
+			var y=223+76*j
+			var selected=side and swap_from==i
+			panel(x,y,658,71,"284d45" if selected else "122934",GOLD if selected else "48616e")
+			icon(k,x+7,y+5,60)
+			var title_line=g.item_title(k)+"   "+g.fee_text(k)+" 费   ·   "+g.label_wear(k)
+			tx(title_line,x+78,y+4,375,33,17,C[g.grade(k)] if g.uses(k) else RED)
+			tx(g.describe(k),x+78,y+35,372,30,15,IVORY)
+			var tip=Native.new(self).hit(g.cname(k),x,y,451,70,select_bag.bind(i) if side else func():pass,title_line+"\n"+g.describe(k))
+			if side:
+				button("带上",x+459,y+13,85,44,act.bind("field_add",i),3)
+				button("取消" if selected else "交换",x+549,y+13,99,44,select_bag.bind(i),1 if selected else 4)
+			elif swap_from>=0:button("与所选牌交换",x+466,y+13,176,44,act.bind("swap",i*100+swap_from),1)
+			else:button("放入背包",x+477,y+13,164,44,act.bind("field_store",i),4)
+	tx("选择左侧要换下的牌" if swap_from>=0 else "背包已满时，可先点右侧的「交换」。",355,685,637,40,17,GOLD)
 
 func choose_tier(t):
 	tier=t
@@ -593,10 +674,10 @@ func workshop():
 		var f=edit(search,"按牌名检索",912,266,251)
 		f.text_submitted.connect(func(_q):find_card(f))
 		button("检索",1173,269,90,42,find_card.bind(f))
-		button(["全部","战士","猎人"][source],1273,269,91,42,filter_print.bind((source+1)%3))
+		button(["全部","战士","猎人","无名者"][source],1273,269,91,42,filter_print.bind((source+1)%4))
 		for k in g.cards:
 			if g.requires_ally(k):continue
-			if g.grade(k)==tier and (source==0 or g.card(k).who==["全部","战士","猎人"][source]) and (search.is_empty() or search in g.cname(k)):list.append(k)
+			if g.grade(k)==tier and (source==0 or g.card(k).who==["全部","战士","猎人","无名者"][source]) and (search.is_empty() or search in g.cname(k)):list.append(k)
 	elif b==2:
 		for k in g.region().relics:
 			if g.choices(k).has(tier):list.append(k+":"+str(tier))
@@ -636,7 +717,22 @@ func bag():
 	pack_ui.attach(self)
 
 func loot():
-	bag()
+	if s.offers.is_empty():
+		bag()
+		return
+	title("选择一张卡牌","选择后请拖入背包。没选中的卡牌会留在这里。")
+	var native=Native.new(self)
+	var candidates=s.offers[0]
+	for j in candidates.size():
+		var k=candidates[j]
+		var x=327+j*393
+		var piece=native.card_face(book,k,g.fee_text(k))
+		piece.position=Vector2(x,406)
+		piece.scale=Vector2.ONE*.91
+		var b=native.hit(g.cname(k),x-154,192,308,424,act.bind("reward",j),g.describe(k))
+		Motion.bind(b,piece,1.075)
+		button("选择   ·   "+g.TIERS[g.grade(k)],x-125,610,250,52,act.bind("reward",j),3,20)
+	button("跳过这次选牌",591,681,258,43,act.bind("reward",3),4)
 
 func rescue():
 	title("林间相遇","护送同伴到撤离点，即可邀请其常驻营地。")
@@ -657,8 +753,8 @@ func guide():
 	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是无名者，战士与猎人的牌可以自由混搭。")
 	var help=[
 	["准备","点击工坊制作卡牌、胸甲、药水与遗物。更高品质需要先升级设备。出发前检查牌组数量与品质上限。"],
-	["探索","沿金色地点自由移动，来路也能走。每步消耗一次行动，耗尽后每步消耗 6 点生命。营火只能治疗一次。"],
-	["战斗",("使用原版操作选牌、指向目标、使用顶部药水并结束回合。战斗中保存离开后将从本场开头重试。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
+	["探索","拖动地图、滚轮缩放，点击相邻金圈移动。由内向外每圈增加 0.2 倍强度，最高 3 倍。行动耗尽后每步扣 6 生命。"],
+	["战斗",("先看地图敌人，点「调整牌组」把背包卡换上。非初始出战牌每战扣 1 耐久，损坏后回营地修复台修理。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
 	["带回物资","把物品拖进背包，可按 R 旋转卡牌。到渡口、绳梯或木筏点安全撤离。成功后物资入库，幸存者回营。"],
 	["失败代价","倒下或放弃会丢掉本次收集的战利品、身上的药水和未护送的同伴。已装备遗物和出发时的牌组保留。"],
 	["双人远征",("各自移动、出牌、战斗和撤离。原版战斗只含自己，队友经过同一节点时不会加入。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]

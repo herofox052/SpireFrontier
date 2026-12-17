@@ -212,28 +212,28 @@
           0
         ],
         "normal": [
-          54,
-          34,
-          11,
-          1
+          60,
+          37,
+          3,
+          0
         ],
         "elite": [
-          8,
-          48,
-          37,
-          7
+          50,
+          40,
+          10,
+          0
         ],
         "boss": [
           0,
           0,
-          46,
-          54
+          99,
+          1
         ],
         "cache": [
-          63,
+          64,
           30,
           6,
-          1
+          0
         ]
       },
       "npc": [
@@ -249,7 +249,8 @@
       ],
       "pool": [
         "战士",
-        "猎人"
+        "猎人",
+        "无名者"
       ],
       "relics": [
         "anchor",
@@ -270,7 +271,7 @@
         "strength_potion"
       ],
       "generator": {
-        "steps": 24,
+        "steps": 36,
         "places": [
           [
             "林心渡口",
@@ -422,8 +423,61 @@
             "河口木筏",
             "exit"
           ]
-        ]
-      }
+        ],
+        "radius": 11,
+        "biomes": [
+          {
+            "name": "墨灵沼泽",
+            "weak": [
+              "scroll_of_biting"
+            ],
+            "normal": [
+              "inklet",
+              "inklet",
+              "fogmog"
+            ],
+            "elite": [
+              "phantasmal_gardener"
+            ]
+          },
+          {
+            "name": "蔓生林地",
+            "weak": [
+              "leaf_slime_s"
+            ],
+            "normal": [
+              "vine_shambler",
+              "snapping_jaxfruit",
+              "flyconid"
+            ],
+            "elite": [
+              "skulking_colony"
+            ]
+          },
+          {
+            "name": "兽骨荒野",
+            "weak": [
+              "nibbit",
+              "shrinker_beetle",
+              "fuzzy_wurm_crawler"
+            ],
+            "normal": [
+              "mawler",
+              "crawlers"
+            ],
+            "elite": [
+              "byrdonis"
+            ]
+          }
+        ],
+        "incursion": 8
+      },
+      "reward_weights": [
+        65,
+        20,
+        15
+      ],
+      "mythic_per_10000": 10
     }
   },
   "monsters": {
@@ -473,7 +527,7 @@
       ]
     ],
     "snapping_jaxfruit": [
-      "闪光贾克斯果",
+      "贾克斯果与飞蝇菌子",
       37,
       [
         6,
@@ -517,6 +571,69 @@
         14,
         10,
         23
+      ]
+    ],
+    "scroll_of_biting": [
+      "咬人卷轴 3只",
+      32,
+      [
+        6,
+        9,
+        6
+      ]
+    ],
+    "inklet": [
+      "墨宝 3只",
+      43,
+      [
+        9,
+        11,
+        10
+      ]
+    ],
+    "phantasmal_gardener": [
+      "花园幽灵鳗 4只",
+      62,
+      [
+        12,
+        14,
+        15
+      ]
+    ],
+    "leaf_slime_s": [
+      "枝叶史莱姆 3只",
+      30,
+      [
+        6,
+        8,
+        7
+      ]
+    ],
+    "flyconid": [
+      "飞蝇菌子与史莱姆",
+      44,
+      [
+        9,
+        10,
+        12
+      ]
+    ],
+    "skulking_colony": [
+      "鬼祟珊瑚群",
+      60,
+      [
+        10,
+        14,
+        15
+      ]
+    ],
+    "crawlers": [
+      "甲虫与伏地虫",
+      49,
+      [
+        10,
+        11,
+        12
       ]
     ]
   },
@@ -718,6 +835,53 @@
     "vine_shambler": "VineShamblerNormal",
     "byrdonis": "ByrdonisElite",
     "kin_priest": "TheKinBoss",
-    "ceremonial_beast": "CeremonialBeastBoss"
+    "ceremonial_beast": "CeremonialBeastBoss",
+    "scroll_of_biting": "ScrollsOfBitingWeak",
+    "inklet": "InkletsNormal",
+    "phantasmal_gardener": "PhantasmalGardenersElite",
+    "leaf_slime_s": "SlimesWeak",
+    "flyconid": "FlyconidNormal",
+    "skulking_colony": "SkulkingColonyElite",
+    "crawlers": "OvergrowthCrawlers"
+  },
+  "preview_groups": {
+    "kin_priest": [
+      "kin_follower",
+      "kin_priest",
+      "kin_follower"
+    ],
+    "crawlers": [
+      "shrinker_beetle",
+      "fuzzy_wurm_crawler"
+    ],
+    "inklet": [
+      "inklet",
+      "inklet",
+      "inklet"
+    ],
+    "leaf_slime_s": [
+      "leaf_slime_s",
+      "twig_slime_m",
+      "twig_slime_s"
+    ],
+    "snapping_jaxfruit": [
+      "snapping_jaxfruit",
+      "flyconid"
+    ],
+    "flyconid": [
+      "leaf_slime_m",
+      "flyconid"
+    ],
+    "phantasmal_gardener": [
+      "phantasmal_gardener",
+      "phantasmal_gardener",
+      "phantasmal_gardener",
+      "phantasmal_gardener"
+    ],
+    "scroll_of_biting": [
+      "scroll_of_biting",
+      "scroll_of_biting",
+      "scroll_of_biting"
+    ]
   }
 }

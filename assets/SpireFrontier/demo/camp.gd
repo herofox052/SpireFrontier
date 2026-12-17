@@ -1,12 +1,11 @@
 extends RefCounted
 const Native=preload("res://SpireFrontier/demo/native.gd")
 const Motion=preload("res://SpireFrontier/demo/motion.gd")
-const Facility=preload("res://SpireFrontier/demo/facility.gd")
-const ZONES=["炉火街","药草庭","旅人营火","先古圣所"]
+const Target=preload("res://SpireFrontier/demo/hotspot.gd")
+const ZONES=["月栖营地","药草庭","旅人营火","先古圣所"]
 const HEROES=["铁甲战士","静默猎手","储君","观者","亡灵契约师","愚者","故障机器人"]
 const FACES=["ironclad","silent","regent","","necrobinder","fool","defect"]
 const ANCIENTS={"捏奥":"neow","达弗":"darv","诺奴佩普":"nonupeipe","欧洛巴斯":"orobas","佩尔":"pael","坦克斯":"tanx","特兹卡塔拉":"tezcatara","瓦库":"vakuu","兹拉提尔":"zlatir"}
-const EMBLEMS=["war_hammer","arcane_scroll","prismatic_gem","ink_bottle","undying_sigil"]
 var v
 var native
 var hint
@@ -44,33 +43,74 @@ func background(zone):
 			t.tween_property(mote,"modulate:a",0.,life*.5).set_delay(life*.5)
 			t.custom_step(fmod(.618*i,1.0)*life)
 
+# Polygons follow the brushwork. The highlight samples the original picture
+# at the same UVs and leaves the perspective of the rest of the scene intact.
+func painting(zone):
+	var art=v.texture("res://SpireFrontier/demo/art/"+("haven" if zone==0 else "garden")+".png")
+	var panel=Motion.sprite(v.book,art,Vector2(720,376),Vector2(1440,600))
+	panel.stretch_mode=TextureRect.STRETCH_SCALE
+	if zone==0:
+		var places=[
+			[[120,350],[117,241],[219,211],[236,196],[236,123],[291,126],[291,198],[328,197],[328,133],[371,135],[371,200],[454,184],[554,276],[553,358],[141,368]],
+			[[23,663],[109,505],[249,411],[371,404],[513,481],[506,573],[552,596],[557,673],[365,728],[100,686]],
+			[[658,268],[735,221],[736,146],[763,133],[788,65],[931,14],[1034,76],[1004,143],[1036,315],[922,335],[738,319],[673,312]],
+			[[1098,354],[1101,249],[1163,152],[1220,162],[1305,152],[1413,200],[1442,331],[1301,356]],
+			[[1190,534],[1366,439],[1407,366],[1466,361],[1500,427],[1515,384],[1559,393],[1556,445],[1718,533],[1682,696],[1390,718],[1203,673]],
+			[[736,626],[804,484],[897,410],[1051,490],[1113,625],[971,636]]]
+		for i in places.size():
+			var point=[Vector2(352,367),Vector2(337,709),Vector2(884,342),Vector2(1269,356),Vector2(1439,715),Vector2(913,643)][i]*panel.size/art.get_size()+panel.position
+			var text=v.g.world.benches[i][0]+"  "+str(v.s.bench[i])+" 级" if i!=5 else "修复台"
+			var action=v.open_work.bind(i) if i!=5 else v.go.bind("repair")
+			target(panel,places[i],point,text,action,building_hint.bind(i))
+		var fire=Motion.sprite(v.book,v.texture("res://images/rooms/rest_sites/overgrowth/fire_light.png"),Vector2(750,559),Vector2(142,110))
+		fire.modulate=Color("ffb34780")
+		Motion.pulse(fire,1.24)
+		var campfire=native.hit("旅人营火",674,531,148,72,v.change_zone.bind(2),"探访旅人营火")
+		campfire.mouse_entered.connect(explain.bind("营火"))
+		campfire.mouse_exited.connect(reset)
+		for source in [Vector2(308,287),Vector2(733,145),Vector2(1154,475),Vector2(754,566)]:
+			for j in 9:
+				var spark=Motion.sprite(v.book,v.texture(Motion.DUST),source+Vector2(sin(j*91)*28,cos(j*17)*9),Vector2.ONE*(4+j%4*2))
+				spark.modulate=Color("adf6ff" if source.y<200 else "8cf885" if source.x>900 else "ffc573")
+				var t=spark.create_tween().set_parallel().set_loops()
+				t.tween_property(spark,"position",spark.position+Vector2(sin(j)*11,-60),1.6).from(spark.position)
+				t.tween_property(spark,"modulate:a",0.,1.6).from(.93)
+				t.custom_step(j*.175)
+	else:
+		for i in 2:
+			var k=["药师·芦苇","巡林人·萨因"][i]
+			var points=[[[366,765],[397,673],[354,645],[368,473],[409,370],[365,294],[412,163],[434,97],[505,79],[535,188],[563,213],[594,355],[552,375],[583,652],[544,669],[572,738],[491,739],[465,687],[418,775]],
+			[[1253,523],[1358,256],[1316,133],[1382,147],[1426,44],[1508,21],[1581,161],[1669,165],[1623,307],[1641,562],[1592,653],[1609,725],[1496,727],[1482,545],[1417,767],[1367,751],[1382,643],[1318,709]]][i]
+			target(panel,points,Vector2(351 if i==0 else 1093,596),k+("  ·  在营" if v.s.crew.has(k) else "  ·  待营救"),select.bind(k),explain.bind(k))
+		v.button("返回营地",610,478,220,47,v.change_zone.bind(0),4)
+func target(panel,coords,point,text,action,over):
+	var path=PackedVector2Array()
+	for xy in coords:path.append(Vector2(xy[0],xy[1])*panel.size/panel.texture.get_size())
+	var zone=Target.new()
+	v.put(zone,0,panel.position.y,1440,600)
+	zone.configure(panel.texture,path)
+	zone.pressed.connect(action)
+	v.sound_button(zone)
+	var width=176 if text.length()>8 else 151
+	var tag=v.button(text,point.x-width*.5,point.y-14,width,34,action,4,16)
+	for widget in [zone,tag]:
+		widget.mouse_entered.connect(zone.illuminate.bind(true))
+		widget.mouse_exited.connect(zone.illuminate.bind(false))
+		widget.mouse_entered.connect(over)
+		widget.mouse_exited.connect(reset)
+		widget.button_down.connect(zone.flash)
 func draw():
 	var z=v.district
-	background(z)
-	native.caption("月栖营地",27,82,207,55,31,v.GOLD)
-	native.caption("常驻 %d 人   ·   胸甲 +%d"%[v.s.crew.size(),v.s.armor],22,131,224,28,16,v.IVORY)
-	for i in ZONES.size():
-		var b=v.button(ZONES[i],279+i*224,94,211,55,v.change_zone.bind(i),1 if z==i else 0,21)
-		if z==i:
-			var marker=Motion.sprite(v.book,v.texture(Motion.SPARK),Vector2(314+i*224,120),Vector2(28,28))
-			marker.modulate=Color(v.GOLD)
-			Motion.pulse(marker,1.35)
-	v.button("‹",1195,97,66,51,v.change_zone.bind(posmod(z-1,4)),0,32)
-	v.button("›",1272,97,66,51,v.change_zone.bind((z+1)%4),0,32)
-	message=["选择建筑进入工坊，升级可解锁更高档的制作配方。","药师和巡林人的驻地在庭院两侧。","营救并带回旅人后，席位会点亮。点击查看他们的营地加成。","点击捏奥交谈。其余席位留给日后到来的先古之民。"][z]
+	if z<=1:painting(z)
+	else:background(z)
+	if z<2:
+		v.panel(0,637,1440,104,"0b1924ec","0b192400",0)
+		for i in 4:v.button(ZONES[i],35+i*155,644,150,36,v.change_zone.bind(i),1 if z==i else 0,17)
+	else:
+		for i in 4:v.button(ZONES[i],276+i*224,94,211,55,v.change_zone.bind(i),1 if z==i else 0,21)
+	message=["点击建筑进入工坊，点击营火探访旅人。","点选人物查看营救状态和能力。","护送旅人回营，点击角色可查看营地加成。","点击捏奥交谈。其余席位留给日后到来的先古之民。"][z]
 	if v.resident!="":message=detail(v.resident)
-	if z==0:
-		build(0,277,222,1.03)
-		build(1,722,192,1.05)
-		build(2,1160,218,1.03)
-		reserve(64,452)
-		reserve(1376,452)
-	elif z==1:
-		build(3,473,211,1.08)
-		build(4,955,201,1.1)
-		person("药师·芦苇","res://images/relics/leafy_poultice.png",146,372,108)
-		person("巡林人·萨因","res://images/relics/golden_compass.png",1292,371,108)
-	elif z==2:
+	if z==2:
 		for i in HEROES.size():
 			var id=FACES[i]
 			var x=[158,328,493,720,947,1112,1282][i]
@@ -90,22 +130,20 @@ func draw():
 					placard(k,x,[520,400,487,282,508,359,519][i])
 					continue
 			person(k,"res://images/packed/character_select/char_select_"+id+".png" if id else "res://images/relics/ornamental_fan.png",x,y,104)
-	else:
+	elif z==3:
 		var i=0
 		for k in ANCIENTS:
 			var x=720 if i==0 else (142 if i<5 else 1298)
 			var y=449 if i==0 else 211+(i-1)%4*101
 			person(k,Motion.UI+"map/ancients/ancient_node_"+ANCIENTS[k]+".tres",x,y,94 if i==0 else 72)
 			i+=1
+	if z<=1:
+		hint=v.tx(message,665,641,750,42,16,v.GOLD,1,true)
+		return
 	v.panel(183,588,1074,44,"07121ed6","91714db8",13)
 	hint=v.tx(message,196,588,1048,44,18,v.GOLD,1)
-func reserve(x,y):
-	var b=v.button("＋",x-31,y,62,52,select.bind("预留地"),0,22)
-	b.tooltip_text="待扩建的空地"
-	b.mouse_entered.connect(explain.bind("预留地"))
-	b.mouse_exited.connect(reset)
 func detail(k):
-	if k=="预留地":return "工坊预留地 · 尚未建造"
+	if k=="营火":return "旅人营火 · 点击拜访营地居民"
 	if k in ANCIENTS and k!="捏奥":return k+"   ·   先古之民的预留席位，暂未开放邀请。"
 	if not v.s.crew.has(k):return k+"   ·   尚未回营。前往密林的问号地点营救，并带领其安全撤离。"
 	var data=v.g.world.npc[k]
@@ -139,57 +177,7 @@ func placard(k,x,y):
 	b.mouse_entered.connect(explain.bind(k))
 	b.mouse_exited.connect(reset)
 func building_hint(i):
+	if i==5:
+		if is_instance_valid(hint):hint.text="修复台  ·  用 1 矿石修满一张出战牌或仓库牌的耐久。"
+		return
 	if is_instance_valid(hint):hint.text=v.g.world.benches[i][0]+"   ·   "+v.g.world.benches[i][1]+"     /     工作台等级 "+str(v.s.bench[i])
-func build(i,x,y,factor):
-	var house=Facility.new()
-	house.kind=i
-	var surface=ShaderMaterial.new()
-	surface.shader=preload("res://SpireFrontier/demo/patina.gdshader")
-	surface.set_shader_parameter("glow_color",Color(["ff862b","ffbb53","58bcff","64cdbc","77ef9e"][i]))
-	surface.set_shader_parameter("glow_center",Vector2(180,[228,174,141,170,139][i]))
-	house.material=surface
-	house.level=v.s.bench[i]
-	house.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	v.put(house,x-180,y,360,328)
-	house.pivot_offset=Vector2(180,324)
-	house.scale=Vector2.ONE*factor
-	var pos=[Vector2(223,187),Vector2(180,187),Vector2(180,142),Vector2(180,102),Vector2(180,212)][i]
-	var icon=Motion.sprite(house,v.texture("res://images/relics/"+EMBLEMS[i]+".png"),pos,Vector2.ONE*[89,113,126,84,74][i])
-	var float_tween=icon.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-	float_tween.tween_property(icon,"position:y",icon.position.y-7,.92)
-	float_tween.tween_property(icon,"position:y",icon.position.y,.92)
-	if i==0:
-		var fire=Motion.sprite(house,v.texture("res://images/rooms/rest_sites/overgrowth/fire_light.png"),Vector2(180,219),Vector2(165,132))
-		fire.modulate=Color("ffab533e")
-		Motion.pulse(fire,1.17)
-	if i==3:
-		var bottles=["energy_potion","poison_potion","fire_potion","heart_of_iron","skill_potion","bone_brew","cosmic_concoction","attack_potion","ambergris","blood_potion","block_potion","dexterity_potion"]
-		for j in 12:
-			var bottle=Motion.sprite(house,v.texture("res://images/atlases/potion_atlas.sprites/"+bottles[j]+".tres"),Vector2(96+33*(j%6),180+50*int(j/6)),Vector2(34,40))
-			bottle.rotation=.07*sin(float(j*37))
-	if i in [0,2,4]:
-		for j in 14:
-			var center=[Vector2(180,223),Vector2.ZERO,Vector2(177,150),Vector2.ZERO,Vector2(177,139)][i]
-			var spark=Motion.sprite(house,v.texture(Motion.SPARK),center+Vector2(sin(j*49)*70,cos(j)*29),Vector2.ONE*(10+j%4*4))
-			spark.modulate=Color(["ff9b3f","ffffff","8ed6ff","ffffff","a4ffc1"][i])
-			var t=spark.create_tween().set_parallel().set_loops()
-			var life=1.12+j%3*.3
-			t.tween_property(spark,"position:y",spark.position.y-77,life).from(spark.position.y)
-			t.tween_property(spark,"modulate:a",1.,.26).from(0.)
-			t.tween_property(spark,"modulate:a",0.,life-.26).set_delay(.26)
-			t.custom_step(fmod(j*.47,1.)*life)
-	if i==0:
-		for j in 10:
-			var soot=Motion.sprite(house,v.texture(Motion.DUST),Vector2(86 if j%2 else 273,42 if j%2 else 83),Vector2.ONE*10)
-			soot.modulate=Color("f8a056")
-			var t=soot.create_tween().set_parallel().set_loops()
-			t.tween_property(soot,"position",soot.position+Vector2(12*sin(j*22),-64),1.6).from(soot.position)
-			t.tween_property(soot,"modulate:a",0.,1.6).from(.9)
-			t.custom_step(.16*j)
-	var action=native.hit("工坊"+str(i),x-173,y+12,346,308,v.open_work.bind(i),v.g.world.benches[i][1])
-	Motion.bind(action,house,1.035)
-	var button=v.button("%s  Lv.%d"%[v.g.world.benches[i][0],v.s.bench[i]],x-122,y+315,244,51,v.open_work.bind(i),4,21)
-	for n in [action,button]:
-		n.mouse_entered.connect(building_hint.bind(i))
-		n.mouse_exited.connect(reset)
-	Motion.appear(house,.04*(i%3),22)

@@ -55,10 +55,20 @@ internal static class Loadout
         return values;
     }
 
+    internal static Dictionary<string, CardModel> Models()
+    {
+        var models = ModelDb.AllCards.GroupBy(c => c.GetType().Name).ToDictionary(group => group.Key, group => group.First());
+        models["WanderStrike"] = models["StrikeIronclad"];
+        models["WanderDefend"] = models["DefendIronclad"];
+        models[nameof(WayfarerElixir)] = ModelDb.Card<WayfarerElixir>();
+        models[nameof(CrushingSweep)] = ModelDb.Card<CrushingSweep>();
+        return models;
+    }
+
     internal static void Fill(Player player, JsonElement request, Dictionary<CardModel, CardSpec> specs,
         Dictionary<PotionModel, int> bottles)
     {
-        var pool = ModelDb.AllCards.GroupBy(c => c.GetType().Name).ToDictionary(group => group.Key, group => group.First());
+        var pool = Models();
         foreach (var entry in request.GetProperty("deck").EnumerateArray())
         {
             var id = entry.GetProperty("id").GetString()!;
@@ -73,6 +83,7 @@ internal static class Loadout
                 spec.Apply(card, true);
                 card.FinalizeUpgradeInternal();
             }
+            if (entry.GetProperty("broken").GetBoolean()) card.AddKeyword(CardKeyword.Unplayable);
             player.Deck.AddInternal(card, silent: true);
         }
         var bonuses = new Dictionary<string, int>();
