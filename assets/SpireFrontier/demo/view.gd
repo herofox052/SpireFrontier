@@ -21,6 +21,8 @@ var focus_item=-1
 var pack_page=0
 var pack_ui
 var camp_ui
+var camp_names=false
+var label_switch
 const Native=preload("res://SpireFrontier/demo/native.gd")
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const Link=preload("res://SpireFrontier/demo/link.gd")
@@ -64,6 +66,7 @@ var fatal=""
 var confirming=false
 var last_size=Vector2.ZERO
 var tex_cache={}
+var portrait_dir=OS.get_executable_path().get_base_dir().path_join("mods/SpireFrontier/portraits")
 var last_serial=-1
 var opened=false
 var refreshing=false
@@ -177,7 +180,10 @@ func _input(event):
 				act("play",index)
 			else:call_deferred("render")
 	if event is InputEventKey and event.pressed and not event.echo:
-		if opened and s.stage=="camp" and tab=="" and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
+		if opened and s.stage=="camp" and tab=="" and event.keycode==KEY_TAB:
+			if camp_ui and resident not in Camp.ANCIENTS:toggle_marks()
+			get_viewport().set_input_as_handled()
+		elif opened and s.stage=="camp" and tab=="" and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
 			change_zone(posmod(district+(-1 if event.keycode in [KEY_LEFT,KEY_A] else 1),5))
 			get_viewport().set_input_as_handled()
 		elif event.keycode==KEY_F8:
@@ -190,6 +196,7 @@ func _input(event):
 			act("end")
 		elif opened and event.keycode==KEY_ESCAPE:
 			if tab!="":go("")
+			elif s.stage=="camp" and resident in Camp.ANCIENTS and camp_ui:camp_ui.dismiss()
 			elif s.stage=="camp" and district!=4:change_zone(4)
 			elif s.stage in ["loot","event"]:go("pause")
 			else:close_game()
@@ -506,7 +513,7 @@ func render():
 		camp_ui=Camp.new(self)
 		camp_ui.draw()
 	else:
-		var backdrop="res://images/rooms/rest_sites/overgrowth/overgrowth_rest_site_bg.png" if s.stage=="camp" else g.region().back
+		var backdrop=Camp.path(district) if s.stage=="camp" else g.region().back
 		var plate=Motion.sprite(book,texture(backdrop),Vector2(720,405),V)
 		plate.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 		var soft=ShaderMaterial.new()
@@ -565,6 +572,9 @@ func header():
 		if tab!="bag" and s.stage!="loot":
 			image("res://images/relics/bag_of_preparation.png",792,10,34,34)
 			native.caption("%d / %d"%[g.occupied(),g.capacity()],830,7,89,39,17,TEAL)
+	if s.stage=="camp" and tab=="":
+		native.caption(Camp.ZONES[district],319,5,198,40,21,GOLD)
+		if district!=4:button("‹ 营地总览",879,9,132,36,change_zone.bind(4),0,16)
 	var mode="已联机" if net.live else "等待加入" if net.hosting else "连接中" if net.guest else "双人联机"
 	button(mode,1040,9,114,36,go.bind("net"),3 if net.live else 0,16)
 	button("玩法",1162,9,78,36,go.bind("help"),0,16)
@@ -575,7 +585,14 @@ func header():
 func footer():
 	var msg=save_error if save_error else (net.note if net.note else notice)
 	if msg=="" and s.stage=="loot" and s.news.begins_with("背包"):msg=s.news
-	if msg!="":Native.new(self).caption(msg,95,754,810,38,16,RED if save_error or net.note else GOLD)
+	var in_camp=s.stage=="camp" and tab==""
+	var y=697 if in_camp else 754
+	if msg!="":Native.new(self).caption(msg,36,y,820,38,16,RED if save_error or net.note else GOLD)
+	if in_camp and camp_ui and is_instance_valid(camp_ui.hint):
+		camp_ui.hint.visible=msg==""
+		if net.live or net.hosting:
+			camp_ui.hint.position.x=23
+			camp_ui.hint.size.x=850
 	var info=""
 	if net.live and net.ally.size():
 		var mate=net.ally
@@ -583,25 +600,30 @@ func footer():
 		var zone=g.ally_place(pos)
 		info="同伴   "+zone+"   "+{"battle":"战斗","loot":"搜刮","report":"已结算","camp":"整备","map":"探索","rescue":"营救","event":"事件"}.get(mate.stage,"")+"   "+("开战时生命 %d / %d"%[mate.hp,mate.max] if g.native_engine and mate.stage=="battle" else "生命 %d / %d"%[mate.hp,mate.max] if pos>=0 else ("已准备" if net.peer_ready else ""))
 	elif net.hosting:info=net.endpoint+"     房间码  "+net.code
-	tx(info,910,749,482,48,17,TEAL,2)
+	tx(info,910,y-5,482,48,17,TEAL,2)
 
+func toggle_marks():
+	camp_names=not camp_names
+	camp_ui.refresh_names()
+	if is_instance_valid(label_switch):label_switch.text=mark_title()
+func mark_title():return ("隐藏名称" if camp_names else "显示名称")+"   Tab"
 func camp():
-	var y=682
-	button("牌组   %d"%s.deck.size(),119,y,152,43,go.bind("deck"),0,17)
-	button("仓库   %d"%s.stash.size(),279,y,146,43,go.bind("stash"),0,17)
-	button("行囊",433,y,122,43,go.bind("bag"),0,17)
-	button("居民",563,y,122,43,go.bind("crew"),0,17)
-	button(g.region().title,873,y,159,43,next_region,0,17)
+	var y=748
+	button("牌组   %d"%s.deck.size(),42,y,136,40,go.bind("deck"),0,17)
+	button("仓库   %d"%s.stash.size(),182,y,132,40,go.bind("stash"),0,17)
+	button("行囊",318,y,106,40,go.bind("bag"),0,17)
+	button("居民",428,y,106,40,go.bind("crew"),0,17)
+	if resident not in Camp.ANCIENTS:label_switch=button(mark_title(),638,y,164,40,toggle_marks,5,16)
+	button(g.region().title,1009,y,129,40,next_region,0,17)
 	var title="进入"+g.region().title if not net.hosting else "队伍出发"
 	if net.guest:title="取消准备" if net.ready else "准备出发"
 	if net.running:title="等候同伴撤离"
-	button(title,1045,y-3,260,49,act.bind("launch"),1,20).disabled=net.running
+	button(title,1144,y-3,246,46,act.bind("launch"),1,20).disabled=net.running
 
-	if net.hosting:
-		tx("房间已创建",1267,591,159,34,16,TEAL,1)
 func change_zone(i):
 	if district==i:return
 	district=i
+	notice=""
 	resident=""
 	sfx("move")
 	render()

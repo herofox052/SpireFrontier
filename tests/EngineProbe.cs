@@ -250,15 +250,38 @@ internal static class EngineProbe
             }
             if (Tag.StartsWith("field"))
             {
+                if (Tag.Contains("watch"))
+                {
+                    var pack=OS.GetEnvironment("SF_TEST_WATCHER_PCK");
+                    if (string.IsNullOrEmpty(pack) || !ProjectSettings.LoadResourcePack(pack,false))
+                        throw new Exception("Optional camp pack unavailable");
+                }
                 foreach (var zone in new[]{4,0,1,2,3})
                 {
                     view.Call("change_zone",zone);
                     await Delay(1.0);
+                    if (zone==2)
+                    {
+                        bool optional=View.Get("camp_ui").AsGodotObject().Get("watcher_native").AsBool();
+                        GD.Print($"SF_TEST watcher scene {optional}");
+                        if(optional!=Tag.Contains("watch"))throw new Exception("camp dependency");
+                    }
                     GD.Print($"SF_TEST zone {zone} {View.GetViewport().GetTexture().GetImage().SavePng($"user://camp{zone}.png")}");
+                    view.Call("toggle_marks");
+                    await Delay(.35);
+                    GD.Print($"SF_TEST labels {zone} {View.GetViewport().GetTexture().GetImage().SavePng($"user://marked{zone}.png")}");
+                    view.Call("toggle_marks");
                 }
-                for (int j=0; j<9; ++j)
+                view.Call("toggle_marks");
+                await Delay(.4);
+                GD.Print($"SF_TEST names {View.GetViewport().GetTexture().GetImage().SavePng("user://named.png")}");
+                view.Call("toggle_marks");
+                var ancients=new[]{"捏奥","达弗","诺奴佩普","欧洛巴斯","佩尔","坦克斯","特兹卡塔拉","瓦库"};
+                if(View.Get("camp_ui").AsGodotObject().Get("crests").AsGodotDictionary().Count!=ancients.Length)
+                    throw new Exception("shrine count");
+                for (int j=0; j<ancients.Length; ++j)
                 {
-                    var who = new[]{"捏奥","达弗","诺奴佩普","欧洛巴斯","佩尔","坦克斯","特兹卡塔拉","瓦库","兹拉提尔"}[j];
+                    var who = ancients[j];
                     View.Get("camp_ui").AsGodotObject().Call("select",who);
                     await Delay(.45);
                     if(View.Get("resident").AsString()!=who)throw new Exception("ancient "+who);
@@ -271,6 +294,19 @@ internal static class EngineProbe
                 GD.Print($"SF_TEST crew {View.GetViewport().GetTexture().GetImage().SavePng("user://crew.png")}");
                 if(Tag.Contains("camp"))
                 {
+                    view.Call("change_zone",4);
+                    await Delay(.55);
+                    var canvas=View.Get("book").As<Control>();
+                    var point=canvas.GetGlobalTransformWithCanvas()*new Vector2(335,440);
+                    View.GetViewport().PushInput(new InputEventMouseMotion { Position=point, GlobalPosition=point },true);
+                    await Delay(.35);
+                    GD.Print($"SF_TEST focus {View.Get("camp_ui").AsGodotObject().Get("focus")} {View.GetViewport().GetTexture().GetImage().SavePng("user://forge_hover.png")}");
+                    await Click(335,440);
+                    await Delay(.4);
+                    if(View.Get("district").AsInt32()!=0)throw new Exception("forge click");
+                    await Click(1110,585);
+                    await Delay(.35);
+                    if(View.Get("tab").AsString()!="repair")throw new Exception("repair click");
                     GD.Print("SF_TEST CAMP PASS");
                     view.GetTree().Quit();
                     return;

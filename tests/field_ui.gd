@@ -27,6 +27,12 @@ func click(pos):
 	mouse(pos)
 	mouse(pos,true)
 	mouse(pos,false)
+func point(x,y):
+	return Vector2(x,y)*ui.V/Vector2(1672,941)
+func camp_click(x,y):
+	await process_frame
+	click(point(x,y))
+	await process_frame
 func test():
 	var args=OS.get_cmdline_user_args()
 	out=args[1]
@@ -39,16 +45,29 @@ func test():
 	for z in 5:
 		ui.change_zone(z)
 		await snap("zone"+str(z))
-	click(Vector2(226,405))
-	await create_timer(.5).timeout
-	verify(ui.district==0,"overview entry")
-	click(Vector2(300,355))
-	verify(ui.tab=="shop" and ui.building==0,"workshop hit")
+	var doors=[[365,483,0],[1485,414,1],[1090,635,2],[1094,189,3]]
+	for item in doors:
+		ui.change_zone(4)
+		await camp_click(item[0],item[1])
+		verify(ui.district==item[2],"overview entry "+str(item))
+	ui.change_zone(4)
+	await camp_click(795,266)
+	verify(ui.district==4 and ui.tab=="","blank sky")
+	ui.toggle_marks()
+	verify(ui.camp_names and ui.camp_ui.names["temple"].visible,"show markers")
+	ui.toggle_marks()
+	await camp_click(1162,746)
+	verify(ui.district==2,"fire entrance")
+	ui.change_zone(0)
+	for item in [[275,373,0],[1400,320,2]]:
+		await camp_click(item[0],item[1])
+		verify(ui.tab=="shop" and ui.building==item[2],"workshop "+str(item))
+		ui.go("")
+	await camp_click(1221,680)
+	verify(ui.tab=="repair","cards to repair")
 	ui.go("")
-	await create_timer(.28).timeout
-	click(Vector2(720,391))
-	verify(ui.tab=="repair","repair hotspot")
-	ui.go("")
+	await camp_click(905,389)
+	verify(ui.district==4,"forge door")
 	ui.go("deck")
 	await create_timer(.32).timeout
 	click(Vector2(268,305))
@@ -62,22 +81,53 @@ func test():
 	ui.go("")
 	ui.s.crew.append_array(ui.g.region().npc)
 	ui.change_zone(1)
-	await create_timer(.4).timeout
-	click(Vector2(217,398))
+	await camp_click(624,436)
 	verify(ui.resident=="药师·芦苇","herbalist")
-	click(Vector2(1223,415))
-	verify(ui.resident=="巡林人·萨因","scout")
-	click(Vector2(519,316))
+	await camp_click(1468,435)
+	verify(ui.resident=="巡林人·萨因","ranger")
+	await camp_click(1291,210)
 	verify(ui.tab=="shop" and ui.building==3,"brewing")
+	ui.go("")
+	await camp_click(261,439)
+	verify(ui.tab=="shop" and ui.building==4,"alchemy")
 	ui.go("")
 	ui.change_zone(2)
 	await snap("zonefull")
-	click(Vector2(720,237))
-	verify(ui.resident=="观者","pilgrim")
+	for item in [[390,354,"静默猎手"],[1111,382,"愚者"],[749,413,"储君"],[1259,489,"亡灵契约师"],[540,441,"铁甲战士"],[712,603,"观者"],[1420,570,"故障机器人"]]:
+		await camp_click(item[0],item[1])
+		verify(ui.resident==item[2],"traveller "+item[2])
+	for item in [[154,673,"shop"],[995,539,"deck"],[224,260,"stash"],[1599,517,"bag"]]:
+		await camp_click(item[0],item[1])
+		verify(ui.tab==item[2],"camp tool "+item[2])
+		if item[2]=="shop":verify(ui.building==1,"printing")
+		ui.go("")
+	# Test an independent portrait override using an original, temporary
+	# image. No host content or player files are written to the mod.
+	var home=ui.portrait_dir
+	ui.portrait_dir=out.path_join("portrait-fixture-"+str(OS.get_process_id()))
+	DirAccess.make_dir_recursive_absolute(ui.portrait_dir)
+	var path=ui.portrait_dir.path_join("orobas.png")
+	var placeholder=Image.create(100,55,false,Image.FORMAT_RGBA8)
+	placeholder.fill(Color("f2b825"))
+	verify(placeholder.save_png(path)==OK,"save fixture")
 	ui.change_zone(3)
-	await create_timer(.25).timeout
-	click(Vector2(177,176))
-	verify(ui.resident=="达弗","ancient avatar")
+	verify(ui.tex_cache.get(path) is ImageTexture,"standalone local portrait")
+	verify(ui.camp_ui.local_portrait("darv")==null,"per-seat native fallback")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(ui.portrait_dir)
+	ui.portrait_dir=home
+	ui.render()
+	for item in [[280,355,"欧洛巴斯"],[1084,375,"瓦库"],[1399,489,"坦克斯"],[480,493,"特兹卡塔拉"],[867,509,"捏奥"],[1122,591,"诺奴佩普"],[229,621,"达弗"],[1420,708,"佩尔"]]:
+		await camp_click(item[0],item[1])
+		verify(ui.resident==item[2],"shrine "+item[2])
+		click(Vector2(1325,111))
+		await process_frame
+		verify(ui.resident=="","shrine back")
+	await camp_click(681,372)
+	verify(ui.resident=="" and ui.camp_ui.crests.size()==8,"eight residents and clear stairway")
+	await camp_click(840,612)
+	verify(ui.tab=="crew","pool ledger")
+	ui.go("")
 	ui.g.fresh()
 	ui.g.rng.seed=307
 	ui.act("launch")

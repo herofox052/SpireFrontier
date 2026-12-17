@@ -1,190 +1,386 @@
 extends RefCounted
 const Native=preload("res://SpireFrontier/demo/native.gd")
 const Motion=preload("res://SpireFrontier/demo/motion.gd")
-const ART="res://SpireFrontier/demo/art/"
-const RELIC="res://images/relics/"
+const Layout=preload("res://SpireFrontier/demo/camp_layout.gd")
+const Hotspot=preload("res://SpireFrontier/demo/hotspot.gd")
+const ART="res://SpireFrontier/demo/art/camp/"
 const ZONES=["铸造工坊","药草庭","旅人营火","先古圣所","月栖营地"]
 const TASKS=["锻造胸甲   ·   修复卡牌   ·   制作遗物","酿制药水   ·   炼制精华   ·   拜访药师与巡林人","整备牌组   ·   制作与升级卡牌   ·   拜访旅人","拜访先古之民   ·   查阅居民名册"]
 const HEROES=["铁甲战士","静默猎手","储君","观者","亡灵契约师","愚者","故障机器人"]
-const FACES=["ironclad","silent","regent","","necrobinder","fool","defect"]
-const ANCIENTS={"捏奥":"neow","达弗":"darv","诺奴佩普":"nonupeipe","欧洛巴斯":"orobas","佩尔":"pael","坦克斯":"tanx","特兹卡塔拉":"tezcatara","瓦库":"vakuu","兹拉提尔":"zlatir"}
+const FACES=["ironclad","silent","regent","watcher","necrobinder","fool","defect"]
+const ANCIENTS={"捏奥":"neow","达弗":"darv","诺奴佩普":"nonupeipe","欧洛巴斯":"orobas","佩尔":"pael","坦克斯":"tanx","特兹卡塔拉":"tezcatara","瓦库":"vakuu"}
+const DOORS={"forge":0,"garden":1,"hearth":2,"temple":3}
+const BENCHES={"armor":0,"print":1,"relic":2,"brew":3,"alchemy":4}
+const QUICK={"stash":"仓库","bag":"行囊","deck":"牌组","repair":"修复台","crew":"居民名册"}
 var v
 var native
+var stage
+var painting
 var hint
 var message=""
+var names={}
+var sparks={}
+var crests={}
+var focus=""
+var shade
+var watcher_native=false
+var soft_edge
+
+class SpiritButton extends BaseButton:
+	func _has_point(p):
+		return (p/size-Vector2(.5,.5)).length_squared()<=.25
+
+
 func _init(view):
 	v=view
 	native=Native.new(v)
-func background(zone):
-	if zone==4:zone=2
-	var scene_path=["rest_site/glory_rest_site","rest_site/underdocks_rest_site","rest_site/overgrowth_rest_site","events/background_scenes/neow"][zone]
-	if zone==3 and v.resident=="瓦库":
-		var mural=Motion.sprite(v.book,v.texture("res://images/ancients/vakuu_angry.png"),Vector2(720,405),Vector2(1440,810))
-		mural.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		return
-	if zone==3 and v.resident=="兹拉提尔":scene_path="rest_site/underdocks_rest_site"
-	if zone==3 and v.resident in ANCIENTS and ANCIENTS[v.resident] not in ["zlatir","vakuu"]:
-		scene_path="events/background_scenes/"+ANCIENTS[v.resident]
-	var bg=native.scene(scene_path)
-	if bg:
-		native.place(v.book,bg,0,0,1920,1080,.75)
-		if scene_path.begins_with("rest_site/"):
-			var plate=bg.get_node("RestSiteBG")
-			plate.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-			plate.position=Vector2(-414,-112)
-			plate.size=Vector2(2765,1296)
-			plate.material=null
-			plate.modulate=Color(1.2,1.2,1.2)
-			for n in bg.get_children():
-				if str(n.name).begins_with("RestSiteForeground"):n.hide()
-				if zone!=2 and ("Log" in str(n.name) or n.name=="RestSiteLighting"):n.hide()
-				if n.name=="RestSiteLighting":n.position=Vector2(-942,-507)
-		if zone==2:Motion.ambient(v)
-	if zone!=3:
-		for i in 18:
-			var p=Vector2(82+(i*193)%1273,229+(i*137)%348)
-			var mote=Motion.sprite(v.book,v.texture(Motion.SPARK),p,Vector2.ONE*(7+i%4*4))
-			mote.modulate=Color("ffe2909b")
-			var t=mote.create_tween().set_loops().set_parallel()
-			var life=2.3+i%5*.7
-			t.tween_property(mote,"position",mote.position+Vector2(18*sin(i),-68),life).from(mote.position)
-			t.tween_property(mote,"modulate:a",.88,life*.5).from(0.)
-			t.tween_property(mote,"modulate:a",0.,life*.5).set_delay(life*.5)
-			t.custom_step(fmod(.618*i,1.0)*life)
+
+static func path(zone):
+	return ART+Layout.PLATES[zone]+".png"
 
 func draw():
 	var z=v.district
-	background(z)
-	if z!=4:v.button("‹   营地总览",59,88,152,40,v.change_zone.bind(4),0,17)
-	native.caption(ZONES[z],462,79,516,52,30,v.GOLD)
-	v.ornament(720,141,320)
+	var page=v.book
+	stage=Control.new()
+	stage.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	v.put(stage,0,0,Layout.SIZE.x,Layout.SIZE.y)
+	stage.scale=v.V/Layout.SIZE
+	v.book=stage
+	painting=v.texture(path(z))
+	var canvas=Motion.sprite(stage,painting,Layout.SIZE*.5,Layout.SIZE)
+	canvas.stretch_mode=TextureRect.STRETCH_SCALE
+	canvas.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	light_scene(canvas,z)
 	match z:
-		4:overview()
+		4:
+			for entry in Layout.VILLAGE:landmark(entry)
 		0:
-			station(0,"intimidating_helmet",300,355,180)
-			prop("修复台","toolbox",720,391,161,v.go.bind("repair"),"修复卡牌     石材 ×1")
-			station(2,"prismatic_gem",1140,355,171)
+			for entry in Layout.SMITHY:landmark(entry)
 		1:
-			station(3,"potion_belt",519,319,154)
-			station(4,"cauldron",921,319,154)
-			for i in 2:
-				var k=["药师·芦苇","巡林人·萨因"][i]
-				var x=217+i*1006
-				var actor=Motion.sprite(v.book,v.texture(ART+["reed","sain"][i]+".svg"),Vector2(x,404),Vector2(174,220))
-				if not v.s.crew.has(k):actor.modulate=Color(.71,.74,.81,.82)
-				var hit=native.hit(k,x-82,294,164,218,select.bind(k))
-				Motion.bind(hit,actor,1.068)
-				hit.mouse_entered.connect(explain.bind(k))
-				hit.mouse_exited.connect(reset)
-				placard(k,x,518)
-		2:travellers()
-		3:shrine()
-	if v.resident!="":message=detail(v.resident)
-	hint=native.caption(message,163,604,1114,48,18,v.GOLD)
-func overview():
-	var points=[Vector2(226,405),Vector2(517,277),Vector2(923,277),Vector2(1214,405)]
-	var symbols=["gnarled_hammer","cauldron","miniature_tent","tezcataras_candle"]
-	for i in 4:
-		var p=points[i]
-		prop(ZONES[i],symbols[i],p.x,p.y,176 if i in [0,3] else 160,v.change_zone.bind(i),TASKS[i])
-		native.caption(["锻造   修复   遗物","酿药   炼金","刻印   整备","先古   居民"][i],p.x-142,p.y+159,284,30,16,"ecd8b4")
-func station(i,id,x,y,d):
-	var bench=v.g.world.benches[i]
-	prop(bench[0]+"   "+str(v.s.bench[i])+" 级",id,x,y,d,v.open_work.bind(i),bench[1])
-func prop(title,id,x,y,d,action,info):
-	var p=Vector2(x,y)
-	var halo=GradientTexture2D.new()
-	halo.gradient=Gradient.new()
-	halo.gradient.colors=PackedColorArray([Color("fff5ccad"),Color("ffe38a00")])
-	halo.fill=GradientTexture2D.FILL_RADIAL
-	halo.fill_from=Vector2(.5,.5)
-	halo.fill_to=Vector2(1,.5)
-	var light=Motion.sprite(v.book,halo,p,Vector2(d*1.9,d*1.65))
-	light.modulate=Color(["f4b27089","72faae80","ffcb799c","9bd5efa7","e4ba8380"][v.district])
-	Motion.pulse(light,1.09)
-	Motion.sprite(v.book,v.texture(ART+"plinth.svg"),p+Vector2(0,d*.40),Vector2(261,84))
-	var icon=Motion.sprite(v.book,v.texture(RELIC+id+".png"),p,Vector2.ONE*d)
-	var tween=icon.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-	tween.tween_property(icon,"position:y",icon.position.y-5,1.6)
-	tween.tween_property(icon,"position:y",icon.position.y,1.6)
-	tween.custom_step(fmod(x*.02,3.2))
-	var tile=native.hit(title,x-124,y-d*.57,248,d*1.16,action)
-	var b=v.button(title,x-99,y+108,198,45,action,4,19)
-	Motion.bind(tile,icon,1.115)
-	for btn in [tile,b]:
-		btn.mouse_entered.connect(say.bind(info))
-		btn.mouse_exited.connect(reset)
-func travellers():
-	for i in HEROES.size():
-		var id=FACES[i]
-		var x=[158,328,493,720,947,1112,1282][i]
-		var k=HEROES[i]
-		var py=[416,313,405,289,388,320,416][i]
-		var body=null
-		if id!="" and ClassDB.class_exists("SpineSprite"):
-			body=native.scene("rest_site/characters/"+id+"_rest_site")
-		if body:
-			native.hide_all(body,["ControlRoot"])
-			native.place(v.book,body,x,py,0,0,.297 if i not in [4,5] else .258)
-			body.scale.x*=1 if i<3 else -1
-		else:
-			var file=ART+"pilgrim.svg" if not id else "res://images/packed/character_select/char_select_"+id+".png"
-			body=Motion.sprite(v.book,v.texture(file),Vector2(x,py-45),Vector2(141,157))
-			if not id:Motion.pulse(body,1.026)
-		if not v.s.crew.has(k):body.modulate=Color(.65,.69,.80,.77)
-		var touch=native.hit("席位 "+k,x-76,py-123,152,192,select.bind(k))
-		Motion.bind(touch,body,1.07)
-		touch.mouse_entered.connect(explain.bind(k))
-		touch.mouse_exited.connect(reset)
-		placard(k,x,[520,400,487,322,508,359,519][i])
-	v.button("刻印台   "+str(v.s.bench[1])+" 级",632,556,176,39,v.open_work.bind(1),4,17)
-	var fire=native.hit("刻印台",657,422,126,129,v.open_work.bind(1))
-	fire.mouse_entered.connect(say.bind(v.g.world.benches[1][1]))
-	fire.mouse_exited.connect(reset)
-func shrine():
-	var i=0
-	for k in ANCIENTS:
-		var id=ANCIENTS[k]
-		var x=720 if i==0 else (177 if i<5 else 1263)
-		var y=492 if i==0 else 176+(i-1)%4*124
-		var tile=Control.new()
-		tile.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		v.put(tile,x-72,y-45,144,90)
-		tile.pivot_offset=Vector2(72,45)
-		tile.clip_contents=true
-		var path="res://images/ui/run_history/"+id+".png"
-		if id=="zlatir":path=Motion.UI+"map/ancients/ancient_node_zlatir.tres"
-		Motion.sprite(tile,v.texture(path),tile.pivot_offset,Vector2.ONE*88)
-		var active=v.resident==k or (not v.resident and i==0)
-		if not active:tile.modulate=Color(.88,.91,1)
-		var btn=native.hit(k,x-72,y-45,144,90,select.bind(k))
-		Motion.bind(btn,tile,1.09)
-		btn.mouse_entered.connect(explain.bind(k))
-		btn.mouse_exited.connect(reset)
-		placard(k,x,y+37)
-		i+=1
-	if v.resident=="兹拉提尔":
-		Motion.sprite(v.book,v.texture(Motion.UI+"map/ancients/ancient_node_zlatir.tres"),Vector2(720,293),Vector2.ONE*226)
-func say(text):
-	if is_instance_valid(hint):hint.text=text
+			for entry in Layout.GARDEN:landmark(entry)
+		2:
+			for entry in Layout.CAMPFIRE:landmark(entry)
+			for seat in Layout.SEATS:traveller(seat)
+		3:
+			landmark(Layout.POOL)
+			for position in Layout.HALL:spirit(position)
+	v.book=page
+	if v.resident in ANCIENTS and z==3:
+		audience()
+	elif v.resident in names:
+		message=detail(v.resident)
+	hint=native.caption(message,134,694,1172,43,18,v.GOLD,5)
+	refresh_names()
+
+func light_scene(canvas,z):
+	var mat=ShaderMaterial.new()
+	mat.shader=preload("res://SpireFrontier/demo/camp_light.gdshader")
+	mat.set_shader_parameter("area",z)
+	canvas.material=mat
+	var gradient=Gradient.new()
+	gradient.colors=PackedColorArray([Color("100b18ef"),Color("100c1a90"),Color("110c2000")])
+	gradient.offsets=PackedFloat32Array([0.,.58,1.])
+	shade=GradientTexture2D.new()
+	shade.gradient=gradient
+	shade.fill=GradientTexture2D.FILL_RADIAL
+	shade.fill_from=Vector2(.5,.5)
+	shade.fill_to=Vector2(1.,.5)
+	match z:
+		4:
+			motes(1149,742,93,16,"ffaf40",121)
+			motes(390,541,85,8,"ffcf67",93)
+			motes(1485,451,193,8,"deff8f",110)
+		0:
+			motes(331,446,360,29,"ffbb55",246)
+			motes(1403,369,98,10,"dda3ff",102)
+		1:
+			motes(166,326,235,16,"d9ff65",176)
+			motes(900,592,790,18,"e8ff8f",135)
+		2:motes(977,537,139,32,"ffb24b",201)
+		3:
+			motes(852,617,312,17,"a2ffff",151)
+			motes(881,361,885,20,"ffe6ab",130)
+
+func motes(x,y,spread,n,tint,rise):
+	for i in n:
+		var p=Vector2(x+sin(i*2.4)*spread*.5,y+cos(i*3.2)*10)
+		var star=Motion.sprite(stage,v.texture(Motion.SPARK if i%6==0 else Motion.DUST),p,Vector2.ONE*(5+i%5*2))
+		star.modulate=Color(tint)
+		var life=1.7+.27*(i%8)
+		var t=star.create_tween().set_parallel().set_loops()
+		t.tween_property(star,"position",star.position+Vector2(17+sin(i)*36,-rise*(.55+.05*(i%10))),life).from(star.position)
+		t.tween_property(star,"modulate:a",.86,.24*life).from(0.)
+		t.tween_property(star,"modulate:a",0.,.68*life).set_delay(.32*life)
+		t.custom_step(life*fmod(.618*i,1.0))
+
+func shadow(x,y,width):
+	var spot=Motion.sprite(stage,shade,Vector2(x,y),Vector2(width*1.21,width*.24))
+	spot.stretch_mode=TextureRect.STRETCH_SCALE
+	spot.modulate.a=.83
+
+func title(key):
+	if key in DOORS:return ZONES[DOORS[key]]
+	if key in BENCHES:
+		var i=BENCHES[key]
+		return v.g.world.benches[i][0]+"   "+str(v.s.bench[i])+" 级"
+	if key=="back":return "营地总览"
+	return QUICK.get(key,key)
+
 func detail(k):
+	if k in DOORS:return TASKS[DOORS[k]]
+	if k in BENCHES:return v.g.world.benches[BENCHES[k]][1]
+	if k=="repair":return "修复一张卡牌    ·    石材 ×1"
+	if k in QUICK or k=="back":return ""
 	if k in ANCIENTS and k!="捏奥":return k+"   ·   尚未现身"
 	if not v.s.crew.has(k):return k+"   ·   尚未回营"
 	var data=v.g.world.npc[k]
 	return k+"   「"+data[0]+"」    "+data[1]+(" +"+str(data[2]) if k!="捏奥" else "")
+
+func use(key):
+	if key in DOORS:v.change_zone(DOORS[key])
+	elif key=="back":v.change_zone(4)
+	elif key in BENCHES:v.open_work(BENCHES[key])
+	elif key in QUICK:v.go(key)
+	else:select(key)
+
 func select(k):
+	if not (k in ANCIENTS or v.g.world.npc.has(k)):return
 	v.resident=k
 	if v.district==3:
 		v.render()
 		return
 	message=detail(k)
-	hint.text=message
-	Motion.burst(v,v.field.get_local_mouse_position())
-func explain(k):
-	if is_instance_valid(hint):hint.text=detail(k)
-func reset():
 	if is_instance_valid(hint):hint.text=message
-func placard(k,x,y):
-	var b=v.button(k,x-74,y,148,35,select.bind(k),4 if v.resident==k or (v.s.crew.has(k) and (v.district!=3 or v.resident=="")) else 0,16)
-	b.mouse_entered.connect(explain.bind(k))
-	b.mouse_exited.connect(reset)
+	refresh_names()
+	Motion.burst(v,v.field.get_local_mouse_position())
+
+func dismiss():
+	v.resident=""
+	v.render()
+
+func landmark(spec):
+	var key=spec[0]
+	var path_points=PackedVector2Array()
+	for xy in spec[3]:path_points.append(Vector2(xy[0],xy[1]))
+	var button=Hotspot.new()
+	v.put(button,0,0,Layout.SIZE.x,Layout.SIZE.y)
+	button.configure(painting,path_points)
+	button.mouse_entered.connect(button.illuminate.bind(true))
+	button.mouse_exited.connect(button.illuminate.bind(false))
+	button.button_down.connect(button.flash)
+	button.pressed.connect(use.bind(key))
+	v.sound_button(button)
+	bind_name(key,button,Vector2(spec[1],spec[2]),true)
+
+func bind_name(key,button,p,painted=false):
+	button.set_meta("camp_key",key)
+	var width=clampf(39+title(key).length()*24,144.,340.)
+	var title_pos=clampf(p.x-width*.5,2.,1670-width)
+	if key in ANCIENTS:
+		var id=ANCIENTS[key]
+		var source="res://images/ui/run_history/"+id+".png"
+		var crest=Motion.sprite(stage,v.texture(source),Vector2(p.x-13*key.length(),p.y),Vector2.ONE*35)
+		crest.z_index=11
+		crests[key]=crest
+		title_pos+=24
+	var text=native.caption(title(key),title_pos,p.y-22,width,45,23,"ffe2a4",6)
+	text.z_index=11
+	names[key]=text
+	if painted:
+		var dot=Motion.sprite(stage,v.texture(Motion.SPARK),p,Vector2.ONE*25)
+		dot.modulate=Color("ffe5a1b5")
+		dot.z_index=3
+		sparks[key]=dot
+		var t=dot.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		t.tween_property(dot,"modulate:a",.98,.84)
+		t.tween_property(dot,"modulate:a",.3,1.37)
+		t.custom_step(fmod(p.x*.02,2.21))
+	button.mouse_entered.connect(over.bind(key))
+	button.mouse_exited.connect(out.bind(key))
+
+func refresh_names():
+	for key in names:
+		var on=(v.camp_names or focus==key or v.resident==key) and v.resident not in ANCIENTS
+		names[key].visible=on
+		if key in crests:crests[key].visible=on
+		if key in sparks:sparks[key].visible=not on and v.resident not in ANCIENTS
+
+func over(k):
+	focus=k
+	refresh_names()
+	if is_instance_valid(hint):hint.text=detail(k)
+func out(k):
+	if focus!=k:return
+	focus=""
+	refresh_names()
+	if is_instance_valid(hint):hint.text=message
+
+func actor_hit(k,actor,x,foot,width,height):
+	var b
+	if k in ANCIENTS:
+		b=SpiritButton.new()
+		v.put(b,x-width*.5,foot-height-2,width,height+10)
+		b.focus_mode=Control.FOCUS_NONE
+		b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+		b.pressed.connect(select.bind(k))
+		v.sound_button(b)
+	else:
+		b=native.hit("席位 "+k,x-width*.48,foot-height,width*.96,height+9,select.bind(k))
+	Motion.bind(b,actor,1.062)
+	bind_name(k,b,Vector2(x,foot+19))
+
+func traveller(seat):
+	var i=seat[0]
+	var id=FACES[i]
+	var k=HEROES[i]
+	var x=seat[1]
+	var foot=seat[2]+seat[7]
+	var width=seat[5]
+	var height=seat[7]-seat[6]
+	var body=null
+	# The optional scene is resolved only if the game already mounted it.
+	# Never load another mod from disk or run its rest-site controller.
+	var file="rest_site/characters/"+id+"_rest_site"
+	if ClassDB.class_exists("SpineSprite") and ResourceLoader.exists(Native.SC+file+".tscn"):
+		body=native.scene(file)
+		if body and id=="watcher" and not body.get_node_or_null("SpineSprite"):
+			body.free()
+			body=null
+	shadow(x,foot-5,width)
+	var actor=Node2D.new()
+	stage.add_child(actor)
+	actor.position=Vector2(x,foot)
+	if body:
+		native.hide_all(body,["ControlRoot"])
+		native.place(actor,body,0,-seat[7],0,0,seat[3])
+		body.scale.x*=seat[4]
+		if id=="watcher":watcher_native=true
+	else:
+		var image=ART+"pilgrim.png" if id=="watcher" else "res://images/packed/character_select/char_select_"+id+".png"
+		var face=Motion.sprite(actor,v.texture(image),Vector2(0,-height*.5),Vector2(width,height))
+		face.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	actor.modulate=Color("ffedd6") if v.s.crew.has(k) else Color("ccbdba")
+	actor_hit(k,actor,x,foot,width,height)
+
+# Custom camp portraits are optional cosmetics. They are loaded only from
+# the local mod folder and never become part of a save or a network message.
+func local_portrait(id):
+	var path=v.portrait_dir.path_join(id+".png")
+	if v.tex_cache.has(path):return v.tex_cache[path]
+	var tex=null
+	if FileAccess.file_exists(path):
+		var png=FileAccess.open(path,FileAccess.READ)
+		if png and png.get_length()<=8388608 and png.get_length()>24:
+			png.big_endian=true
+			png.seek(16)
+			var w=png.get_32()
+			var h=png.get_32()
+			png.seek(0)
+			if w>0 and h>0 and w<=2048 and h<=2048:
+				var img=Image.new()
+				if img.load_png_from_buffer(png.get_buffer(png.get_length()))==OK:
+					img.generate_mipmaps()
+					tex=ImageTexture.create_from_image(img)
+		if not tex:push_warning("Invalid optional camp art: "+id)
+	v.tex_cache[path]=tex
+	return tex
+
+func spirit(entry):
+	var k=entry[0]
+	var id=ANCIENTS[k]
+	var x=entry[1]
+	var foot=entry[2]
+	var bounds=Vector2(entry[3],entry[4])
+	var portrait=local_portrait(id)
+	var standee=portrait!=null
+	var size=bounds
+	if standee:
+		size=portrait.get_size()
+		size*=minf(bounds.x/size.x,bounds.y/size.y)
+	else:
+		size.y=minf(bounds.y,1110.*bounds.x/Layout.PREVIEWS[id][2])
+	var glow=ColorRect.new()
+	glow.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	glow.material=ShaderMaterial.new()
+	glow.material.shader=preload("res://SpireFrontier/demo/shrine_light.gdshader")
+	glow.material.set_shader_parameter("tint",Color(entry[5]))
+	glow.material.set_shader_parameter("phase",x*.03)
+	shadow(x,foot-4,bounds.x*.85)
+	v.put(glow,x-bounds.x*.63,foot-bounds.y*.83,bounds.x*1.26,bounds.y)
+	var actor=Node2D.new()
+	stage.add_child(actor)
+	actor.position=Vector2(x,foot)
+	var lift=0. if standee else 1.
+	var model
+	if standee:
+		model=Motion.sprite(actor,portrait,Vector2(0,-size.y*.5-lift),size)
+		model.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	else:
+		model=host_preview(actor,id,size,lift)
+	if id=="orobas":
+		var drift=model.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		var rest=model.position.y
+		drift.tween_property(model,"position:y",rest-5.,1.64+x*.0004)
+		drift.tween_property(model,"position:y",rest,1.64+x*.0004)
+		drift.custom_step(x*.002)
+	actor_hit(k,actor,x,foot,maxf(size.x,bounds.x*.66),size.y+lift)
+
+# Present a compact version of the host's own event view when the
+# player has not provided a separate portrait. All clipping is UI-only.
+func vignette():
+	if soft_edge:return soft_edge
+	var fade=Gradient.new()
+	fade.colors=PackedColorArray([Color.WHITE,Color.WHITE,Color(1.,1.,1.,.63),Color(1.,1.,1.,0.)])
+	fade.offsets=PackedFloat32Array([0.,.47,.72,1.])
+	var edge=GradientTexture2D.new()
+	edge.gradient=fade
+	edge.width=192
+	edge.height=160
+	edge.fill=GradientTexture2D.FILL_RADIAL
+	edge.fill_from=Vector2(.5,.5)
+	edge.fill_to=Vector2(1.,.5)
+	soft_edge=edge
+	return soft_edge
+
+func host_preview(actor,id,size,lift):
+	var mask=Motion.sprite(actor,vignette(),Vector2(0,-size.y*.5-lift),size)
+	mask.stretch_mode=TextureRect.STRETCH_SCALE
+	mask.clip_children=CanvasItem.CLIP_CHILDREN_ONLY
+	var anchor=Layout.PREVIEWS[id]
+	var zoom=size.x/anchor[2]
+	var at=size*.5-Vector2(anchor[0],anchor[1])*zoom
+	event_view(mask,id,at,zoom,true)
+	return mask
+
+func event_view(parent,id,at,zoom,compact=false):
+	if id=="vakuu":
+		var icon=Motion.sprite(parent,v.texture("res://images/ancients/vakuu_angry.png"),at+Vector2(960,540)*zoom,Vector2(1920,1080)*zoom)
+		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		if compact:icon.self_modulate=Color(1.68,1.62,1.57)
+		return
+	var scene=native.scene("events/background_scenes/"+id)
+	if not scene:return
+	if compact:
+		if id=="darv":scene.modulate=Color(1.28,1.25,1.24)
+		var figure_only=id=="neow" and scene.has_node("SpineSprite")
+		for layer in scene.get_children():
+			if (layer is TextureRect and not figure_only) or layer.is_class("SpineSprite"):continue
+			layer.free()
+	native.place(parent,scene,at.x,at.y,1920,1080,zoom)
+
+func audience():
+	var k=v.resident
+	var id=ANCIENTS[k]
+	var scrim=ColorRect.new()
+	scrim.color=Color("090e1ed9")
+	scrim.mouse_filter=Control.MOUSE_FILTER_STOP
+	v.put(scrim,0,57,1440,753)
+	var panel=Control.new()
+	v.put(panel,195,90,1050,590)
+	panel.clip_contents=true
+	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	event_view(panel,id,Vector2.ZERO,1050./1920.)
+	Motion.appear(panel,0.,11)
+	native.caption(k,420,611,600,55,32,v.GOLD)
+	v.button("返回圣所",1263,93,142,40,dismiss,0,17)
+	message=detail(k)

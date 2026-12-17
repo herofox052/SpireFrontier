@@ -23,6 +23,12 @@ func _initialize() -> void:
         push_error("Missing expedition resources")
         quit(1)
         return
+    for item in ["moonrise","sanctum","smithy","glasshouse","embers","pilgrim"]:
+        var image = load("res://SpireFrontier/demo/art/camp/" + item + ".png")
+        if not image is Texture2D or image.get_width()<1000:
+            push_error("Invalid camp art " + item)
+            quit(1)
+            return
     var ui = demo.instantiate()
     var view = load("res://SpireFrontier/demo/native.gd")
     var ready = ui.has_method("render") and view != null and view.can_instantiate()
