@@ -16,7 +16,14 @@ func _initialize():
 		var a=g.val("WayfarerElixir:"+str(t))
 		var b=g.val("CrushingSweep:"+str(t))
 		check(a[0]==0 and a[11]==[1,1,2,2][t] and a[10]==[1,2,2,3][t] and b[0]==1 and b[1]==5+t,"new stats")
-		check(g.val("WanderStrike:"+str(t))[1]==[6,7,6,6][t] and g.val("WanderDefend:"+str(t))[3]==[5,6,5,5][t],"base stats")
+		for suffix in ["","+"]:
+			var bonus=[0,1,2,4][t]+(3 if suffix=="+" else 0)
+			for id in ["WanderStrike","StrikeIronclad","StrikeSilent"]:
+				var key=id+":"+str(t)+suffix
+				check(g.val(key)[1]==6+bonus,"damage "+key)
+			for id in ["WanderDefend","DefendIronclad","DefendSilent"]:
+				var key=id+":"+str(t)+suffix
+				check(g.val(key)[3]==5+bonus,"block "+key)
 	g.s.erase("kit_version")
 	g.s.erase("kit")
 	g.s.deck=Game.LEGACY.duplicate()
