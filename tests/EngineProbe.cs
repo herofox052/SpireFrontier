@@ -89,9 +89,9 @@ internal static class EngineProbe
             await Send("event",2,"map");
             GD.Print("SF_TEST EVENT PASS");
             await Send("field_store",0,"map");
-            if(Data["deck"].AsGodotArray().Count!=9)throw new Exception("guest field store");
+            if(Data["deck"].AsGodotArray().Count!=17)throw new Exception("guest field store");
             await Send("field_add",2,"map");
-            if(Data["deck"].AsGodotArray().Count!=10)throw new Exception("guest field add");
+            if(Data["deck"].AsGodotArray().Count!=18)throw new Exception("guest field add");
             GD.Print("SF_TEST FIELD CHANGE PASS");
             await Send("move",0,"map");
             await AllyTest();
@@ -249,6 +249,36 @@ internal static class EngineProbe
             G.Call("fresh");
             view.Call("open_game");
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if (Tag.StartsWith("wander"))
+            {
+                if (Data["deck"].AsGodotArray().Count!=18 || Data["stash"].AsGodotArray().Count!=0)
+                    throw new Exception("starter");
+                if (Tag.Contains("img"))
+                {
+                    var comparison=Data["deck"].AsGodotArray();
+                    comparison.Add("FeralBite:0");
+                    comparison.Add("PommelStrike:0");
+                    view.Call("go","deck");
+                    view.Call("turn_page",1);
+                    await Delay(.9);
+                    GD.Print($"SF_TEST deck art {view.GetViewport().GetTexture().GetImage().SavePng("user://origins.png")}");
+                    comparison.RemoveAt(19);
+                    comparison.RemoveAt(18);
+                    view.Call("go","");
+                }
+                Act("launch");
+                FixturePool("mawler");
+                if (Tag.Contains("img"))
+                {
+                    // Force a comparison hand only in the screenshot fixture.
+                    var deck=Data["deck"].AsGodotArray();
+                    deck.Clear();
+                    foreach (var k in new[]{"WanderStrike:0~i","WanderDefend:0~i","WayfarerElixir:0~i","CrushingSweep:0~i","FeralBite:0"})
+                        deck.Add(k);
+                }
+                Act("move",1);
+                return;
+            }
             if (Tag.StartsWith("tooth"))
             {
                 Act("launch");
@@ -607,6 +637,52 @@ internal static class EngineProbe
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
+            if (Tag.StartsWith("wander"))
+            {
+                var body=NCombatRoom.Instance!.GetCreatureNode(player.Creature)!.Visuals.Body;
+                if (!MegaCrit.Sts2.Core.Helpers.AscensionHelper.GetPortraitHoverTip(session.State!).Title!.Contains("游荡者"))throw new Exception("portrait title");
+                if (!body.HasMethod("perform") || player.Creature.Name!="游荡者")throw new Exception("player model");
+                if (hand.Any(c=>c.Pool.IsColorless || (c is FeralBite ? c.Pool is not BeastPool : c.Pool is not WandererPool)))
+                    throw new Exception("card origins: "+string.Join(",",hand.Select(c=>c.Pool.Title)));
+                if (Tag.Contains("img"))
+                {
+                    await Delay(1.9);
+                    GD.Print($"SF_TEST wanderer art {View.GetViewport().GetTexture().GetImage().SavePng("user://wander.png")}");
+                    var target=state.HittableEnemies.Single();
+                    var hp=target.CurrentHp;
+                    var strike=hand.Single(c=>session.Cards[c].Id=="WanderStrike");
+                    queue.RequestEnqueue(new PlayCardAction(strike,target));
+                    await Until(()=>target.CurrentHp<hp,"strike");
+                    await Delay(.5);
+                    if (body.Get("motions").AsInt32()==0 || hp-target.CurrentHp!=6)throw new Exception("strike motion/amount");
+                    var block=player.Creature.Block;
+                    var defend=hand.Single(c=>session.Cards[c].Id=="WanderDefend");
+                    queue.RequestEnqueue(new PlayCardAction(defend,null));
+                    await Until(()=>player.Creature.Block>=block+5,"guard");
+                    await Delay(.5);
+                    queue.RequestEnqueue(new PlayCardAction(hand.Single(c=>c is WayfarerElixir),null));
+                    await Until(()=>pc.Energy==2,"elixir");
+                    if (body.Get("motions").AsInt32()<3)throw new Exception("guard/cast animations");
+                    GD.Print($"SF_TEST WANDER actions={body.Get("motions")} damage={hp-target.CurrentHp} block={player.Creature.Block-block}");
+                }
+                else
+                {
+                    if (player.Deck.Cards.Count!=18 || player.Deck.Cards.Any(c=>c.Pool is not WandererPool))
+                        throw new Exception("native starting deck");
+                    if (Tag.Contains("fresh"))
+                    {
+                        await Delay(1.6);
+                        GD.Print($"SF_TEST initial {View.GetViewport().GetTexture().GetImage().SavePng("user://initial.png")}");
+                        var turn=pc.TurnNumber;
+                        queue.RequestEnqueue(new EndPlayerTurnAction(player,turn));
+                        await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","next turn");
+                        GD.Print($"SF_TEST initial hit motions={body.Get("motions")} hp={player.Creature.CurrentHp}");
+                    }
+                }
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if (Tag.StartsWith("tooth"))
             {
                 var target=state.HittableEnemies.Single();
@@ -718,6 +794,9 @@ internal static class EngineProbe
                 queue.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
                 await Until(() => pc.TurnNumber>1 && queue.CombatState.ToString()=="PlayPhase","second turn");
                 if (session.Support==null || state.Players.Count!=2) throw new Exception("missing ally");
+                foreach(var member in state.Players)
+                    if(!NCombatRoom.Instance!.GetCreatureNode(member.Creature)!.Visuals.Body.HasMethod("perform"))
+                        throw new Exception("reinforcement character");
                 GD.Print($"SF_TEST JOIN hp={player.Creature.CurrentHp} ally={session.Support.Creature.CurrentHp}");
                 if(Tag.Contains("show")) {
                     await Delay(.5);
@@ -762,6 +841,13 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if (Tag.StartsWith("wander"))
+            {
+                if(Stage!="loot")throw new Exception("return to field");
+                GD.Print("SF_TEST WANDER PASS");
+                view.GetTree().Quit();
+                return;
+            }
             if (Tag.StartsWith("tooth"))
             {
                 await Delay(.6);

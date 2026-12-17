@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const PackView=preload("res://SpireFrontier/demo/pack_view.gd")
+const Wanderer=preload("res://SpireFrontier/demo/wanderer.gd")
 const Motion=preload("res://SpireFrontier/demo/motion.gd")
 var sound:Callable
 var last_hover=-100
@@ -17,6 +18,7 @@ var next_frame=0
 var squad_note:Label
 var aim=-1
 var last_foe_motion=""
+var last_hero_motion={}
 var resident=""
 var focus_item=-1
 var pack_page=0
@@ -310,7 +312,7 @@ func walk(i,target,origin):
 	if travel or net.pending>net.now():return
 	travel=true
 	sfx("move")
-	var marker=Motion.sprite(field,texture(MAP+"marker_ironclad.tres"),origin,Vector2(56,56))
+	var marker=Motion.sprite(field,Wanderer.portrait(),origin,Vector2(56,56))
 	marker.z_index=20
 	Motion.burst(self,origin)
 	var t=marker.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -561,7 +563,8 @@ func header():
 	top.stretch_mode=TextureRect.STRETCH_SCALE
 	if not top.texture:panel(0,0,1440,58,"0c1b25fa","475457",0)
 	var native=Native.new(self)
-	native.caption("无名者   Lv.%d"%s.lv,52,6,140,39,18,GOLD)
+	Motion.sprite(book,Wanderer.portrait(),Vector2(34,27),Vector2(49,49))
+	native.caption("游荡者   Lv.%d"%s.lv,52,6,140,39,18,GOLD)
 	native.caption("%d / %d"%[s.xp,60*s.lv],194,10,100,32,15,IVORY)
 	panel(207,44,74,3,"0e2129","0e2129",1)
 	if s.xp:panel(207,44,74.*s.xp/(60*s.lv),3,"ecc17e","ecc17e",1)
@@ -690,9 +693,10 @@ func bind_card(hit,piece):
 func deck():
 	var equipped=tab=="deck"
 	var list=s.deck if equipped else s.stash
-	title("整备牌组" if equipped else "卡牌仓库","%d 张    (%d–%d)         普通 %d/%d     稀有 %d/%d     传说 %d/%d     神话 %d/%d"%[s.deck.size(),g.region().min,g.region().max,g.count_tier(0),g.limit(0),g.count_tier(1),g.limit(1),g.count_tier(2),g.limit(2),g.count_tier(3),g.limit(3)])
+	title("整备牌组" if equipped else "卡牌仓库","%d 张    (%d–%d)         普通 %d/%d     稀有 %d/%d     传说 %d/%d     神话 %d/%d"%[s.deck.size(),g.minimum(),g.region().max,g.count_tier(0),g.limit(0),g.count_tier(1),g.limit(1),g.count_tier(2),g.limit(2),g.count_tier(3),g.limit(3)])
 	if equipped:button("装备初始牌组",925,103,227,46,act.bind("equip_kit"),4).tooltip_text="其余牌放回仓库"
 	button("切到仓库" if equipped else "切到牌组",1173,103,188,46,go.bind("stash" if equipped else "deck"),3)
+	if list.is_empty():ink_title("仓库里还没有卡牌",420,339,600,64)
 	pager(list.size(),10,1090,680)
 	var native=Native.new(self)
 	for j in 10:
@@ -801,7 +805,7 @@ func field_deck():
 		var x=188+side*540
 		var total=stored.size() if side else s.deck.size()
 		sheet_bg(x,202,525,444)
-		ink_title("行囊   %d"%total if side else "出战   %d / %d"%[total,g.region().max],x+70,221,385,42)
+		ink_title("行囊   %d"%total if side else "出战   %d 张  (%d–%d)"%[total,g.minimum(),g.region().max],x+86,221,247,42,18)
 		ornament(x+262,265,403,true)
 		if total==0:ink_title("暂无卡牌",x+70,387,390,38,17)
 		var last=maxi(0,int((total-1)/6))
@@ -878,10 +882,10 @@ func workshop():
 		var f=edit(search,"按牌名检索",912,266,251)
 		f.text_submitted.connect(func(_q):find_card(f))
 		button("检索",1173,269,90,42,find_card.bind(f))
-		button(["全部","战士","猎人","无名者"][source],1273,269,91,42,filter_print.bind((source+1)%4))
+		button(["全部","战士","猎人","游荡者"][source],1273,269,91,42,filter_print.bind((source+1)%4))
 		for k in g.cards:
 			if g.requires_ally(k) or g.card(k).id in g.world.monster_cards:continue
-			if g.grade(k)==tier and (source==0 or g.card(k).who==["全部","战士","猎人","无名者"][source]) and (search.is_empty() or search in g.cname(k)):list.append(k)
+			if g.grade(k)==tier and (source==0 or g.card(k).who==["全部","战士","猎人","游荡者"][source]) and (search.is_empty() or search in g.cname(k)):list.append(k)
 	elif b==2:
 		for k in g.region().relics:
 			if g.choices(k).has(tier):list.append(k+":"+str(tier))
@@ -978,7 +982,7 @@ func report():
 	button("回到月栖营地",580,549,280,49,act.bind("camp"),1,18)
 
 func guide():
-	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是无名者，战士与猎人的牌可以自由混搭。")
+	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是游荡者，战士与猎人的牌可以自由混搭。")
 	var help=[
 	["准备","工坊的兽印台可用兽牙学习怪物牌。旅人营火制作或升级角色牌。药草庭酿药炼金。"],
 	["探索","周围两圈可见，走过的路留在雾中。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色标记的回响可以学习角色牌。"],

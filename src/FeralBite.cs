@@ -5,7 +5,6 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.ValueProps;
 
@@ -16,7 +15,7 @@ namespace SpireFrontier;
 public sealed class FeralBite : CustomCardModel
 {
     public FeralBite() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy, false, false) { }
-    public override CardPoolModel Pool => ModelDb.CardPool<ColorlessCardPool>();
+    public override CardPoolModel Pool => ModelDb.CardPool<BeastPool>();
     public override string CustomPortraitPath => "res://SpireFrontier/demo/art/bite.png";
     public override List<(string,string)> Localization =>
         [("title","撕咬"),("description","造成 [blue]{Damage}[/blue] 点伤害 [blue]{HitCount}[/blue] 次。\n获得 [blue]{Block}[/blue] 点格挡。\n对小啃兽、蛮兽造成 [gold]1.5[/gold] 倍伤害。")];

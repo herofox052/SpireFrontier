@@ -164,7 +164,13 @@ func backdrop(layer):
 	var fg=scene("backgrounds/overgrowth/layers/overgrowth_fg_a")
 	if fg:bg.get_node("Foreground").add_child(fg)
 
-func creature(layer,id,x,y,high,hero=false):
+func creature(layer,id,x,y,high,partner=false):
+	if id=="wanderer":
+		var hero=v.texture("res://SpireFrontier/demo/wanderer.tscn").instantiate()
+		hero.configure(high,partner)
+		hero.position=Vector2(x,y)
+		layer.add_child(hero)
+		return hero
 	if g.world.wildlife.has(id):
 		var actor=v.texture("res://SpireFrontier/demo/wild_actor.tscn").instantiate()
 		actor.configure(id,minf(high,g.world.wildlife[id].size*.76))
@@ -178,9 +184,6 @@ func creature(layer,id,x,y,high,hero=false):
 	var bounds=visual.get_node_or_null("Bounds")
 	var scale=minf(1.,high/maxf(1.,bounds.size.y)) if bounds else .7
 	place(layer,visual,x,y,0,0,scale)
-	if hero:
-		visual.scale.x=-scale
-		visual.modulate=Color("789fb0")
 	var body=visual.get_node_or_null("Visuals")
 	if body and body.has_method("get_animation_state"):
 		var data=body.get_skeleton_data_res()
@@ -234,6 +237,12 @@ func card_face(par,k,fee):
 	var face=piece.get_node("CardContainer")
 	var high=c.tier==3
 	var color=Color("d06a55" if c.who=="战士" else "50a976")
+	var pigment=null
+	if c.who in ["游荡者","怪物"]:
+		color=Color.WHITE
+		pigment=ShaderMaterial.new()
+		pigment.shader=preload("res://SpireFrontier/demo/origin.gdshader")
+		pigment.set_shader_parameter("beast",c.who=="怪物")
 	var grade=Color(["e5e5de","75c5ff","ffcd65","e5a9ff"][c.tier])
 	var tint=ShaderMaterial.new()
 	tint.shader=v.texture("res://shaders/hsv.gdshader")
@@ -243,7 +252,7 @@ func card_face(par,k,fee):
 	var frame=face.get_node("Frame")
 	frame.texture=v.texture(CARD+"card_frame_"+type+"_s.tres")
 	frame.show()
-	frame.material=null
+	frame.material=pigment
 	frame.modulate=Color.WHITE
 	frame.self_modulate=color
 	var portrait=face.get_node("PortraitCanvasGroup/Portrait")
@@ -268,10 +277,12 @@ func card_face(par,k,fee):
 	if high:
 		var rim=face.get_node("AncientBorder")
 		rim.texture=v.texture(AT+"ancient_card_border.tres")
+		if pigment:rim.material=pigment
 		rim.show()
 		face.get_node("AncientBanner/Fire").play()
 	var energy=face.get_node("EnergyIcon")
 	energy.texture=v.texture(CARD+"energy_"+pool+".tres")
+	if pigment:energy.material=pigment
 	label(energy.get_node("EnergyLabel"),fee,36)
 	label(face.get_node("TitleLabel"),g.cname(k),26 if c.name.length()<7 else 21,"92ff8f" if k.ends_with("+") else "fff7e2")
 	label(face.get_node("TypePlaque/TypeLabel"),c.kind,18,"31231a",0)
@@ -350,9 +361,9 @@ func combat():
 	enemies.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	var team=net.live and net.ally.get("stage")=="battle" and net.ally.get("pos")==s.pos
 	var hero_x=242 if team else 363
-	creature(heroes,"the_lost",hero_x,430,218,true)
+	creature(heroes,"wanderer",hero_x,430,218)
 	if team:
-		creature(heroes,"the_lost",523,421,190,true)
+		creature(heroes,"wanderer",523,421,190,true)
 		health(523,453,"队友",net.ally.hp,net.ally.max,0,"已结束" if net.ally.done else "行动中")
 	var foe=1042
 	if e.id=="kin_priest":
@@ -367,6 +378,9 @@ func combat():
 	only(hud,["EnergyCounterContainer","EndTurnButton","CombatPileContainer","Hand"])
 	var energy=scene("combat/energy_counters/ironclad_energy_counter")
 	place(hud.get_node("EnergyCounterContainer"),energy,0,-25,128,128)
+	var orb_ink=ShaderMaterial.new()
+	orb_ink.shader=preload("res://SpireFrontier/demo/origin.gdshader")
+	for gem in energy.find_children("*","TextureRect",true,false):gem.material=orb_ink
 	label(energy.get_node("Label"),"%d/3"%h.energy,36)
 	var turn=hud.get_node("EndTurnButton")
 	turn.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
@@ -390,7 +404,7 @@ func combat():
 	if h.dex+h.tempdex:status_icon("dexterity",h.dex+h.tempdex,hero_x+87,484)
 	for key in h.powers:
 		if h.powers[key]>0:buffs.append(key+" "+str(h.powers[key]))
-	health(hero_x,453,"无名者",h.hp,g.maxhp(),h.block,"   ".join(buffs))
+	health(hero_x,453,"游荡者",h.hp,g.maxhp(),h.block,"   ".join(buffs))
 	var stat=0
 	for st in [["poison","中毒"],["weak","虚弱"],["vuln","易伤"],["str","力量"]]:
 		if e[st[0]]:
@@ -420,7 +434,7 @@ func support_view():
 	backdrop(root)
 	var f=net.frame
 	if f.is_empty() or f.get("key")!=s.assist.key:
-		creature(root,"ironclad",702,458,226)
+		creature(root,"wanderer",702,458,226)
 		caption("赶往战场",380,488,680,58,32)
 		caption("下个玩家回合加入",380,550,680,44,21)
 		return
@@ -429,7 +443,11 @@ func support_view():
 	for i in f.team.size():
 		var member=f.team[i]
 		var x=160+i*264
-		creature(root,"ironclad",x,418,190)
+		var hero=creature(root,"wanderer",x,418,190,i==0)
+		var token="%s/%d"%[f.key,member.get("seq",0)]
+		if member.get("seq",0)>0 and v.last_hero_motion.get(i,"")!=token:
+			v.last_hero_motion[i]=token
+			hero.perform(member.motion)
 		health(x,459,"同伴" if i==0 else "你",member.hp,member.max,member.block,"已结束" if member.done else member.powers)
 	if not f.foes.any(func(e):return e.id==v.aim and e.valid):
 		v.aim=-1

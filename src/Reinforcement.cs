@@ -23,6 +23,7 @@ namespace SpireFrontier;
 
 internal sealed partial class EngineSession : ICardSelector
 {
+    internal readonly Dictionary<Player,(int Seq,string Motion)> HeroMotions = new();
     private JsonElement? _pending;
     internal Player? Support { get; private set; }
     private readonly Dictionary<PotionModel,int> _allyBottles = new(ReferenceEqualityComparer.Instance);
@@ -154,6 +155,7 @@ internal sealed partial class EngineSession : ICardSelector
                 pick=_options.Select((c,i)=>new {id=i,key=CardName(c),fee=c.EnergyCost.GetWithModifiers(CostModifiers.All),
                     title=c.Title,chosen=_chosen.Contains(i)}), min=_min,max=_limit,count=_chosen.Count,
                 team=combat.Players.Select(p=>new {hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
+                    seq=HeroMotions.GetValueOrDefault(p).Seq, motion=HeroMotions.GetValueOrDefault(p).Motion ?? "",
                     powers=Powers(p.Creature),done=cm.IsPlayerReadyToEndTurn(p)}),
                 foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),
                     element=(c.Monster as ForestMonster)?.Announced?.Element ?? "",

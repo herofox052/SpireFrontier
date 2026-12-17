@@ -80,7 +80,7 @@ func test():
 		ui.open_work(i)
 		if i==1:
 			press("制作")
-			if ui.s.stash.size()!=5:
+			if ui.s.stash.size()!=1:
 				printerr("Card crafting failed")
 				quit(1)
 				return

@@ -8,22 +8,57 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SpireFrontier;
 
 // Register the models, but never add them to normal runs' reward pools.
+public sealed class WanderStrike : CustomCardModel
+{
+    public WanderStrike() : base(1, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy, false, false) { }
+    public override CardPoolModel Pool => ModelDb.CardPool<WandererPool>();
+    public override string CustomPortraitPath => ModelDb.Card<StrikeIronclad>().PortraitPath;
+    public override List<(string, string)> Localization =>
+        [("title", "打击"), ("description", "造成 [blue]{Damage}[/blue] 点伤害。")];
+    protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6,ValueProp.Move)];
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        var hit=DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this,play);
+        await hit.Targeting(play.Target!).WithHitFx("vfx/vfx_attack_slash").Execute(context);
+    }
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
+}
+
+public sealed class WanderDefend : CustomCardModel
+{
+    public WanderDefend() : base(1, CardType.Skill, CardRarity.Basic, TargetType.Self, false, false) { }
+    public override CardPoolModel Pool => ModelDb.CardPool<WandererPool>();
+    public override string CustomPortraitPath => ModelDb.Card<DefendIronclad>().PortraitPath;
+    public override List<(string, string)> Localization =>
+        [("title", "防御"), ("description", "获得 [blue]{Block}[/blue] 点格挡。")];
+    protected override HashSet<CardTag> CanonicalTags => [CardTag.Defend];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5,ValueProp.Move)];
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        await CreatureCmd.TriggerAnim(Owner.Creature,"Defend",0f);
+        await CreatureCmd.GainBlock(Owner.Creature,DynamicVars.Block,play);
+    }
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);
+}
+
 public sealed class WayfarerElixir : CustomCardModel
 {
     public WayfarerElixir() : base(0, CardType.Skill, CardRarity.Basic, TargetType.Self, false, false) { }
-    public override CardPoolModel Pool => ModelDb.CardPool<ColorlessCardPool>();
+    public override CardPoolModel Pool => ModelDb.CardPool<WandererPool>();
     public override string CustomPortraitPath => "res://SpireFrontier/demo/art/elixir.png";
     public override List<(string, string)> Localization =>
         [("title", "游荡者的秘药"), ("description", "恢复 [green]{Heal}[/green] 点生命。\n获得 [gold]{Energy}[/gold] 点能量。")];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new HealVar(1), new EnergyVar(1)];
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        await CreatureCmd.TriggerAnim(Owner.Creature,"Cast",.12f);
         await CreatureCmd.Heal(Owner.Creature, DynamicVars["Heal"].BaseValue);
         await PlayerCmd.GainEnergy(DynamicVars.Energy.IntValue, Owner);
     }
@@ -31,7 +66,7 @@ public sealed class WayfarerElixir : CustomCardModel
 public sealed class CrushingSweep : CustomCardModel
 {
     public CrushingSweep() : base(1, CardType.Attack, CardRarity.Basic, TargetType.AllEnemies, false, false) { }
-    public override CardPoolModel Pool => ModelDb.CardPool<ColorlessCardPool>();
+    public override CardPoolModel Pool => ModelDb.CardPool<WandererPool>();
     public override string CustomPortraitPath => "res://SpireFrontier/demo/art/sweep.png";
     public override List<(string, string)> Localization =>
         [("title", "猛击"), ("description", "对所有敌人造成 [blue]{Damage}[/blue] 点伤害。")];

@@ -121,27 +121,11 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
 
     public override NCreatureVisuals CreateCustomVisuals()
     {
-        var root = new NCreatureVisuals { Name = "ForestBody" };
-        void Add(Node node, string name)
-        {
-            node.Name=name;
-            root.AddChild(node);
-            node.Owner=root;
-            node.UniqueNameInOwner=true;
-        }
         var unit = ResourceLoader.Load<PackedScene>(ArtRoot+"wild_actor.tscn").Instantiate<Node2D>();
         unit.Call("configure", Key, Spec.Size);
-        Add(unit,"Visuals");
         var height = Spec.Size + (Spec.Style=="float" ? 46 : 0);
         var width = Spec.Size * (Spec.Style=="float" ? .84f : 1.06f);
-        Add(new Control {Position = new(-width/2,-height), Size=new(width,height),
-            MouseFilter=Control.MouseFilterEnum.Ignore},"Bounds");
-        Add(new Marker2D {Position = new(0,-height-72)},"IntentPos");
-        Add(new Marker2D {Position = new(0,-height*.52f)},"CenterPos");
-        Add(new Marker2D {Position = new(0,-height-22)},"OrbPos");
-        Add(new Marker2D {Position = new(-width*.3f,-height*.83f)},"TalkPos");
-        Add(new Control {MouseFilter=Control.MouseFilterEnum.Ignore},"FormVfx");
-        return root;
+        return PaintedActor.Build("ForestBody",unit,width,height);
     }
 }
 

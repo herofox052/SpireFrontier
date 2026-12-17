@@ -78,12 +78,12 @@ func test():
 	await create_timer(.32).timeout
 	click(Vector2(268,305))
 	await process_frame
-	verify(ui.s.deck.size()==9 and ui.s.stash.size()==5,"direct camp store")
+	verify(ui.s.deck.size()==17 and ui.s.stash.size()==1,"direct camp store")
 	ui.go("stash")
 	await create_timer(.32).timeout
 	click(Vector2(268,305))
 	await process_frame
-	verify(ui.s.deck.size()==10 and ui.s.stash.size()==4,"direct camp add")
+	verify(ui.s.deck.size()==18 and ui.s.stash.size()==0,"direct camp add")
 	ui.go("")
 	ui.s.crew.append_array(ui.g.region().npc)
 	ui.change_zone(1)
@@ -185,7 +185,7 @@ func test():
 	await create_timer(.35).timeout
 	click(Vector2(332,302))
 	await process_frame
-	verify(ui.s.deck.size()==9,"field store click")
+	verify(ui.s.deck.size()==17,"field store click")
 	click(Vector2(1166,296))
 	await process_frame
 	verify(ui.swap_from==2,"select swap")

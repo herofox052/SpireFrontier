@@ -30,7 +30,7 @@ func _initialize():
 	check(a.act("launch") and b.act("launch"),"launch")
 	check(a.act("move",1) and a.in_engine(),"native host")
 	var entry=a.engine_request()
-	check(entry.encounter!="" and entry.potions.size()==2 and entry.deck.size()==10,"loadout")
+	check(entry.encounter!="" and entry.potions.size()==2 and entry.deck.size()==18,"loadout")
 	check(not a.act("end") and not a.act("use",1) and not a.act("play",0),"vanilla owns combat")
 	check(b.act("move",1) and b.in_engine() and a.in_engine() and not a.together(),"same point independent")
 	check(b.s.battle_key!=a.s.battle_key and b.settle({"key":b.s.battle_key,"win":true,"used":[],"hp":52,"growth":0,"hunt":0}),"guest win")

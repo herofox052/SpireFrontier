@@ -62,7 +62,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-11/" if native_engine else "preview-11/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-12/" if native_engine else "preview-12/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
 	if lines.size() < 2: return "找不到卡牌表 cards.csv"
@@ -86,7 +86,7 @@ func setup(sheet):
 			if raw_price.is_empty():prices.append(null)
 			elif raw_price.is_valid_int() and int(raw_price)>=0 and int(raw_price)<=2147483647:prices.append(int(raw_price))
 			else:return "回收价格须为空或非负整数，第 %d 行"%(i+1)
-		cards[key]={"prices":prices,"id":r[0],"who":r[1],"name":r[2],"kind":r[4],"tier":TIERS.find(r[5]),"fx":[r[6],r[39]],"tags":[r[37],r[38]],"v":[v.slice(0,15),v.slice(15)]}
+		cards[key]={"prices":prices,"id":r[0],"who":"游荡者" if r[0] in KIT else r[1],"name":r[2],"kind":r[4],"tier":TIERS.find(r[5]),"fx":[r[6],r[39]],"tags":[r[37],r[38]],"v":[v.slice(0,15),v.slice(15)]}
 	for k in cards:
 		for t in 4:
 			if not cards.has(cards[k].id+":"+str(t)): return "缺少稀有度 "+k
@@ -106,9 +106,12 @@ func setup(sheet):
 const CONDITION=6
 const LEGACY=["StrikeIronclad:0","StrikeSilent:0","StrikeIronclad:0","DefendIronclad:0","DefendSilent:0","DefendSilent:0","PommelStrike:0","Neutralize:0","PoisonedStab:0","Bash:0"]
 const KIT=["WanderStrike","WanderDefend","WayfarerElixir","CrushingSweep"]
+const KIT_VERSION=2
+const KIT_COUNTS=[7,7,2,2]
 func starter():
 	var deck=[]
-	for i in 10:deck.append(KIT[0 if i<4 else 1 if i<8 else i-6]+":0~i")
+	for i in KIT.size():
+		for j in KIT_COUNTS[i]:deck.append(KIT[i]+":0~i")
 	return deck
 
 # Per-copy metadata travels with the card. @ is the index in the departure
@@ -195,20 +198,29 @@ func equip_kit():
 	return true
 
 func update_kit():
-	if s.get("kit",false):return
-	if s.deck==LEGACY:
+	if s.get("kit_version",0)>=KIT_VERSION:return
+	# Preserve custom decks and upgraded gifts. Only count actual gifted
+	# copies so crafted duplicates never replace a missing starter.
+	if not s.get("kit",false) and s.deck==LEGACY:
 		s.stash.append_array(s.deck)
-		s.deck=starter()
-		s.news="无名者初始牌组已装备，旧牌组已收入仓库。"
-	else:
-		s.stash.append_array(starter())
-		s.news="已保留你的配装，无名者的十张初始牌已放入仓库。"
+		s.deck=[]
+	var gifts=starter()
+	var kit_size=gifts.size()
+	var basic=s.deck.size()==10 or s.deck.is_empty()
+	for k in s.deck:
+		if not k.trim_suffix("+") in gifts:basic=false
+	for k in s.deck+s.stash:gifts.erase(k.trim_suffix("+"))
+	for k in gifts:
+		if s.deck.size()<(kit_size if basic else minimum()):s.deck.append(k)
+		else:s.stash.append(k)
+	s.kit_version=KIT_VERSION
 	s.kit=true
+	if not gifts.is_empty():s.news="已补齐游荡者的初始赠牌，原有卡牌均已保留。"
 
 func fresh():
-	s={"schema":2,"kit":true,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":["Backflip:0","IronWave:0","DaggerThrow:1","ShrugItOff:0"],
+	s={"schema":2,"kit":true,"kit_version":KIT_VERSION,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":[],
 	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1],"crew":["捏奥"],
-	"bag":[],"news":"捏奥在雾中发现了你。你没有职业，可以混用战士和猎人的卡。","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
+	"bag":[],"news":"捏奥在雾中发现了你。游荡者，愿你平安归来。","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
 	for key in stock_keys():
 		if not s.has(key):s[key]=0
 
@@ -224,10 +236,10 @@ func restore(text):
 			if "@" in k:
 				var slot=k.get_slice("@",1).trim_suffix("+")
 				if not slot.is_valid_int() or int(slot)<0 or int(slot)>=s.departure.size() or plain(k)!=s.departure[int(slot)]:return false
+	if not world.maps.has(s.map):return false
 	if s.stage=="camp":update_kit()
 	if not s.has("departure") and s.stage in ["map","battle","loot","rescue","event"]:bind_deck()
 	if s.stage=="battle" and s.has("battle_key") and not native_engine:return false
-	if not world.maps.has(s.map):return false
 	for item in s.deck+s.stash:
 		if not valid_card(item):return false
 	for k in s.relics:
@@ -365,6 +377,7 @@ func take_all():
 			return refuse("背包空间不足")
 	return true
 func maxhp():return 60+s.get("fed",0)+s.armor*5+bonus("生命上限")+2*(s.lv-1)
+func minimum():return int(region().min)
 func limit(t):return mini(int(region().limit[t]),[20,1+s.lv,int(s.lv/2),int(s.lv/3)][t])
 func count_tier(t):
 	var n=0
@@ -379,7 +392,7 @@ func pending_upgrade(k):
 func restriction():
 	for k in s.deck:
 		if requires_ally(k):return "独立战斗暂不支持同场联机牌，请将「"+cname(k)+"」放回仓库"
-	if s.deck.size()<region().min:return "至少携带 %d 张牌"%region().min
+	if s.deck.size()<minimum():return "至少携带 %d 张牌"%minimum()
 	if s.deck.size()>region().max:return "最多携带 %d 张牌"%region().max
 	for t in 4:
 		if count_tier(t)>limit(t):return "%s牌超出上限 %d 张"%[TIERS[t],limit(t)]
@@ -808,6 +821,7 @@ func dispatch(op,arg,who):
 				var a=s.deck if op=="store" else s.stash
 				var b=s.stash if op=="store" else s.deck
 				if i<0 or i>=a.size():return false
+				if op=="store" and s.deck.size()<=minimum():return refuse("牌组至少保留 %d 张牌"%minimum())
 				if op=="add" and requires_ally(a[i]):return refuse("这张牌需要同场队友")
 				if op=="add" and s.deck.size()>=region().max:return refuse("牌组已满")
 				b.append(a.pop_at(i))

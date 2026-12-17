@@ -11,21 +11,23 @@ func settle(win):
 func _initialize():
 	g.native_engine=true
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","csv")
-	check(g.s.deck.count("WanderStrike:0~i")==4 and g.s.deck.count("WanderDefend:0~i")==4 and g.s.deck.size()==10,"kit")
+	check(g.s.deck.count("WanderStrike:0~i")==7 and g.s.deck.count("WanderDefend:0~i")==7 and g.s.deck.size()==18 and g.s.stash.is_empty(),"kit")
 	for t in 4:
 		var a=g.val("WayfarerElixir:"+str(t))
 		var b=g.val("CrushingSweep:"+str(t))
 		check(a[0]==0 and a[11]==[1,1,2,2][t] and a[10]==[1,2,2,3][t] and b[0]==1 and b[1]==5+t,"new stats")
 		check(g.val("WanderStrike:"+str(t))[1]==6 and g.val("WanderDefend:"+str(t))[3]==5,"vanilla base")
+	g.s.erase("kit_version")
 	g.s.erase("kit")
 	g.s.deck=Game.LEGACY.duplicate()
-	check(g.restore(JSON.stringify(g.s)) and g.s.deck==g.starter() and g.s.stash.size()==14,"legacy")
+	check(g.restore(JSON.stringify(g.s)) and g.s.deck==g.starter() and g.s.stash.size()==10,"legacy")
+	g.s.erase("kit_version")
 	g.s.erase("kit")
 	g.s.deck[2]="Backflip:0+"
-	check(g.restore(JSON.stringify(g.s)) and g.s.deck[2]=="Backflip:0+" and g.s.stash.size()==24,"custom")
-	check(g.restore(JSON.stringify(g.s)) and g.s.stash.size()==24,"idempotent")
-	check(g.act("equip_kit") and g.s.deck==g.starter() and "Backflip:0+" in g.s.stash and g.s.stash.size()==24,"one click starter")
-	check(g.act("equip_kit") and g.s.stash.size()==24,"no duplication")
+	check(g.restore(JSON.stringify(g.s)) and g.s.deck[2]=="Backflip:0+" and g.s.stash.size()==11,"custom")
+	check(g.restore(JSON.stringify(g.s)) and g.s.stash.size()==11,"idempotent")
+	check(g.act("equip_kit") and g.s.deck==g.starter() and "Backflip:0+" in g.s.stash and g.s.stash.size()==11,"one click starter")
+	check(g.act("equip_kit") and g.s.stash.size()==11,"no duplication")
 	g.fresh()
 	g.s.deck[2]="PommelStrike:0~1+"
 	g.s.deck[3]="PommelStrike:0+"
@@ -33,11 +35,11 @@ func _initialize():
 	check(settle(true) and g.uses(g.s.deck[2])==0 and g.uses(g.s.deck[3])==5 and g.uses(g.s.deck[0])==-1,"per-copy wear")
 	check(g.act("pass") and g.act("field_store",2) and not g.act("drop",2),"protect departure cards")
 	check(g.act("field_add",2) and g.act("move",3),"add on route")
-	check(g.engine_request().deck[9].broken and g.engine_request().percent==120,"disabled and scale")
+	check(g.engine_request().deck[17].broken and g.engine_request().percent==120,"disabled and scale")
 	check(g.restore(JSON.stringify(g.s)) and settle(false),"loss save")
 	check(g.s.deck[2]=="PommelStrike:0~0+" and g.s.deck[3]=="PommelStrike:0~4+","recovery")
 	check(g.act("camp") and not g.act("repair",0) and g.act("repair",2) and g.s.metal==5 and g.s.deck[2]=="PommelStrike:0+","repair")
-	check(g.act("store",3) and g.act("repair",104) and not g.act("repair",104),"stash")
+	check(g.act("store",3) and g.act("repair",100) and not g.act("repair",100),"stash")
 	g.fresh()
 	g.act("launch")
 	g.act("move",2)
