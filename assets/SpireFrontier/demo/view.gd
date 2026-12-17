@@ -466,7 +466,7 @@ func act(op,arg=""):
 		sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
-	if op in ["abandon","camp","launch","exit","skip","recruit","pass"] and ok:tab=""
+	if op in ["abandon","camp","launch","exit","skip","recruit","pass","event"] and ok:tab=""
 	render()
 func pager(total,per,x,y):
 	var pages=maxi(1,ceili(float(total)/per))
@@ -492,7 +492,8 @@ func render():
 	field.add_child(book)
 	book.size=V
 	var next=s.get("stage","")+tab+str(district)+str(page)+str(building)+str(tier)+str(category)
-	if shown!=next:
+	var entering=shown!=next
+	if entering:
 		shown=next
 		if s.get("stage")!="map" or tab!="":Motion.appear(book,0.,8)
 	var block=ColorRect.new()
@@ -523,9 +524,12 @@ func render():
 		engine_page()
 		refreshing=false
 		return
-	if tab in ["","route"] and s.stage in ["map","battle"]:
+	if tab in ["","route"] and s.stage in ["map","battle","event"]:
 		var native=Native.new(self)
-		var ok=native.combat() if s.stage=="battle" and tab!="route" else native.map_view(tab=="route")
+		var ok
+		if tab=="route" or s.stage=="map":ok=native.map_view(tab=="route")
+		elif s.stage=="event":ok=native.event_page(entering)
+		else:ok=native.combat()
 		if not ok:
 			tx("无法加载游戏场景。请在游戏主菜单中启动，或使用工程的原版场景预览。",108,298,1224,80,24,IVORY,1)
 			button("保存并退出",594,452,252,58,close_game)
@@ -572,7 +576,6 @@ func render():
 		"fusion":fusion_page()
 		"loot":loot()
 		"rescue":rescue()
-		"event":event_page()
 		"report":report()
 		"help":guide()
 		"leave","abandon":warning()
@@ -1234,28 +1237,6 @@ func loot():
 		native.caption(g.TIERS[g.grade(k)],x-90,587,180,37,17,C[g.grade(k)])
 	button("跳过",641,663,158,40,act.bind("reward",3),4,17)
 
-func event_page():
-	var event=g.region().events[s.event_id]
-	sheet_bg(381,133,678,531)
-	if g.world.potions.has(event.icon):icon(event.icon,680,165,80)
-	else:icon(event.icon+":0",680,165,80)
-	ink_title(event.name,438,251,564,49,26)
-	ornament(720,307,354,true)
-	tx(event.text,474,321,492,70,18,INK,1,true)
-	for i in event.choices.size():
-		var option=event.choices[i]
-		var lines=[]
-		if option.has("hp"):lines.append("生命 %+d"%option.hp)
-		if option.has("steps"):lines.append("行动 %+d"%option.steps)
-		if option.has("mentor"):lines.append(option.mentor+"卡牌 · 三选一")
-		if option.has("material"):lines.append(g.world.materials[option.material].name+" ×%d"%option.count)
-		var y=422+i*62
-		ribbon(option.label,491,y,458,53,act.bind("event",i),"","b9e4ee")
-		tx(option.label,532,y+3,146,47,18,GOLD)
-		tx("    ".join(lines),656,y+3,245,47,16,IVORY,2)
-		if option.has("material"):material_icon(option.material,905,y+11,30)
-	button("离开",648,564,144,39,act.bind("event",event.choices.size()),4,16)
-
 func rescue():
 	if s.quest=="talk":
 		var stage=Camp.new(self)
@@ -1308,6 +1289,7 @@ func pause_menu():
 	button("玩法",490,329,460,63,go.bind("help"))
 	button("保存并离开",490,420,460,63,close_game)
 	button("放弃本次远征",490,511,460,63,go.bind("abandon"),2)
+	if s.stage=="event":button("略过此事件",490,602,460,58,act.bind("event",g.region().events[s.event_id].choices.size()))
 
 func read_pile():
 	var list=s.deck

@@ -43,7 +43,7 @@ func _initialize():
 	check(settle(true) and g.uses(g.s.deck[2])==0 and g.uses(g.s.deck[3])==5 and g.uses(g.s.deck[0])==-1,"per-copy wear")
 	check(g.act("pass") and g.act("field_store",2) and not g.act("drop",2),"protect departure cards")
 	check(g.act("field_add",2) and g.act("move",3),"add on route")
-	check(g.engine_request().deck[17].broken and g.engine_request().percent==120,"disabled and scale")
+	check(g.engine_request().deck[17].broken and g.engine_request().percent==110,"disabled and scale")
 	check(g.restore(JSON.stringify(g.s)) and settle(false),"loss save")
 	check(g.s.deck[17]=="PommelStrike:0!hearth~0+" and g.s.deck[2]=="PommelStrike:0!hearth~4+","recovery")
 	check(g.act("camp") and not g.act("repair",0) and g.act("repair",17) and g.s.metal==5 and g.s.deck[17]=="PommelStrike:0!hearth+","repair")

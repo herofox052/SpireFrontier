@@ -49,7 +49,7 @@ func _initialize():
 		if kind not in g.BATTLES:
 			check(groups.is_empty(),"noncombat pool")
 			continue
-		check(groups.size()==(1 if kind=="boss" or m.biomes[i]<0 else 6),"group count")
+		check(groups.size() in [1,2] and groups.all(func(group):return group.name==groups[0].name),"local rolls only")
 		if kind=="normal" and m.biomes[i]==0:sample.index=i
 		for group in groups:
 			check(group.weight>0 and not group.ids.is_empty(),"positive weight")
@@ -63,8 +63,30 @@ func _initialize():
 	for trial in 12000:
 		var id=g.roll_encounter(sample.index)
 		counts[id]=counts.get(id,0)+1
-	var intruders=12000-counts.inklet-counts.fogmog
-	check(abs(intruders-960)<125 and abs(counts.inklet-7360)<200,"weighted rolls")
+	var intruders=12000-counts.get("inklet",0)-counts.get("fogmog",0)
+	var odds=g.encounter_rates(normal)
+	check(intruders==0 and abs(counts.inklet-120*odds.inklet)<210,"combined local weights")
+	var weak_count=0
+	for trial in 10000:
+		if g.roll_encounter(3) in m.pools.weak:weak_count+=1
+	check(abs(weak_count-7000)<180,"second ring has 70 percent weak rolls")
+	var old=g.s.duplicate(true)
+	old.layout.erase("fringe")
+	check(g.restore(JSON.stringify(old)) and g.s.layout.fringe==m.fringe,"old layout rim reconstruction")
+	check(g.world.reserved_encounters.size()==6 and mapped.size()==32,"active roster")
+	g.s.pos=1
+	g.fight("nibbit","weak")
+	g.s.enemy.id="thieving_hopper"
+	check(g.restore(JSON.stringify(g.s)) and g.engine_request().encounter=="ThievingHopperWeak","legacy battle only")
+	check(g.restore(JSON.stringify(old)),"back to field")
+	g.native_engine=false
+	g.s.pos=1
+	g.fight("nibbit","weak")
+	g.s.enemy.id="thieving_hopper"
+	check(g.restore(JSON.stringify(g.s)) and g.intent()==6,"legacy preview battle")
+	g.native_engine=true
+	check(g.restore(JSON.stringify(old)),"back from legacy preview")
+	print("WEAK second=",weak_count,"/10000 combined=",odds)
 	var keys={}
 	var seen={}
 	for index in [1,3,8]:

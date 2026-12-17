@@ -111,14 +111,14 @@ func bar():
 		if not g.world.potions.has(s.bag[i]):continue
 		var x=405+slot*48
 		v.icon(s.bag[i],x,10,36)
-		hot(hit("药水",x,7,42,43,v.act.bind("use",i) if s.stage=="battle" or s.bag[i]=="blood_potion" else v.go.bind("bag"),g.describe(s.bag[i])),root.get_child(-2))
+		hot(hit("药水",x,7,42,43,v.act.bind("use",i) if s.stage=="battle" or (s.stage=="map" and s.bag[i]=="blood_potion") else v.go.bind("bag"),g.describe(s.bag[i])),root.get_child(-2))
 		slot+=1
 		if slot>=4:break
 	caption(g.region().title+"   ·   "+g.region().nodes[s.pos][0],592,6,260,47,18)
 	var online=caption("双人远征" if net.live else "单人远征",943,6,155,47,15,v.TEAL)
 	hot(hit("联机",943,6,155,47,v.go.bind("net")),online)
-	hot(hit("地图",1230,0,74,60,v.go.bind("route") if s.stage=="battle" else v.go.bind("help"),"查看地图" if s.stage=="battle" else "玩法"),right.get_node("Map"))
-	hot(hit("牌组",1304,0,69,60,v.go.bind("field_deck" if s.stage=="map" else "pile_deck"),"调整出战牌组"),right.get_node("Deck"))
+	hot(hit("地图",1230,0,74,60,v.go.bind("route") if s.stage in ["battle","event"] else v.go.bind("help"),"查看地图" if s.stage in ["battle","event"] else "玩法"),right.get_node("Map"))
+	hot(hit("牌组",1304,0,69,60,v.go.bind("field_deck" if s.stage=="map" else "pile_deck"),"调整出战牌组" if s.stage=="map" else "查看出战牌组"),right.get_node("Deck"))
 	hot(hit("设置",1373,0,65,60,v.go.bind("pause"),"远征菜单"),right.get_node("PauseButton"))
 	for i in s.relics.size():
 		var key=s.relics[i]
@@ -130,6 +130,84 @@ func bar():
 		caption("队友在"+place_name+("  ·  战斗中" if g.native_engine and m.stage=="battle" else "  ·  生命 "+str(m.hp) if m.pos>=0 else ""),970,74,430,36,18,v.TEAL)
 	var msg=v.save_error if v.save_error else net.note if net.note else v.notice
 	if msg:caption(msg,261,80,881,37,19,v.RED)
+
+func event_effect(choice):
+	var lines=[]
+	var hp=choice.get("hp",0)
+	var steps=choice.get("steps",0)
+	if hp>0:lines.append("回复 [color=#95e697]%d[/color] 点生命"%hp)
+	if hp<0:lines.append("失去 [color=#ff9287]%d[/color] 点生命"%-hp)
+	if steps>0:lines.append("获得 [color=#95e697]%d[/color] 点行动"%steps)
+	if steps<0:lines.append("消耗 [color=#ff9287]%d[/color] 点行动"%-steps)
+	if choice.has("material"):lines.append("获得 [color=#efc851]%d[/color] 份%s"%[choice.count,g.world.materials[choice.material].name])
+	if choice.has("mentor"):
+		var mentor="铁甲战士" if choice.mentor=="战士" else "静默猎手" if choice.mentor=="猎人" else choice.mentor
+		lines.append("从 3 张[color=#efc851]%s[/color]的牌中选择 1 张"%mentor)
+	return "，".join(lines)+"。"
+
+func event_choice(parent,choice,i,entering):
+	var face=scene("events/event_option_button")
+	if not face:return false
+	var cell=Control.new()
+	cell.custom_minimum_size=face.custom_minimum_size
+	cell.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(cell)
+	cell.add_child(face)
+	hide_all(face,["RedFlash","BlueFlash","PlayerVoteContainer"])
+	var desc=face.get_node("Text")
+	var blocked=g.event_block(choice)
+	desc.text="[color=#efc851][lb]%s[rb][/color]  "%choice.label+event_effect(choice)
+	var b=Button.new()
+	b.name="EventChoice"+str(i)
+	b.clip_text=true
+	b.focus_mode=Control.FOCUS_NONE
+	b.self_modulate=Color.TRANSPARENT
+	cell.add_child(b)
+	b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if blocked:
+		desc.text+="  [color=#ff9287]（%s）[/color]"%blocked
+		b.disabled=true
+		face.modulate=Color(.74,.74,.74,.8)
+	else:
+		b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+		b.pressed.connect(v.act.bind("event",i))
+		v.sound_button(b)
+		v.Motion.bind(b,face,1.03)
+		var glow=face.get_node("Outline")
+		b.mouse_entered.connect(func():glow.modulate=Color("efc851ce"))
+		b.mouse_exited.connect(func():glow.modulate.a=0.)
+	b.text=desc.get_parsed_text()
+	if entering:
+		cell.modulate.a=0.
+		cell.create_tween().tween_property(cell,"modulate:a",1.,.18).set_delay(.14+.08*i)
+	return true
+
+func event_page(entering):
+	var event=g.region().events[s.event_id]
+	var layout=scene("events/default_event_layout")
+	if not layout:return false
+	place(root,layout,0,-29.25,1920,1080,.75)
+	var art=layout.get_node("Portrait")
+	art.texture=v.texture("res://images/events/"+event.portrait+".png")
+	var box=layout.get_node("VBoxContainer")
+	hide_all(box,["SharedEventLabel"])
+	var title=box.get_node("Title")
+	title.text=event.name
+	title.modulate.a=1.
+	var desc=box.get_node("EventDescription")
+	desc.text=event.text
+	desc.modulate.a=1.
+	var options=box.get_node("OptionsContainer")
+	for i in event.choices.size():
+		if not event_choice(options,event.choices[i],i,entering):
+			layout.hide()
+			return false
+	if entering:
+		art.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(art,"scale",Vector2.ONE,.75)
+	else:art.scale=Vector2.ONE
+	bar()
+	return true
+
 func map_view(preview=false):
 	var screen=scene("screens/map/map_screen")
 	if not screen:return false

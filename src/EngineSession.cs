@@ -61,7 +61,7 @@ internal sealed partial class EngineSession
             using var data = JsonDocument.Parse(_input);
             var request = data.RootElement;
             _key = request.GetProperty("key").GetString()!;
-            Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 300) / 100m;
+            Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 200) / 100m;
             _max = request.GetProperty("max").GetInt32();
             var encounterName = request.GetProperty("encounter").GetString();
             var encounter = ForestLineup.Resolve(encounterName) ?? ModelDb.AllEncounters.FirstOrDefault(e => e.GetType().Name == encounterName)

@@ -503,6 +503,83 @@ internal static class EngineProbe
                 Act("move",1);
                 return;
             }
+            if(Tag.StartsWith("story"))
+            {
+                Act("launch");
+                var nodes=Data["layout"].AsGodotDictionary()["nodes"].AsGodotArray();
+                var stories=Enumerable.Range(0,nodes.Count).Where(i=>nodes[i].AsGodotArray()[3].AsString()=="event").ToArray();
+                void EnterStory(int index,int story)
+                {
+                    Data["pos"]=index;
+                    Data["pos"]=G.Call("neighbors").AsGodotArray()[0];
+                    Act("move",index);
+                    if(Stage!="event")throw new Exception("story entrance");
+                    Data["event_id"]=story;
+                    view.Call("render");
+                }
+                Button Option(int index)=>View.Get("book").As<Control>().FindChild($"EventChoice{index}",true,false) as Button
+                    ?? throw new Exception("missing choice");
+                async Task SelectStory(int index)
+                {
+                    var b=Option(index);
+                    var center=View.Get("book").As<Control>().GetGlobalTransformWithCanvas().AffineInverse()*
+                        (b.GetGlobalTransformWithCanvas()*(b.Size/2));
+                    await Click(center.X,center.Y);
+                    await Delay(.43);
+                }
+                var hero=G.Call("my").AsGodotDictionary();
+                hero["hp"]=4;
+                EnterStory(stories[0],1);
+                await Capture("story17-stone");
+                if(!Option(0).Disabled||Option(1).Disabled)throw new Exception("hp requirement");
+                await SelectStory(0);
+                if(Stage!="event"||hero["hp"].AsInt32()!=4)throw new Exception("disabled event");
+                hero["hp"]=52;
+                Data["steps"]=0;
+                Data["event_id"]=2;
+                view.Call("render");
+                if(!Option(1).Disabled||Option(0).Disabled)throw new Exception("steps requirement");
+                Data["steps"]=35;
+                Data["event_id"]=0;
+                view.Call("render");
+                await Delay(.6);
+                await Click(1265,25);
+                await Delay(.55);
+                if(view.Get("tab").AsString()!="route")throw new Exception("event map");
+                await Click(1300,765);
+                await Delay(.5);
+                if(view.Get("tab").AsString()!=""||Stage!="event"||Data["event_id"].AsInt32()!=0)throw new Exception("resume event");
+                await Capture("story17-spring");
+                await SelectStory(1);
+                if(Stage!="loot"||Data["floor"].AsGodotArray()[0].AsString()!="mat/herb/4")throw new Exception("story material");
+                Act("pass");
+                EnterStory(stories[1],3);
+                view.Call("go","pause");
+                await Delay(.46);
+                await Click(722,599);
+                await Delay(.45);
+                if(Stage!="map"||Data.ContainsKey("event_id"))throw new Exception("skip event");
+                var echo=Enumerable.Range(0,nodes.Count).First(i=>nodes[i].AsGodotArray()[3].AsString()=="echo"&&nodes[i].AsGodotArray()[4].AsInt32()==4);
+                EnterStory(echo,4);
+                await Capture("story17-echo");
+                await SelectStory(0);
+                if(Stage!="loot"||Data["offers"].AsGodotArray()[0].AsGodotArray().Count!=3)throw new Exception("mentor reward");
+                GD.Print("SF_TEST STORY PASS");
+                view.GetTree().Quit();
+                return;
+            }
+            if(Tag.StartsWith("vantom"))
+            {
+                Act("launch");
+                var map=Data["layout"].AsGodotDictionary();
+                var nodes=map["nodes"].AsGodotArray();
+                var target=Enumerable.Range(0,nodes.Count).Single(i=>map["biomes"].AsGodotArray()[i].AsInt32()==0 &&
+                    nodes[i].AsGodotArray()[3].AsString()=="boss");
+                Data["pos"]=target;
+                Data["pos"]=G.Call("neighbors").AsGodotArray()[0];
+                Act("move",target);
+                return;
+            }
             if (Tag.StartsWith("audit"))
             {
                 Audit();
@@ -520,7 +597,7 @@ internal static class EngineProbe
             {
                 Act("launch");
                 FixturePool("inklet");
-                Data["layout"].AsGodotDictionary()["rings"].AsGodotArray()[1]=6;
+                Data["layout"].AsGodotDictionary()["rings"].AsGodotArray()[1]=11;
                 Data["party"].AsGodotArray()[0].AsGodotDictionary()["hp"]=42;
                 var cards=Data["deck"].AsGodotArray();
                 cards.Clear();
@@ -737,7 +814,7 @@ internal static class EngineProbe
         if(Tag.Contains("boost"))
         {
             var layout=Data["layout"].AsGodotDictionary();
-            layout["rings"].AsGodotArray()[1]=3;
+            layout["rings"].AsGodotArray()[1]=8;
             layout["surges"].AsGodotArray()[1]=60;
         }
         Act("move",1);
@@ -854,6 +931,22 @@ internal static class EngineProbe
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
+            if(Tag.StartsWith("vantom"))
+            {
+                var target=state.HittableEnemies.Single();
+                var id=Data["enemy"].AsGodotDictionary()["id"].AsString();
+                var expected=Math.Round(173m*session.Scale,MidpointRounding.AwayFromZero);
+                if(id!="vantom" || target.Monster!.GetType().Name!="Vantom" || target.MaxHp!=expected || session.Scale>2m)
+                    throw new Exception("bog boss roster or scaling");
+                GD.Print($"SF_TEST VANTOM name={target.Name} hp={target.MaxHp} scale={session.Scale}");
+                if(Tag.Contains("img")) {await Delay(1.7); await Capture("vantom17");}
+                var turn=pc.TurnNumber;
+                queue.RequestEnqueue(new EndPlayerTurnAction(player,turn));
+                await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","Vantom turn");
+                await CreatureCmd.Kill(target,force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if(Tag.StartsWith("ancient"))
             {
                 await Delay(1.5);
@@ -1137,6 +1230,14 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if(Tag.StartsWith("vantom"))
+            {
+                if(Stage!="loot" || Data["bosses"].AsInt32()!=1 || result["win"]?.GetValue<bool>()!=true)
+                    throw new Exception("bog boss settlement");
+                GD.Print("SF_TEST VANTOM PASS");
+                view.GetTree().Quit();
+                return;
+            }
             if(Tag.StartsWith("ancient")) { view.GetTree().Quit();return; }
             if (Tag.StartsWith("quest"))
             {

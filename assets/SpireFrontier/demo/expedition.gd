@@ -64,7 +64,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-16/" if native_engine else "preview-16/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-17/" if native_engine else "preview-17/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -215,13 +215,15 @@ func card_art(k):
 	var id={"WanderStrike":"StrikeIronclad","WanderDefend":"DefendIronclad"}.get(c.id,c.id)
 	if id=="InkShiv":id="Shiv"
 	return "res://images/atlases/card_atlas.sprites/"+("silent/" if c.who=="猎人" else "ironclad/")+id.to_snake_case()+".tres"
+# Scale both the old save's raw outlier roll and the distance gradient.
+const DANGER_CAP=200
 func danger(i):
-	return mini(300,base_danger(i)+surge(i))
+	return mini(DANGER_CAP,base_danger(i)+surge(i))
 func surge(i):
-	return s.layout.surges[i] if s.get("layout",{}).has("surges") else 0
+	return roundi(s.layout.surges[i]*0.5) if s.get("layout",{}).has("surges") else 0
 func base_danger(i):
 	if not s.get("layout",{}).has("rings"):return 100
-	return clampi(100+(s.layout.rings[i]-1)*20,100,300)
+	return clampi(100+(s.layout.rings[i]-1)*10,100,DANGER_CAP)
 func equip_kit():
 	var all_cards=s.deck+s.stash
 	var next=[]
@@ -298,6 +300,8 @@ func restore(text):
 	for k in s.bottles:
 		if not k in world.potions:return false
 	if s.has("layout"):
+		if not s.layout.has("fringe") and s.layout.has("cells") and s.layout.has("biomes"):
+			s.layout.fringe=Route.fringes(s.layout.cells,s.layout.biomes)
 		for n in s.layout.nodes:
 			if n[3]=="rescue":
 				n[3]="plain"
@@ -671,25 +675,38 @@ func neighbors():
 
 # A preview and its roll consume the same candidate lists. Duplicate entries
 # within a list are weights, e.g. inklets are twice as common as fogmogs.
+# A normal node may draw a local weak encounter. Keep quest identity, rewards
+# and node type stable. A weak node always draws from its own weak list.
+func weak_bias(map,index):
+	var bias=map.get("generator",{}).get("weak_bias",{})
+	if bias.is_empty() or not map.has("rings"):return 0
+	var r=map.rings[index]
+	var center=bias.center[r] if r<bias.center.size() else 0
+	var edge=bias.edge[map.fringe[index]] if map.has("fringe") else 0
+	return clampi(maxi(center,edge),0,100)
+
 func encounter_pool(index):
 	var map=region()
 	var kind=map.nodes[index][3]
 	if kind not in BATTLES:return []
 	if index in map.get("camp",[]):return [{"name":"强盗营地","weight":100,"ids":["ruby_raiders"]}]
-	if kind=="boss" and map.has("biomes") and map.biomes[index]>=0:
-		var site=map.generator.biomes[map.biomes[index]]
-		if site.has("boss"):return [{"name":site.name,"weight":100,"ids":site.boss}]
-	if kind=="boss" or not map.has("biomes") or map.biomes[index]<0:
-		return [{"name":"首领池" if kind=="boss" else map.title,"weight":100,"ids":map.pools[kind]}]
-	var local=map.biomes[index]
-	var zones=map.generator.biomes
-	var chance=map.generator.incursion if zones.size()>1 else 0
+	var zone=map.biomes[index] if map.has("biomes") else -1
+	var local=map.generator.biomes[zone] if zone>=0 else map.pools
+	var title=local.name if zone>=0 else map.title
+	if kind=="boss" and zone<0:title="首领池"
+	var bias=weak_bias(map,index) if kind=="normal" else 0
 	var groups=[]
-	for offset in zones.size():
-		var zone=zones[(local+offset)%zones.size()]
-		var weight=(100-chance)*maxi(1,zones.size()-1) if offset==0 else chance
-		if weight>0:groups.append({"name":zone.name,"weight":weight,"ids":zone[kind]})
+	if bias<100:groups.append({"name":title,"weight":100-bias,"ids":local[kind]})
+	if bias>0:groups.append({"name":title,"weight":bias,"ids":local.weak})
 	return groups
+
+# A creature can appear in both tiers or have several entries in one list.
+func encounter_rates(groups):
+	var rates={}
+	for group in groups:
+		for id in group.ids:
+			rates[id]=rates.get(id,0.)+float(group.weight)/group.ids.size()
+	return rates
 
 func roll_encounter(index):
 	var pool=encounter_pool(index)
@@ -794,14 +811,19 @@ func loot(kind,enemy_id=""):
 	elif roll<=weights[0]+weights[1]:s.floor.append(random_item(map.potions))
 	else:s.floor.append(relic_or_potion(kind))
 
+func event_block(choice):
+	if my().hp+choice.get("hp",0)<=0:return "生命不足"
+	if choice.get("steps",0)<0 and s.steps+choice.steps<0:return "行动不足"
+	return ""
+
 func resolve_event(i):
 	var options=region().events[s.event_id].choices
 	if i<0 or i>options.size():return false
 	var choice=options[i] if i<options.size() else {}
 	var hp=choice.get("hp",0)
 	var steps=choice.get("steps",0)
-	if my().hp+hp<=0:return refuse("生命不足")
-	if steps<0 and s.steps+steps<0:return refuse("行动不足")
+	var blocked=event_block(choice)
+	if blocked:return refuse(blocked)
 	my().hp=mini(maxhp(),my().hp+hp)
 	s.steps+=steps
 	s.stage="map"
@@ -1401,7 +1423,7 @@ func intent():
 		if not move.get("damage",0):return 0
 		var hit=roundi((move.damage+e.str+e.temp)*danger(s.pos)/100.)
 		return maxi(0,floori(hit*.75) if e.weak>0 else hit)
-	var pattern=world.monsters[e.id][2]
+	var pattern=world.reserved_encounters[e.id].model[2] if world.reserved_encounters.has(e.id) else world.monsters[e.id][2]
 	var step=e.turn-1
 	var amount=int(pattern[step%pattern.size()])+int(step/pattern.size())*2+e.str+e.temp
 	if e.id=="ceremonial_beast" and e.hp<=e.max/2:amount+=3
@@ -1892,6 +1914,9 @@ func engine_request(target=null):
 		var entry=world.npc[name]
 		effects[entry[1]]=effects.get(entry[1],0)+entry[2]
 	var name=world.native_encounters.get(battle.enemy.id,"")
+	# Only an unfinished battle from an older release can use a retired encounter.
+	if name=="" and world.reserved_encounters.has(battle.enemy.id):
+		name=world.reserved_encounters[battle.enemy.id].encounter
 	return {"escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects}
 

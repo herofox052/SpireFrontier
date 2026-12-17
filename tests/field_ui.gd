@@ -253,7 +253,11 @@ func test():
 	ui.act("move",14)
 	await create_timer(.35).timeout
 	verify(ui.s.stage=="event","event page")
-	click(Vector2(583,452))
+	var option=ui.book.find_child("EventChoice0",true,false)
+	verify(option and not option.disabled,"first native event choice")
+	if option:
+		var center=ui.book.get_global_transform_with_canvas().affine_inverse()*(option.get_global_transform_with_canvas()*(option.size/2.))
+		click(center)
 	await process_frame
 	verify(ui.s.stage in ["map","loot"],"event choice")
 	print("FIELD_UI_DONE failures=",failures)

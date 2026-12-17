@@ -25,7 +25,7 @@ func _initialize():
 		check(g.act("launch"),"start")
 		var m=g.region()
 		check(m.nodes.size()==397 and m.nodes[0].slice(1,3)==[720,405],"central start")
-		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==5,"special nodes")
+		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==8,"special nodes")
 		check(m.nodes.filter(func(n):return n[3]=="echo").size()==6,"six echoes")
 		check(m.camp.size()==3 and g.objective()==m.camp[0] and not g.objective() in g.s.charted,"hidden mission marker "+str(seed_value))
 		for site in m.camp:
@@ -40,15 +40,33 @@ func _initialize():
 			var r=m.rings[i]
 			if kind=="boss" and m.biomes[i]>=0:
 				var z=m.biomes[i]
-				check(z>=3 and g.encounter_pool(i)[0].ids==m.generator.biomes[z].boss,"biome boss")
+				var area=m.generator.biomes[z]
+				check(m.nodes[i][0]==area.site and g.encounter_pool(i)[0].ids==area.boss and area.boss==[["vantom","kin_priest","ceremonial_beast","grove_warden","sylph_crown","scorpion_regent"][z]],"biome boss")
 				sites.append(z)
+			check(g.base_danger(i)==clampi(100+10*(r-1),100,200) and g.danger(i)<=200,"bounded gradient")
+			if kind in g.BATTLES:
+				var groups=g.encounter_pool(i)
+				var zone=m.biomes[i]
+				var local=m.generator.biomes[zone] if zone>=0 else m.pools
+				var allowed=local[kind].duplicate()
+				if kind=="normal":allowed.append_array(local.weak)
+				if i in m.camp:allowed=["ruby_raiders"]
+				var rates=g.encounter_rates(groups)
+				var chance=0.
+				for id in rates:
+					chance+=rates[id]
+					check(id in allowed and not g.world.reserved_encounters.has(id),"out-of-region enemy "+id)
+				check(is_equal_approx(chance,100.),"odds sum")
+				if kind=="normal" and not i in m.camp:
+					var expected=maxi(clampi((7-r)*14,0,84),[0,20,40,60,75,80,80][m.fringe[i]])
+					check(groups[0].weight==100-expected,"distance and exposure weights")
 			var possible=r>=2 and r<=8 and kind in ["weak","normal","elite"] and not m.generator.places.has(str(i))
 			if possible:eligible+=1
 			if g.surge(i)>0:
 				surging+=1
-				check(possible and g.surge(i)>=40 and g.surge(i)<=75 and g.danger(i)<=300,"surge bounds")
+				check(possible and g.surge(i)>=20 and g.surge(i)<=38 and g.danger(i)<=200,"surge bounds")
 		sites.sort()
-		check(sites==[3,4,5],"three new landmarks")
+		check(sites==[0,1,2,3,4,5],"one boss per biome")
 
 		neutral+=m.biomes.count(-1)
 		check(m.biomes[0]==-1 and m.biomes.count(-1)>300,"ordinary forest majority")
@@ -64,7 +82,7 @@ func _initialize():
 			clusters[zone][g.Route.cell(m,i)]=true
 		check(clusters.size()==6,"six patches")
 		for kinds in roles.values():
-			check("weak" in kinds and "normal" in kinds and "elite" in kinds,"all three pools")
+			check("weak" in kinds and "normal" in kinds and "elite" in kinds and kinds.count("boss")==1,"each patch has all four tiers")
 		for cluster in clusters.values():
 			sizes.append(cluster.size())
 			check(cluster.size()>=12 and cluster.size()<=16,"bounded patch")
@@ -92,7 +110,7 @@ func _initialize():
 			spacing.append(roundi(Vector2(dx,dy).length()))
 			adj[a].append(b)
 			adj[b].append(a)
-			check(abs(g.base_danger(a)-g.base_danger(b))<=20,"smooth neighbour")
+			check(abs(g.base_danger(a)-g.base_danger(b))<=10,"smooth neighbour")
 		var seen={0:true}
 		var queue=[0]
 		while queue.size():
@@ -102,7 +120,7 @@ func _initialize():
 				if not seen.has(other):
 					queue.append(other)
 					seen[other]=true
-		check(g.danger(0)==100 and g.danger(1)==100 and m.rings.max()>=11 and g.danger(m.rings.find(m.rings.max()))==300,"gradient endpoints")
+		check(g.danger(0)==100 and g.danger(1)==100 and m.rings.max()>=11 and g.danger(m.rings.find(m.rings.max()))==200,"gradient endpoints")
 		check(seen.size()==397 and m.edges.size()>40,"connected")
 		hashes[hash(m.edges)]=true
 	print("SHAPE span=",extent.min(),"-",extent.max()," length=",spacing.min(),"-",spacing.max()," boosts=",surging,"/",eligible)

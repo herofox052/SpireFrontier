@@ -189,7 +189,6 @@
         "weak": [
           "nibbit",
           "shrinker_beetle",
-          "thieving_hopper",
           "fuzzy_wurm_crawler"
         ],
         "normal": [
@@ -200,7 +199,6 @@
         ],
         "elite": [
           "byrdonis",
-          "entomancer",
           "phrog_parasite"
         ],
         "boss": [
@@ -336,8 +334,7 @@
           {
             "name": "墨灵沼泽",
             "weak": [
-              "scroll_of_biting",
-              "sludge_spinner"
+              "inklet"
             ],
             "normal": [
               "inklet",
@@ -345,9 +342,12 @@
               "fogmog"
             ],
             "elite": [
-              "phantasmal_gardener",
               "bygone_effigy"
             ],
+            "boss": [
+              "vantom"
+            ],
+            "site": "沉墨深潭",
             "color": "674ca6",
             "names": [
               "砚池",
@@ -360,8 +360,7 @@
           {
             "name": "蔓生林地",
             "weak": [
-              "leaf_slime_s",
-              "thieving_hopper"
+              "leaf_slime_s"
             ],
             "normal": [
               "vine_shambler",
@@ -369,9 +368,12 @@
               "flyconid"
             ],
             "elite": [
-              "skulking_colony",
-              "entomancer"
+              "phrog_parasite"
             ],
+            "boss": [
+              "kin_priest"
+            ],
+            "site": "古藤祭坛",
             "color": "34824c",
             "names": [
               "花冠",
@@ -396,6 +398,10 @@
               "byrdonis",
               "phrog_parasite"
             ],
+            "boss": [
+              "ceremonial_beast"
+            ],
+            "site": "兽骨祭场",
             "color": "b45223",
             "names": [
               "齿岩",
@@ -408,9 +414,7 @@
           {
             "name": "精灵之森",
             "weak": [
-              "breeze_wisp",
-              "oak_walker",
-              "bramble_bear"
+              "breeze_wisp"
             ],
             "normal": [
               "breeze_wisp",
@@ -436,9 +440,7 @@
           {
             "name": "风元素圣所",
             "weak": [
-              "breeze_wisp",
-              "air_elemental",
-              "gale_sentinel"
+              "breeze_wisp"
             ],
             "normal": [
               "breeze_wisp",
@@ -464,9 +466,7 @@
           {
             "name": "毒瘴灌木林",
             "weak": [
-              "viper",
-              "widow",
-              "bog_toad"
+              "viper"
             ],
             "normal": [
               "viper",
@@ -490,7 +490,10 @@
             ]
           }
         ],
-        "incursion": 8,
+        "weak_bias": {
+          "center": [84, 84, 70, 56, 42, 28, 14],
+          "edge": [0, 20, 40, 60, 75, 80, 80]
+        },
         "weights": {
           "weak": 7,
           "normal": 18,
@@ -544,8 +547,8 @@
       "events": [
         {
           "name": "树根下的泉眼",
-          "icon": "blood_potion",
-          "text": "一弯清泉从盘根下淌出，几株药草在水面轻轻摇摆。",
+          "portrait": "wellspring",
+          "text": "一弯清泉从盘根下淌出，\n几株药草在水面轻轻摇摆。",
           "choices": [
             {
               "label": "饮下泉水",
@@ -560,8 +563,8 @@
         },
         {
           "name": "沉睡的石像",
-          "icon": "oddly_smooth_stone",
-          "text": "石像掌心有一点紫光。你刚触到它，指尖就传来刺痛。",
+          "portrait": "sunken_statue",
+          "text": "石像掌心有一点紫光。\n你刚触到它，指尖就传来刺痛。",
           "choices": [
             {
               "label": "取出结晶",
@@ -578,8 +581,8 @@
         },
         {
           "name": "风过吊桥",
-          "icon": "lantern",
-          "text": "猎人在树干上刻了一条近路。桥下的旧背篓里，似乎还装着什么。",
+          "portrait": "slippery_bridge",
+          "text": "猎人在树干上刻了一条近路。\n桥下的旧背篓里，似乎还装着什么。",
           "choices": [
             {
               "label": "抄近路",
@@ -595,8 +598,8 @@
         },
         {
           "name": "灰烬余温",
-          "icon": "fire_potion",
-          "text": "有人刚离开这里。几块被火烤裂的石头，露出了发亮的内芯。",
+          "portrait": "unrest_site",
+          "text": "有人刚离开这里。\n几块被火烤裂的石头，露出了发亮的内芯。",
           "choices": [
             {
               "label": "烤火歇脚",
@@ -612,8 +615,8 @@
         },
         {
           "name": "剑痕石碑",
-          "icon": "vajra",
-          "text": "石上的刀痕还留着余温。你握住无形的剑柄，跟着铁甲战士的身影挥出最后一击。",
+          "portrait": "grave_of_the_forgotten",
+          "text": "石碑上的剑痕还留着余温。\n你握住无形的剑柄，跟着铁甲战士的身影挥出最后一击。",
           "choices": [
             {
               "label": "领悟剑招",
@@ -627,8 +630,8 @@
         },
         {
           "name": "林间残影",
-          "icon": "oddly_smooth_stone",
-          "text": "叶尖微微颤动。静默猎手从树影间掠过，匕首在半空留下一弯冷光。",
+          "portrait": "dense_vegetation",
+          "text": "叶尖微微颤动。\n静默猎手从树影间掠过，匕首在半空留下一弯冷光。",
           "choices": [
             {
               "label": "追随残影",
@@ -677,7 +680,15 @@
     }
   },
   "monsters": {
-    "ruby_raiders": ["红宝石劫掠者", 78, [9, 12, 10]],
+    "ruby_raiders": [
+      "红宝石劫掠者",
+      78,
+      [
+        9,
+        12,
+        10
+      ]
+    ],
     "nibbit": [
       "小啃兽",
       25,
@@ -770,15 +781,6 @@
         23
       ]
     ],
-    "scroll_of_biting": [
-      "咬人卷轴 3只",
-      32,
-      [
-        6,
-        9,
-        6
-      ]
-    ],
     "inklet": [
       "墨宝 3只",
       43,
@@ -786,15 +788,6 @@
         9,
         11,
         10
-      ]
-    ],
-    "phantasmal_gardener": [
-      "花园幽灵鳗 4只",
-      62,
-      [
-        12,
-        14,
-        15
       ]
     ],
     "leaf_slime_s": [
@@ -815,15 +808,6 @@
         12
       ]
     ],
-    "skulking_colony": [
-      "鬼祟珊瑚群",
-      60,
-      [
-        10,
-        14,
-        15
-      ]
-    ],
     "crawlers": [
       "甲虫与伏地虫",
       49,
@@ -831,24 +815,6 @@
         10,
         11,
         12
-      ]
-    ],
-    "sludge_spinner": [
-      "淤泥旋螺",
-      29,
-      [
-        5,
-        9,
-        7
-      ]
-    ],
-    "thieving_hopper": [
-      "偷窃草蜢",
-      26,
-      [
-        6,
-        8,
-        7
       ]
     ],
     "bygone_effigy": [
@@ -860,15 +826,6 @@
         15
       ]
     ],
-    "entomancer": [
-      "蜂群术士",
-      56,
-      [
-        11,
-        14,
-        13
-      ]
-    ],
     "phrog_parasite": [
       "异蛙寄生虫",
       59,
@@ -876,6 +833,16 @@
         10,
         15,
         14
+      ]
+    ],
+    "vantom": [
+      "墨影幻灵",
+      173,
+      [
+        7,
+        12,
+        0,
+        26
       ]
     ]
   },
@@ -1091,18 +1058,93 @@
     "byrdonis": "ByrdonisElite",
     "kin_priest": "TheKinBoss",
     "ceremonial_beast": "CeremonialBeastBoss",
-    "scroll_of_biting": "ScrollsOfBitingWeak",
     "inklet": "InkletsNormal",
-    "phantasmal_gardener": "PhantasmalGardenersElite",
     "leaf_slime_s": "SlimesWeak",
     "flyconid": "FlyconidNormal",
-    "skulking_colony": "SkulkingColonyElite",
     "crawlers": "OvergrowthCrawlers",
-    "sludge_spinner": "SludgeSpinnerWeak",
-    "thieving_hopper": "ThievingHopperWeak",
     "bygone_effigy": "BygoneEffigyElite",
-    "entomancer": "EntomancerElite",
-    "phrog_parasite": "PhrogParasiteElite"
+    "phrog_parasite": "PhrogParasiteElite",
+    "vantom": "VantomBoss"
+  },
+  "reserved_encounters": {
+    "thieving_hopper": {
+      "act": "Hive",
+      "encounter": "ThievingHopperWeak",
+      "model": [
+        "偷窃草蜢",
+        26,
+        [
+          6,
+          8,
+          7
+        ]
+      ]
+    },
+    "entomancer": {
+      "act": "Hive",
+      "encounter": "EntomancerElite",
+      "model": [
+        "蜂群术士",
+        56,
+        [
+          11,
+          14,
+          13
+        ]
+      ]
+    },
+    "phantasmal_gardener": {
+      "act": "Underdocks",
+      "encounter": "PhantasmalGardenersElite",
+      "model": [
+        "花园幽灵鳗 4只",
+        62,
+        [
+          12,
+          14,
+          15
+        ]
+      ]
+    },
+    "skulking_colony": {
+      "act": "Underdocks",
+      "encounter": "SkulkingColonyElite",
+      "model": [
+        "鬼祟珊瑚群",
+        60,
+        [
+          10,
+          14,
+          15
+        ]
+      ]
+    },
+    "sludge_spinner": {
+      "act": "Underdocks",
+      "encounter": "SludgeSpinnerWeak",
+      "model": [
+        "淤泥旋螺",
+        29,
+        [
+          5,
+          9,
+          7
+        ]
+      ]
+    },
+    "scroll_of_biting": {
+      "act": "Glory",
+      "encounter": "ScrollsOfBitingWeak",
+      "model": [
+        "咬人卷轴 3只",
+        32,
+        [
+          6,
+          9,
+          6
+        ]
+      ]
+    }
   },
   "materials": {
     "stone": {

@@ -33,8 +33,18 @@ func test():
 	m.frame(false)
 	m.select(idx)
 	await snap("forest-pool")
+	ui.s.pos=3
+	ui.render()
+	m=atlas()
+	m.frame(false)
+	m.select(3)
+	if ui.g.encounter_rates(ui.g.encounter_pool(3)).size()!=7:failures+=1
+	await snap("forest-center")
 	for i in layout.nodes.size():
 		if layout.surges[i]>0:idx=i
+	if layout.surges[idx]==0:
+		# Stable marker fixture, including on maps without a natural outlier.
+		layout.surges[idx]=60
 	ui.s.pos=ui.g.Route.sight(layout,idx).keys()[1]
 	ui.render()
 	m=atlas()
@@ -57,8 +67,20 @@ func test():
 	ui.s.pos=echo
 	ui.s.pos=ui.g.neighbors()[0]
 	ui.act("move",echo)
+	var original=ui.s.event_id
+	for i in ui.g.region().events.size():
+		ui.s.event_id=i
+		ui.render()
+		await snap("story17-"+str(i))
+		var display=ui.book.find_child("DefaultEventLayout",true,false)
+		if not display or not display.get_node("Portrait").texture or display.get_node("VBoxContainer/OptionsContainer").get_child_count()!=2:failures+=1
+		for j in 2:
+			var b=ui.book.find_child("EventChoice"+str(j),true,false)
+			if not b or not b.text.contains(ui.g.region().events[i].choices[j].label):failures+=1
+	ui.s.event_id=original
+	ui.render()
 	await snap("mentor-event")
-	ui.act("event",0)
+	ui.book.find_child("EventChoice0",true,false).pressed.emit()
 	if ui.s.offers[0].size()!=3:failures+=1
 	await snap("mentor-offer")
 	ui.act("pass")

@@ -90,7 +90,7 @@ func controls():
 	summary=v.tx("",54,734,852,37,19,v.GOLD)
 	hint=v.tx("",55,770,941,28,15,v.IVORY)
 	v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17).disabled=preview
-	if preview:v.button("返回战斗",1235,746,144,41,v.go.bind(""),1,17)
+	if preview:v.button("返回事件" if v.s.stage=="event" else "返回战斗",1235,746,144,41,v.go.bind(""),1,17)
 	elif m.nodes[g.s.pos][3]=="exit" and g.s.visited.size()>1:v.button("安全撤离",1235,746,144,41,v.act.bind("exit"),1,17)
 	else:v.button("行囊",1235,746,144,41,v.go.bind("bag"),0,17)
 	v.button("总览",1177,661,84,37,frame.bind(true),0,16)
@@ -115,15 +115,13 @@ func frame(all):
 func scout_pool(i):
 	var groups=g.encounter_pool(i)
 	if groups.is_empty():return
-	var total=0
-	for group in groups:total+=group.weight
 	var local=groups[0]
-	var ids=[]
-	for k in local.ids:
-		if not ids.has(k):ids.append(k)
+	var rates=g.encounter_rates(groups)
+	var ids=rates.keys()
+	ids.sort_custom(func(a,b):return rates[a]>rates[b])
 	var w=484
 	var x=908 if screen(i).x<720 else 48
-	var height=108+46*ids.size()+68*(groups.size()-1)
+	var height=108+46*ids.size()
 	scout=v.panel(x,139,w,height,"0c202cfb","ac895c",14)
 	scout.pivot_offset=Vector2(0 if x<720 else w,0)
 	scout.scale=Vector2.ONE*.86
@@ -138,26 +136,15 @@ func scout_pool(i):
 	v.tx(title,76,11,270,34,22,v.GOLD)
 	if g.surge(i)>0:v.tx("强敌出没",312,11,148,34,18,"ff9775",2)
 	v.tx(LEGEND[kind],76,43,230,29,16,v.DIM)
-	if groups.size()>1:v.tx("本地 %d%%"%roundi(local.weight*100./total),320,43,140,29,16,v.IVORY,2)
 	for j in ids.size():
 		var k=ids[j]
 		var y=84+j*46
-		var rate=local.weight*100.*local.ids.count(k)/(total*local.ids.size())
+		var rate=rates[k]
 		v.panel(17,y,450,41,"183543","294654",6)
 		v.tx(g.world.monsters[k][0],29,y,213,40,17,v.IVORY)
 		v.panel(248,y+16,130,9,"0a1c26","0a1c26",4)
 		v.panel(248,y+16,1.3*rate,9,"e7bc68","e7bc68",4)
 		v.tx(("%.1f"%rate).trim_suffix(".0")+"%",380,y,74,40,17,v.GOLD,2)
-	for j in range(1,groups.size()):
-		var group=groups[j]
-		var names=[]
-		for k in group.ids:
-			var name=g.world.monsters[k][0]
-			if name not in names:names.append(name)
-		var y=92+46*ids.size()+(j-1)*68
-		v.panel(17,y,450,62,"183543","294654",6)
-		v.tx(group.name+"乱入   %.1f%%"%(group.weight*100./total),29,y+1,422,28,16,v.TEAL)
-		v.tx("、".join(names),29,y+27,427,30,15,v.IVORY)
 	v.book=previous
 	v.Motion.appear(scout,0.,5)
 func select(i):

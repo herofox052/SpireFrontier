@@ -62,6 +62,12 @@ func _initialize():
 	check(g.s.enemy.hp==40 and g.s.enemy.block==0,"enemy block decay")
 	g.s=original.duplicate(true)
 	g.native_engine=true
+	# Search for an actual surge instead of assuming any one seed contains one.
+	for seed_value in 24:
+		if g.s.layout.surges.max()>0:break
+		g.fresh()
+		g.rng.seed=seed_value
+		g.act("launch")
 	var n=0
 	for i in g.region().nodes.size():
 		if g.surge(i)<=0:continue

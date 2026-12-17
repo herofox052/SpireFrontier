@@ -104,6 +104,22 @@ static func clusters(mask,reserved,config,rng):
 			occupied[cell]=z
 	return occupied
 
+# Count exposed hex sides, independent of which paths the player has explored.
+# Count map boundaries as exposed and do not infer borders from road density.
+static func fringes(cells,biomes):
+	var zones={}
+	for i in cells.size():
+		if biomes[i]>=0:zones[Vector2i(cells[i][0],cells[i][1])]=biomes[i]
+	var result=[]
+	result.resize(cells.size())
+	result.fill(0)
+	for i in cells.size():
+		if biomes[i]<0:continue
+		var p=Vector2i(cells[i][0],cells[i][1])
+		for d in DIR:
+			if zones.get(p+d,-1)!=biomes[i]:result[i]+=1
+	return result
+
 static func generate(config,seed_value):
 	var rng=RandomNumberGenerator.new()
 	rng.seed=seed_value
@@ -171,13 +187,18 @@ static func generate(config,seed_value):
 		var node=[info[0],x,y,info[1]]
 		if info.size()>2:node.append(info[2])
 		nodes.append(node)
-	# Even the smallest patch has an encounter representative of its pool.
+	# Reserve a complete set of local encounters, including a boss and elite.
+	var fringe=fringes(cells,biomes)
 	for zone in config.biomes.size():
 		var area=config.biomes[zone]
 		var available=[]
 		for i in nodes.size():
 			if biomes[i]==zone and nodes[i][3]!="exit":available.append(i)
-		available.sort_custom(func(a,b):return rings[a]>rings[b])
+		# Prefer the interior for the boss. Keep the near side approachable.
+		available.sort_custom(func(a,b):
+			if (rings[a]>=4)!=(rings[b]>=4):return rings[a]>=4
+			if fringe[a]!=fringe[b]:return fringe[a]<fringe[b]
+			return rings[a]>rings[b])
 		if area.has("boss"):
 			var boss=available.pop_front()
 			nodes[boss][0]=area.site
@@ -188,7 +209,7 @@ static func generate(config,seed_value):
 			if nodes[i][3] in required:required.erase(nodes[i][3])
 			else:spare.append(i)
 		for kind in required:
-			var pick=spare.pop_front()
+			var pick=spare.pop_back() if kind=="weak" else spare.pop_front()
 			nodes[pick][3]=kind
 			nodes[pick][0]=area.names[0]+suffix[kind]
 	# A few visible sites carry the memory of a specific mentor. Preserve the
@@ -269,7 +290,7 @@ static func generate(config,seed_value):
 			nodes[i][0]=["强盗营地","营地哨塔","营地栅门"][n]
 			nodes[i][3]="normal"
 			surges[i]=0
-	return {"camp":camp,"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"steps":config.steps,"cells":cells,"surges":surges}
+	return {"camp":camp,"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"steps":config.steps,"cells":cells,"fringe":fringe,"surges":surges}
 
 static func cell(map,i):
 	if map.has("cells"):return Vector2i(map.cells[i][0],map.cells[i][1])
