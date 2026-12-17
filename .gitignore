@@ -1,0 +1,45 @@
+# Per-machine installation, logs and credentials
+local.json
+.env
+.env.*
+*.local.*
+*.log
+*.user
+*.suo
+*.pfx
+*.snk
+*.pem
+*.key
+*.publishsettings
+*.DotSettings.user
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated files and test output
+[Bb]in/
+[Oo]bj/
+.godot/
+.mono/
+.import/
+artifacts/
+TestResults/
+export_credentials.cfg
+
+# External tools, game content and dependency binaries
+tools/
+cache/
+mods/
+decompiled/
+extracted/
+data_sts2_*/
+*.dll
+*.exe
+*.pdb
+*.pck
+*.zip
+*.nupkg
+*.dylib
+*.so

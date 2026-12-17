@@ -1,0 +1,12 @@
+{
+  "zhs": {
+    "base": "基地",
+    "travel": "前往",
+    "upgrade": "升级"
+  },
+  "eng": {
+    "base": "Base",
+    "travel": "Travel",
+    "upgrade": "Upgrade"
+  }
+}
