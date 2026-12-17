@@ -16,6 +16,7 @@ var assisting=""
 var next_frame=0
 var squad_note:Label
 var aim=-1
+var last_foe_motion=""
 var resident=""
 var focus_item=-1
 var pack_page=0
@@ -109,7 +110,7 @@ func _ready():
 		s.erase("local_camera")
 		if s.stage not in ["camp","report"] and saved is Array and saved.size()==3 and saved.all(func(n):return n is int):
 			camera=Vector2(saved[0],saved[1])/1000.
-			zoom=clampf(saved[2]/1000000.,.218,1.6)
+			zoom=clampf(saved[2]/1000000.,.1,1.6)
 			camera_ready=true
 	net=Link.new(g)
 	reframe()

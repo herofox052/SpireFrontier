@@ -1,0 +1,173 @@
+using System.Text.Json;
+using BaseLib.Abstracts;
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
+using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.ValueProps;
+
+namespace SpireFrontier;
+
+internal sealed record WildMove(string Name, int Damage = 0, string Element = "", int Hits = 1,
+    int Block = 0, int Strength = 0)
+{
+    internal AbstractIntent[] Intents()
+    {
+        List<AbstractIntent> list = [];
+        if (Damage > 0) list.Add(Hits == 1 ? new SingleAttackIntent(Damage) : new MultiAttackIntent(Damage, Hits));
+        if (Block > 0) list.Add(new DefendIntent());
+        if (Strength > 0) list.Add(new BuffIntent());
+        return list.ToArray();
+    }
+}
+
+internal sealed record WildSpec(string Name, int Hp, int Size, string Style, string Sheet,
+    int Row, WildMove[] Moves, int Threshold = 0, WildMove[]? Phase = null)
+{
+    private static readonly Dictionary<string,WildSpec> All = Read();
+    internal static WildSpec For(string id) => All[id];
+    private static Dictionary<string,WildSpec> Read()
+    {
+        using var stream = typeof(WildSpec).Assembly.GetManifestResourceStream("wildlife.json")!;
+        return JsonSerializer.Deserialize<Dictionary<string,WildSpec>>(stream,
+            new JsonSerializerOptions {PropertyNameCaseInsensitive=true})!;
+    }
+}
+
+public abstract class ForestEncounter<T>(RoomType type) : CustomEncounterModel(type, autoAdd:false),
+    ILocalizationProvider where T:ForestMonster
+{
+    private static T Unit => ModelDb.Monster<T>();
+    public override bool IsValidForAct(ActModel act) => false;
+    public override IEnumerable<MonsterModel> AllPossibleMonsters => [Unit];
+    protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() => [(Unit.ToMutable(), null)];
+    public List<(string,string)> Localization => new EncounterLoc(Unit.Spec.Name, "倒在了密林深处。");
+}
+
+public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizationProvider
+{
+    internal string Key => key;
+    internal WildSpec Spec => WildSpec.For(Key);
+    internal string Strike { get; private set; } = "";
+    internal int MotionSerial { get; private set; }
+    internal string Motion { get; private set; } = "";
+    internal string MotionElement { get; private set; } = "";
+    internal const string ArtRoot = "res://SpireFrontier/demo/";
+    public override bool HasDeathSfx => false;
+    public override bool ShouldShowInCompendium => false;
+    public override int MinInitialHp => Spec.Hp;
+    public override int MaxInitialHp => Spec.Hp;
+    protected override string VisualsPath => ArtRoot + "art/wildlife/" + Spec.Sheet + ".png";
+    private IEnumerable<WildMove> Moves => Spec.Moves.Concat(Spec.Phase ?? []);
+    private static string MoveId(int i) => $"FOREST_{i}_MOVE";
+    public List<(string,string)> Localization => new MonsterLoc(Spec.Name, Moves.Select((m,i)=>(MoveId(i),m.Name)));
+
+    internal WildMove? Announced => Moves.Where((m,i) => MoveId(i)==NextMove.Id).FirstOrDefault();
+    internal void Record(string action)
+    {
+        MotionSerial++;
+        Motion = action;
+        MotionElement = action=="Attack" ? Strike : "";
+    }
+
+    protected override MonsterMoveStateMachine GenerateMoveStateMachine()
+    {
+        var rotations = Moves.Select((m,i) => new MoveState(MoveId(i), _ => Act(m), m.Intents())).ToArray();
+        var states = new List<MonsterState>(rotations);
+        int boundary = Spec.Moves.Length;
+        for (int i=0; i<rotations.Length; i++)
+        {
+            if (i>=boundary) rotations[i].FollowUpState = rotations[i+1==rotations.Length ? boundary : i+1];
+            else if (Spec.Phase is null) rotations[i].FollowUpState = rotations[(i+1)%boundary];
+            else
+            {
+                var branch = new ConditionalBranchState("PHASE_"+i);
+                branch.AddState(rotations[boundary], () => Creature.CurrentHp*100 <= Spec.Threshold*Creature.MaxHp);
+                branch.AddState(rotations[(i+1)%boundary], () => true);
+                states.Add(branch);
+                rotations[i].FollowUpState = branch;
+            }
+        }
+        return new MonsterMoveStateMachine(states, rotations[0]);
+    }
+
+    private async Task Act(WildMove move)
+    {
+        if (move.Damage > 0)
+        {
+            Strike = move.Element;
+            try
+            {
+                await DamageCmd.Attack(move.Damage).FromMonster(this).WithHitCount(move.Hits)
+                    .WithAttackerAnim("Attack", .24f)
+                    .WithHitFx(Spec.Style=="heavy" ? "vfx/vfx_attack_blunt" : "vfx/vfx_attack_slash")
+                    .Execute(null);
+            }
+            finally { Strike = ""; }
+        }
+        else await CreatureCmd.TriggerAnim(Creature, "Cast", .32f);
+        if (!Creature.IsAlive) return;
+        if (move.Block>0) await CreatureCmd.GainBlock(Creature, move.Block, ValueProp.Move, null);
+        if (move.Strength>0) await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(),
+            Creature, move.Strength, Creature, null);
+    }
+
+    public override NCreatureVisuals CreateCustomVisuals()
+    {
+        var root = new NCreatureVisuals { Name = "ForestBody" };
+        void Add(Node node, string name)
+        {
+            node.Name=name;
+            root.AddChild(node);
+            node.Owner=root;
+            node.UniqueNameInOwner=true;
+        }
+        var unit = ResourceLoader.Load<PackedScene>(ArtRoot+"wild_actor.tscn").Instantiate<Node2D>();
+        unit.Call("configure", Key, Spec.Size);
+        Add(unit,"Visuals");
+        var height = Spec.Size + (Spec.Style=="float" ? 46 : 0);
+        var width = Spec.Size * (Spec.Style=="float" ? .84f : 1.06f);
+        Add(new Control {Position = new(-width/2,-height), Size=new(width,height),
+            MouseFilter=Control.MouseFilterEnum.Ignore},"Bounds");
+        Add(new Marker2D {Position = new(0,-height-72)},"IntentPos");
+        Add(new Marker2D {Position = new(0,-height*.52f)},"CenterPos");
+        Add(new Marker2D {Position = new(0,-height-22)},"OrbPos");
+        Add(new Marker2D {Position = new(-width*.3f,-height*.83f)},"TalkPos");
+        Add(new Control {MouseFilter=Control.MouseFilterEnum.Ignore},"FormVfx");
+        return root;
+    }
+}
+
+[HarmonyPatch]
+internal static class ForestPresentation
+{
+    [HarmonyPostfix, HarmonyPatch(typeof(NCreature),nameof(NCreature.SetAnimationTrigger))]
+    private static void Animate(NCreature __instance,string trigger)
+    {
+        if (__instance.Entity.Monster is not ForestMonster m || trigger is not ("Hit" or "Attack" or "Cast" or "Dead")) return;
+        m.Record(trigger);
+        __instance.Visuals.Body.Call("perform", trigger, m.MotionElement);
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(NCreature),nameof(NCreature.StartDeathAnim))]
+    private static void Death(NCreature __instance) => Animate(__instance,"Dead");
+
+    [HarmonyPostfix, HarmonyPatch(typeof(NIntent),nameof(NIntent.UpdateIntent))]
+    private static void Tint(NIntent __instance, AbstractIntent intent, Creature owner)
+    {
+        if (owner.Monster is not ForestMonster m) return;
+        var icon = __instance.GetNode<Sprite2D>("%Intent");
+        string tag = intent is AttackIntent ? m.Announced?.Element ?? "" : "";
+        if (tag=="") { icon.Material=null; return; }
+        var fx=new ShaderMaterial { Shader=ResourceLoader.Load<Shader>(ForestMonster.ArtRoot+"element.gdshader") };
+        fx.SetShaderParameter("toxin",tag=="poison");
+        icon.Material=fx;
+    }
+}

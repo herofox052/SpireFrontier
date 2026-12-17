@@ -64,7 +64,7 @@ internal sealed partial class EngineSession
             Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 300) / 100m;
             _max = request.GetProperty("max").GetInt32();
             var encounterName = request.GetProperty("encounter").GetString();
-            var encounter = ModelDb.AllEncounters.FirstOrDefault(e => e.GetType().Name == encounterName)
+            var encounter = ForestLineup.Resolve(encounterName) ?? ModelDb.AllEncounters.FirstOrDefault(e => e.GetType().Name == encounterName)
                 ?? throw new InvalidOperationException($"Unknown encounter: {encounterName}");
             var old = SaveManager.Instance.Progress;
             Progress = ProgressState.FromSerializable(old.ToSerializable(), new DeserializationContext());

@@ -1,0 +1,178 @@
+extends Node2D
+# Each pose is painted separately. Keep ground contact fixed, then move the
+# whole actor along the step, leap or recoil trajectory. Times are seconds.
+const BOX={
+	"breeze_wisp":[[107,25,321,430],[534,49,424,375],[1078,39,397,406]],
+	"oak_walker":[[35,524,440,446],[531,529,476,441],[1063,527,446,444]],
+	"bramble_bear":[[36,79,442,365],[511,52,498,407],[1086,40,417,411]],
+	"blight_oak":[[21,526,459,451],[491,533,517,461],[1088,530,431,456]],
+	"grove_warden":[[40,12,393,460],[484,79,539,390],[1101,14,399,455]],
+	"air_elemental":[[18,518,414,483],[471,532,539,465],[1081,530,430,467]],
+	"gale_sentinel":[[12,22,432,440],[487,58,557,392],[1091,40,417,423]],
+	"cyclone_engine":[[51,537,384,451],[490,545,529,444],[1097,536,412,452]],
+	"sylph_crown":[[52,10,357,482],[452,34,565,445],[1080,23,429,467]],
+	"viper":[[33,611,382,354],[475,612,539,355],[1086,577,423,389]],
+	"widow":[[26,121,444,341],[528,65,454,399],[1073,109,435,348]],
+	"bog_toad":[[22,639,443,313],[501,601,518,366],[1065,587,454,385]],
+	"husk_centipede":[[56,63,368,391],[511,51,466,404],[1126,68,355,393]],
+	"scorpion_regent":[[18,533,438,444],[504,534,509,427],[1073,531,438,430]],
+}
+const ROOT="res://SpireFrontier/demo/"
+static var models={}
+var key=""
+var kind=""
+var px=0.
+var phase=0.
+var elapsed=0.
+var event=""
+var element=""
+var pose=-1
+var foot=0.
+var ratio=1.
+var art:Sprite2D
+var shadow:Sprite2D
+var anchor=Vector2.ZERO
+var motions=0
+var frames=[]
+
+func configure(id,span):
+	if models.is_empty():models=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"wildlife.json"))
+	var data=models[id]
+	key=id
+	kind=data.style
+	px=float(span)
+	var boxes=BOX[id]
+	ratio=px/maxf(boxes[0][2],boxes[0][3])
+	var lift=px*.19 if kind=="float" else 0.
+	anchor=Vector2(0,-lift)
+	phase=fmod(px*.18,TAU)
+	var slope=Gradient.new()
+	slope.colors=PackedColorArray([Color("160d1bd0"),Color("21192b91"),Color("100a2200")])
+	slope.offsets=PackedFloat32Array([0.,.48,1.])
+	var ao=GradientTexture2D.new()
+	ao.gradient=slope
+	ao.fill=GradientTexture2D.FILL_RADIAL
+	ao.fill_from=Vector2(.5,.5)
+	ao.fill_to=Vector2(1.,.5)
+	shadow=Sprite2D.new()
+	shadow.texture=ao
+	shadow.scale=Vector2(px*1.21,px*.23)/ao.get_size()
+	shadow.position.y=-px*.012
+	add_child(shadow)
+	var sheet=load(ROOT+"art/wildlife/"+data.sheet+".png")
+	for rect in boxes:
+		var sub=AtlasTexture.new()
+		sub.atlas=sheet
+		sub.region=Rect2(rect[0],rect[1],rect[2],rect[3])
+		sub.filter_clip=true
+		frames.append(sub)
+	art=Sprite2D.new()
+	art.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.scale=Vector2.ONE*ratio
+	art.material=ShaderMaterial.new()
+	art.material.shader=preload("res://SpireFrontier/demo/forest_ink.gdshader")
+	add_child(art)
+	change(0)
+	art.position=anchor
+	queue_redraw()
+
+func change(index):
+	if pose==index:return
+	pose=index
+	art.texture=frames[index]
+	art.offset=Vector2(0,-art.texture.get_height()*.5+3)
+	if kind=="float":art.offset.y=(art.texture.get_height()-frames[0].get_height())*.5+art.offset.y
+
+func perform(action,tag=""):
+	if event=="Dead" or not art:return
+	event=action
+	motions+=1
+	element=tag
+	elapsed=0.
+	if action=="Hit" or action=="Dead":change(2)
+	if action=="Attack":change(0)
+	queue_redraw()
+
+func _process(dt):
+	if not art:return
+	phase+=dt
+	elapsed+=dt
+	var pos=anchor
+	var flash=0.
+	var turn=0.
+	var t=elapsed
+	if kind=="float":pos+=Vector2(4.*sin(phase*1.9),7.*cos(phase*2.45))
+	if event=="Dead":
+		var r=clampf(t/.44,0.,1.)
+		art.modulate.a=1.-r
+		shadow.modulate.a=1.-r
+		turn=.27*r
+		pos+=Vector2(18*r,px*.19*r*r)
+		flash=.4*(1.-r)
+		if r>=1.:set_process(false)
+	elif event=="Hit":
+		var r=clampf(t/.32,0.,1.)
+		var impulse=sin(pow(r,.54)*PI)
+		pos+=Vector2(px*.124*impulse,-px*.042*impulse)
+		turn=impulse*.099
+		flash=maxf(0.,1.-r*2.3)
+		if r>.78:change(0)
+		if r>=1.:event=""
+	elif event=="Attack":
+		var windup=.105
+		var r=clampf((t-windup)/.41,0.,1.)
+		var thrust=sin(PI*pow(r,.65))
+		pos.x+=px*(.068*sin(PI*clampf(t/windup,0.,1.))-thrust*(.31 if kind=="heavy" else .53))
+		if kind=="jump":pos.y-=px*.39*4.*r*(1.-r)
+		if kind=="float":pos.y+=thrust*px*.09
+		turn=(.09 if t<windup else -.035)*sin(PI*clampf(t/.5,0.,1.))
+		change(1 if t>=windup and r<.79 else 0)
+		if r>=1.:event=""
+	elif event=="Cast":
+		turn=-.045*sin(PI*clampf(t/.52,0.,1.))
+		flash=.38*sin(PI*clampf(t/.52,0.,1.))
+		if t>=.52:event=""
+	else:
+		turn=sin(phase*2.)*(.016 if kind=="heavy" else .028)
+		if pose!=0:change(0)
+	art.position=pos
+	art.rotation=turn
+	art.material.set_shader_parameter("impact",flash)
+	shadow.position.x=pos.x*.86
+	if event!="Dead":shadow.modulate.a=clampf(1.+pos.y/px,.38,1.)
+	queue_redraw()
+
+func _draw():
+	if not art:return
+	var flying=kind=="float"
+	if flying and event!="Dead":
+		for i in 3:
+			var time=fmod(phase*.57+.33*i,1.)
+			var pt=Vector2(sin(time*4.+i*3.1)*.36,-.58*time)*px
+			draw_circle(pt,1.9,Color(.64,1.,.93,.7*sin(PI*time)),true,-1.,true)
+	if event=="":return
+	var t=clampf((elapsed-.085)/.36,0.,1.)
+	var tone=Color("65e7fa") if element=="wind" else Color("c1ff52") if element=="poison" else Color("ffdb92")
+	if event=="Attack" and t>0. and t<1.:
+		var src=Vector2(-.28,-.48)*px
+		if element=="wind":
+			for j in 3:
+				var trace=PackedVector2Array()
+				for a in 18:
+					var u=a/17.
+					trace.append(src+Vector2(-2.1*t-.35*sin(PI*u)-.1*j,-.42+.78*u-.1*j)*px)
+				draw_polyline(trace,Color(tone,sin(PI*t)*(.83-.21*j)),maxf(1.,px*.022-j),true)
+		elif element=="poison":
+			for j in 7:
+				var center=src+Vector2(-(1.65+.2*sin(j*1.7))*t,-(.6+.085*j)*t+.97*t*t)*px
+				var radius=px*(.019+.006*(j%3))
+				draw_circle(center,radius,Color(tone,sin(PI*t)),true,-1.,true)
+				draw_circle(center-Vector2.ONE*radius*.29,radius*.34,Color(1.,1.,.75,sin(PI*t)))
+	if event in ["Cast","Dead","Hit"]:
+		var progress=clampf(elapsed/(.24 if event=="Hit" else .5),0.,1.)
+		for i in 9:
+			var base=Vector2(-.26,-.48) if event=="Hit" else Vector2(0,-.3)
+			var angle=i*2.4
+			var a=Vector2.from_angle(angle)
+			var point=(base+a*(.08+.25*progress)+Vector2(0,-.42*progress+.38*progress*progress))*px
+			draw_line(point,point+a*px*.065,Color(tone,1.-progress),2.8,true)

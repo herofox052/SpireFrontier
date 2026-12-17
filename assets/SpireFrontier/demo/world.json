@@ -403,6 +403,90 @@
               "狼啸",
               "角峰"
             ]
+          },
+          {
+            "name": "精灵之森",
+            "weak": [
+              "breeze_wisp",
+              "oak_walker",
+              "bramble_bear"
+            ],
+            "normal": [
+              "breeze_wisp",
+              "oak_walker",
+              "bramble_bear"
+            ],
+            "elite": [
+              "blight_oak"
+            ],
+            "boss": [
+              "grove_warden"
+            ],
+            "site": "冠鹿庭",
+            "color": "25745c",
+            "names": [
+              "羽叶",
+              "栎心",
+              "灵泉",
+              "榛果",
+              "萤火"
+            ]
+          },
+          {
+            "name": "风元素圣所",
+            "weak": [
+              "breeze_wisp",
+              "air_elemental",
+              "gale_sentinel"
+            ],
+            "normal": [
+              "breeze_wisp",
+              "air_elemental",
+              "gale_sentinel"
+            ],
+            "elite": [
+              "cyclone_engine"
+            ],
+            "boss": [
+              "sylph_crown"
+            ],
+            "site": "风王殿",
+            "color": "267898",
+            "names": [
+              "风轮",
+              "浮石",
+              "回响",
+              "羽塔",
+              "云岚"
+            ]
+          },
+          {
+            "name": "毒瘴灌木林",
+            "weak": [
+              "viper",
+              "widow",
+              "bog_toad"
+            ],
+            "normal": [
+              "viper",
+              "widow",
+              "bog_toad"
+            ],
+            "elite": [
+              "husk_centipede"
+            ],
+            "boss": [
+              "scorpion_regent"
+            ],
+            "site": "王蝎巢",
+            "color": "78831c",
+            "names": [
+              "毒刺",
+              "孢囊",
+              "蛙鸣",
+              "蝎尾",
+              "缠丝"
+            ]
           }
         ],
         "incursion": 8,
@@ -417,8 +501,8 @@
           "rescue": 3
         },
         "cluster_size": [
-          16,
-          28
+          12,
+          16
         ],
         "woods": [
           "野荷",
@@ -431,7 +515,12 @@
           "幽谷",
           "长风",
           "古松"
-        ]
+        ],
+        "surge": {
+          "chance": 5,
+          "min": 40,
+          "max": 75
+        }
       },
       "reward_weights": [
         65,

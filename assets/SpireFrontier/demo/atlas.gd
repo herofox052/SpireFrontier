@@ -23,6 +23,28 @@ var lit={}
 var known={}
 var fog
 var scout
+var lower=Vector2(INF,INF)
+var upper=Vector2(-INF,-INF)
+var overview=1.
+func rating(i):
+	return ("%.2f"%(g.danger(i)/100.)).trim_suffix("0").trim_suffix(".0")+" 倍"
+
+# A single soft pigment stamp is shared by every visible patch.
+static var wash:ImageTexture
+static func pigment():
+	if wash:return wash
+	var image=Image.create(128,128,false,Image.FORMAT_RGBA8)
+	var noise=FastNoiseLite.new()
+	noise.frequency=.083
+	for y in 128:
+		for x in 128:
+			var r=Vector2(x-63.5,y-63.5).length()/64.
+			var n=noise.get_noise_2d(x,y)
+			var density=(1.-smoothstep(.38,.91,r+.13*n))*(.85+.19*n)
+			image.set_pixel(x,y,Color(1.,1.,1.,density))
+	image.generate_mipmaps()
+	wash=ImageTexture.create_from_image(image)
+	return wash
 
 func attach(view,inspect):
 	v=view
@@ -35,6 +57,11 @@ func attach(view,inspect):
 	for i in g.s.visited:known[i]=true
 	for n in m.nodes:
 		coords.append(Vector2(n[1],n[2]) if g.s.has("layout") else Vector2(155+n[1]*.94,70+n[2]*.96))
+		lower=lower.min(coords.back())
+		upper=upper.max(coords.back())
+	if m.has("rings"):
+		var span=upper-lower
+		overview=minf(1320./maxf(1.,span.x),555./maxf(1.,span.y))
 	fog=ShaderMaterial.new()
 	fog.shader=preload("res://SpireFrontier/demo/mist.gdshader")
 	fog.set_shader_parameter("clouds",v.texture("res://images/vfx/noise_cloud_seamless.png"))
@@ -72,8 +99,8 @@ func controls():
 	v.button("回到当前位置",1268,661,133,37,frame.bind(false),4,15)
 	select(-1)
 func frame(all):
-	v.camera=coords[0 if all else g.s.pos]
-	v.zoom=.218 if all and m.has("rings") else 1.
+	v.camera=(lower+upper)*.5 if all else coords[g.s.pos]
+	v.zoom=overview if all else 1.
 	select(-1)
 	queue_redraw()
 func scout_pool(i,effect):
@@ -100,7 +127,7 @@ func scout_pool(i,effect):
 	v.panel(20,15,44,44,"ecd6ad","ab8756",22)
 	v.image(v.MAP+SYMBOL[kind]+".tres",23,18,38,38)
 	v.tx(title,76,11,270,34,22,v.GOLD)
-	v.tx("强度  "+effect,336,11,124,34,18,v.TEAL,2)
+	v.tx(("强敌  " if g.surge(i)>0 else "强度  ")+effect,322,11,142,34,18,"ff9775" if g.surge(i)>0 else v.TEAL,2)
 	v.tx(LEGEND[kind],76,43,230,29,16,v.DIM)
 	if groups.size()>1:v.tx("本地 %d%%"%roundi(local.weight*100./total),320,43,140,29,16,v.IVORY,2)
 	for j in ids.size():
@@ -120,7 +147,7 @@ func scout_pool(i,effect):
 			if name not in names:names.append(name)
 		var y=92+46*ids.size()+(j-1)*68
 		v.panel(17,y,450,62,"183543","294654",6)
-		v.tx(group.name+"乱入   %d%%"%roundi(group.weight*100./total),29,y+1,422,28,16,v.TEAL)
+		v.tx(group.name+"乱入   %.1f%%"%(group.weight*100./total),29,y+1,422,28,16,v.TEAL)
 		v.tx("、".join(names),29,y+27,427,30,15,v.IVORY)
 	v.book=previous
 	v.Motion.appear(scout,0.,5)
@@ -136,14 +163,14 @@ func select(i):
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if i in near else Control.CURSOR_DRAG
 	var j=i if i>=0 else g.s.pos
 	var n=m.nodes[j]
-	var effect="%.1f 倍"%(g.danger(j)/100.)
+	var effect=rating(j)
 	var label=m.generator.biomes[zone_id(j)].name if zone_id(j)>=0 else m.title
 	var line=label+"   ·   "+n[0]+"     "+LEGEND[n[3]]
-	if m.has("rings"):line+="    ·    第 %d 圈"%m.rings[j]
+	if m.has("rings") and m.rings[j]>0:line+="    ·    第 %d 圈"%m.rings[j]
 	var combat=n[3] in g.BATTLES
 	if combat:
 		if i>=0 and not ally_fighting(i):scout_pool(j,effect)
-		line+="    "+effect
+		line+=("    ·    强敌  " if g.surge(j)>0 else "    ")+effect
 	if i>=0 and i!=g.s.pos and cleared(i):line+="  ·  已探索"
 	summary.text=line
 	if i<0:hint.text=g.s.news
@@ -174,7 +201,7 @@ func _gui_input(event):
 			if pressed_at.distance_to(p)>5:moved=true
 			if moved:
 				v.camera-=(p-pressed_at)/v.zoom
-				v.camera=v.camera.clamp(Vector2(-1216,-827),Vector2(2656,1637))
+				v.camera=v.camera.clamp(lower,upper)
 				pressed_at=p
 				select(-1)
 				return
@@ -183,7 +210,7 @@ func _gui_input(event):
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			var old=v.zoom
-			v.zoom=clampf(old*(1.2 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.2),.218,1.6)
+			v.zoom=clampf(old*(1.2 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1./1.2),minf(overview,.218),1.6)
 			v.camera+=(p-MID)*(1./old-1./v.zoom)
 			select(locate(p))
 		if event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:return
@@ -222,17 +249,12 @@ func _draw():
 		if not rect.has_point(p):continue
 		visible_ids.append(i)
 		if zone_id(i)<0:continue
-		var tint=Color(zone_color(i),.27 if lit.has(i) else .34)
-		var poly=PackedVector2Array()
-		var origin=MID+(Vector2(720+round((coords[i].x-720)/88.)*88,405+round((coords[i].y-405)/112.)*112)-v.camera)*z
-		for j in 6:
-			var a=PI/6.+j*PI/3.
-			poly.append(origin+Vector2(102*cos(a),75*sin(a))*z)
-		draw_colored_polygon(poly,tint)
-		# Small ink drops, leaves and claw marks on the game parchment.
+		var tint=Color(zone_color(i),.43 if lit.has(i) else .32)
+		var spread=Vector2(181,124)*z
+		draw_texture_rect(pigment(),Rect2(p-spread,2.*spread),false,tint)
 		if lit.has(i) and z>.64 and i%3==0:
 			var mark=p+Vector2(51,-25)*z
-			tint.a=.44
+			tint.a=.72
 			match m.biomes[i]:
 				0:
 					draw_circle(mark,8*z,tint)
@@ -244,6 +266,18 @@ func _draw():
 				2:
 					for j in 3:
 						draw_line(mark+Vector2(j*5,-9)*z,mark+Vector2(j*5-8,9)*z,tint,2.4*z,true)
+				3:
+					for j in 5:
+						var d=Vector2.from_angle(j*TAU/5.)*z
+						draw_colored_polygon(PackedVector2Array([mark,mark+d.rotated(.5)*7,mark+d*14,mark+d.rotated(-.5)*7]),tint)
+				4:
+					for j in 3:
+						var start=mark+Vector2(-11,j*7-6)*z
+						draw_line(start,start+Vector2(15,0)*z,tint,2*z,true)
+						draw_arc(start+Vector2(15,-3)*z,3*z,-PI,PI*.5,10,tint,2*z,true)
+				5:
+					for j in [Vector2(-7,-7),Vector2(7,-5),Vector2(0,7)]:
+						draw_arc(mark+j*z,5*z,0,TAU,14,tint,2*z,true)
 	var wave=sin(Time.get_ticks_msec()*.004)
 	for edge in m.edges:
 		if not known.has(edge[0]) or not known.has(edge[1]):continue
@@ -274,11 +308,17 @@ func _draw():
 		draw_arc(p,radius,0,TAU,30,Color(zone_color(i)),maxf(1,3*z),true)
 		var icon=icons[kind]
 		if icon and kind!="plain":draw_texture_rect(icon,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color.WHITE if not done or here else Color("635443a4"))
+		if g.surge(i)>0:
+			var danger_mark=p+Vector2(.84,-.77)*radius
+			draw_circle(danger_mark,maxf(4,11*z),Color("fbd17a"))
+			draw_circle(danger_mark,maxf(3,9.8*z),Color("ac3220"))
+			if z>.5:stamp("!",danger_mark,roundi(16*z),"fff1bf")
 		if mate:stamp("队友",p+Vector2(0,-radius-15),15,"83e8ff")
 		if z<.61 and not (kind in ["exit","boss"] or here):continue
 		if here or kind in ["boss","exit"] or hover==i or (z>.7 and kind!="plain" and (live or not done)):
 			var text=n[0] if kind in ["exit","boss"] or hover==i else LEGEND[kind]
 			if here:text="你在这里"
-			elif kind in g.BATTLES:text=LEGEND[kind]+"  %.1f倍"%(g.danger(i)/100.)
+			elif kind=="boss":text=n[0]+("  "+rating(i) if z>.65 else "")
+			elif kind in g.BATTLES:text=("强敌" if g.surge(i)>0 else LEGEND[kind])+"  "+rating(i)
 			elif done:text="✓ "+text
 			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")

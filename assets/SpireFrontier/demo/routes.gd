@@ -1,5 +1,5 @@
 extends RefCounted
-# A jittered axial grid. All edges join actual neighbours, so paths never cross.
+# Store logical neighbours separately from the warped parchment coordinates.
 const DIR=[Vector2i(1,0),Vector2i(0,1),Vector2i(-1,1),Vector2i(-1,0),Vector2i(0,-1),Vector2i(1,-1)]
 
 static func shuffled(a,rng):
@@ -22,11 +22,51 @@ static func ring(radius,start,sign):
 static func distance(p):
 	return maxi(absi(p.x),maxi(absi(p.y),absi(p.x+p.y)))
 
-# Start each patch at a different interior cell. Growing from its frontier
-# keeps it contiguous and lets the ordinary forest wind between patches.
-static func clusters(rows,config,rng):
+static func plane(pt):
+	return Vector2(pt.x+pt.y*.5,pt.y*.8660254)
+
+# Grow lobes along broad, seed-dependent directions. Requiring two earlier
+# neighbours gives the edge builder a connected graph even at narrow tips.
+static func shape(rows,radius,rng):
+	var cells={}
+	var goal=1+3*radius*(radius+1)
+	var scores={}
+	var a=rng.randf()*TAU
+	var b=rng.randf()*TAU
+	var c=rng.randf()*TAU
+	for row in rows:
+		for pt in row:
+			if distance(pt)<=7:
+				cells[pt]=true
+				continue
+			var v=plane(pt)
+			var theta=v.angle()
+			var weight=1.+.24*cos(3*theta+a)+.14*sin(2*theta+b)+.12*cos(theta+c)
+			scores[pt]=v.length()/weight+rng.randf_range(-.52,.52)
+	var candidates=scores.keys()
+	candidates.sort_custom(func(x,y):return scores[x]<scores[y])
+	while cells.size()<goal:
+		for pt in candidates:
+			if cells.has(pt):continue
+			var count=0
+			for d in DIR:
+				if cells.has(pt+d):count+=1
+			if count<2:continue
+			cells[pt]=true
+			if cells.size()==goal:break
+	return cells
+
+# Long waves compress and stretch different areas of the same map.
+static func offset(v,phase):
+	return Vector2(.66*sin(.55*v.x+phase.x)+.34*sin(.71*v.y+phase.y),
+		.48*sin(.59*v.y-phase.y)+.21*sin(.64*v.x-phase.x))
+
+static func clusters(mask,reserved,config,rng):
 	var seeds=[]
-	for r in range(3,rows.size()-3):seeds.append_array(rows[r])
+	var margin=ring(2,0,1)
+	for p in mask:
+		if distance(p)<4 or p in reserved:continue
+		if margin.all(func(d):return mask.has(p+d)):seeds.append(p)
 	seeds=shuffled(seeds,rng)
 	var centers=[]
 	var occupied={}
@@ -40,16 +80,17 @@ static func clusters(rows,config,rng):
 				best=clearance
 				center=p
 				if best==7:break
-		if best<4:break
 		centers.append(center)
 		occupied[center]=z
+	for z in centers.size():
+		var center=centers[z]
 		var frontier=[]
 		var target=rng.randi_range(config.cluster_size[0],config.cluster_size[1])
 		var cell=center
 		for step in range(1,target):
 			for d in DIR:
 				var pt=cell+d
-				if not occupied.has(pt) and distance(pt)>1 and distance(pt-center)<=3 and pt not in frontier:
+				if mask.has(pt) and pt not in reserved and not occupied.has(pt) and distance(pt)>1 and distance(pt-center)<=3 and pt not in frontier:
 					frontier.append(pt)
 			if frontier.is_empty():break
 			var lowest=INF
@@ -70,24 +111,32 @@ static func generate(config,seed_value):
 	var sign=1 if rng.randi()%2==0 else -1
 	var radius=config.radius
 	var rows=[[Vector2i.ZERO]]
-	for r in range(1,radius+1):rows.append(ring(r,start,sign))
+	for r in range(1,ceili(radius*1.65)+1):rows.append(ring(r,start,sign))
+	var mask=shape(rows,radius,rng)
+	var phase=Vector2(rng.randf(),rng.randf())*TAU
 	# First steps and two opposing landmarks stay reachable in every orientation.
 	var points={0:rows[0][0],1:rows[1][0],2:rows[1][1],3:rows[2][1],5:rows[2][2]}
-	var first=rng.randi_range(0,6*radius-1)
-	for pair in [[8,0],[12,3],[13,1],[36,4]]:
-		points[pair[0]]=rows[radius][(first+radius*pair[1])%(6*radius)]
+	var axis=rng.randf()*TAU
+	for item in [[8,0],[12,2],[13,1],[36,3]]:
+		var direction=Vector2.from_angle(axis+item[1]*PI*.5)
+		var far=0.
+		for pt in mask:
+			if distance(pt)<=7:continue
+			var v=plane(pt)
+			var score=v.dot(direction)-absf(v.cross(direction))*.55
+			if score>far and pt not in points.values():
+				points[item[0]]=pt
+				far=score
 	var inner=shuffled([4,14,15,16],rng)
 	for j in 4:points[inner[j]]=rows[1][j+2]
-	var free=[]
-	for r in range(2,radius+1):
-		for p in rows[r]:
-			if not points.values().has(p):free.append(p)
-	free=shuffled(free,rng)
+	var reserved=points.values()
+	var free=shuffled(mask.keys().filter(func(p):return p not in reserved),rng)
 	var ids={}
 	var nodes=[]
 	var rings=[]
 	var biomes=[]
-	var patches=clusters(rows,config,rng)
+	var cells=[]
+	var patches=clusters(mask,reserved,config,rng)
 	var kinds=[]
 	for kind in config.weights:
 		for count in config.weights[kind]:kinds.append(kind)
@@ -96,13 +145,16 @@ static func generate(config,seed_value):
 	for i in 1+3*radius*(radius+1):
 		var p=points[i] if points.has(i) else free.pop_back()
 		ids[p]=i
-		var r=maxi(abs(p.x),maxi(abs(p.y),abs(p.x+p.y)))
+		var r=distance(p)
 		rings.append(r)
-		var x=720+176*p.x+88*p.y
-		var y=405+112*p.y
+		cells.append([p.x,p.y])
+		var v=plane(p)
+		v+=offset(v,phase)-offset(Vector2.ZERO,phase)
+		var x=720+roundi(176*v.x)
+		var y=405+roundi(130*v.y)
 		if i!=0:
-			x+=rng.randi_range(-13,13)
-			y+=rng.randi_range(-7,7)
+			x+=rng.randi_range(-17,17)
+			y+=rng.randi_range(-8,8)
 		var zone=patches.get(p,-1)
 		biomes.append(zone)
 		var info=[]
@@ -115,24 +167,30 @@ static func generate(config,seed_value):
 			var key=names[rng.randi_range(0,names.size()-1)]+suffix[kind]
 			sequence[key]=sequence.get(key,0)+1
 			info=[key+" "+str(sequence[key]),kind]
-		if not config.places.has(str(i)) and r in [5,8] and rows[r].find(p)%(2*r)==0:info=[["藤桥","石阶","溪舟"][int(rows[r].find(p)/(2*r))]+"渡口 · "+str(r),"exit"]
+		if not config.places.has(str(i)) and r in [4,7] and rows[r].find(p)%(2*r)==0:info=[["藤桥","石阶","溪舟"][int(rows[r].find(p)/(2*r))]+"渡口 · "+str(r),"exit"]
 		var node=[info[0],x,y,info[1]]
 		if info.size()>2:node.append(info[2])
 		nodes.append(node)
 	# Even the smallest patch has an encounter representative of its pool.
 	for zone in config.biomes.size():
-		for kind in ["normal","elite","weak"]:
-			var pick=-1
-			for i in nodes.size():
-				if biomes[i]!=zone:continue
-				if nodes[i][3]==kind:
-					pick=-1
-					break
-				if config.places.has(str(i)) or nodes[i][3]=="exit" or (kind=="elite" and rings[i]<4):continue
-				if nodes[i][3] in ["event","rest","cache","rescue","plain"]:pick=i
-			if pick>=0:
-				nodes[pick][3]=kind
-				nodes[pick][0]=config.biomes[zone].names[0]+suffix[kind]
+		var area=config.biomes[zone]
+		var available=[]
+		for i in nodes.size():
+			if biomes[i]==zone and nodes[i][3]!="exit":available.append(i)
+		available.sort_custom(func(a,b):return rings[a]>rings[b])
+		if area.has("boss"):
+			var boss=available.pop_front()
+			nodes[boss][0]=area.site
+			nodes[boss][3]="boss"
+		var required=["elite","normal","weak"]
+		var spare=[]
+		for i in available:
+			if nodes[i][3] in required:required.erase(nodes[i][3])
+			else:spare.append(i)
+		for kind in required:
+			var pick=spare.pop_front()
+			nodes[pick][3]=kind
+			nodes[pick][0]=area.names[0]+suffix[kind]
 	var edges=[]
 	var counts=[]
 	counts.resize(nodes.size())
@@ -143,25 +201,36 @@ static func generate(config,seed_value):
 		edges.append(link)
 		counts[a]+=1
 		counts[b]+=1
-	# One inward path per point ensures connectivity. Add loops and repair dead ends.
-	for r in range(1,radius+1):
-		var row=rows[r]
-		for i in row.size():
-			var a=row[i]
-			var inward=[]
-			for d in DIR:
-				if rows[r-1].has(a+d):inward.append(ids[a+d])
-			var b=ids[a]
-			var pick=rng.randi_range(0,inward.size()-1)
-			join.call(b,inward[pick])
-			if inward.size()>1 and rng.randf()<.37:join.call(b,inward[1-pick])
-			if rng.randf()<.42:join.call(b,ids[row[(i+1)%row.size()]])
-	for edge in [[1,3],[2,3],[2,5]]:join.call(edge[0],edge[1])
-	for r in range(radius,0,-1):
-		var row=rows[r]
-		for i in row.size():
-			if counts[ids[row[i]]]<2:join.call(ids[row[i]],ids[row[posmod(i+(-1 if rng.randi()%2 else 1),row.size())]])
-	return {"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"steps":config.steps}
+	var previous={}
+	for p in mask:
+		var earlier=[]
+		for d in DIR:
+			if previous.has(p+d):earlier.append(ids[p+d])
+		previous[p]=true
+		if earlier.is_empty():continue
+		var pick=rng.randi_range(0,earlier.size()-1)
+		for j in earlier.size():
+			if j==pick or rng.randf()<.39:join.call(ids[p],earlier[j])
+	for edge in [[0,1],[0,2],[0,4],[0,14],[0,15],[0,16],[1,3],[2,3],[2,5]]:join.call(edge[0],edge[1])
+	for p in mask:
+		var id=ids[p]
+		if counts[id]>=2:continue
+		for d in shuffled(DIR,rng):
+			if ids.has(p+d):join.call(id,ids[p+d])
+			if counts[id]>=2:break
+	# Roll once at embarkation, never on hover or on an engine retry.
+	var surges=[]
+	for i in nodes.size():
+		var boost=0
+		if config.has("surge") and not config.places.has(str(i)) and rings[i]>=2 and rings[i]<=8 and nodes[i][3] in ["weak","normal","elite"]:
+			if rng.randi_range(1,100)<=config.surge.chance:
+				boost=rng.randi_range(config.surge.min,config.surge.max)
+		surges.append(boost)
+	return {"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"steps":config.steps,"cells":cells,"surges":surges}
+
+static func cell(map,i):
+	if map.has("cells"):return Vector2i(map.cells[i][0],map.cells[i][1])
+	return axial(map.nodes[i])
 
 # Jitter never reaches half a cell, so the unjittered axial coordinates
 # can be reconstructed even when loading an existing 0.5 expedition.
@@ -173,9 +242,9 @@ static func sight(map,pos):
 	var radius=map.get("sight",2)
 	var lit={pos:true}
 	if map.has("rings"):
-		var anchor=axial(map.nodes[pos])
+		var anchor=cell(map,pos)
 		for i in map.nodes.size():
-			var d=axial(map.nodes[i])-anchor
+			var d=cell(map,i)-anchor
 			if maxi(absi(d.x),maxi(absi(d.y),absi(d.x+d.y)))<=radius:lit[i]=true
 	else:
 		for step in radius:

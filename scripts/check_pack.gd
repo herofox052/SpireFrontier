@@ -29,6 +29,20 @@ func _initialize() -> void:
             push_error("Invalid camp art " + item)
             quit(1)
             return
+    var actor = load("res://SpireFrontier/demo/wild_actor.tscn")
+    var data = JSON.parse_string(FileAccess.get_file_as_string("res://SpireFrontier/demo/wildlife.json"))
+    if not actor is PackedScene or not data is Dictionary or data.size()<14:
+        push_error("Missing forest enemies")
+        quit(1)
+        return
+    for key in data:
+        var unit = actor.instantiate()
+        unit.configure(key,data[key].size)
+        if unit.frames.size()!=3 or not unit.art.texture or not unit.art.texture.atlas:
+            push_error("Missing animation frames for "+key)
+            quit(1)
+            return
+        unit.free()
     var ui = demo.instantiate()
     var view = load("res://SpireFrontier/demo/native.gd")
     var ready = ui.has_method("render") and view != null and view.can_instantiate()

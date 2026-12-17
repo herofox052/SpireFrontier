@@ -165,6 +165,12 @@ func backdrop(layer):
 	if fg:bg.get_node("Foreground").add_child(fg)
 
 func creature(layer,id,x,y,high,hero=false):
+	if g.world.wildlife.has(id):
+		var actor=v.texture("res://SpireFrontier/demo/wild_actor.tscn").instantiate()
+		actor.configure(id,minf(high,g.world.wildlife[id].size*.76))
+		actor.position=Vector2(x,y)
+		layer.add_child(actor)
+		return actor
 	if not ClassDB.class_exists("SpineSprite"):return
 	var visual=scene("creature_visuals/"+id)
 	if not visual:return
@@ -319,6 +325,12 @@ func fan(holder):
 			piece.scale=Vector2.ONE*.595
 			piece.rotation=tilt)
 
+func tint_attack(icon,element):
+	if element=="":return
+	icon.material=ShaderMaterial.new()
+	icon.material.shader=preload("res://SpireFrontier/demo/element.gdshader")
+	icon.material.set_shader_parameter("toxin",element=="poison")
+
 func combat():
 	var room=scene("rooms/combat_room")
 	if not room:return false
@@ -373,6 +385,7 @@ func combat():
 	holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	holder.scale=Vector2.ONE/.75
 	var buffs=[]
+	if h.get("poison",0):buffs.append("中毒 "+str(h.poison))
 	if h.str+h.temp:status_icon("strength",h.str+h.temp,hero_x-125,484)
 	if h.dex+h.tempdex:status_icon("dexterity",h.dex+h.tempdex,hero_x+87,484)
 	for key in h.powers:
@@ -383,14 +396,21 @@ func combat():
 		if e[st[0]]:
 			status_icon({"vuln":"vulnerable","str":"strength"}.get(st[0],st[0]),e[st[0]],foe-77+stat*45,483)
 			stat+=1
-	health(foe,453,e.name,e.hp,e.max,0,"")
+	health(foe,453,e.name,e.hp,e.max,e.get("block",0),"")
 	var intent=scene("combat/intent")
 	place(root,intent,foe-30,110,64,64,.93)
 	hide_all(intent,["IntentHolder/IntentParticle"])
 	var icon=intent.get_node("IntentHolder/Intent")
 	icon.texture=v.texture("res://images/packed/intents/attack/intent_attack_"+str(clampi(1+int(g.incoming()/6),1,5))+".png")
 	icon.scale=Vector2.ONE*.63
-	caption(str(g.incoming()),foe-22,155,44,37,23)
+	var move=g.current_move()
+	tint_attack(icon,move.get("element",""))
+	var label=str(g.incoming())
+	if move.get("hits",1)>1:label+="×"+str(move.hits)
+	if move and not move.get("damage",0):
+		icon.visible=false
+		label=move.name
+	caption(label,foe-90,145,180,37,22)
 	if v.save_error=="" and net.note=="" and v.notice=="":caption("第 "+str(e.turn)+" 回合",616,76,200,48,21)
 	bar()
 	fan(holder)
@@ -422,9 +442,22 @@ func support_view():
 		var x=973+(i-(f.foes.size()-1)*.5)*minf(267.,760./maxi(1,f.foes.size()))
 		var y=420-(i%2)*67
 		var id=enemy.name if enemy.name.is_valid_ascii_identifier() else "fallback"
-		creature(root,id,x,y,185)
+		var actor=creature(root,id,x,y,185)
+		var element=enemy.get("element","")
+		if actor and enemy.get("seq",0)>0:
+			var token="%s/%d/%d"%[f.key,enemy.id,enemy.seq]
+			if token!=v.last_foe_motion:
+				v.last_foe_motion=token
+				actor.perform(enemy.motion,enemy.motionElement)
+		if element!="":
+			var sword=Sprite2D.new()
+			sword.texture=v.texture("res://images/packed/intents/attack/intent_attack_2.png")
+			sword.scale=Vector2.ONE*.42
+			sword.position=Vector2(x-80,y-230)
+			root.add_child(sword)
+			tint_attack(sword,element)
 		var title=enemy.title
-		caption(enemy.intent,x-105,y-246,210,34,19,"fcd091")
+		caption(enemy.intent,x-105,y-246,210,34,19,"72eaff" if element=="wind" else "c1ff74" if element=="poison" else "fcd091")
 		if v.aim==enemy.id:title="◆  "+title
 		health(x,y+42,title,enemy.hp,enemy.max,enemy.block,enemy.powers)
 		if enemy.valid:

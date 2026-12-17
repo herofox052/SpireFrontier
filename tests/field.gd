@@ -14,14 +14,37 @@ func _initialize():
 	var totals={}
 	var neutral=0
 	var sizes=[]
+	var eligible=0
+	var surging=0
+	var extent=[]
+	var spacing=[]
+
 	for seed_value in range(512):
 		g.fresh()
 		g.rng.seed=seed_value
 		check(g.act("launch"),"start")
 		var m=g.region()
 		check(m.nodes.size()==397 and m.nodes[0].slice(1,3)==[720,405],"central start")
-		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==2,"special nodes")
+		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==5,"special nodes")
 		var clusters={}
+		var sites=[]
+		var roles={}
+		extent.append(m.rings.max())
+		for i in m.nodes.size():
+			var kind=m.nodes[i][3]
+			var r=m.rings[i]
+			if kind=="boss" and m.biomes[i]>=0:
+				var z=m.biomes[i]
+				check(z>=3 and g.encounter_pool(i)[0].ids==m.generator.biomes[z].boss,"biome boss")
+				sites.append(z)
+			var possible=r>=2 and r<=8 and kind in ["weak","normal","elite"] and not m.generator.places.has(str(i))
+			if possible:eligible+=1
+			if g.surge(i)>0:
+				surging+=1
+				check(possible and g.surge(i)>=40 and g.surge(i)<=75 and g.danger(i)<=300,"surge bounds")
+		sites.sort()
+		check(sites==[3,4,5],"three new landmarks")
+
 		neutral+=m.biomes.count(-1)
 		check(m.biomes[0]==-1 and m.biomes.count(-1)>300,"ordinary forest majority")
 		for i in m.nodes.size():
@@ -29,12 +52,17 @@ func _initialize():
 			totals[kind]=totals.get(kind,0)+1
 			var zone=m.biomes[i]
 			if zone<0:continue
-			if zone not in clusters:clusters[zone]={}
-			clusters[zone][g.Route.axial(m.nodes[i])]=true
-		check(clusters.size()==3,"three patches")
+			if zone not in clusters:
+				clusters[zone]={}
+				roles[zone]=[]
+			roles[zone].append(kind)
+			clusters[zone][g.Route.cell(m,i)]=true
+		check(clusters.size()==6,"six patches")
+		for kinds in roles.values():
+			check("weak" in kinds and "normal" in kinds and "elite" in kinds,"all three pools")
 		for cluster in clusters.values():
 			sizes.append(cluster.size())
-			check(cluster.size()>=16 and cluster.size()<=28,"bounded patch")
+			check(cluster.size()>=12 and cluster.size()<=16,"bounded patch")
 			var todo=[cluster.keys()[0]]
 			while todo.size():
 				var cell=todo.pop_back()
@@ -52,9 +80,14 @@ func _initialize():
 		for edge in m.edges:
 			var a=edge[0]
 			var b=edge[1]
+			var dx=m.nodes[b][1]-m.nodes[a][1]
+			var dy=m.nodes[b][2]-m.nodes[a][2]
+			check(Vector2(dx,dy).length()>54,"distinct adjacent nodes")
+			check(g.Route.distance(g.Route.cell(m,b)-g.Route.cell(m,a))==1,"short edges")
+			spacing.append(roundi(Vector2(dx,dy).length()))
 			adj[a].append(b)
 			adj[b].append(a)
-			check(abs(g.danger(a)-g.danger(b))<=20,"smooth neighbour")
+			check(abs(g.base_danger(a)-g.base_danger(b))<=20,"smooth neighbour")
 		var seen={0:true}
 		var queue=[0]
 		while queue.size():
@@ -64,9 +97,11 @@ func _initialize():
 				if not seen.has(other):
 					queue.append(other)
 					seen[other]=true
-		check(g.danger(0)==100 and g.danger(1)==100 and g.danger(8)==300,"gradient endpoints")
+		check(g.danger(0)==100 and g.danger(1)==100 and m.rings.max()>=11 and g.danger(m.rings.find(m.rings.max()))==300,"gradient endpoints")
 		check(seen.size()==397 and m.edges.size()>40,"connected")
 		hashes[hash(m.edges)]=true
+	print("SHAPE span=",extent.min(),"-",extent.max()," length=",spacing.min(),"-",spacing.max()," boosts=",surging,"/",eligible)
+	check(absf(float(surging)/eligible-.05)<.01 and extent.max()>extent.min(),"irregular maps and rare surges")
 	var count=397.*hashes.size()
 	var battles=totals.weak+totals.normal+totals.elite+totals.boss
 	check(battles/count<.34 and totals.plain/count>.24 and totals.event/count>.09 and totals.cache/count>.19,"node mix")

@@ -78,8 +78,12 @@ internal sealed partial class EngineSession : ICardSelector
     {
         if (c.Monster==null || c.Monster.IsPerformingMove) return "";
         var targets=combat.Players.Select(p=>p.Creature).Where(p=>p.IsAlive).ToArray();
+        string label = (c.Monster as ForestMonster)?.Announced?.Element switch
+        {
+            "wind" => "风攻 ", "poison" => "毒攻 ", _ => "攻击 "
+        };
         return string.Join(" · ",c.Monster!.NextMove.Intents.Select(i=>i is AttackIntent a ?
-            "攻击 "+a.GetTotalDamage(targets,c) : i.IntentType.ToString() switch {
+            label+a.GetTotalDamage(targets,c) : i.IntentType.ToString() switch {
                 "Debuff" or "StrongDebuff" => "减益", "Buff"=>"强化", "Defend"=>"格挡",
                 "Summon"=>"召唤","Sleep"=>"睡眠","Stun"=>"眩晕","Escape"=>"逃跑","Heal"=>"治疗",
                 "Status"=>"状态牌","DeathBlow"=>"致命","Hidden"=>"？",_=>"特殊"
@@ -151,7 +155,10 @@ internal sealed partial class EngineSession : ICardSelector
                     title=c.Title,chosen=_chosen.Contains(i)}), min=_min,max=_limit,count=_chosen.Count,
                 team=combat.Players.Select(p=>new {hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
                     powers=Powers(p.Creature),done=cm.IsPlayerReadyToEndTurn(p)}),
-                foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=c.Monster!.Id.Entry.ToLowerInvariant(),
+                foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),
+                    element=(c.Monster as ForestMonster)?.Announced?.Element ?? "",
+                    seq=(c.Monster as ForestMonster)?.MotionSerial ?? 0, motion=(c.Monster as ForestMonster)?.Motion ?? "",
+                    motionElement=(c.Monster as ForestMonster)?.MotionElement ?? "",
                     title=c.Name,intent=Intent(c,combat),powers=Powers(c),hp=c.CurrentHp,max=c.MaxHp,block=c.Block,valid=c.IsHittable}),
                 hand=pc.Hand.Cards.Select(c=>new {id=NetCombatCardDb.Instance.GetCardId(c), key=CardName(c),title=c.Title,
                     fee=c.EnergyCost.GetWithModifiers(CostModifiers.All), playable=active && c.CanPlay(), aim=c.TargetType==TargetType.AnyEnemy}),

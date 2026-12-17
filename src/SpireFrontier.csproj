@@ -9,6 +9,10 @@
     <GameData>$(STS2_GAME)\data_sts2_windows_x86_64</GameData>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="../assets/SpireFrontier/demo/wildlife.json" LogicalName="wildlife.json" />
+  </ItemGroup>
+
   <!-- Resolve against the local Steam build. Never ship these assemblies. -->
   <ItemGroup>
     <Reference Include="sts2" HintPath="$(GameData)\sts2.dll" Private="false" />

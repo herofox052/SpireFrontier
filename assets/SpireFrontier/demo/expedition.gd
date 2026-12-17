@@ -47,6 +47,14 @@ func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
 	world = integers(JSON.parse_string(raw))
 	if not world is Dictionary: return "地图配置无法读取"
+	var wildlife=FileAccess.get_file_as_string("res://SpireFrontier/demo/wildlife.json")
+	world.wildlife=integers(JSON.parse_string(wildlife))
+	if not world.wildlife is Dictionary:return "密林怪物数据无法读取"
+	raw+=wildlife
+	for id in world.wildlife:
+		var u=world.wildlife[id]
+		world.monsters[id]=[u.name,u.hp,u.moves.map(func(move):return move.get("damage",0))]
+		world.native_encounters[id]=u.encounter
 	if native_engine:
 		# Field descriptions mirror the native v0.115.0 models. The actual
 		# turn and potion effects are always handled by the game in combat.
@@ -54,7 +62,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-9/" if native_engine else "preview-9/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-10/" if native_engine else "preview-10/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
 	if lines.size() < 2: return "找不到卡牌表 cards.csv"
@@ -159,6 +167,10 @@ func card_art(k):
 	if id=="InkShiv":id="Shiv"
 	return "res://images/atlases/card_atlas.sprites/"+("silent/" if c.who=="猎人" else "ironclad/")+id.to_snake_case()+".tres"
 func danger(i):
+	return mini(300,base_danger(i)+surge(i))
+func surge(i):
+	return s.layout.surges[i] if s.get("layout",{}).has("surges") else 0
+func base_danger(i):
 	if not s.get("layout",{}).has("rings"):return 100
 	return clampi(100+(s.layout.rings[i]-1)*20,100,300)
 func equip_kit():
@@ -487,6 +499,9 @@ func encounter_pool(index):
 	var map=region()
 	var kind=map.nodes[index][3]
 	if kind not in BATTLES:return []
+	if kind=="boss" and map.has("biomes") and map.biomes[index]>=0:
+		var site=map.generator.biomes[map.biomes[index]]
+		if site.has("boss"):return [{"name":site.name,"weight":100,"ids":site.boss}]
 	if kind=="boss" or not map.has("biomes") or map.biomes[index]<0:
 		return [{"name":"首领池" if kind=="boss" else map.title,"weight":100,"ids":map.pools[kind]}]
 	var local=map.biomes[index]
@@ -906,7 +921,7 @@ func fight(id,kind):
 	s.stage="battle"
 	var h=my()
 	h.merge({"draw":[],"trash":[],"spent":[],"hand":[],"block":bonus("初始格挡"),"energy":3+bonus("首轮回能"),
-	"str":bonus("力量"),"dex":bonus("敏捷"),"attacks":0,"skills":0,"temp":0,"tempdex":0,"done":h.hp<=0,"powers":{},"uid":0,"mods":{},"choices":[],"burn":0,"lost":0,"injured":false,"drawn":0,"daggers":0,"guarded":false,"night":[],"hunt":0},true)
+	"str":bonus("力量"),"dex":bonus("敏捷"),"attacks":0,"skills":0,"temp":0,"tempdex":0,"wind":0,"poison":0,"done":h.hp<=0,"powers":{},"uid":0,"mods":{},"choices":[],"burn":0,"lost":0,"injured":false,"drawn":0,"daggers":0,"guarded":false,"night":[],"hunt":0},true)
 	var first=[]
 	for k in s.deck:
 		if uses(k)==0:continue
@@ -989,8 +1004,10 @@ func strike(h,d,hits):
 	var amount=maxi(0,floori((d+h.str+h.temp)*ratio))
 	for j in hits:
 		if e.hp<=0:break
-		e.hp-=amount
-		if amount:e.poison+=power(h,"涂毒")+power(h,"调制")
+		var absorbed=mini(e.get("block",0),amount)
+		e.block=e.get("block",0)-absorbed
+		e.hp-=amount-absorbed
+		if amount>absorbed:e.poison+=power(h,"涂毒")+power(h,"调制")
 	if together() and hits>0:guard(buddy.my(),power(buddy.my(),"鬼祟"),false)
 func exhaust(h,k):
 	h.spent.append(k)
@@ -1045,8 +1062,20 @@ func choose(i):
 	check_end()
 	return true
 
+func current_move():
+	var e=s.enemy
+	if not world.wildlife.has(e.id):return {}
+	var animal=world.wildlife[e.id]
+	var rotation=animal.phase if e.has("phase_start") else animal.moves
+	return rotation[(e.turn-e.get("phase_start",1))%rotation.size()]
+
 func intent():
 	var e=s.enemy
+	var move=current_move()
+	if move:
+		if not move.get("damage",0):return 0
+		var hit=roundi((move.damage+e.str+e.temp)*danger(s.pos)/100.)
+		return maxi(0,floori(hit*.75) if e.weak>0 else hit)
 	var pattern=world.monsters[e.id][2]
 	var step=e.turn-1
 	var amount=int(pattern[step%pattern.size()])+int(step/pattern.size())*2+e.str+e.temp
@@ -1422,11 +1451,17 @@ func defend():
 	var h=my()
 	if h.hp<=0:return
 	var hit=incoming()
-	var damage=maxi(0,hit-h.block)
-	h.block=maxi(0,h.block-hit)
-	lose(h,damage,false)
-	if power(h,"覆甲"):buff(h,"覆甲",-1)
-	s.enemy.hp-=power(h,"荆棘")+power(h,"反伤")
+	var move=current_move()
+	for j in move.get("hits",1):
+		if h.hp<=0 or s.enemy.hp<=0 or hit<=0:break
+		var damage=maxi(0,hit-h.block)
+		h.block=maxi(0,h.block-hit)
+		lose(h,damage,false)
+		if damage>0:
+			if move.get("element")=="wind":h.wind=h.get("wind",0)+1
+			if move.get("element")=="poison":h.poison=h.get("poison",0)+1
+			if power(h,"覆甲"):buff(h,"覆甲",-1)
+		s.enemy.hp-=power(h,"荆棘")+power(h,"反伤")
 	if power(h,"无实体"):buff(h,"无实体",-1)
 
 func new_turn():
@@ -1443,7 +1478,12 @@ func new_turn():
 	h.guarded=false
 	h.burn=0
 	h.temp=0
-	h.tempdex=0
+	h.tempdex=-h.get("wind",0)
+	h.wind=0
+	if h.get("poison",0)>0:
+		lose(h,h.poison,false)
+		h.poison-=1
+		if h.hp<=0:return
 	h.attacks=0
 	h.skills=0
 	h.daggers=0
@@ -1477,20 +1517,28 @@ func enemy_turn():
 	var e=s.enemy
 	for side in sides():side.end_side()
 	if e.hp>0:poison_tick()
-	var hit=intent()
+	var move=current_move()
+	var hit=intent()*move.get("hits",1)
+	e.block=0
 	if e.hp>0:
 		for side in sides():side.defend()
 	if wiped() or e.hp<=0:
 		check_end()
 		return
 	e.turn+=1
+	if move:
+		e.block=roundi(move.get("block",0)*danger(s.pos)/100.)
+		e.str+=move.get("strength",0)
+		var spec=world.wildlife[e.id]
+		if spec.has("phase") and not e.has("phase_start") and e.hp*100<=spec.threshold*e.max:
+			e.phase_start=e.turn
 	e.weak=maxi(0,e.weak-1)
 	e.vuln=maxi(0,e.vuln-1)
 	e.temp=0
 	e.strangle=0
 	for side in sides():
 		side.new_turn()
-		side.s.news="敌人发动攻击 %d。回合 %d 开始。"%[hit,e.turn]
+		side.s.news=("%s使用了%s。"%[e.name,move.name] if move else "敌人发动攻击 %d。"%hit)+"回合 %d 开始。"%e.turn
 		if side.my().hp<=0:side.my().done=true
 	check_end()
 

@@ -1,6 +1,10 @@
 // Opt-in integration driver. Excluded from release builds.
 using System.Text.Json.Nodes;
 using Godot;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.ValueProps;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.GameActions;
@@ -50,7 +54,7 @@ internal static class EngineProbe
             Net.Set("code","99417742");
             await Until(() => Net.Get("peer_ready").AsBool(), "ready",400);
             Act("launch");
-            FixturePool("shrinker_beetle");
+            FixturePool(Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
             // Force one reward branch for two-client action verification.
             var maps = G.Get("world").AsGodotDictionary()["maps"].AsGodotDictionary();
             maps["overgrowth"].AsGodotDictionary()["reward_weights"]=new Godot.Collections.Array{100,0,0};
@@ -140,6 +144,17 @@ internal static class EngineProbe
         }
         var hand=Frame["hand"].AsGodotArray();
         var target=Frame["foes"].AsGodotArray()[0].AsGodotDictionary();
+        if (Tag.Contains("wild"))
+        {
+            if (target["name"].AsString()!="sylph_crown" || target["element"].AsString()!="wind" ||
+                !target["intent"].AsString().Contains("风攻") || target["seq"].AsInt32()<1) throw new Exception("wild frame");
+            GD.Print("SF_TEST WILD FRAME PASS");
+            if(Tag.Contains("img"))
+            {
+                await Delay(.77);
+                GD.Print($"SF_TEST support {View.GetViewport().GetTexture().GetImage().SavePng("user://wild-support.png")}");
+            }
+        }
         var id=target["id"];
         var hp=target["hp"].AsInt32();
         GD.Print($"SF_TEST DRAW {hand.Count} hp={hp} {Frame["energy"]}");
@@ -233,6 +248,12 @@ internal static class EngineProbe
             {
                 Audit();
                 view.GetTree().Quit();
+                return;
+            }
+            if (Tag.StartsWith("wild"))
+            {
+                Round=int.Parse(new string(Tag.Where(char.IsDigit).ToArray()));
+                BeginWild();
                 return;
             }
             if (Host || Guest) { await PairedStart(); return; }
@@ -445,9 +466,102 @@ internal static class EngineProbe
         foreach(var key in world["relics"].AsGodotDictionary().Keys)
             if(!ModelDb.AllRelics.Any(x=>x.Id.Entry==key.AsString().ToUpperInvariant())) throw new Exception($"Missing relic {key}");
         foreach(var name in world["native_encounters"].AsGodotDictionary().Values)
-            if(!ModelDb.AllEncounters.Any(x=>x.GetType().Name==name.AsString())) throw new Exception($"Missing encounter {name}");
+            if(ForestLineup.Resolve(name.AsString())==null && !ModelDb.AllEncounters.Any(x=>x.GetType().Name==name.AsString())) throw new Exception($"Missing encounter {name}");
         if (count!=items.Count*2) throw new Exception("Missing cards");
         GD.Print($"SF_TEST AUDIT PASS cards={count}");
+    }
+    private static readonly string[] Wild = ["breeze_wisp","oak_walker","bramble_bear","blight_oak","grove_warden","air_elemental","gale_sentinel","cyclone_engine","sylph_crown","viper","widow","bog_toad","husk_centipede","scorpion_regent"];
+    private static void BeginWild()
+    {
+        Act("launch");
+        FixturePool(Wild[Round]);
+        if(Tag.Contains("boost"))
+        {
+            var layout=Data["layout"].AsGodotDictionary();
+            layout["rings"].AsGodotArray()[1]=3;
+            layout["surges"].AsGodotArray()[1]=60;
+        }
+        Act("move",1);
+    }
+    private static async Task CheckWild(EngineSession session,CombatState state)
+    {
+        var target=state.HittableEnemies.Single();
+        var actor=(ForestMonster)target.Monster!;
+        var hero=session.Player!.Creature;
+        var body=NCombatRoom.Instance!.GetCreatureNode(target)!.Visuals.Body;
+        GD.Print($"SF_TEST WILD {actor.Key} {target.Name} hp={target.MaxHp} move={actor.Announced?.Name} scene={body.Get("key")}");
+        if(actor.Key!=Wild[Round] || target.Name!=actor.Spec.Name || Math.Round(actor.Spec.Hp * session.Scale,MidpointRounding.AwayFromZero)!=target.MaxHp ||
+            actor.Key!=body.Get("key").AsString() || actor.Announced!=actor.Spec.Moves[0])throw new Exception("wrong wild actor");
+        if(Tag.Contains("img"))
+        {
+            await Delay(2.1);
+            var path="user://wild-"+actor.Key+".png";
+            GD.Print($"SF_TEST SHOT {path} {View.GetViewport().GetTexture().GetImage().SavePng(path)}");
+        }
+        var ctx=new ThrowingPlayerChoiceContext();
+        await CreatureCmd.Damage(ctx,target,1,ValueProp.Move,hero);
+        if(actor.Motion!="Hit")throw new Exception("no hit");
+        if(Tag.Contains("boost"))
+        {
+            var queue=RunManager.Instance.ActionQueueSynchronizer;
+            var pc=session.Player.PlayerCombatState!;
+            if(session.Scale!=2m || target.MaxHp!=56) throw new Exception("surge HP");
+            for(int turn=1;turn<=2;turn++)
+            {
+                queue.RequestEnqueue(new EndPlayerTurnAction(session.Player,pc.TurnNumber));
+                await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","wind duration");
+                int dex=hero.GetPowerAmount<DexterityPower>();
+                GD.Print($"SF_TEST BOOST turn={pc.TurnNumber} hp={hero.CurrentHp} dex={dex} guard={target.Block}");
+                if(hero.CurrentHp!=54 || dex!=turn-2 || (turn==2 && target.Block!=10))
+                    throw new Exception("surge damage or wind duration");
+            }
+        }
+        else if(Tag.Contains("check"))
+        {
+            bool toxin=actor.Key=="widow";
+            var pc=session.Player.PlayerCombatState!;
+            var first=actor.Announced!;
+            int initial=hero.GetPowerAmount<DexterityPower>();
+            foreach(var block in new[]{6,4,0})
+            {
+                hero.LoseBlockInternal(hero.Block);
+                hero.GainBlockInternal(block);
+                int before=hero.CurrentHp;
+                int old=toxin ? hero.GetPowerAmount<PoisonPower>() : hero.GetPowerAmount<SfWindRecovery>();
+                await actor.NextMove.PerformMove([hero]);
+                int count=toxin ? hero.GetPowerAmount<PoisonPower>() : hero.GetPowerAmount<SfWindRecovery>();
+                int expected=block==6?0:block==4?1:2;
+                GD.Print($"SF_TEST HITS {first.Element} block={block} loss={before-hero.CurrentHp} stacks={count-old} dex={hero.GetPowerAmount<DexterityPower>()}");
+                if(count-old!=expected || before-hero.CurrentHp!=6-block)throw new Exception("elemental hit count");
+                if(!toxin && hero.GetPowerAmount<DexterityPower>()!=initial-count)throw new Exception("wind dex");
+            }
+            if(toxin)
+            {
+                int hp=hero.CurrentHp;
+                await hero.GetPower<PoisonPower>()!.Trigger();
+                if(hero.CurrentHp!=hp-3 || hero.GetPowerAmount<PoisonPower>()!=2)throw new Exception("poison recursion");
+            }
+            else
+            {
+                await hero.GetPower<SfWindRecovery>()!.AfterSideTurnEnd(ctx,CombatSide.Player,[hero]);
+                if(hero.GetPowerAmount<DexterityPower>()!=initial || hero.GetPowerAmount<SfWindRecovery>()!=0)throw new Exception("dex recovery");
+            }
+        }
+        else
+        {
+            await actor.PerformMove();
+            actor.RollMove([hero]);
+            if(actor.Announced!=actor.Spec.Moves[1])throw new Exception("first transition");
+            if(actor.Spec.Phase is { } phase)
+            {
+                target.SetCurrentHpInternal(5);
+                await actor.PerformMove();
+                actor.RollMove([hero]);
+                if(actor.Announced!=phase[0])throw new Exception("phase switch");
+            }
+        }
+        await CreatureCmd.Kill(target,force:true);
+        await CombatManager.Instance.CheckWinCondition();
     }
     private static void Move()
     {
@@ -481,6 +595,11 @@ internal static class EngineProbe
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
+            if (Tag.StartsWith("wild"))
+            {
+                await CheckWild(session,state);
+                return;
+            }
             if (Tag.StartsWith("way"))
             {
                 var targets=state.HittableEnemies.ToArray();
@@ -605,6 +724,19 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if (Tag.StartsWith("wild"))
+            {
+                if (result["win"]?.GetValue<bool>()!=true) throw new Exception("wild encounter did not settle");
+                GD.Print($"SF_TEST WILD PASS {Wild[Round]}");
+                if (Tag.Contains("tour") && ++Round<Wild.Length)
+                {
+                    await Delay(.6);
+                    G.Call("fresh");
+                    BeginWild();
+                }
+                else View.GetTree().Quit();
+                return;
+            }
             if (Tag.StartsWith("pause"))
             {
                 await Delay(.8);
