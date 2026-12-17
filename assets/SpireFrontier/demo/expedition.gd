@@ -9,6 +9,7 @@ var fingerprint = ""
 var s = {}
 var rng = RandomNumberGenerator.new()
 var reason = ""
+var native_engine=false
 var buddy_ref
 var buddy:
 	get:return buddy_ref.get_ref() if buddy_ref else null
@@ -17,7 +18,7 @@ func pair(other):
 	buddy_ref=weakref(other) if other!=null else null
 
 func together():
-	return buddy!=null and s.stage=="battle" and buddy.s.stage=="battle" and buddy.s.pos==s.pos and s.duo and buddy.s.duo
+	return not native_engine and buddy!=null and s.stage=="battle" and buddy.s.stage=="battle" and buddy.s.pos==s.pos and s.duo and buddy.s.duo
 
 func fighters():
 	if together():return [s.party[0],buddy.s.party[0]]
@@ -29,6 +30,7 @@ func depart():
 	if s.stage=="battle":depart_battle()
 
 func depart_battle():
+	if in_engine():return
 	if wiped():finish(false)
 	elif s.party[0].done:enemy_turn()
 
@@ -41,7 +43,14 @@ func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
 	world = integers(JSON.parse_string(raw))
 	if not world is Dictionary: return "地图配置无法读取"
-	fingerprint = ("demo-2/" + raw + sheet).sha256_text()
+	if native_engine:
+		# Field descriptions mirror the native v0.115.0 models. The actual
+		# turn and potion effects are always handled by the game in combat.
+		world.potions.block_potion[2]=12
+		world.potions.poison_potion[2]=6
+		world.potions.strength_potion[2]=2
+		world.relics.blood_vial[1]="首回合回血"
+	fingerprint = (("engine-3/" if native_engine else "preview-3/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
 	if lines.size() < 2: return "找不到卡牌表 cards.csv"
@@ -87,6 +96,7 @@ func restore(text):
 	var loaded=JSON.parse_string(text)
 	if typeof(loaded)!=TYPE_DICTIONARY or loaded.get("schema",0)!=2: return false
 	s=integers(loaded)
+	if s.stage=="battle" and s.has("battle_key") and not native_engine:return false
 	if not world.maps.has(s.map):return false
 	for item in s.deck+s.stash:
 		if not cards.has(item.trim_suffix("+")):return false
@@ -142,7 +152,11 @@ func count_tier(t):
 	for k in s.deck:
 		if grade(k)==t:n+=1
 	return n
+func requires_ally(k):
+	return native_engine and "联机" in tags(k)
 func restriction():
+	for k in s.deck:
+		if requires_ally(k):return "独立战斗暂不支持同场联机牌，请将「"+cname(k)+"」放回仓库"
 	if s.deck.size()<region().min:return "至少携带 %d 张牌"%region().min
 	if s.deck.size()>region().max:return "最多携带 %d 张牌"%region().max
 	for t in 4:
@@ -160,6 +174,7 @@ func item_title(k):
 	if world.potions.has(k):return world.potions[k][0]
 	return TIERS[grade(k)]+" · "+relic(k)[0]
 func describe(k):
+	if native_engine and k=="blood_potion":return "回复 20% 生命上限"
 	if world.potions.has(k):return world.potions[k][1]+" +"+str(int(world.potions[k][2]))
 	if not is_card(k):return relic(k)[1]+" +"+str(relic_power(k))
 	var a=val(k)
@@ -189,7 +204,7 @@ func roll_loot(kind):
 	var t=pick_tier(kind)
 	var roll=rng.randi_range(1,100)
 	if roll<=54:
-		return random_item(cards.keys().filter(func(k):return grade(k)==t and pool.pool.has(cards[k].who) and (s.duo or "联机" not in tags(k))))
+		return random_item(cards.keys().filter(func(k):return grade(k)==t and pool.pool.has(cards[k].who) and ((s.duo and not native_engine) or "联机" not in tags(k))))
 	if roll<=79 or kind=="boss":
 		var eligible=pool.relics.filter(func(k):return choices(k).has(t))
 		if eligible.size():return random_item(eligible)+":"+str(t)
@@ -240,6 +255,10 @@ func move(to,who):
 	var kind=point[3]
 	s.news=point[0]+"　已探索，可以继续移动"
 	if buddy and buddy.s.stage=="battle" and buddy.s.pos==to:
+		if native_engine:
+			if not s.visited.has(to):s.visited.append(to)
+			s.news="同伴正在此处独立战斗。你可以从此经过，不会打断同伴。"
+			return true
 		if not s.visited.has(to):s.visited.append(to)
 		fight(buddy.s.enemy.id,buddy.s.enemy.kind)
 		s.enemy=buddy.s.enemy
@@ -354,7 +373,7 @@ func craft(kind,arg):
 			if not pay(1+t,1,t):return false
 			s.deck[i]+="+"
 		"print":
-			if not cards.has(arg) or grade(arg)>=s.bench[1]:return false
+			if not cards.has(arg) or requires_ally(arg) or grade(arg)>=s.bench[1]:return false
 			var t=grade(arg)
 			if not pay(2+t,1,2*t):return false
 			s.stash.append(arg)
@@ -385,6 +404,12 @@ func act(op,arg="",who=0):
 	return ok
 
 func dispatch(op,arg,who):
+	if in_engine():
+		if op=="abandon":
+			release_encounter()
+			s.erase("battle_key")
+			return finish(false)
+		return refuse("此处由原版战斗接管")
 	var i=int(arg)
 	if who!=0:return false
 	if op=="camp" and s.stage=="report":
@@ -399,6 +424,7 @@ func dispatch(op,arg,who):
 				var a=s.deck if op=="store" else s.stash
 				var b=s.stash if op=="store" else s.deck
 				if i<0 or i>=a.size():return false
+				if op=="add" and requires_ally(a[i]):return refuse("这张牌需要同场队友")
 				if op=="add" and s.deck.size()>=region().max:return refuse("牌组已满")
 				b.append(a.pop_at(i))
 			"salvage":
@@ -469,6 +495,7 @@ func potion(i,who):
 	match p[1]:
 		"回复":
 			if h.hp>=maxhp():return refuse("生命已满")
+			if native_engine and s.bag[i]=="blood_potion":n=int(maxhp()/5)
 			heal(h,n)
 		"格挡":guard(h,n)
 		"力量":h.str+=n
@@ -524,6 +551,13 @@ func heal(h,n):h.hp=mini(maxhp(),h.hp+n)
 
 func fight(id,kind):
 	var definition=world.monsters[id]
+	if native_engine:
+		s.stage="battle"
+		s.battle_key=Crypto.new().generate_random_bytes(12).hex_encode()
+		s.enemy={"id":id,"name":definition[0],"kind":kind}
+		s.party=[{"hp":my().hp,"done":false}]
+		s.news="进入独立战斗"
+		return
 	var hp=roundi(definition[1]*(1.2 if kind=="elite" else 1.0))
 	s.enemy={"id":id,"name":definition[0],"hp":hp,"max":hp,"kind":kind,"poison":0,"weak":0,"vuln":bonus("开场易伤"),"turn":1,"str":0,"temp":0,"burn":0,"strangle":0}
 	s.stage="battle"
@@ -1114,3 +1148,65 @@ func enemy_turn():
 		side.s.news="敌人发动攻击 %d。回合 %d 开始。"%[hit,e.turn]
 		if side.my().hp<=0:side.my().done=true
 	check_end()
+
+# In an engine encounter, each client owns its complete local combat. Only
+# the campaign state and a one-use receipt travel through the LAN channel.
+func in_engine():
+	return native_engine and s.get("stage")=="battle" and s.has("battle_key")
+
+func engine_request():
+	var loadout=[]
+	for k in s.deck:
+		var c=card(k)
+		loadout.append({"id":c.id,"tier":grade(k),"plus":k.ends_with("+"),"base":c.v[0],"up":c.v[1]})
+	var bottles=[]
+	for i in s.bag.size():
+		var k=s.bag[i]
+		if world.potions.has(k):bottles.append({"index":i,"id":k})
+	var relics=[]
+	for k in s.relics:
+		relics.append({"id":k.get_slice(":",0),"amount":relic_power(k)})
+	var effects={}
+	for name in s.crew:
+		var entry=world.npc[name]
+		effects[entry[1]]=effects.get(entry[1],0)+entry[2]
+	var name=world.native_encounters.get(s.enemy.id,"")
+	return {"key":s.battle_key,"encounter":name,"hp":my().hp,"max":maxhp(),
+		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects}
+
+func can_settle(receipt):
+	if not in_engine() or not receipt is Dictionary or receipt.get("key")!=s.battle_key:return false
+	if not receipt.get("win") is bool or not receipt.get("used") is Array:return false
+	for field in ["hp","growth","hunt"]:
+		if not receipt.get(field) is int or receipt[field]<0:return false
+	if receipt.growth>200 or receipt.hunt>20 or receipt.hp>maxhp()+receipt.growth:return false
+	if receipt.win!=(receipt.hp>0):return false
+	var seen={}
+	for i in receipt.used:
+		if not i is int or i<0 or i>=s.bag.size() or seen.has(i) or not world.potions.has(s.bag[i]):return false
+		seen[i]=true
+	return true
+
+func release_encounter():
+	# A lost encounter remains available to the other player on a later visit.
+	if buddy and buddy.s.stage in ["map","loot","rescue","battle"]:
+		buddy.s.claimed.erase(s.pos)
+		buddy.s.visited.erase(s.pos)
+
+func settle(receipt):
+	if not can_settle(receipt):return false
+	s.erase("battle_key")
+	s.erase("receipt")
+	s.serial+=1
+	my().hp=receipt.hp
+	if not receipt.win:
+		release_encounter()
+		return finish(false)
+	s.fed=s.get("fed",0)+receipt.growth
+	var used=receipt.used.duplicate()
+	used.sort()
+	used.reverse()
+	for i in used:s.bag.remove_at(i)
+	my().hunt=receipt.hunt
+	award()
+	return true

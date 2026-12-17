@@ -552,5 +552,17 @@
       "炼金釜",
       "将草药或矿石转化为精华"
     ]
-  ]
+  ],
+  "native_encounters": {
+    "nibbit": "NibbitsWeak",
+    "shrinker_beetle": "ShrinkerBeetleWeak",
+    "fuzzy_wurm_crawler": "FuzzyWurmCrawlerWeak",
+    "fogmog": "FogmogNormal",
+    "mawler": "MawlerNormal",
+    "snapping_jaxfruit": "SnappingJaxfruitNormal",
+    "vine_shambler": "VineShamblerNormal",
+    "byrdonis": "ByrdonisElite",
+    "kin_priest": "TheKinBoss",
+    "ceremonial_beast": "CeremonialBeastBoss"
+  }
 }

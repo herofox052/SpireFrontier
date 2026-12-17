@@ -1,7 +1,10 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Modding;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace SpireFrontier;
 
@@ -12,7 +15,7 @@ public static class Entry
     public static void Initialize()
     {
         new Harmony("spirefrontier.expedition").PatchAll(typeof(Entry).Assembly);
-        GD.Print("[SpireFrontier] Expedition menu registered");
+        GD.Print("[SpireFrontier] Native expedition registered");
     }
 }
 
@@ -30,24 +33,38 @@ internal static class MenuHook
 
     private static void Attach(NMainMenu menu)
     {
-        if (!GodotObject.IsInstanceValid(menu) || !menu.IsInsideTree() || menu.HasNode("FrontierMenu")) return;
+        var game = NGame.Instance;
+        if (game == null || !GodotObject.IsInstanceValid(menu) || !menu.IsInsideTree()) return;
         try
         {
+            // The main menu is freed on each entry into NRun. Keep the campaign
+            // and its TCP peer on the persistent game node instead.
+            if (game.GetNodeOrNull<CanvasLayer>("FrontierMenu") is { } retained)
+            {
+                EngineSession.MenuReturned();
+                return;
+            }
             var storage = ModStorage.For(Entry.ModId);
             var scene = ResourceLoader.Load<PackedScene>("res://SpireFrontier/demo/frontier.tscn");
             var overlay = scene.Instantiate<CanvasLayer>();
             overlay.Name = "FrontierMenu";
+            overlay.ProcessMode = Node.ProcessModeEnum.Always;
             overlay.Set("embedded", true);
             overlay.Set("sheet", storage.ReadModFolderText("cards.csv") ?? "");
-            overlay.Set("can_open", Callable.From(() => menu.IsVisibleInTree() && !menu.SubmenuStack.SubmenusOpen));
+            overlay.Set("can_open", Callable.From(() => !RunManager.Instance.IsInProgress &&
+                NModalContainer.Instance?.OpenModal == null && game.MainMenu is { } current && current.IsVisibleInTree() && !current.SubmenuStack.SubmenusOpen));
+            overlay.Set("launch_engine", Callable.From<string>(json => EngineSession.Start(overlay, json)));
             overlay.Set("read_save", Callable.From(() => storage.ReadText(FileName) ?? ""));
             overlay.Set("write_save", Callable.From<string, bool>(json => storage.WriteText(FileName, json)));
-            menu.AddChild(overlay);
+            game.AddChild(overlay);
             GD.Print("[SpireFrontier] Menu attached");
+#if FRONTIER_TEST
+            EngineProbe.Start(overlay);
+#endif
         }
         catch (Exception error)
         {
-            GD.PrintErr($"[SpireFrontier] Menu setup failed: {error.Message}");
+            GD.PrintErr($"[SpireFrontier] Menu setup failed: {error}");
         }
     }
 }

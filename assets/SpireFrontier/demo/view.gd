@@ -16,6 +16,10 @@ var net
 var s:
 	get:return g.s
 var embedded=false
+var launch_engine:Callable
+var inside_engine=false
+var start_error=""
+var engine_queued=false
 var sheet=""
 var read_save:Callable
 var write_save:Callable
@@ -68,9 +72,12 @@ func _ready():
 		if args.size() and args[0].ends_with(".csv"):master=args[0]
 		if sheet.is_empty():sheet=FileAccess.get_file_as_string(master)
 		if not demo_test and FileAccess.file_exists("user://expedition-v2.json"):from_disk=FileAccess.get_file_as_string("user://expedition-v2.json")
+	g.native_engine=embedded and launch_engine.is_valid()
 	fatal=g.setup(sheet)
 	if fatal=="" and from_disk!="":
 		if not g.restore(from_disk):fatal="营地记录格式不匹配，已暂停写入以保护存档。"
+		elif g.in_engine() and s.has("receipt"):
+			if not g.settle(s.receipt):fatal="战斗结算记录无效，已停止写入"
 		elif s.stage=="battle":g.depart_battle()
 	net=Link.new(g)
 	reframe()
@@ -120,6 +127,7 @@ func begin_card(index,piece):
 	drag_card=index
 	drag_piece=piece
 func _input(event):
+	if inside_engine:return
 	if opened and drag_card>=0 and is_instance_valid(drag_piece):
 		var point=field.get_local_mouse_position()
 		if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -135,10 +143,11 @@ func _input(event):
 			else:call_deferred("render")
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_F8:
+			if embedded and not opened and can_open.is_valid() and not can_open.call():return
 			if opened:close_game()
 			else:open_game()
 			get_viewport().set_input_as_handled()
-		elif opened and event.keycode==KEY_SPACE and s.get("stage")=="battle" and tab=="":
+		elif opened and event.keycode==KEY_SPACE and s.get("stage")=="battle" and not g.in_engine() and tab=="":
 			get_viewport().set_input_as_handled()
 			act("end")
 		elif opened and event.keycode==KEY_ESCAPE:
@@ -280,7 +289,7 @@ func turn_page(n):
 	page+=n
 	render()
 func render():
-	if refreshing or not opened:return
+	if refreshing or not opened or inside_engine:return
 	refreshing=true
 	drag_card=-1
 	drag_piece=null
@@ -300,10 +309,15 @@ func render():
 		refreshing=false
 		return
 	if current!=s.stage:
+		if s.stage!="battle":start_error=""
 		tab=""
 		current=s.stage
 		page=0
 		confirming=false
+	if g.in_engine():
+		engine_page()
+		refreshing=false
+		return
 	if tab in ["","route"] and s.stage in ["map","battle"]:
 		var native=Native.new(self)
 		var ok=native.combat() if s.stage=="battle" and tab!="route" else native.map_view(tab=="route")
@@ -358,7 +372,7 @@ func footer():
 		var mate=net.ally
 		var pos=mate.get("pos",-1)
 		var zone=g.region().nodes[pos][0] if pos>=0 and pos<g.region().nodes.size() else "营地"
-		info="同伴   "+zone+"   "+{"battle":"战斗","loot":"搜刮","report":"已结算","camp":"整备","map":"探索","rescue":"营救"}.get(mate.stage,"")+"   "+("生命 %d / %d"%[mate.hp,mate.max] if pos>=0 else ("已准备" if net.peer_ready else ""))
+		info="同伴   "+zone+"   "+{"battle":"战斗","loot":"搜刮","report":"已结算","camp":"整备","map":"探索","rescue":"营救"}.get(mate.stage,"")+"   "+("开战时生命 %d / %d"%[mate.hp,mate.max] if g.native_engine and mate.stage=="battle" else "生命 %d / %d"%[mate.hp,mate.max] if pos>=0 else ("已准备" if net.peer_ready else ""))
 	elif net.hosting:info=net.endpoint+"     房间码  "+net.code
 	tx(info,910,749,482,48,17,TEAL,2)
 
@@ -380,6 +394,7 @@ func camp():
 	if net.guest:title="取消准备" if net.ready else "准备出发"
 	if net.running:title="等候同伴撤离"
 	button(title,1019,653,358,58,act.bind("launch"),1,23).disabled=net.running
+	if not net.hosting:tx("原版独立战斗" if g.native_engine else "原型预览 · 自定义战斗",1021,101,355,39,18,IVORY,2)
 	if net.hosting:
 		panel(987,109,411,81,"10252ee8","53747b")
 		tx("房主  "+net.endpoint,1006,115,368,30,18,TEAL,1)
@@ -403,7 +418,7 @@ func title(name,detail):
 	tx(name,65,87,1280,58,33,GOLD)
 	tx(detail,67,147,1310,38,18,DIM)
 func network():
-	title("双人远征","两位玩家各用自己的营地与牌组。可分头探索，进入同一战斗时合流。只在信任的局域网或虚拟局域网使用。")
+	title("双人远征",("原版独立战斗。各自出牌、结束回合与撤离。经过队友的战斗节点不会参战。请在可信局域网使用。" if g.native_engine else "旧版预览战斗，仅可与预览版联机。进入同一战斗时合流。"))
 	panel(60,210,645,469)
 	panel(735,210,645,469)
 	tx("创建房间",95,235,505,45,27,TEAL)
@@ -509,6 +524,7 @@ func workshop():
 		button("检索",1173,269,90,42,find_card.bind(f))
 		button(["全部","战士","猎人"][source],1273,269,91,42,filter_print.bind((source+1)%3))
 		for k in g.cards:
+			if g.requires_ally(k):continue
 			if g.grade(k)==tier and (source==0 or g.card(k).who==["全部","战士","猎人"][source]) and (search.is_empty() or search in g.cname(k)):list.append(k)
 	elif b==2:
 		for k in g.region().relics:
@@ -608,10 +624,10 @@ func guide():
 	var help=[
 	["准备","点击工坊制作卡牌、胸甲、药水与遗物。更高品质需要先升级设备。出发前检查牌组数量与品质上限。"],
 	["探索","沿金色地点自由移动，来路也能走。每步消耗一次行动，耗尽后每步消耗 6 点生命。营火只能治疗一次。"],
-	["战斗","点击手牌或向上拖动出牌。点背包使用药水。空格结束回合。右上角齿轮可以保存离开或放弃。"],
+	["战斗",("使用原版操作选牌、指向目标、使用顶部药水并结束回合。战斗中保存离开后将从本场开头重试。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
 	["带回物资","回到南岸渡口或前往北侧绳梯，点安全撤离。成功后材料和战利品入库，幸存者加入营地。"],
 	["失败代价","倒下或放弃会丢掉本次收集的战利品、身上的药水和未护送的同伴。已装备遗物和出发时的牌组保留。"],
-	["双人远征","各自移动、出牌和撤离。进入队友正在战斗的节点即可增援。此时共享敌人，各自结束回合后敌人才行动。"]]
+	["双人远征",("各自移动、出牌、战斗和撤离。原版战斗只含自己，队友经过同一节点时不会加入。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
 	for i in help.size():
 		var x=68+int(i%2)*665
 		var y=202+int(i/2)*164
@@ -654,3 +670,50 @@ func read_pile():
 		icon(k,x+17,y+16,70)
 		tx(g.item_title(k)+"     "+g.fee_text(k)+" 费",x+107,y+8,522,37,19,C[g.grade(k)])
 		tx(g.describe(k),x+107,y+43,515,52,16,IVORY,0,true)
+
+func engine_page():
+	if tab in ["abandon","leave"]:
+		warning()
+		return
+	if s.has("receipt"):
+		tx("正在同步独立战斗结果",240,338,960,72,27,GOLD,1)
+		return
+	if start_error!="":
+		tx("战斗已暂停" if start_error.begins_with("已保留") else "暂时无法进入原版战斗",250,210,940,64,32,GOLD,1)
+		tx(start_error,198,287,1044,119,20,IVORY,1,true)
+		button("重试",325,461,240,60,retry_native,1)
+		button("保存并离开",600,461,240,60,close_game)
+		button("放弃远征",875,461,240,60,go.bind("abandon"),2)
+		return
+	tx("进入原版战斗   /   "+s.enemy.name,204,338,1032,74,29,GOLD,1)
+	if not engine_queued:
+		engine_queued=true
+		begin_native.call_deferred()
+
+func retry_native():
+	start_error=""
+	render()
+func begin_native():
+	engine_queued=false
+	if inside_engine or not opened or not g.in_engine() or s.has("receipt"):return
+	checkpoint()
+	if save_error:
+		start_error=save_error
+		render()
+		return
+	inside_engine=true
+	hide()
+	launch_engine.call(JSON.stringify(g.engine_request()))
+
+func engine_return(payload):
+	inside_engine=false
+	show()
+	var response=g.integers(JSON.parse_string(payload))
+	start_error=response.get("error","")
+	if start_error=="" and not response.get("retry",false):
+		if not net.engine_result(response):
+			start_error="结算信息与当前战斗不符。进度保留在开战前。"
+	if response.get("retry",false):start_error="已保留开战前的状态，重试将从同一遭遇开始。"
+	checkpoint()
+	tab=""
+	render()

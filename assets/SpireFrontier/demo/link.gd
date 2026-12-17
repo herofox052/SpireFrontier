@@ -2,7 +2,7 @@ extends RefCounted
 
 # One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
 const PORT=28742
-const PROTOCOL="sf02-5"
+const PROTOCOL="sf03-1"
 var server=null
 var peer=null
 var hosting=false
@@ -54,6 +54,7 @@ func disconnect_peer(msg):
 	peer=null
 	if live and running:
 		game.depart()
+		if game.in_engine() and game.s.has("receipt"):game.settle(game.s.receipt)
 		dirty=true
 	if remote:remote.pair(null)
 	remote=null
@@ -161,6 +162,7 @@ func receive_loadout(d):
 	peer_ready=false
 	if not d.get("on"):return true
 	var m=Model.new()
+	m.native_engine=game.native_engine
 	m.cards=game.cards
 	m.world=game.world
 	m.rng.randomize()
@@ -205,6 +207,8 @@ func receive_state(d):
 		running=true
 		ready=false
 	var old=game.s
+	if old.has("receipt") and old.get("battle_key")==incoming_state.get("battle_key"):
+		incoming_state.receipt=old.receipt
 	if old.stage!="report" and incoming_state.stage=="report":
 		for key in ["metal","herb","dust","xp","wins"]:incoming_state[key]+=old[key]
 		incoming_state.stash=old.stash+incoming_state.stash
@@ -218,6 +222,18 @@ func receive_state(d):
 	game.s=incoming_state
 	dirty=true
 	pending=0
+
+func engine_result(receipt):
+	if not game.can_settle(receipt):return false
+	if live and running and guest:
+		game.s.receipt=receipt
+		send_obj({"t":"resolved","result":receipt})
+	else:
+		game.settle(receipt)
+		publish()
+	dirty=true
+	changed=true
+	return true
 
 func action(op,arg="",actor=0):
 	if live and running and game.s.stage=="camp":
@@ -310,6 +326,15 @@ func decode(d):
 		publish()
 		return
 	if not running or not remote or remote.s.stage=="camp":return
+	if d.t=="resolved":
+		if remote.settle(game.integers(d.get("result"))):
+			dirty=true
+			changed=true
+		elif remote.in_engine():
+			disconnect_peer("战斗结算校验失败，已转为单人")
+			return
+		publish()
+		return
 	if d.t!="act" or not d.get("op") in ["play","choose","end","move","take","use","pass","drop","sort","recruit","skip","exit","abandon","camp"]:return
 	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>4 or (d.a!="" and not d.a.is_valid_int()):return
 	if d.get("seq")!=remote.s.serial:
@@ -332,7 +357,7 @@ func tick():
 		send_obj({"t":"hello","nonce":nonce,"v":PROTOCOL,"content":game.fingerprint})
 	if not peer:return
 	peer.poll()
-	if now()-last>(18000 if live else 8000) or peer.get_status() in [StreamPeerTCP.STATUS_ERROR,StreamPeerTCP.STATUS_NONE]:
+	if now()-last>((90000 if game.native_engine else 18000) if live else 8000) or peer.get_status() in [StreamPeerTCP.STATUS_ERROR,StreamPeerTCP.STATUS_NONE]:
 		disconnect_peer("连接已断开，可继续单人远征，回营后可重连。")
 		return
 	if peer.get_status()!=StreamPeerTCP.STATUS_CONNECTED:return

@@ -21,4 +21,10 @@
     <Error Condition="!Exists('$(GameData)\sts2.dll')" Text="Set STS2_GAME to the Steam game folder or use build.ps1 with local.json." />
     <Error Condition="!Exists('$(STS2_BASELIB)\BaseLib.dll')" Text="Set STS2_BASELIB to the folder containing BaseLib.dll." />
   </Target>
+  <PropertyGroup Condition="'$(FrontierTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);FRONTIER_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(FrontierTest)' == 'true'">
+    <Compile Include="../tests/EngineProbe.cs" Link="EngineProbe.cs"/>
+  </ItemGroup>
 </Project>

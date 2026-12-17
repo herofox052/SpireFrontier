@@ -1,0 +1,203 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Godot;
+using MegaCrit.Sts2.Core.Assets;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Acts;
+using MegaCrit.Sts2.Core.Models.Characters;
+using MegaCrit.Sts2.Core.Multiplayer;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Saves.Validation;
+using MegaCrit.Sts2.Core.Unlocks;
+
+namespace SpireFrontier;
+
+// One transient native run on this machine. No other party member enters it.
+internal sealed class EngineSession
+{
+    internal static EngineSession? Current { get; private set; }
+    internal static bool Active => Current != null;
+    internal readonly Dictionary<CardModel, CardSpec> Cards = new(ReferenceEqualityComparer.Instance);
+    internal Player? Player { get; private set; }
+    internal RunState? State { get; private set; }
+    internal ProgressState? Progress { get; private set; }
+    private readonly Dictionary<PotionModel, int> _bottles = new(ReferenceEqualityComparer.Instance);
+    private readonly CanvasLayer _overlay;
+    private readonly string _input;
+    private string _key = "";
+    private int _max;
+    private bool _won;
+    private bool _leaving;
+    private int _extraCards;
+    private bool _subscribed;
+    private bool _switched;
+    private EngineSession(CanvasLayer overlay, string input) => (_overlay, _input) = (overlay, input);
+
+    internal static void Start(CanvasLayer overlay, string input)
+    {
+        if (Current != null) return;
+        if (RunManager.Instance.IsInProgress || NGame.Instance?.MainMenu == null)
+        {
+            overlay.Call("engine_return", "{\"error\":\"原版局仍在运行，请先回到主菜单。\"}");
+            return;
+        }
+        var session = new EngineSession(overlay, input);
+        Current = session;
+        _ = session.Enter();
+    }
+
+    private async Task Enter()
+    {
+        var run = RunManager.Instance;
+        var game = NGame.Instance!;
+        try
+        {
+            using var data = JsonDocument.Parse(_input);
+            var request = data.RootElement;
+            _key = request.GetProperty("key").GetString()!;
+            _max = request.GetProperty("max").GetInt32();
+            var encounterName = request.GetProperty("encounter").GetString();
+            var encounter = ModelDb.AllEncounters.FirstOrDefault(e => e.GetType().Name == encounterName)
+                ?? throw new InvalidOperationException($"Unknown encounter: {encounterName}");
+            var old = SaveManager.Instance.Progress;
+            Progress = ProgressState.FromSerializable(old.ToSerializable(), new DeserializationContext());
+            Progress.EnableFtues = false;
+
+            // Install the mixed loadout before constructing the run. The game
+            // creates the combat copies and performs its own shuffle and draw.
+            Player = Player.CreateForNewRun<Ironclad>(UnlockState.all, NetSingleplayerGameService.defaultNetId);
+            Player.Gold = 0;
+            Player.Deck.Clear(silent: true);
+            foreach (var relic in Player.Relics.ToArray()) Player.RemoveRelicInternal(relic, silent: true);
+            foreach (var potion in Player.Potions.ToArray()) Player.DiscardPotionInternal(potion, silent: true);
+            Loadout.Fill(Player, request, Cards, _bottles);
+            Player.Creature.SetMaxHpInternal(_max);
+            Player.Creature.SetCurrentHpInternal(request.GetProperty("hp").GetInt32());
+
+            State = RunState.CreateForNewRun([Player], [ModelDb.Act<Overgrowth>().ToMutable()], [],
+                GameMode.Standard, isCustom: true, ascensionLevel: 0, seed: _key[..10].ToUpperInvariant());
+            run.SetUpNewSingleplayer(State, shouldSave: false);
+            await game.Transition.FadeOut();
+            await PreloadManager.LoadRunAssets([Player.Character]);
+            await PreloadManager.LoadActAssets(State.Act);
+            // Do not reacquire existing equipment (e.g. Strawberry grants HP only once).
+            run.Launch();
+            var node = NRun.Create(State);
+            game.RootSceneContainer.SetCurrentScene(node);
+            _switched = true;
+            await run.SetActInternal(0);
+            CombatManager.Instance.CombatWon += OnWon;
+            CombatManager.Instance.CombatEnded += OnEnded;
+            _subscribed = true;
+            GD.Print($"[SpireFrontier] Native start: {encounterName} cards={Player.Deck.Cards.Count} players={State.Players.Count}");
+            // This entry point accepts an explicit mutable encounter, writes room
+            // history and performs the normal enter / preload / combat lifecycle.
+            await run.EnterMapCoordDebug(State.Map.StartingMapPoint.coord, encounter.RoomType,
+                model: encounter.ToMutable(), showTransition: false);
+#if FRONTIER_TEST
+            EngineProbe.Entered(this);
+#endif
+        }
+        catch (Exception ex)
+        {
+            GD.PrintErr($"[SpireFrontier] Battle entry: {ex}");
+            QueueReturn(new JsonObject { ["error"] = "战斗加载失败，已保留开战前状态。" + ex.Message });
+        }
+    }
+
+    private void OnWon(CombatRoom room)
+    {
+        if (!ReferenceEquals(room.CombatState.RunState, State)) return;
+        _won = true;
+        if (Player != null && room.ExtraRewards.TryGetValue(Player, out var rewards))
+            _extraCards = rewards.Count(r => r.GetType().Name.Contains("CardReward", StringComparison.Ordinal));
+    }
+
+    private void OnEnded(CombatRoom room)
+    {
+        if (ReferenceEquals(room.CombatState.RunState, State)) Complete(_won);
+    }
+
+    internal void Complete(bool win)
+    {
+        if (_leaving || Player == null) return;
+        win &= Player.Creature.CurrentHp > 0;
+        var used = new JsonArray();
+        foreach (var (bottle, index) in _bottles)
+            if (!Player.Potions.Any(p => ReferenceEquals(p, bottle))) used.Add(index);
+        var report = new JsonObject {
+            ["key"] = _key, ["win"] = win, ["hp"] = win ? Player.Creature.CurrentHp : 0,
+            ["growth"] = Math.Max(0, Player.Creature.MaxHp - _max), ["used"] = used, ["hunt"] = _extraCards
+        };
+        GD.Print($"[SpireFrontier] Native result: victory={win} hp={Player.Creature.CurrentHp} spent={used.Count}");
+        QueueReturn(report);
+    }
+
+    private void Detach()
+    {
+        if (!_subscribed) return;
+        CombatManager.Instance.CombatWon -= OnWon;
+        CombatManager.Instance.CombatEnded -= OnEnded;
+        _subscribed = false;
+    }
+
+    private void QueueReturn(JsonObject result)
+    {
+        if (_leaving) return;
+        _leaving = true;
+        Detach();
+        // Leave after the native action and CombatEnded listeners have returned.
+        Callable.From(() => { _ = ReturnAsync(result); }).CallDeferred();
+    }
+
+    private async Task ReturnAsync(JsonObject result)
+    {
+        try
+        {
+            var game = NGame.Instance!;
+            if (_switched)
+            {
+                await game.ToSignal(game.GetTree().CreateTimer(0.45), SceneTreeTimer.SignalName.Timeout);
+                await game.ReturnToMainMenu();
+            }
+            else
+            {
+                if (State != null && ReferenceEquals(RunManager.Instance.DebugOnlyGetState(), State))
+                    RunManager.Instance.CleanUp();
+                await game.Transition.FadeIn();
+            }
+        }
+        catch (Exception ex)
+        {
+            GD.PrintErr($"[SpireFrontier] Native cleanup: {ex}");
+            if (RunManager.Instance.IsInProgress && ReferenceEquals(RunManager.Instance.DebugOnlyGetState(), State))
+                RunManager.Instance.CleanUp();
+        }
+        Deliver(result);
+    }
+
+    // A manual save-and-quit from the game's settings has already left the
+    // temporary run. Restart the exact same encounter from its entry snapshot.
+    internal static void MenuReturned()
+    {
+        if (Current is { _leaving: false, _switched: true } current && !RunManager.Instance.IsInProgress)
+            current.Deliver(new JsonObject { ["retry"] = true });
+    }
+
+    private void Deliver(JsonObject report)
+    {
+        if (Current != this) return;
+        Detach();
+        Current = null;
+        if (!GodotObject.IsInstanceValid(_overlay)) return;
+        _overlay.Call("engine_return", report.ToJsonString());
+#if FRONTIER_TEST
+        EngineProbe.Returned(_overlay, report);
+#endif
+    }
+}

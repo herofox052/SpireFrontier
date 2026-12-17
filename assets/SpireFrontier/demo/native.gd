@@ -125,7 +125,7 @@ func bar():
 	if net.live and net.ally.size():
 		var m=net.ally
 		var place_name=g.region().nodes[m.pos][0] if m.pos>=0 else "营地"
-		caption("队友在"+place_name+("  ·  生命 "+str(m.hp) if m.pos>=0 else ""),970,74,430,36,18,v.TEAL)
+		caption("队友在"+place_name+("  ·  战斗中" if g.native_engine and m.stage=="battle" else "  ·  生命 "+str(m.hp) if m.pos>=0 else ""),970,74,430,36,18,v.TEAL)
 	var msg=v.save_error if v.save_error else net.note if net.note else v.notice
 	if msg:caption(msg,261,80,881,37,19,v.RED)
 func map_view(preview=false):
@@ -206,7 +206,7 @@ func map_view(preview=false):
 			var ring=root.get_child(-1)
 			ring.modulate=Color("539dde" if mate and s.pos!=i else "d43a28" if s.pos==i else "604438ae")
 		if mate:caption("队友",p.x-48,p.y-69,96,27,16,"9feeff")
-		var target=pt[0]+(" · 首领" if type=="boss" else "")+(" · 合流" if mate and net.ally.get("stage")=="battle" else "")
+		var target=pt[0]+(" · 首领" if type=="boss" else "")+((" · 经过" if g.native_engine else " · 合流") if mate and net.ally.get("stage")=="battle" else "")
 		if live or i==s.pos:caption(target,p.x-90,p.y+40,180,32,18,"ffe1a0" if live else "fff8ed")
 		else:caption(target,p.x-90,p.y+40,180,32,17,ink,0)
 		if live:

@@ -1,0 +1,133 @@
+using System.Text.Json;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Models;
+
+namespace SpireFrontier;
+
+internal sealed record CardSpec(string Id, int Tier, int[] Base, int[] Up)
+{
+    // Bind only a variable the card already owns. Leave target selection,
+    // keywords, X costs, triggers, piles and timing to the game's own class.
+    private int Column(string variable) => variable switch
+    {
+        "Damage" => 1, "CalculationBase" when Id is "AshenStrike" or "PerfectedStrike" or
+            "Bully" or "Murder" or "PreciseCut" => 1,
+        "HitCount" or "Repeat" => 2, "Block" or "CrimsonMantlePower" => 3,
+        "Cards" when Id is "BladeDance" or "BladeOfInk" or "BladeSymphony" or
+            "CloakAndDagger" or "UpMySleeve" => 13,
+        "Cards" when Id is "HiddenDaggers" or "PactsEnd" or "Vicious" => 14,
+        "Cards" when Id != "ShadowStep" => 4,
+        "StrengthPower" => 5, "DexterityPower" => 6, "PoisonPower" or "PoisonPerTurn" => 7,
+        "WeakPower" => 8, "VulnerablePower" => 9, "Energy" when Id == "ExpectAFight" => 14,
+        "Energy" => 10, "Heal" => 11, "HpLoss" => 12, "Shivs" => 13,
+        "Power" when Id == "Uppercut" => 8, "Power" when Id == "Expose" => 9,
+        "Power" when Id is "Rage" or "FeelNoPain" or "Stampede" => 14,
+        "ExtraDamage" when Id != "BodySlam" => 14,
+        "IntangiblePower" or "StrengthLoss" or "Increase" or "EnemyStrength" or "StrengthPerVulnerable"
+            or "ThornsPower" or "MaxHp" or "DamageBack" or "Accelerant" or "Attacks" or "Skills"
+            or "CorrosiveWave" or "AccuracyPower" or "AfterimagePower" or "ConcoctPower" or "CrueltyPower"
+            or "EnvenomPower" or "InfernoPower" or "JuggernautPower" or "PhantomBladesPower"
+            or "PlatingPower" or "SerpentFormPower" or "SneakyPower" or "SpeedsterPower" or "StranglePower" => 14,
+        _ => -1
+    };
+
+    internal void Apply(CardModel card, bool upgraded)
+    {
+        var row = upgraded ? Up : Base;
+        if (!card.EnergyCost.CostsX) card.EnergyCost.SetCustomBaseCost(row[0]);
+        foreach (var (name, variable) in card.DynamicVars)
+        {
+            int column = Column(name);
+            if (column > 0 && variable.BaseValue != row[column]) variable.BaseValue = row[column];
+        }
+    }
+}
+
+internal static class Loadout
+{
+    private static int[] Values(JsonElement item, string key)
+    {
+        var values = item.GetProperty(key).EnumerateArray().Select(n => n.GetInt32()).ToArray();
+        if (values.Length != 15 || values.Any(n => n < 0 || n > 999)) throw new FormatException("Invalid card stats");
+        return values;
+    }
+
+    internal static void Fill(Player player, JsonElement request, Dictionary<CardModel, CardSpec> specs,
+        Dictionary<PotionModel, int> bottles)
+    {
+        var pool = ModelDb.AllCards.GroupBy(c => c.GetType().Name).ToDictionary(group => group.Key, group => group.First());
+        foreach (var entry in request.GetProperty("deck").EnumerateArray())
+        {
+            var id = entry.GetProperty("id").GetString()!;
+            var spec = new CardSpec(id, entry.GetProperty("tier").GetInt32(), Values(entry, "base"), Values(entry, "up"));
+            var card = pool[id].ToMutable();
+            specs.Add(card, spec);
+            card.FloorAddedToDeck = 1;
+            spec.Apply(card, false);
+            if (entry.GetProperty("plus").GetBoolean())
+            {
+                card.UpgradeInternal(silent: true);
+                spec.Apply(card, true);
+                card.FinalizeUpgradeInternal();
+            }
+            player.Deck.AddInternal(card, silent: true);
+        }
+        var bonuses = new Dictionary<string, int>();
+        foreach (var relic in request.GetProperty("relics").EnumerateArray())
+            bonuses[relic.GetProperty("id").GetString()!] = relic.GetProperty("amount").GetInt32();
+        foreach (var (buff, key) in new[] { ("力量","vajra"), ("敏捷","oddly_smooth_stone"), ("首轮抽牌","bag_of_preparation"),
+                    ("开场易伤","bag_of_marbles"), ("首轮回能","lantern"), ("初始格挡","anchor") })
+            if (request.GetProperty("crew").TryGetProperty(buff, out var n) && n.GetInt32() > 0)
+                bonuses[key] = bonuses.GetValueOrDefault(key) + n.GetInt32();
+        foreach (var (key, amount) in bonuses)
+        {
+            var relic = ModelDb.AllRelics.First(r => r.Id.Entry.Equals(key, StringComparison.OrdinalIgnoreCase)).ToMutable();
+            var variable = relic.DynamicVars.SingleOrDefault().Value;
+            if (variable != null) variable.BaseValue = amount;
+            player.AddRelicInternal(relic, silent: true);
+        }
+        var list = request.GetProperty("potions");
+        if (list.GetArrayLength() > player.MaxPotionCount)
+            player.AddToMaxPotionCount(list.GetArrayLength() - player.MaxPotionCount);
+        foreach (var item in list.EnumerateArray())
+        {
+            string key = item.GetProperty("id").GetString()!;
+            var potion = ModelDb.AllPotions.First(p => p.Id.Entry.Equals(key, StringComparison.OrdinalIgnoreCase)).ToMutable();
+            player.AddPotionInternal(potion, silent: true);
+            bottles.Add(potion, item.GetProperty("index").GetInt32());
+        }
+    }
+}
+
+[HarmonyPatch(typeof(CombatState), nameof(CombatState.CloneCard))]
+internal static class TierClone
+{
+    private static void Postfix(CardModel mutableCard, CardModel __result)
+    {
+        if (EngineSession.Current is { } session && session.Cards.TryGetValue(mutableCard, out var spec))
+            session.Cards[__result] = spec;
+    }
+}
+
+[HarmonyPatch(typeof(CardModel), nameof(CardModel.Rarity), MethodType.Getter)]
+internal static class TierColor
+{
+    private static void Postfix(CardModel __instance, ref CardRarity __result)
+    {
+        if (EngineSession.Current is { } session && session.Cards.TryGetValue(__instance, out var spec))
+            __result = spec.Tier switch { 1 => CardRarity.Uncommon, 2 => CardRarity.Rare, 3 => CardRarity.Ancient, _ => CardRarity.Common };
+    }
+}
+
+[HarmonyPatch(typeof(CardModel), nameof(CardModel.UpgradeInternal))]
+internal static class TierUpgrade
+{
+    private static void Postfix(CardModel __instance)
+    {
+        if (EngineSession.Current is { } session && session.Cards.TryGetValue(__instance, out var spec))
+            spec.Apply(__instance, true);
+    }
+}
