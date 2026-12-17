@@ -62,6 +62,7 @@ internal static class Loadout
         models["WanderDefend"] = models["DefendIronclad"];
         models[nameof(WayfarerElixir)] = ModelDb.Card<WayfarerElixir>();
         models[nameof(CrushingSweep)] = ModelDb.Card<CrushingSweep>();
+        models[nameof(FeralBite)] = ModelDb.Card<FeralBite>();
         return models;
     }
 

@@ -1,0 +1,67 @@
+extends SceneTree
+const Game=preload("res://SpireFrontier/demo/expedition.gd")
+var failures=0
+func check(ok,msg):
+	if not ok:
+		failures+=1
+		if failures<8:printerr("FAIL ",msg)
+func _initialize():
+	var g=Game.new()
+	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","setup")
+	g.rng.seed=19
+	var key="FeralBite:0"
+	check(not g.act("print",key) and not g.act("learn","FeralBite"),"no shortcuts")
+	g.s.nibbit_tooth=1
+	check(not g.act("learn","FeralBite") and g.s.nibbit_tooth==1,"atomic recipe")
+	g.s.mawler_tooth=1
+	check(g.act("learn","FeralBite") and not g.act("learn","FeralBite"),"learn once")
+	check(g.s.nibbit_tooth==0 and g.s.mawler_tooth==0 and g.s.stash.count(key)==1,"pay once")
+	check(g.restore(JSON.stringify(g.s)) and g.act("add",g.s.stash.find(key)) and g.act("launch"),"equip")
+	var home=g.s.duplicate(true)
+	for id in ["nibbit","mawler","breeze_wisp"]:
+		g.s=home.duplicate(true)
+		g.fight(id,"weak")
+		var h=g.my()
+		var e=g.s.enemy
+		var old=h.block
+		h.hand.push_front(g.make(h,key))
+		check(g.act("play",0) and h.block==old+2 and h.energy==2,"gain block once")
+		check(e.max-e.hp==(4 if id=="breeze_wisp" else 6),"species bonus")
+		g.award()
+		if id!="breeze_wisp":
+			check(g.s.floor==[g.stack(id+"_tooth",1)] and not g.s.offers.size(),"trophy")
+			check(g.act("take",0) and g.act("pass") and g.act("abandon") and g.s[id+"_tooth"]==0,"lost on defeat")
+	g.s=home.duplicate(true)
+	var potions=0
+	for i in 3000:
+		g.loot(["weak","normal"][i%2],"bramble_bear")
+		var k=g.s.floor[0]
+		if g.world.potions.has(k):potions+=1
+		check(g.s.floor.size()==1 and g.s.offers.is_empty() and (g.world.potions.has(k) or g.material_id(k) in ["stone","herb","essence"]),"ordinary")
+	check(abs(potions-1200)<100,"ordinary weights")
+	g.s.layout.surges[0]=45
+	var hits=0
+	for i in 300:
+		g.loot("normal","bramble_bear")
+		if g.s.offers.size():hits+=1
+	check(hits>145 and hits<242,"powerful foes")
+	g.s=home.duplicate(true)
+	var count=0
+	for i in home.layout.nodes.size():
+		if home.layout.nodes[i][3]!="echo":continue
+		g.s=home.duplicate(true)
+		count+=1
+		g.s.pos=i
+		var before=g.neighbors()[0]
+		g.s.pos=before
+		check(g.act("move",i) and g.s.stage=="event","enter echo")
+		var mentor=g.region().events[g.s.event_id].choices[0].mentor
+		check(g.act("event",0) and g.restore(JSON.stringify(g.s)),"save memory")
+		var offer=g.s.offers[0]
+		check(offer.size()==3 and offer.all(func(k):return g.card(k).who==mentor),"memory cards")
+		check(g.act("reward",1) and g.s.bag.has(offer[1]) and g.act("pass"),"pick one")
+		g.s.pos=before
+		check(g.act("move",i) and g.s.stage=="map","no repeat")
+	check(count==6,"locations")
+	print("BEAST_DONE potions=",potions,"/3000 offers=",hits,"/300 echoes=",count," failures=",failures)
+	quit(int(failures>0))

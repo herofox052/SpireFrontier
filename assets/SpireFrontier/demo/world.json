@@ -520,7 +520,18 @@
           "chance": 5,
           "min": 40,
           "max": 75
-        }
+        },
+        "echo_count": 6,
+        "echoes": [
+          {
+            "name": "剑痕石碑",
+            "event": 4
+          },
+          {
+            "name": "林间残影",
+            "event": 5
+          }
+        ]
       },
       "reward_weights": [
         65,
@@ -598,8 +609,62 @@
               "count": 1
             }
           ]
+        },
+        {
+          "name": "剑痕石碑",
+          "icon": "vajra",
+          "text": "石上的刀痕还留着余温。你握住无形的剑柄，跟着铁甲战士的身影挥出最后一击。",
+          "choices": [
+            {
+              "label": "铭刻剑招",
+              "mentor": "战士"
+            },
+            {
+              "label": "静坐调息",
+              "hp": 5
+            }
+          ]
+        },
+        {
+          "name": "林间残影",
+          "icon": "oddly_smooth_stone",
+          "text": "叶尖微微颤动。静默猎手从树影间掠过，匕首在半空留下一弯冷光。",
+          "choices": [
+            {
+              "label": "追随残影",
+              "mentor": "猎人"
+            },
+            {
+              "label": "循迹抄近路",
+              "steps": 1
+            }
+          ]
         }
-      ]
+      ],
+      "common_battle": {
+        "potion_percent": 40,
+        "materials": [
+          "stone",
+          "herb",
+          "essence"
+        ]
+      },
+      "trophies": {
+        "nibbit": [
+          {
+            "material": "nibbit_tooth",
+            "count": 1,
+            "chance": 100
+          }
+        ],
+        "mawler": [
+          {
+            "material": "mawler_tooth",
+            "count": 1,
+            "chance": 100
+          }
+        ]
+      }
     }
   },
   "monsters": {
@@ -968,6 +1033,11 @@
       "沿渡口的石阶往回走。",
       "行动",
       4
+    ],
+    "铁匠·烬锤": [
+      "铁会记住锤子的形状，牙也记得它咬过什么。把两种兽牙放上左边的书台试试。",
+      "铸造工坊",
+      0
     ]
   },
   "benches": [
@@ -1049,6 +1119,47 @@
         1,
         2
       ]
+    },
+    "nibbit_tooth": {
+      "name": "小啃兽的牙",
+      "stack": 5,
+      "stock": "nibbit_tooth",
+      "art": "nibbit_tooth.svg",
+      "source": "小啃兽"
+    },
+    "mawler_tooth": {
+      "name": "蛮兽的牙",
+      "stack": 5,
+      "stock": "mawler_tooth",
+      "art": "mawler_tooth.svg",
+      "source": "蛮兽"
+    }
+  },
+  "monster_cards": {
+    "FeralBite": {
+      "name": "撕咬",
+      "art": "bite.png",
+      "stats": [
+        1,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "recipe": {
+        "nibbit_tooth": 1,
+        "mawler_tooth": 1
+      }
     }
   }
 }

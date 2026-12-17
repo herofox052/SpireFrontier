@@ -16,6 +16,7 @@ void fragment() {
 	} else if (area == 0) {
 		heat = halo(UV,vec2(.185,.385),vec2(.28,.41));
 		cool = halo(UV,vec2(.84,.33),vec2(.058,.11));
+		c.rgb += vec3(.06,1.,.79)*halo(UV,vec2(.204,.665),vec2(.068,.117))*pulse*1.7;
 	} else if (area == 1) {
 		heat = halo(UV,vec2(.158,.798),vec2(.094,.10))+halo(UV,vec2(.792,.705),vec2(.055,.079));
 		cool = halo(UV,vec2(.114,.31),vec2(.125,.23));

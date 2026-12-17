@@ -26,6 +26,7 @@ func _initialize():
 		var m=g.region()
 		check(m.nodes.size()==397 and m.nodes[0].slice(1,3)==[720,405],"central start")
 		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==5,"special nodes")
+		check(m.nodes.filter(func(n):return n[3]=="echo").size()==6,"six echoes")
 		var clusters={}
 		var sites=[]
 		var roles={}

@@ -29,6 +29,11 @@ func _initialize() -> void:
             push_error("Invalid camp art " + item)
             quit(1)
             return
+    for item in ["bite.png","nibbit_tooth.svg","mawler_tooth.svg"]:
+        if not load("res://SpireFrontier/demo/art/"+item) is Texture2D:
+            push_error("Missing beast art "+item)
+            quit(1)
+            return
     var actor = load("res://SpireFrontier/demo/wild_actor.tscn")
     var data = JSON.parse_string(FileAccess.get_file_as_string("res://SpireFrontier/demo/wildlife.json"))
     if not actor is PackedScene or not data is Dictionary or data.size()<14:

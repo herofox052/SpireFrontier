@@ -358,7 +358,7 @@ func stock_line(x,y,values=[],step=102):
 		j+=1
 		if not values.is_empty() and n==0:continue
 		material_icon(id,x,y,31)
-		var label=tx(str(n),x+37,y,step-37,31,17,IVORY)
+		var label=tx(str(n),x+33,y,step-33,31,14 if step<70 and n>=100 else 17,IVORY)
 		label.tooltip_text=mat.name
 		var area=Control.new()
 		area.tooltip_text=mat.name
@@ -438,9 +438,9 @@ func act(op,arg=""):
 	if net.dirty:
 		net.dirty=false
 		checkpoint()
-	if ok and not net.guest and op in ["upgrade","bench","armor","brew","print","forge","alchemy","repair"]:notice=s.news
+	if ok and (not net.guest or not net.running) and op in ["learn","upgrade","bench","armor","brew","print","forge","alchemy","repair"]:notice=s.news
 	if ok and op=="equip_kit":page=0
-	if ok and op in ["equip_kit","upgrade","armor","bench","print","forge","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store"]:
+	if ok and op in ["learn","equip_kit","upgrade","armor","bench","print","forge","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store"]:
 		sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
@@ -542,6 +542,7 @@ func render():
 		"deck","stash":deck()
 		"field_deck":field_deck()
 		"repair":repair()
+		"imprint":imprint()
 		"shop":workshop()
 		"crew":residents()
 		"bag":bag()
@@ -565,7 +566,7 @@ func header():
 	panel(207,44,74,3,"0e2129","0e2129",1)
 	if s.xp:panel(207,44,74.*s.xp/(60*s.lv),3,"ecc17e","ecc17e",1)
 	if s.stage in ["camp","report"]:
-		stock_line(585,11)
+		stock_line(538,11,[],67 if tab=="" and district!=4 else 92)
 	else:
 		image(Motion.UI+"top_bar/top_bar_heart.tres",538,12,31,31)
 		native.caption("%d / %d"%[s.party[0].hp,g.maxhp()],570,7,96,39,17,RED)
@@ -722,6 +723,42 @@ func deck():
 
 	tx(hint,82 if equipped else 253,674,805,54,17,GOLD)
 
+func imprint():
+	var ids=g.world.monster_cards.keys()
+	var id=ids[clampi(page,0,ids.size()-1)]
+	var recipe=g.world.monster_cards[id].recipe
+	var key=id+":0"
+	var ready=g.can_learn(id)
+	var native=Native.new(self)
+	sheet_bg(231,85,979,620)
+	ink_title("兽印台",474,149,492,52,33)
+	ornament(720,215,608,true)
+	var piece=native.card_face(book,key,g.fee_text(key))
+	piece.position=Vector2(492,421)
+	piece.scale=Vector2.ONE*.79
+	var inspect=Control.new()
+	inspect.tooltip_text=g.describe(key)
+	put(inspect,361,244,262,354)
+	inspect.mouse_entered.connect(func():piece.create_tween().tween_property(piece,"scale",Vector2.ONE*.86,.12))
+	inspect.mouse_exited.connect(func():piece.create_tween().tween_property(piece,"scale",Vector2.ONE*.79,.12))
+	ink_title("兽牙留痕",676,244,410,49,25)
+	tx("将两种兽牙嵌入书页，让兽魂重现咬合的瞬间。",691,301,380,64,18,INK,1,true)
+	var j=0
+	for mat in recipe:
+		var def=g.world.materials[mat]
+		var n=s[def.stock]
+		var y=375+65*j
+		material_icon(mat,705,y,54)
+		tx(def.name,770,y+4,184,43,20,INK)
+		tx("%d / %d"%[n,recipe[mat]],950,y+4,97,43,21,"225e4c" if n>=recipe[mat] else "8d3227",2)
+		j+=1
+	ornament(878,511,370,true)
+	button("学习「"+g.cname(key)+"」" if ready else "尚缺兽牙",706,533,345,55,act.bind("learn",id),3,20).disabled=not ready
+	var copies=(s.deck+s.stash).filter(func(k):return g.simple(k)==key).size()
+	tx("已拥有 %d 张"%copies if copies else "可在密林与兽骨荒野寻找这两种野兽",675,596,401,40,16,INK,1)
+	if ids.size()>1:pager(ids.size(),1,636,680)
+	if copies:button("查看仓库",635,698,170,43,go.bind("stash"),4,17)
+
 func repair():
 	title("修复台","")
 	var damaged=[]
@@ -843,7 +880,7 @@ func workshop():
 		button("检索",1173,269,90,42,find_card.bind(f))
 		button(["全部","战士","猎人","无名者"][source],1273,269,91,42,filter_print.bind((source+1)%4))
 		for k in g.cards:
-			if g.requires_ally(k):continue
+			if g.requires_ally(k) or g.card(k).id in g.world.monster_cards:continue
 			if g.grade(k)==tier and (source==0 or g.card(k).who==["全部","战士","猎人","无名者"][source]) and (search.is_empty() or search in g.cname(k)):list.append(k)
 	elif b==2:
 		for k in g.region().relics:
@@ -870,16 +907,16 @@ func workshop():
 
 func residents():
 	title("营地居民","")
-	var names=["捏奥"]+g.region().npc
+	var names=["捏奥",Camp.SMITH]+g.region().npc
 	for i in names.size():
 		var k=names[i]
 		var x=65+i%2*661
-		var y=194+int(i/2)*103
-		var unlocked=s.crew.has(k)
+		var y=160+int(i/2)*99
+		var unlocked=k==Camp.SMITH or s.crew.has(k)
 		panel(x,y,642,93,"173638" if unlocked else "12232eef","508780" if unlocked else "30434c")
 		tx(k,x+19,y+10,185,34,22,GOLD if unlocked else DIM)
 		tx(g.world.npc[k][0] if unlocked else "尚未回营",x+19,y+46,599,38,16,IVORY if unlocked else DIM)
-		tx(g.world.npc[k][1]+(" +"+str(g.world.npc[k][2]) if i else ""),x+207,y+10,413,34,18,TEAL if unlocked else DIM,2)
+		tx(g.world.npc[k][1]+(" +"+str(g.world.npc[k][2]) if i>0 and k!=Camp.SMITH else ""),x+207,y+10,413,34,18,TEAL if unlocked else DIM,2)
 func bag():
 	pack_ui=PackView.new()
 	pack_ui.attach(self)
@@ -916,6 +953,7 @@ func event_page():
 		var lines=[]
 		if option.has("hp"):lines.append("生命 %+d"%option.hp)
 		if option.has("steps"):lines.append("行动 %+d"%option.steps)
+		if option.has("mentor"):lines.append(option.mentor+"牌 · 三选一")
 		if option.has("material"):lines.append(g.world.materials[option.material].name+" ×%d"%option.count)
 		var y=422+i*62
 		ribbon(option.label,491,y,458,53,act.bind("event",i),"","b9e4ee")
@@ -942,8 +980,8 @@ func report():
 func guide():
 	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是无名者，战士与猎人的牌可以自由混搭。")
 	var help=[
-	["准备","工坊锻造胸甲、制作遗物并修复卡牌。药草庭酿药炼金，旅人营火制作或升级卡牌。"],
-	["探索","周围两圈可见，走过的路留在雾中。拖动地图或滚轮缩放，点击金圈移动。强度每圈增加 0.2 倍，最高 3 倍。"],
+	["准备","工坊的兽印台可用兽牙学习怪物牌。旅人营火制作或升级角色牌。药草庭酿药炼金。"],
+	["探索","周围两圈可见，走过的路留在雾中。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色标记的回响可以学习角色牌。"],
 	["战斗",("悬停查看怪物池。每次经过都要战斗，独自进入时重抽。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
 	["带回物资","点击战利品收入行囊。材料自动堆叠，撤离后入库。右键可选中物品再丢弃。"],
 	["失败代价","倒下或放弃会丢掉本次收集的战利品、身上的药水和未护送的同伴。已装备遗物和出发时的牌组保留。"],

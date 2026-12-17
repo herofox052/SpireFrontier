@@ -191,6 +191,26 @@ static func generate(config,seed_value):
 			var pick=spare.pop_front()
 			nodes[pick][3]=kind
 			nodes[pick][0]=area.names[0]+suffix[kind]
+	# A few visible sites carry the memory of a specific mentor. Preserve the
+	# existing story sites and reserve one accessible site for each mentor.
+	var echoes=config.get("echoes",[])
+	var clearings=[]
+	for i in nodes.size():
+		if nodes[i][3]=="plain" and not config.places.has(str(i)):clearings.append(i)
+	clearings=shuffled(clearings,rng)
+	for j in mini(config.get("echo_count",0),clearings.size()):
+		if echoes.is_empty():break
+		var mentor=echoes[j%echoes.size()]
+		var pick=0
+		if j<echoes.size():
+			for k in clearings.size():
+				if rings[clearings[k]]<=4:
+					pick=k
+					break
+		var node=nodes[clearings.pop_at(pick)]
+		node[0]=mentor.name
+		node[3]="echo"
+		node.append(mentor.event)
 	var edges=[]
 	var counts=[]
 	counts.resize(nodes.size())

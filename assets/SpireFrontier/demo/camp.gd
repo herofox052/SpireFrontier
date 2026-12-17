@@ -5,13 +5,14 @@ const Layout=preload("res://SpireFrontier/demo/camp_layout.gd")
 const Hotspot=preload("res://SpireFrontier/demo/hotspot.gd")
 const ART="res://SpireFrontier/demo/art/camp/"
 const ZONES=["铸造工坊","药草庭","旅人营火","先古圣所","月栖营地"]
-const TASKS=["锻造胸甲   ·   修复卡牌   ·   制作遗物","酿制药水   ·   炼制精华   ·   拜访药师与巡林人","整备牌组   ·   制作与升级卡牌   ·   拜访旅人","拜访先古之民   ·   查阅居民名册"]
+const TASKS=["锻造与修复   ·   兽印台   ·   拜访铁匠","酿制药水   ·   炼制精华   ·   拜访药师与巡林人","整备牌组   ·   制作与升级卡牌   ·   拜访旅人","拜访先古之民   ·   查阅居民名册"]
 const HEROES=["铁甲战士","静默猎手","储君","观者","亡灵契约师","愚者","故障机器人"]
 const FACES=["ironclad","silent","regent","watcher","necrobinder","fool","defect"]
 const ANCIENTS={"捏奥":"neow","达弗":"darv","诺奴佩普":"nonupeipe","欧洛巴斯":"orobas","佩尔":"pael","坦克斯":"tanx","特兹卡塔拉":"tezcatara","瓦库":"vakuu"}
 const DOORS={"forge":0,"garden":1,"hearth":2,"temple":3}
 const BENCHES={"armor":0,"print":1,"relic":2,"brew":3,"alchemy":4}
-const QUICK={"stash":"仓库","bag":"行囊","deck":"牌组","repair":"修复台","crew":"居民名册"}
+const SMITH="铁匠·烬锤"
+const QUICK={"imprint":"兽印台","stash":"仓库","bag":"行囊","deck":"牌组","repair":"修复台","crew":"居民名册"}
 var v
 var native
 var stage
@@ -91,6 +92,7 @@ func light_scene(canvas,z):
 			motes(390,541,85,8,"ffcf67",93)
 			motes(1485,451,193,8,"deff8f",110)
 		0:
+			motes(332,673,114,12,"71fbd6",119)
 			motes(331,446,360,29,"ffbb55",246)
 			motes(1403,369,98,10,"dda3ff",102)
 		1:
@@ -129,6 +131,16 @@ func title(key):
 func detail(k):
 	if k in DOORS:return TASKS[DOORS[k]]
 	if k in BENCHES:return v.g.world.benches[BENCHES[k]][1]
+	if k=="imprint":return "用带回营地的兽牙，将怪物的力量凝成卡牌。"
+	if k==SMITH:
+		if v.resident!=SMITH:return "跟烬锤聊聊兽牙。"
+		var speech=v.g.world.npc[k][0]
+		if v.g.can_learn("FeralBite"):speech="两颗牙都在。看到左边那本书了吗？把牙嵌进去，等它自己合上。"
+		elif v.s.nibbit_tooth>0:speech="小啃兽的牙够锋利了。再带一颗蛮兽的牙回来，记住咬合的力道。"
+		elif v.s.mawler_tooth>0:speech="蛮兽的牙够沉。还缺一颗小啃兽的牙，去密林小径找找。"
+		elif (v.s.deck+v.s.stash).any(func(card):return v.g.simple(card)=="FeralBite:0"):
+			speech="撕咬要快，收势要稳。牌磨坏了就放在右边的修复台上。"
+		return "烬锤   「"+speech+"」"
 	if k=="repair":return "修复一张卡牌    ·    石材 ×1"
 	if k in QUICK or k=="back":return ""
 	if k in ANCIENTS and k!="捏奥":return k+"   ·   尚未现身"

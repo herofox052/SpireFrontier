@@ -59,6 +59,12 @@ func test():
 	await camp_click(1162,746)
 	verify(ui.district==2,"fire entrance")
 	ui.change_zone(0)
+	await camp_click(619,362)
+	verify(ui.resident=="铁匠·烬锤" and "左边" in ui.camp_ui.message,"smith dialogue")
+	await snap("smith-talk")
+	await camp_click(339,695)
+	verify(ui.tab=="imprint" and not ui.g.can_learn("FeralBite"),"imprint table")
+	ui.go("")
 	for item in [[275,373,0],[1400,320,2]]:
 		await camp_click(item[0],item[1])
 		verify(ui.tab=="shop" and ui.building==item[2],"workshop "+str(item))

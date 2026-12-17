@@ -1,7 +1,7 @@
 extends Control
 # One drawable map surface keeps the overview cheap even with hundreds of nodes.
-const LEGEND={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"休息","elite":"精英","rescue":"营救","cache":"搜刮","plain":"空地","event":"事件","boss":"首领"}
-const SYMBOL={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","rescue":"marker_ironclad","event":"unknown","plain":"node_background","cache":"chest","boss":"chest_boss"}
+const LEGEND={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"休息","elite":"精英","rescue":"营救","cache":"搜刮","plain":"空地","echo":"力量回响","event":"事件","boss":"首领"}
+const SYMBOL={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","rescue":"marker_ironclad","echo":"unknown","event":"unknown","plain":"node_background","cache":"chest","boss":"chest_boss"}
 func zone_id(i):return m.biomes[i] if m.has("biomes") else -1
 func zone_color(i):return m.generator.biomes[zone_id(i)].color if zone_id(i)>=0 else "634938"
 const MID=Vector2(720,330)
@@ -26,9 +26,6 @@ var scout
 var lower=Vector2(INF,INF)
 var upper=Vector2(-INF,-INF)
 var overview=1.
-func rating(i):
-	return ("%.2f"%(g.danger(i)/100.)).trim_suffix("0").trim_suffix(".0")+" 倍"
-
 # A single soft pigment stamp is shared by every visible patch.
 static var wash:ImageTexture
 static func pigment():
@@ -103,7 +100,7 @@ func frame(all):
 	v.zoom=overview if all else 1.
 	select(-1)
 	queue_redraw()
-func scout_pool(i,effect):
+func scout_pool(i):
 	var groups=g.encounter_pool(i)
 	if groups.is_empty():return
 	var total=0
@@ -127,7 +124,7 @@ func scout_pool(i,effect):
 	v.panel(20,15,44,44,"ecd6ad","ab8756",22)
 	v.image(v.MAP+SYMBOL[kind]+".tres",23,18,38,38)
 	v.tx(title,76,11,270,34,22,v.GOLD)
-	v.tx(("强敌  " if g.surge(i)>0 else "强度  ")+effect,322,11,142,34,18,"ff9775" if g.surge(i)>0 else v.TEAL,2)
+	if g.surge(i)>0:v.tx("强敌出没",312,11,148,34,18,"ff9775",2)
 	v.tx(LEGEND[kind],76,43,230,29,16,v.DIM)
 	if groups.size()>1:v.tx("本地 %d%%"%roundi(local.weight*100./total),320,43,140,29,16,v.IVORY,2)
 	for j in ids.size():
@@ -163,14 +160,13 @@ func select(i):
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if i in near else Control.CURSOR_DRAG
 	var j=i if i>=0 else g.s.pos
 	var n=m.nodes[j]
-	var effect=rating(j)
 	var label=m.generator.biomes[zone_id(j)].name if zone_id(j)>=0 else m.title
 	var line=label+"   ·   "+n[0]+"     "+LEGEND[n[3]]
-	if m.has("rings") and m.rings[j]>0:line+="    ·    第 %d 圈"%m.rings[j]
 	var combat=n[3] in g.BATTLES
 	if combat:
-		if i>=0 and not ally_fighting(i):scout_pool(j,effect)
-		line+=("    ·    强敌  " if g.surge(j)>0 else "    ")+effect
+		if i>=0 and not ally_fighting(i):scout_pool(j)
+		if g.surge(j)>0:line+="    ·    强敌出没"
+	if n[3]=="echo" and not cleared(j):line+="    ·    "+m.events[n[4]].choices[0].mentor
 	if i>=0 and i!=g.s.pos and cleared(i):line+="  ·  已探索"
 	summary.text=line
 	if i<0:hint.text=g.s.news
@@ -182,7 +178,7 @@ func select(i):
 	queue_redraw()
 func ally_fighting(i):
 	return g.native_engine and v.net.live and v.net.ally.get("pos",-1)==i and v.net.ally.get("stage")=="battle"
-func cleared(i):return m.nodes[i][3] in ["cache","rest","event","rescue"] and (i in g.s.visited or i in g.s.claimed)
+func cleared(i):return m.nodes[i][3] in ["cache","rest","event","echo","rescue"] and (i in g.s.visited or i in g.s.claimed)
 func screen(i):return MID+(coords[i]-v.camera)*v.zoom
 func locate(p):
 	var best=-1
@@ -306,6 +302,8 @@ func _draw():
 			draw_arc(p,radius+6.+wave,0,TAU,30,Color("5a3019"),1.8,true)
 		draw_circle(p,radius,Color("91a7ad" if not lit.has(i) else "ecd6ad" if not done or here else "ad967f"))
 		draw_arc(p,radius,0,TAU,30,Color(zone_color(i)),maxf(1,3*z),true)
+		if kind=="echo" and not done:
+			draw_arc(p,radius+2*z,0,TAU,32,Color("34e0d5"),maxf(1.,3*z),true)
 		var icon=icons[kind]
 		if icon and kind!="plain":draw_texture_rect(icon,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color.WHITE if not done or here else Color("635443a4"))
 		if g.surge(i)>0:
@@ -318,7 +316,7 @@ func _draw():
 		if here or kind in ["boss","exit"] or hover==i or (z>.7 and kind!="plain" and (live or not done)):
 			var text=n[0] if kind in ["exit","boss"] or hover==i else LEGEND[kind]
 			if here:text="你在这里"
-			elif kind=="boss":text=n[0]+("  "+rating(i) if z>.65 else "")
-			elif kind in g.BATTLES:text=("强敌" if g.surge(i)>0 else LEGEND[kind])+"  "+rating(i)
+			elif kind=="boss":text=n[0]
+			elif kind in g.BATTLES:text="强敌" if g.surge(i)>0 else LEGEND[kind]
 			elif done:text="✓ "+text
 			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")

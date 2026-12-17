@@ -40,6 +40,7 @@ func test():
 	m=atlas()
 	m.frame(false)
 	m.select(idx)
+	if "倍" in m.summary.text or "强敌" not in m.summary.text:failures+=1
 	await snap("forest-surge")
 	ui.s.pos=0
 	layout.sight=100
@@ -52,6 +53,18 @@ func test():
 			failures+=1
 			printerr("FAIL ",i)
 	await snap("forest-revealed")
+	var echo=layout.nodes.find_custom(func(n):return n[3]=="echo")
+	ui.s.pos=echo
+	ui.s.pos=ui.g.neighbors()[0]
+	ui.act("move",echo)
+	await snap("mentor-event")
+	var mentor=ui.g.region().events[ui.s.event_id].choices[0].mentor
+	ui.act("event",0)
+	if not ui.s.offers[0].all(func(k):return ui.g.card(k).who==mentor):failures+=1
+	await snap("mentor-cards")
+	ui.act("reward",3)
+	ui.act("pass")
+	ui.s.pos=0
 	ui.g.fight("widow","normal")
 	ui.render()
 	await snap("forest-preview")

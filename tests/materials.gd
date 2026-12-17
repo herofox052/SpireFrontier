@@ -27,6 +27,10 @@ func _initialize():
 			var def=g.region().events[event].choices[option] if option<2 else {}
 			check(g.act("event",option) and not g.act("event",option),"one choice")
 			check(g.my().hp==40+def.get("hp",0) and g.s.steps==33+def.get("steps",0),"choice costs")
+			if def.has("mentor"):
+				check(g.s.stage=="loot" and g.s.offers.size()==1 and g.s.offers[0].size()==3,"memory reward")
+				check(g.s.offers[0].all(func(k):return g.card(k).who==def.mentor),"mentor pool")
+				check(g.act("reward",3) and g.act("pass"),"leave after memory")
 			if def.has("material"):
 				check(g.s.stage=="loot" and g.s.floor==[g.stack(def.material,def.count)] and g.act("pass"),"story reward")
 			check(g.act("move",0) and g.act("move",14) and g.s.stage=="map","no repeat event")
@@ -52,6 +56,7 @@ func _initialize():
 	for attempt in 1000:
 		g.loot("cache")
 		check(g.material_id(g.s.floor[0])=="stone","guaranteed material")
+		check(g.s.floor.all(func(k):return not g.is_card(k) and not g.world.materials.get(g.material_id(k),{}).has("source")),"no card or trophy in cache")
 		var rare=g.s.floor.filter(func(k):return g.material_id(k)=="").size()
 		check(rare<=1,"nonmaterial cap")
 		bonus+=rare
@@ -79,5 +84,5 @@ func _initialize():
 	g.fresh()
 	check(g.act("launch") and g.act("move",2) and g.s.floor.has("mat/amber/3") and g.s.floor.has("mat/amber/1"),"new material")
 	check(g.act("take_all") and g.act("pass") and g.act("move",0) and g.act("exit") and g.s.amber==4,"dynamic deposit")
-	print("MATERIALS_DONE cases=12 caches=1000 bonus=",bonus," failures=",failures)
+	print("MATERIALS_DONE cases=18 caches=1000 bonus=",bonus," failures=",failures)
 	quit(1 if failures else 0)

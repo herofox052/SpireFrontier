@@ -55,9 +55,7 @@ internal static class EngineProbe
             await Until(() => Net.Get("peer_ready").AsBool(), "ready",400);
             Act("launch");
             FixturePool(Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
-            // Force one reward branch for two-client action verification.
-            var maps = G.Get("world").AsGodotDictionary()["maps"].AsGodotDictionary();
-            maps["overgrowth"].AsGodotDictionary()["reward_weights"]=new Godot.Collections.Array{100,0,0};
+            if (Tag.Contains("tooth"))FixturePool("mawler");
             if(Reverse)
             {
                 await Until(()=>Mate=="battle","guest leader");
@@ -195,6 +193,13 @@ internal static class EngineProbe
         if(Data["steps"].AsInt32()!=steps-1 || Data["pos"].AsInt32()!=1) throw new Exception("move");
         if(Data["deck"].AsGodotArray().Any(k=>!k.AsString().Contains("~5@")))throw new Exception("wear");
         if(Data["bag"].AsGodotArray().Count!=1)throw new Exception("potion count");
+        if (Tag.Contains("tooth"))
+        {
+            if (Data["offers"].AsGodotArray().Count!=0 || Data["floor"].AsGodotArray()[0].AsString()!="mat/mawler_tooth/1")
+                throw new Exception("multiplayer drop");
+            await Send("take",0,"loot");
+            GD.Print("SF_TEST ASSIST TOOTH PASS");
+        }
         if(Data["offers"].AsGodotArray().Count>0) await Send("reward",1,"loot");
         await Extract();
     }
@@ -244,6 +249,13 @@ internal static class EngineProbe
             G.Call("fresh");
             view.Call("open_game");
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if (Tag.StartsWith("tooth"))
+            {
+                Act("launch");
+                FixturePool("nibbit");
+                Act("move",1);
+                return;
+            }
             if (Tag.StartsWith("audit"))
             {
                 Audit();
@@ -595,6 +607,32 @@ internal static class EngineProbe
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
+            if (Tag.StartsWith("tooth"))
+            {
+                var target=state.HittableEnemies.Single();
+                string expected=new[]{"Nibbit","Mawler","Nibbit","Mawler","SfBreezeWisp"}[Round];
+                if (target.Monster!.GetType().Name!=expected) throw new Exception("unexpected enemy");
+                if (Round>=2)
+                {
+                    var bite=hand.First(c=>c is FeralBite);
+                    var hp=target.CurrentHp;
+                    var block=player.Creature.Block;
+                    if (Tag.Contains("img") && Round==2)
+                    {
+                        await Delay(2.1);
+                        GD.Print($"SF_TEST bite art {View.GetViewport().GetTexture().GetImage().SavePng("user://biteplay.png")}");
+                    }
+                    queue.RequestEnqueue(new PlayCardAction(bite,target));
+                    await Until(()=>player.Creature.Block>=block+2,"bite block");
+                    await Delay(.45);
+                    GD.Print($"SF_TEST BITE {expected} damage={hp-target.CurrentHp} block={player.Creature.Block-block} energy={pc.Energy}");
+                    if(hp-target.CurrentHp!=(Round==4?4:6) || player.Creature.Block-block!=2 || pc.Energy!=2)
+                        throw new Exception("bite effect");
+                }
+                await CreatureCmd.Kill(target,force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if (Tag.StartsWith("wild"))
             {
                 await CheckWild(session,state);
@@ -724,6 +762,62 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if (Tag.StartsWith("tooth"))
+            {
+                await Delay(.6);
+                if (Stage!="loot" || Data["offers"].AsGodotArray().Count!=0)throw new Exception("ordinary loot");
+                var floor=Data["floor"].AsGodotArray();
+                if (Round<4)
+                {
+                    string expected=Round%2==0?"mat/nibbit_tooth/1":"mat/mawler_tooth/1";
+                    if(floor.Count!=1 || floor[0].AsString()!=expected) throw new Exception("wrong tooth");
+                    GD.Print($"SF_TEST TOOTH {expected}");
+                    if(Tag.Contains("img") && Round==1)
+                        GD.Print($"SF_TEST tooth art {view.GetViewport().GetTexture().GetImage().SavePng("user://toothdrop.png")}");
+                    Act("take",0);
+                }
+                Act("pass");
+                Act("move",0);
+                if(++Round==2)
+                {
+                    Act("exit");
+                    Act("camp");
+                    if(Data["nibbit_tooth"].AsInt32()!=1 || Data["mawler_tooth"].AsInt32()!=1)throw new Exception("deposit");
+                    view.Call("change_zone",0);
+                    if(Tag.Contains("img"))
+                    {
+                        await Delay(.72);
+                        GD.Print($"SF_TEST smith {view.GetViewport().GetTexture().GetImage().SavePng("user://newsmith.png")}");
+                        await Click(292,587);
+                        await Delay(.7);
+                        if(view.Get("tab").AsString()!="imprint") throw new Exception("imprint hotspot");
+                        GD.Print($"SF_TEST imprint {view.GetViewport().GetTexture().GetImage().SavePng("user://imprint.png")}");
+                        await Click(856,542);
+                        await Delay(.55);
+                    }
+                    else view.Call("act","learn","FeralBite");
+                    var stash=Data["stash"].AsGodotArray();
+                    if (stash[stash.Count-1].AsString()!="FeralBite:0" || Data["nibbit_tooth"].AsInt32()!=0 ||
+                        Data["mawler_tooth"].AsInt32()!=0)throw new Exception("learn");
+                    view.Call("go","");
+                    Act("add",stash.Count-1);
+                    if(!Data["deck"].AsGodotArray().Any(k=>k.AsString()=="FeralBite:0"))throw new Exception("equip");
+                    GD.Print("SF_TEST LEARN PASS");
+                    Act("launch");
+                    // Guarantee the learned card is drawn in the first hand.
+                    var cards=Data["deck"].AsGodotArray();
+                    while(cards.Count>5)cards.RemoveAt(0);
+                }
+                if(Round>=5)
+                {
+                    GD.Print("SF_TEST TOOTH PASS");
+                    view.GetTree().Quit();
+                    return;
+                }
+                FixturePool(new[]{"nibbit","mawler","nibbit","mawler","breeze_wisp"}[Round]);
+                Act("move",1);
+                return;
+            }
             if (Tag.StartsWith("wild"))
             {
                 if (result["win"]?.GetValue<bool>()!=true) throw new Exception("wild encounter did not settle");
