@@ -606,7 +606,25 @@ func limit(t):
 	for k in s.deck:
 		if uses(k)<0 and grade(k)==t:slots+=1
 	return mini(region().max,slots)
-func upgrade_cost_tier(k):return 0 if uses(k)<0 else grade(k)
+# Paid upgrades use the current face, including promoted starter copies.
+const UPGRADE_COSTS=[
+	{"stone":4,"herb":2,"essence":1},
+	{"stone":8,"herb":4,"essence":2},
+	{"stone":14,"herb":7,"essence":4},
+	{"stone":22,"herb":11,"essence":7}
+]
+func upgrade_cost(k):return UPGRADE_COSTS[grade(k)]
+func upgrade_block(k):
+	if k.ends_with("+"):return "已升级"
+	if pending_upgrade(k):return "这张牌的升级数值暂与基础相同。"
+	if grade(k)>=s.bench[1]:return "需要 %d 级刻印台"%(grade(k)+1)
+	var cost=upgrade_cost(k)
+	for id in cost:
+		var mat=world.materials[id]
+		if s[mat.stock]<cost[id]:return mat.name+"不足"
+	return ""
+
+
 func count_tier(t):
 	var n=0
 	for k in s.deck:
@@ -1430,12 +1448,14 @@ func craft(kind,arg):
 			if not pay(3,0,1):return false
 			s.armor+=1
 		"upgrade":
-			if i<0 or i>=s.deck.size() or s.deck[i].ends_with("+"):return false
-			if pending_upgrade(s.deck[i]):return refuse("这张牌的升级数值暂与基础相同。")
-			var t=upgrade_cost_tier(s.deck[i])
-			if t>=s.bench[1]:return refuse("刻印台等级不足")
-			if not pay(1+t,1,t):return false
-			s.deck[i]+="+"
+			if not arg.is_valid_int() or i<0 or i>=s.deck.size():return false
+			var key=s.deck[i]
+			var block=upgrade_block(key)
+			if block:return refuse(block)
+			if not pay_materials(upgrade_cost(key)):return false
+			s.deck[i]=upgrade(key)
+			s.news="升级成功   ·   "+item_title(s.deck[i])
+			return true
 		"smelt":return smelt(arg)
 		"forge_at":return promote_relic(arg)
 		"forge","brew":return make_item(arg,kind=="brew")

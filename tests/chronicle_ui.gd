@@ -22,6 +22,13 @@ func click(where):
 		e.position=ui.book.get_global_transform_with_canvas()*where
 		root.push_input(e,true)
 
+func titles():
+	if not is_instance_valid(ui.reveal):return []
+	var result=[]
+	for item in ui.reveal.find_children("TitleLabel","Label",true,false):
+		if item.is_visible_in_tree():result.append(item.text)
+	return result
+
 func test():
 	var args=OS.get_cmdline_user_args()
 	out=args[1]
@@ -35,8 +42,8 @@ func test():
 	var a=g.Chronicle
 	g.s.quest="done"
 	g.s.crew.append(a.I)
-	g.s.rep[a.N]=80
-	g.s.rep[a.I]=120
+	g.s.rep[a.N]=92
+	g.s.rep[a.I]=128
 	for k in a.PEOPLE:a.draw(g,k)
 	ui.visit(a.N)
 	await snap("speaker")
@@ -75,6 +82,15 @@ func test():
 	verify(g.s.bless=="neows_talisman","blessing")
 	ui.go("")
 	ui.act("launch")
+	await create_timer(.53).timeout
+	await snap("talisman-loan")
+	verify(titles()==["打击+","防御+"],"two actual upgraded faces on launch")
+	var overlay=ui.reveal
+	ui.render()
+	verify(ui.reveal==overlay,"refresh cannot retrigger")
+	click(Vector2(728,439))
+	await process_frame
+	verify(not is_instance_valid(ui.reveal) or not ui.reveal.visible,"skip animation")
 	await snap("markers")
 	ui.act("move",2)
 	ui.act("pass")
@@ -99,6 +115,68 @@ func test():
 	await process_frame
 	verify(g.s.tales[a.N]==1 and ui.diary.closing,"hand in")
 	await snap("turnin")
+	await create_timer(.68).timeout
+	ui.visit(a.I)
+	await snap("warrior")
+	click(Vector2(968,393))
+	await process_frame
+	verify(ui.tab=="journal" and ui.diary.person==a.I and ui.diary.section==2,"scroll opens commissions")
+	ui.visit(a.N)
+	click(Vector2(1223,469))
+	await process_frame
+	verify(ui.tab=="journal" and ui.diary.person==a.N and ui.diary.section==3,"rewards entry")
+	ui.diary.page(1)
+	for key in g.stock_keys():g.s[key]=100
+	g.s.deck[6]="WanderStrike:1~i"
+	ui.render()
+	await create_timer(.35).timeout
+	click(Vector2(1207,374))
+	await create_timer(.50).timeout
+	await snap("talisman")
+	verify(titles()==["打击+","防御+"] and g.s.deck[6]=="WanderStrike:1~i+" and g.s.deck[13]=="WanderDefend:0~i+","mixed tiers when purchased")
+	await create_timer(1.25).timeout
+	verify(not is_instance_valid(ui.reveal),"auto dismiss")
+	for i in 7:g.s.deck[i]=g.upgrade(g.s.deck[i])
+	ui.act("tide_forge","neows_talisman")
+	await create_timer(.75).timeout
+	verify(titles()==["防御+"],"only the remaining card")
+	ui.reveal.dismiss()
+	await process_frame
+	for i in range(7,14):g.s.deck[i]=g.upgrade(g.s.deck[i])
+	ui.act("tide_buy","neows_talisman")
+	verify(not is_instance_valid(ui.reveal),"no phantom pair")
+	ui.open_work(1)
+	await snap("costs")
+	g.fresh()
+	ui.go("deck")
+	await create_timer(.28).timeout
+	var plus=ui.book.find_children("*","Button",true,false).filter(func(b):return b.text=="升级")
+	verify(plus.size()==18 and not plus[0].disabled and plus[-1].disabled and "刻印台 3 级" in plus[-1].tooltip_text,"deck gates and tooltip")
+	plus[0].pressed.emit()
+	await create_timer(.75).timeout
+	verify(titles()==["打击+"],"workshop reveal")
+	ui.reveal.dismiss()
+	await process_frame
+	ui.act("upgrade",1)
+	verify(not is_instance_valid(ui.reveal),"insufficient stock")
+	ui.go("")
+	g.s.rep[a.N]=32
+	g.s.bless="neows_talisman"
+	var initial=g.s.duplicate(true)
+	verify(g.act("launch"),"guest fixture")
+	var packet={"s":g.s}
+	g.s=initial
+	ui.net.guest=true
+	ui.net.ready=true
+	ui.net.receive_state(packet.duplicate(true))
+	ui.render()
+	await create_timer(.77).timeout
+	verify(titles()==["打击+","防御+"],"guest confirmed departure")
+	ui.reveal.dismiss()
+	await process_frame
+	ui.net.receive_state(packet.duplicate(true))
+	ui.render()
+	verify(not is_instance_valid(ui.reveal),"no repeat on sync")
 	print("CHRONICLE_UI_DONE failures=",errors)
 	fixture.release()
 	quit(int(errors>0))

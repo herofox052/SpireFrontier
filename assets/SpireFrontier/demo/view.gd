@@ -2,6 +2,8 @@ extends CanvasLayer
 
 const PackView=preload("res://SpireFrontier/demo/pack_view.gd")
 const Wanderer=preload("res://SpireFrontier/demo/wanderer.gd")
+const UpgradeReveal=preload("res://SpireFrontier/demo/upgrade_reveal.gd")
+var reveal
 const Motion=preload("res://SpireFrontier/demo/motion.gd")
 var sound:Callable
 var last_hover=-100
@@ -178,7 +180,14 @@ func open_game():
 	tide.resume()
 	if tutorial.step<0 and invitation!="" and s.get("stage")=="camp":tab="net"
 	render()
+func show_upgrades(keys,source,temporary=false):
+	if keys.is_empty():return
+	if is_instance_valid(reveal):reveal.dismiss()
+	reveal=UpgradeReveal.new()
+	reveal.present(self,keys,source,temporary)
+
 func close_game():
+	if is_instance_valid(reveal):reveal.dismiss()
 	if net.live and tab!="leave":
 		go("leave")
 		return
@@ -226,6 +235,10 @@ func battle_map():
 	book=prev
 
 func _input(event):
+	if is_instance_valid(reveal) and reveal.visible and event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_SPACE,KEY_ENTER]:
+		reveal.dismiss()
+		get_viewport().set_input_as_handled()
+		return
 	if inside_engine:
 		if event is InputEventKey and is_instance_valid(battle_chart):
 			if event.pressed and not event.echo and event.keycode in [KEY_M,KEY_ESCAPE]:close_chart()
@@ -537,6 +550,8 @@ func act(op,arg=""):
 	var home=op in ["story_done","lesson","learn","store","camp_swap"]
 	var track=home or op in ["reward","take","take_all","field_store","swap"]
 	var before=(s.stash if home else s.bag).duplicate() if track else []
+	var upgrading=op=="upgrade" or (op in ["tide_buy","tide_forge"] and arg==UpgradeReveal.TALISMAN)
+	var previous=s.deck.duplicate() if upgrading else []
 	var ok=net.action(op,arg)
 	if ok and track:fly_gains(before,s.stash if home else s.bag,home)
 	focus_item=-1
@@ -556,11 +571,16 @@ func act(op,arg=""):
 		wanted=""
 		card_scroll.erase("journal")
 	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","bless","charm","rune","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","forge_at","smelt","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
-		sfx("gain")
+		if not upgrading:sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
 	if op in ["abandon","camp","launch","exit","skip","recruit","pass","event"] and ok:tab=""
 	render()
+	if ok and upgrading:
+		var changed=[]
+		for i in previous.size():
+			if s.deck[i]==previous[i]+"+":changed.append(s.deck[i])
+		show_upgrades(changed,op if op=="upgrade" else arg)
 func card_action(op,arg,piece):
 	pending_origin=field.get_global_transform().affine_inverse()*piece.global_position
 	act(op,arg)
@@ -637,6 +657,9 @@ func render():
 		book.queue_free()
 	book=Control.new()
 	field.add_child(book)
+	# Godot hit testing follows sibling order even when the reveal has a
+	# higher draw index. Keep it above any map rebuilt by network updates.
+	if is_instance_valid(reveal) and reveal.visible:reveal.move_to_front()
 	book.size=V
 	var next=s.get("stage","")+tab+str(district)+str(page)+str(building)+str(tier)+str(category)
 	var entering=shown!=next
@@ -654,6 +677,12 @@ func render():
 		return
 	if s.stage in ["camp","report"]:camera_ready=false
 	if current!=s.stage:
+		# A guest leaves camp only when the host confirms the launch.
+		if current=="camp" and s.stage=="map" and s.get("loan","")==g.Chronicle.tide_key(UpgradeReveal.TALISMAN):
+			var keys=[]
+			for slot in s.get("loan_upgrades",[]):
+				if slot>=0 and slot<s.deck.size() and s.deck[slot].ends_with("+"):keys.append(s.deck[slot])
+			show_upgrades(keys,UpgradeReveal.TALISMAN,true)
 		resident=""
 		if s.stage!="battle":start_error=""
 		if s.stage=="camp":district=4
@@ -1125,13 +1154,16 @@ func deck():
 					fix.disabled=g.carried("stone")<cost
 					fix.tooltip_text="修至满耐久    石材 ×%d"%cost
 				continue
-			var t=g.upgrade_cost_tier(k)
+			var t=g.grade(k)
 			var can_plus=not side and not k.ends_with("+") and not g.pending_upgrade(k)
 			var can_break=side and n>=0
 			var can_rank=g.promoted(k)!=""
 			var left=cx-26
 			if can_plus:
-				button("升级",left,cy+114,47,28,act.bind("upgrade",i),4,14).tooltip_text="石材 ×%d    药草 ×1    精华 ×%d"%[t+1,t]
+				var plus=button("升级",left,cy+114,47,28,act.bind("upgrade",i),4,14)
+				var lock=g.upgrade_block(k)
+				plus.disabled=lock!=""
+				plus.tooltip_text=g.TIERS[t]+"    ·    刻印台 "+str(t+1)+" 级"+("    "+lock if lock else "")+"\n"+diary.cost_tip(g.upgrade_cost(k))
 			elif can_break:
 				button("分解",left,cy+114,47,28,act.bind("salvage",i),4,14).tooltip_text="石材 +%d"%(1+t)
 			if can_rank:
@@ -1413,10 +1445,21 @@ func workshop():
 			button(g.TIERS[t],454+t*111,269,102,41,choose_tier.bind(t),3 if tier==t else 0).disabled=t>=n
 	if b==1:
 		panel(453,265,912,438)
-		tx("刻印台",510,319,800,52,27,GOLD)
-		tx("可升级"+g.TIERS[n-1]+"及以下品质的卡牌。向旅人学习新牌。",510,402,804,65,20,IVORY)
-		button("查看牌组",510,530,298,54,go.bind("deck"),3)
-		button("拜访旅人",848,530,298,54,change_hearth,0)
+		tx("升级消耗",509,283,305,52,27,GOLD)
+		tx("按当前品阶升级",885,286,413,46,17,DIM,2)
+		for t in 4:
+			var y=347+55*t
+			var available=t<n
+			panel(506,y,798,48,"193840" if available else "0b1e29","496363" if available else "243843",6)
+			tx(g.TIERS[t],529,y,103,48,19,C[t])
+			var x=665
+			for mat in g.UPGRADE_COSTS[t]:
+				material_icon(mat,x,y+8,32)
+				tx(g.world.materials[mat].name+" ×"+str(g.UPGRADE_COSTS[t][mat]),x+38,y,108,48,17,IVORY if available else DIM)
+				x+=150
+			tx("已开放" if available else "%d 级开放"%(t+1),1104,y,175,48,16,TEAL if available else DIM,2)
+		button("查看牌组",510,606,298,54,go.bind("deck"),3)
+		button("拜访旅人",848,606,298,54,change_hearth,0)
 		return
 	elif b==2:
 		for k in g.region().relics:

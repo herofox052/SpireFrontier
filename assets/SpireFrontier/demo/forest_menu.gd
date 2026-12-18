@@ -68,7 +68,10 @@ func trade(k,x,y,w):
 	v.icon(key,x,y,49)
 	v.tx(g.item_title(key),x+63,y-4,w-68,31,18,v.C[t])
 	v.tx(g.compact_text(key),x+63,y+24,w-68,30,16,v.DIM)
-	v.button("购买    石材 ×%d    精华 ×%d"%[2+t,1+2*t] if ok else "声望达到 %d 解锁购买"%need,x,y+62,w,41,v.act.bind("trade",k),4,16).disabled=not ok
+	if ok:v.button("购买    石材 ×%d    精华 ×%d"%[2+t,1+2*t],x,y+62,w,41,v.act.bind("trade",k),3,16)
+	else:
+		v.ornament(x+w*.5,y+60,w)
+		v.tx("声望达到 %d 解锁购买"%need,x,y+64,w,36,16,v.DIM,1)
 
 func reputation(k,x,y,w):
 	var lv=C.level(s,k)
@@ -82,7 +85,6 @@ func reputation(k,x,y,w):
 func talk():
 	var k=v.resident
 	var major=k in C.PEOPLE
-	var x=944
 	var row=C.story(g,k) if major else {}
 	var speech=g.world.npc[k][0]
 	var intro=k==C.N and s.quest!="done"
@@ -96,27 +98,98 @@ func talk():
 	scrim.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:v.camp_ui.dismiss())
 	v.camp_ui.portrait(k,speech)
-	v.panel(x-42,98,477,580,"0b1c26f6","99764c",16).mouse_filter=Control.MOUSE_FILTER_STOP
-	v.tx(k,x,119,395,53,30,v.GOLD,1)
-	if major:reputation(k,x,184,393)
-	else:v.tx("声望   %d"%s.rep.get(k,0),x,182,392,39,19,v.TEAL,1)
-	v.ornament(x+197,250,377)
+	var left=920
+	v.panel(892,98,487,580,"0b1c27fc","a18655",16).mouse_filter=Control.MOUSE_FILTER_STOP
+	v.tx(k,left+8,111,267,51,29,v.GOLD)
+	var xp=s.rep.get(k,0)
+	if major:
+		var lv=C.level(s,k)
+		v.tx("声望   %d 级"%lv,left+252,120,167,37,19,v.TEAL,2)
+		var progress=1. if lv==12 else float(xp-C.XP[lv])/(C.XP[lv+1]-C.XP[lv])
+		v.panel(left+9,172,410,8,"06141d","375159",4)
+		if progress>0:v.panel(left+9,172,maxf(4,410*progress),8,"63cbbb","aeedda",4)
+		v.tx("本级进度    %d / %d"%[xp-C.XP[lv],C.XP[lv+1]-C.XP[lv]] if lv<12 else "本章声望已满",left+9,185,222,32,15,v.DIM)
+		v.tx("还差 %d 声望"%(C.XP[lv+1]-xp) if lv<12 else str(xp)+" 声望",left+208,185,211,32,15,v.IVORY,2)
+	else:
+		v.tx("声望   %d"%xp,left+252,120,167,37,19,v.TEAL,2)
+		v.ornament(1136,173,406)
+		var passive=g.world.npc[k]
+		v.tx(("营地加成    ·    "+passive[1]+" +"+str(passive[2])) if passive[2] else passive[1],left+9,182,409,33,17,v.TEAL)
 	if major:
 		var cat=C.PEOPLE.find(k)
 		var title="寻找铁甲战士" if intro else row.get("title","本章已完成")
 		var ready=s.quest=="return" if intro else C.ready(g,k)
-		v.tx(("可以交付" if ready else "主线" if cat==0 else "支线")+"    ·    "+title,x-6,263,405,42,20,v.GOLD,1)
-		v.button("查看交付" if ready else "查看任务",x,313,393,50,open.bind(cat,k,"opening" if intro else k),1,19)
-		v.button("普通委托     "+str(s.contracts.size())+" / 3",x,385,393,44,open.bind(2,k),0,18)
-		v.button("声望奖励    ·    "+("圣所赐福" if k==C.N else "军团附魔"),x,443,393,44,open.bind(3,k),3,17)
+		var status="可交付" if ready else "进行中" if k in s.taking or intro else "可接取" if row else "回顾"
+		objective("主线任务" if cat==0 else "支线任务",title,status,open.bind(cat,k,"opening" if intro else k))
+		var signed=s.contracts.filter(func(key):return key in s.boards[k])
+		var priority=signed.filter(func(key):return C.funded(g,C.task(g,key)))
+		var jobs="已接   %d / %d"%[s.contracts.size(),C.MAX_JOBS]
+		if priority:jobs="%d 份可交付"%priority.size()
+		option("普通委托",jobs,RELIC+"massive_scroll.tres",362,"1a3746","75c6ed",open.bind(2,k,priority[0] if priority else ""))
+		option("声望奖励","圣所赐福" if k==C.N else "军团附魔",RELIC+("neows_talisman" if k==C.N else "gnarled_hammer")+".tres",436,"332c3f","dab4f9",open.bind(3,k))
 	else:
 		var duty=g.Jobs.WORK[k]
-		v.tx("个人委托    ·    "+duty[0],x,263,395,41,19,v.GOLD,1)
-		v.button("查看个人委托",x,310,393,48,open.bind(1,k,"job/"+k),1,18)
-		trade(k,x,388,392)
-	if k in g.Jobs.MENTORS:v.button("学习力量    ·    "+g.Jobs.MENTORS[k],x,522,393,48,v.go.bind("study"),3,18)
-	v.ornament(x+197,594,302)
-	v.button("结束交谈",x+100,610,194,41,v.camp_ui.dismiss,0,17)
+		var active=k in s.errands
+		var funded=s[g.world.materials[duty[1]].stock]>=duty[2]
+		objective("个人委托",duty[0],("可交付" if funded else "进行中") if active else "可接取",open.bind(1,k,"job/"+k))
+		var shop_y=355 if k in g.Jobs.MENTORS else 378
+		v.panel(left+4,shop_y,422,145,"122934","3a5360",10)
+		v.tx("随身藏品",left+26,shop_y+4,352,29,16,v.GOLD)
+		trade(k,left+28,shop_y+33,368)
+	if k in g.Jobs.MENTORS:
+		var pool=g.Jobs.MENTORS[k]
+		var known=0
+		for key in g.cards:
+			var c=g.cards[key]
+			if c.who==pool and g.Jobs.need(c)<=xp and not g.requires_ally(key):known+=1
+		option("学习力量",pool+"   ·   %d 张"%known,v.Motion.UI+"top_bar/top_bar_deck.tres",510,"123932","87dfbd",v.go.bind("study"))
+	v.ornament(1136,593,376)
+	v.button("结束交谈",1034,607,203,46,v.camp_ui.dismiss,0,17)
+
+const RELIC="res://images/atlases/relic_atlas.sprites/"
+
+# One hit target includes the artwork, title and current status. Keeping
+# them inside the same group makes hover and press move the whole entry.
+func action_group(title,x,y,w,h,cb):
+	var row=Control.new()
+	row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	v.put(row,x,y,w,h)
+	row.pivot_offset=row.size*.5
+	var hit=v.Native.new(v).hit(title,x,y,w,h,cb)
+	v.Motion.bind(hit,row,1.024)
+	v.book=row
+
+func objective(kind,title,status,cb):
+	var parent=v.book
+	action_group("查看任务   "+title,914,222,443,125,cb)
+	var ready=status=="可交付"
+	var accent="98edc5" if ready else "f3c46b"
+	v.panel(10,5,423,115,"183733" if ready else "34271f",accent,12)
+	v.panel(15,10,413,105,"00000000","63917a" if ready else "7c593c",9)
+	var glow=v.Motion.sprite(v.book,v.texture("res://images/packed/vfx/generic/round_glow.png"),Vector2(64,61),Vector2(153,134))
+	glow.modulate=Color(Color(accent),0.42)
+	v.image(RELIC+"golden_compass.tres",23,22,80,80)
+	v.tx(kind,122,20,166,34,17,accent)
+	v.panel(319,21,87,31,"216351" if ready else "543c24",accent,6)
+	v.tx(status,319,21,87,31,16,accent,1)
+	v.tx(title,121,54,298,48,23,v.IVORY)
+	v.book=parent
+
+func option(title,detail,icon,y,fill,accent,cb):
+	var parent=v.book
+	action_group(title,924,y,422,63,cb)
+	v.panel(0,0,422,63,fill,Color(accent).darkened(.48),9)
+	var art=v.Motion.sprite(v.book,v.texture(icon),Vector2(39,31),Vector2(51,51))
+	art.self_modulate=Color(1.3,1.3,1.3) if icon.begins_with(RELIC) else Color("bbe5c7")
+	v.tx(title,79,0,132,63,20,v.IVORY)
+	v.tx(detail,209,0,163,63,16,accent,2)
+	var arrow=Line2D.new()
+	arrow.points=PackedVector2Array([Vector2(391,25),Vector2(398,32),Vector2(391,39)])
+	arrow.default_color=Color(accent)
+	arrow.width=2.5
+	arrow.antialiased=true
+	v.book.add_child(arrow)
+	v.book=parent
 
 func heading(title,who,quote):
 	v.tx(who,566,192,746,33,17,v.TEAL)
