@@ -14,13 +14,46 @@ namespace SpireFrontier;
 internal sealed partial class EngineSession
 {
     internal Player? Escort { get; private set; }
-    private int _escortTurn = -1;
-
-    // Reserve seat 2 for human reinforcements. This seat is transient and
-    // has no expedition inventory, progress, drops or persistence of its own.
-    private static Player CreateEscort()
+    private sealed class StoryActor(Action<Player> play)
     {
-        var p = Player.CreateForNewRun<Ironclad>(UnlockState.all,3UL);
+        internal int LastTurn=-1;
+        internal readonly Action<Player> Play=play;
+    }
+    private readonly Dictionary<Player,StoryActor> _companions=[];
+    private readonly List<Player> _arriving=[];
+    internal int CompanionCount=>_companions.Count;
+    internal bool IsCompanion(Player p)=>_companions.ContainsKey(p);
+    internal void RegisterEscort()=>RegisterStoryActor(CreateEscort,PlayIronclad);
+
+    // Seats are independent of Steam peers. Reserve places for the other
+    // humans in the expedition even if they have not reached this node yet.
+    internal bool RegisterStoryActor(Func<ulong,Player> create,Action<Player> play)
+    {
+        if(IsReplica || _leaving || _companions.Count+Math.Max(_seats.Count,PartySize-1)>=MaxReinforcements)return false;
+        var actor=create((ulong)(10+_companions.Count));
+        _companions.Add(actor,new StoryActor(play));
+        Escort??=actor;
+        if(State!=null)_arriving.Add(actor);
+        return true;
+    }
+
+    private void AdmitStoryActors(CombatManager cm)
+    {
+        if(_leaving || IsReplica || _arriving.Count==0 || !cm.IsInProgress || cm.PlayersTakingExtraTurn.Count!=0 ||
+            cm.DebugOnlyGetState() is not {} combat || combat.CurrentSide!=CombatSide.Player ||
+            combat.RoundNumber<2 || !ReferenceEquals(combat.RunState,State))return;
+        foreach(var actor in _arriving.ToArray())
+        {
+            if(State!.Players.Count>MaxReinforcements)break;
+            _arriving.Remove(actor);
+            AttachActor(actor,cm,combat);
+            _=cm.AfterCreatureAdded(actor.Creature);
+        }
+    }
+
+    private static Player CreateEscort(ulong number)
+    {
+        var p = Player.CreateForNewRun<Ironclad>(UnlockState.all,number);
         p.Deck.Clear(silent:true);
         foreach (var r in p.Relics.ToArray()) p.RemoveRelicInternal(r,silent:true);
         foreach (var c in new CardModel[] {ModelDb.Card<DefendIronclad>(),ModelDb.Card<DefendIronclad>(),ModelDb.Card<Breakthrough>()})
@@ -35,20 +68,26 @@ internal sealed partial class EngineSession
     private void DriveEscort()
     {
         var cm = CombatManager.Instance;
-        if (_leaving || Escort is not {PlayerCombatState: {} pc} p || !cm.IsInProgress || cm.IsPaused ||
-            !p.Creature.IsAlive || pc.TurnNumber == _escortTurn || cm.IsPlayerReadyToEndTurn(p) ||
+        if (_leaving || IsReplica || _companions.Count==0 || !cm.IsInProgress || cm.IsPaused ||
             cm.DebugOnlyGetState() is not {} combat || combat.CurrentSide != CombatSide.Player ||
             !ReferenceEquals(combat.RunState,State)) return;
-        var queue = RunManager.Instance.ActionQueueSynchronizer;
-        if (queue.CombatState.ToString() != "PlayPhase") return;
-        _escortTurn = pc.TurnNumber;
-        try
+        var queue=RunManager.Instance.ActionQueueSynchronizer;
+        if(queue.CombatState.ToString()!="PlayPhase")return;
+        foreach(var (p,actor) in _companions)
         {
-            foreach (var card in pc.Hand.Cards.OrderBy(c=>c is Breakthrough).ToArray())
-                if ((card is DefendIronclad or Breakthrough) && card.CanPlayTargeting(null))
-                    queue.RequestEnqueue(new PlayCardAction(card,null));
+            if(p.PlayerCombatState is not {} pc || !p.Creature.IsAlive || actor.LastTurn==pc.TurnNumber ||
+                cm.IsPlayerReadyToEndTurn(p) || _arriving.Contains(p))continue;
+            actor.LastTurn=pc.TurnNumber;
+            try { actor.Play(p); }
+            catch(Exception ex) { GD.PrintErr($"[SpireFrontier] Escort action: {ex}"); }
+            finally { queue.RequestEnqueue(new EndPlayerTurnAction(p,pc.TurnNumber)); }
         }
-        catch (Exception ex) { GD.PrintErr($"[SpireFrontier] Escort action: {ex}"); }
-        finally { queue.RequestEnqueue(new EndPlayerTurnAction(p,pc.TurnNumber)); }
+    }
+    private static void PlayIronclad(Player p)
+    {
+        var queue=RunManager.Instance.ActionQueueSynchronizer;
+        foreach(var card in p.PlayerCombatState!.Hand.Cards.OrderBy(c=>c is Breakthrough).ToArray())
+            if((card is DefendIronclad or Breakthrough) && card.CanPlayTargeting(null))
+                queue.RequestEnqueue(new PlayCardAction(card,null));
     }
 }

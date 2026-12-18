@@ -1,0 +1,85 @@
+extends SceneTree
+const Model=preload("res://SpireFrontier/demo/expedition.gd")
+const Link=preload("res://SpireFrontier/demo/link.gd")
+var clients=[]
+var rx=[[],[],[],[]]
+var tx=[[],[],[],[]]
+var fails=0
+
+func pipe(op,arg,data,i):
+	var dest=int(op.get_slice("@",1)) if "@" in op else 1
+	var channel=i if i else dest
+	if op.begins_with("send"):
+		var buf=rx[channel] if i else tx[channel]
+		buf.append(data)
+	elif op.begins_with("poll"):
+		var buf=tx[channel] if i else rx[channel]
+		var packets=buf.duplicate()
+		buf.clear()
+		return {"state":"connected","chunks":packets}
+	return {"name":"test"+str(channel),"token":"key"+str(channel)}
+func cycle():
+	for n in 8:
+		for client in clients:client.tick()
+
+func check(ok,msg):
+	if not ok:
+		fails+=1
+		printerr("WIRE_FAIL ",msg)
+
+func _initialize():
+	for i in 4:
+		var g=Model.new()
+		g.native_engine=true
+		g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+		var net=Link.new(g)
+		net.transport=pipe.bind(i)
+		clients.append(net)
+	var hub=clients[0]
+	for i in [1,2,3]:
+		check(hub.connect_friend("player"+str(i)),"invite")
+		check(clients[i].connect_friend(),"join")
+	cycle()
+	check(hub.roster.size()==4,"four in lobby")
+	for i in [3,2,1]:
+		clients[i].prepare()
+		cycle()
+		check(hub.peer_ready==(i==1),"all ready")
+	check(hub.action("launch"),"launch")
+	cycle()
+	check(clients.all(func(c):return c.roster.size()==4 and c.game.s.stage=="map"),"map all")
+	clients[1].action("move",1)
+	cycle()
+	for i in [0,2,3]:clients[i].action("move",1)
+	cycle()
+	check(clients[1].game.s.get("reinforcement",{}).size()==3,"relay")
+	for i in [0,2,3]:
+		var guest=clients[i]
+		check(guest.game.s.get("assist",{}).get("leader")==1,"correct combat owner")
+	# Route three private, compressed frames through a non-host leader.
+	var owner=clients[1]
+	var key=owner.game.s.battle_key
+	var player={"done":false,"hp":20,"max":30,"powers":"","block":0}
+	var body={"key":key,"scene":owner.game.world.native_encounters.values()[0],"turn":1,"round":2,"energy":3,
+		"done":false,"active":true,"enemy":false,"team":[player,player,player,player],"foes":[],"hand":[],
+		"potions":[],"pick":[],"min":0,"max":0,"count":0,"choice":0,"ack":0,"rng":{},"draw":0,"discard":0,
+		"piles":[],"fx":[{"seq":1,"kind":"anim","layer":0,"args":[1,"Attack",""]}],"impacts":[],"padding":"x".repeat(2048)}
+	for p in ["Draw","Hand","Discard","Play","Exhaust"]:
+		body.piles.append({"name":p,"cards":[]})
+	for i in [0,2,3]:
+		body.energy=i+1
+		owner.send_snapshot(key,i,JSON.stringify(body))
+	cycle()
+	for i in [0,2,3]:
+		check(clients[i].frame.get("energy")==i+1,"private snapshot "+str(i))
+		check(clients[i].send_order("play",20+i,1),"personal order "+str(i))
+	cycle()
+	for i in [0,2,3]:
+		var q=owner.inbox.get(i,[])
+		check(q.size()==1 and JSON.parse_string(q[0]).id==20+i,"private input "+str(i))
+	body.fx.append(body.fx[0])
+	owner.send_snapshot(key,3,JSON.stringify(body))
+	cycle()
+	check(clients[3].revision==1,"duplicate cue rejected")
+	print("WIRE_DONE failures=",fails)
+	quit(1 if fails else 0)

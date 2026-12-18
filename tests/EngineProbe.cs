@@ -5,6 +5,8 @@ using System.Net.Sockets;
 using Dict = Godot.Collections.Dictionary;
 using Godot;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -22,6 +24,13 @@ internal static class EngineProbe
 {
     private static CanvasLayer View = null!;
     private static string Tag = "";
+    internal static void PrepareStory(EngineSession s)
+    {
+        if(!Tag.Contains("sixseat"))return;
+        for(int i=s.CompanionCount;i<3;i++)s.RegisterEscort();
+        s.RegisterEscort();
+        if(s.CompanionCount!=3)throw new Exception("six reinforcement limit");
+    }
     private static int Round;
     private static string Key = "";
     private static bool Reverse => Tag.Contains("reverse");
@@ -51,10 +60,16 @@ internal static class EngineProbe
             area.AsGodotDictionary()["weak"]=new Godot.Collections.Array {encounter};
     }
     // Test-only adapter. Exercises the same friend buttons, handshake, frame parser and session lifecycle.
-    private static TcpListener? listen;
-    private static TcpClient? client;
+    private static readonly TcpListener?[] listeners=new TcpListener?[4];
+    private static readonly TcpClient?[] sockets=new TcpClient?[4];
+    private static int Peer=>Host?0:Tag.StartsWith("guestb")?2:Tag.StartsWith("guestc")?3:1;
+    private static int Leader=>Tag.Contains("relay")?1:0;
     private static Dict Bridge(string op,string arg,byte[] data)
     {
+        int port=Host?(op.Contains('@')?op[^1]-'0':1):Peer;
+        ref var listen=ref listeners[port];
+        ref var client=ref sockets[port];
+        op=op.Split('@')[0];
         switch(op)
         {
             case "friends":
@@ -63,13 +78,13 @@ internal static class EngineProbe
                 people.Add(new Dict {["name"]="雨夜守灯人",["playing"]=true,["id"]="test"});
                 return new Dict {["friends"]=people};
             case "invite":
-                if(arg!="test")throw new Exception("wrong friend");
-                listen=new TcpListener(IPAddress.Loopback,38873);
+                if(!arg.StartsWith("test"))throw new Exception("wrong friend");
+                listen=new TcpListener(IPAddress.Loopback,38872+port);
                 listen.Start();
                 break;
             case "join":
                 client=new TcpClient {NoDelay=true};
-                client.Connect(IPAddress.Loopback,38873);
+                client.Connect(IPAddress.Loopback,38872+port);
                 break;
             case "poll":
                 if(client==null)
@@ -88,9 +103,151 @@ internal static class EngineProbe
                 else if(client.Client.Poll(0,SelectMode.SelectRead))return new Dict {["error"]="disconnected"};
                 return new Dict {["state"]="connected",["chunks"]=chunks};
             case "send":client!.GetStream().Write(data);break;
-            case "close":client?.Dispose();listen?.Stop();client=null;listen=null;break;
+            case "close":GD.Print($"SF_TEST CLOSE {port}");client?.Dispose();listen?.Stop();client=null;listen=null;break;
         }
-        return new Dict {["name"]="雨夜守灯人",["token"]="test-invitation"};
+        return new Dict {["name"]="雨夜守灯人"+port,["token"]="test-invitation"+port};
+    }
+
+    private static async Task QuadStart()
+    {
+        Net.Set("transport",Callable.From<string,string,byte[],Dict>(Bridge));
+        var deck=Data["deck"].AsGodotArray();
+        Data["lv"]=6;
+        for(int i=0;i<deck.Count;i++)deck[i]="SfGust:"+(i==0?Peer:0);
+        if(G.Call("restriction").AsString()!="")throw new Exception(G.Call("restriction").AsString());
+        if(Host)
+        {
+            for(int n=1;n<=3;n++)
+                if(!Net.Call("connect_friend","test"+n).AsBool())throw new Exception("invite "+n);
+            if(Net.Call("connect_friend","test4").AsBool())throw new Exception("fifth player");
+            GD.Print("SF_TEST FOUR PORTS");
+            await Until(()=>Net.Get("peer_ready").AsBool(),"four ready",1250);
+            GD.Print($"SF_TEST ROSTER {Net.Get("roster")} {Net.Get("note")}");
+            if(Net.Get("roster").AsGodotArray().Count!=4)throw new Exception("roster");
+            if(Tag.Contains("img")){View.Call("go","net");await Capture("party20");View.Call("go","");}
+            Act("launch");
+            FixturePool("sylph_crown");
+        }
+        else
+        {
+            Net.Call("connect_friend","");
+            await Until(()=>Live,"joined",500);
+            GD.Print($"SF_TEST CONNECTED {Peer}");
+            Net.Call("prepare");
+            GD.Print($"SF_TEST PREPARED {Net.Get("me")} {Net.Get("note")}");
+        }
+        await Until(()=>Stage=="map","launch four",950);
+        if(Peer==Leader){await Send("move",1,"battle");return;}
+        await Until(()=>Net.Call("has_battle",1).AsBool(),"battle marker",440);
+        // Local test barrier. The fourth player moves only once the first two
+        // arrivals are in play. No arbitrary delay tied to the speed of loading.
+        if(Tag.Contains("latejoin") && Peer==3)
+        {
+            using var signal=new EventWaitHandle(false,EventResetMode.ManualReset,"SpireFrontierProbeThirdWave");
+            await Until(()=>signal.WaitOne(0),"waiting for second round",1150);
+        }
+        await Send("move",1,"map");
+        await Until(()=>Active && EngineSession.Current?.ReplicaReady==true,"four replica",1100);
+        var me=EngineSession.Current!;
+        int expected=Tag.Contains("sixseat")?7:4;
+        if(Tag.Contains("latejoin") && Peer!=3)
+        {
+            if(Frame["round"].AsInt32()!=2 || me.State!.Players.Count!=expected-1)
+                throw new Exception("first wave roster");
+            RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(
+                new EndPlayerTurnAction(me.Player!,me.Player!.PlayerCombatState!.TurnNumber));
+        }
+        await Until(()=>Frame["team"].AsGodotArray().Count==expected && me.State!.Players.Count==expected && Active,"party size",950);
+        if(Tag.Contains("latejoin") && Frame["round"].AsInt32()!=3)throw new Exception("arrival round");
+        await Delay(1.8);
+        var pc=me.Player!.PlayerCombatState!;
+        if(pc.Hand.Cards.Count!=5 || pc.AllPiles.SelectMany(p=>p.Cards).Max(card=>me.Cards[card].Tier)!=Peer)throw new Exception("wrong hand");
+        GD.Print($"SF_TEST QUAD REPLICA slot={Peer} tier={Peer} team={expected}");
+        await Capture("partyCombat20");
+        if(Peer==3 && Tag.Contains("gone"))
+        {
+            Net.Call("stop");
+            await Until(()=>EngineSession.Current==null && Stage=="map","local disconnect",350);
+            GD.Print("SF_TEST DROPPED PASS");
+            View.GetTree().Quit();return;
+        }
+        var victim=CombatManager.Instance.DebugOnlyGetState()!.HittableEnemies.First();
+        if(!pc.Hand.Cards[0].TryManualPlay(victim))throw new Exception("cannot play");
+        await Until(()=>pc.Energy==2 && pc.Hand.Cards.Count==4,"individual action",400);
+        GD.Print($"SF_TEST QUAD PLAY slot={Peer}");
+        RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me.Player!,pc.TurnNumber));
+        await Until(()=>Stage=="loot" && EngineSession.Current==null,"settle team",950);
+        if(Data["pos"].AsInt32()!=1 || Data["deck"].AsGodotArray().Any(k=>!k.AsString().Contains("~5@")))throw new Exception("wear");
+        await Extract();
+    }
+    private static async Task QuadLeader(EngineSession s,CombatState state,MegaCrit.Sts2.Core.Entities.Players.Player player)
+    {
+        var q=RunManager.Instance.ActionQueueSynchronizer;
+        var pc=player.PlayerCombatState!;
+        bool late=Tag.Contains("latejoin");
+        await Until(()=>Data.TryGetValue("reinforcement",out var r) && r.AsGodotDictionary().Count==(late?2:3),"first seats",850);
+        await Delay(1);
+        if(s.Support!=null)throw new Exception("early admission");
+        q.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
+        await Until(()=>pc.TurnNumber>1 && q.CombatState.ToString()=="PlayPhase","admission",640);
+        int expected=Tag.Contains("sixseat")?7:4;
+        if(late)
+        {
+            if(state.Players.Count!=expected-1)throw new Exception("early fourth player");
+            using var signal=new EventWaitHandle(false,EventResetMode.ManualReset,"SpireFrontierProbeThirdWave");
+            signal.Set();
+            await Until(()=>Data["reinforcement"].AsGodotDictionary().Count==3,"last seat",550);
+            await Delay(.5);
+            q.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
+            await Until(()=>pc.TurnNumber>2 && q.CombatState.ToString()=="PlayPhase","second wave",1500);
+            GD.Print("SF_TEST LATE ARRIVAL "+state.Players.Count);
+        }
+        if(state.Players.Count!=expected)throw new Exception("wrong number of players");
+        GD.Print("SF_TEST ADMITTED "+state.Players.Count);
+        await Capture("partyOwner20");
+        q.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
+        await Until(()=>pc.TurnNumber>(late?3:2) && q.CombatState.ToString()=="PlayPhase","end all",1500);
+        GD.Print("SF_TEST QUAD TURN PASS");
+        await Delay(1.2);
+        await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+        await CombatManager.Instance.CheckWinCondition();
+    }
+
+    private static async Task CueTour(EngineSession session,CombatState battle)
+    {
+        var room=NCombatRoom.Instance!;
+        var source=session.Support!.Creature;
+        var target=battle.HittableEnemies.First();
+        var before=target.CurrentHp;
+        var layer=room.CombatVfxContainer;
+        VfxCmd.PlayFullScreenInCombat("vfx/vfx_adrenaline",source);
+        await Delay(.6);
+        layer.AddChild(NShivThrowVfx.Create(source,target,Colors.Green)!);
+        await Delay(.4);
+        layer.AddChild(NBigSlashVfx.Create(target)!);
+        layer.AddChild(NBigSlashImpactVfx.Create(target)!);
+        await Delay(.65);
+        layer.AddChild(NDaggerSprayFlurryVfx.Create(source,Colors.Orange,true)!);
+        layer.AddChild(NDaggerSprayImpactVfx.Create(target,Colors.Orange,true)!);
+        await Delay(.52);
+        room.BackCombatVfxContainer.AddChild(NFanOfKnivesVfx.Create(source)!);
+        room.PlaySplashVfx(target,Colors.Cyan);
+        layer.AddChild(NPoisonImpactVfx.Create(target)!);
+        layer.AddChild(NGaseousImpactVfx.Create(CombatSide.Enemy,battle,Colors.LimeGreen)!);
+        await Delay(.55);
+        layer.AddChild(NFireBurningVfx.Create(target,1f,true)!);
+        layer.AddChild(NFireBurstVfx.Create(target,1f)!);
+        await Delay(.55);
+        layer.AddChild(NHorizontalLinesVfx.Create(Colors.Aquamarine,.65,true)!);
+        NRun.Instance!.GlobalUi.AddChild(NSmokyVignetteVfx.Create(Colors.Aquamarine,Colors.Cyan)!);
+        VfxCmd.PlayOnSide(CombatSide.Enemy,"vfx/vfx_giant_horizontal_slash",battle);
+        room.RadialBlur();
+        await Delay(.6);
+        NPowerUpVfx.CreateNormal(source);
+        layer.AddChild(NLineBurstVfx.Create(source)!);
+        await Delay(.56);
+        if(before!=target.CurrentHp)throw new Exception("visual replay affected combat");
+        GD.Print("SF_TEST CUE TOUR PASS");
     }
 
     private static async Task PairedStart()
@@ -274,6 +431,9 @@ internal static class EngineProbe
         var seat=EngineSession.Current!.Player!;
         var fight=CombatManager.Instance.DebugOnlyGetState()!;
         var victim=fight.HittableEnemies.First();
+        int spawnedNumbers=0;
+        void TrackNumber(Node n){if(n is NDamageNumVfx)spawnedNumbers++;}
+        if(Tag.Contains("img"))victim.GetVfxContainer()!.ChildEnteredTree+=TrackNumber;
         if(Tag.Contains("drag"))
         {
             var viewport=View.GetViewport();
@@ -326,7 +486,8 @@ internal static class EngineProbe
             if(Tag.Contains("img"))
             {
                 var layer=victim.GetVfxContainer()!;
-                int floating=layer.GetChildren().OfType<MegaCrit.Sts2.Core.Nodes.Vfx.NDamageNumVfx>().Count();
+                layer.ChildEnteredTree-=TrackNumber;
+                int floating=spawnedNumbers;
                 if(floating!=3)throw new Exception($"expected three native numbers, got {floating}");
                 GD.Print($"SF_TEST DAMAGE NUMBERS {floating} {View.GetViewport().GetTexture().GetImage().SavePng("user://native19damage.png")}");
             }
@@ -348,7 +509,19 @@ internal static class EngineProbe
             GD.Print("SF_TEST ALLY ALCHEMY PASS");
         }
         GD.Print("SF_TEST POTION PASS");
-        await Until(()=>Frame["team"].AsGodotArray()[0].AsGodotDictionary()["done"].AsBool(),"leader done");
+        if(Tag.Contains("tourfx"))
+        {
+            foreach(var (kind,name) in new[]{("full","adrenaline20"),("NBigSlashVfx.","slash20"),("NDaggerSprayFlurryVfx.","daggers20"),("NFireBurningVfx.","fire20"),("NHorizontalLinesVfx.","wind20")})
+            {
+                await Until(()=>Frame["fx"].AsGodotArray().Any(v=>v.AsGodotDictionary()["kind"].AsString().StartsWith(kind)),"cue "+kind,170);
+                if(Tag.Contains("img"))
+                {
+                    await Delay(.14);
+                    GD.Print($"SF_TEST CAPTURE {name} {View.GetViewport().GetTexture().GetImage().SavePng("user://"+name+".png")}");
+                }
+            }
+        }
+        await Until(()=>Frame["team"].AsGodotArray()[0].AsGodotDictionary()["done"].AsBool(),"leader done",300);
         if(seat.Potions.Count()!=1)throw new Exception("replica potion count");
         await Capture("native19powers");
         if(Tag.Contains("img"))
@@ -865,6 +1038,7 @@ internal static class EngineProbe
                 BeginWild();
                 return;
             }
+            if(Tag.Contains("quad")){await QuadStart();return;}
             if (Host || Guest) { await PairedStart(); return; }
             if (Tag.StartsWith("way"))
             {
@@ -1544,6 +1718,7 @@ internal static class EngineProbe
                 await CombatManager.Instance.CheckWinCondition();
                 return;
             }
+            if(Tag.Contains("quad")){await QuadLeader(session,state,player);return;}
             if (Host || Guest)
             {
                 await Until(() => Data.ContainsKey("reinforcement"),"queued",300);
@@ -1566,6 +1741,12 @@ internal static class EngineProbe
                 if(Tag.Contains("show")) {
                     await Delay(.5);
                     GD.Print($"SF_TEST team {View.GetViewport().GetTexture().GetImage().SavePng("user://team.png")}");
+                }
+                if(Tag.Contains("tourfx"))
+                {
+                    await Until(()=>session.Support!.Potions.Count()==1,"tour ready",500);
+                    await Delay(.8);
+                    await CueTour(session,state);
                 }
                 queue.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
                 await Until(()=>pc.TurnNumber>2 && queue.CombatState.ToString()=="PlayPhase","shared end",650);
@@ -1843,17 +2024,26 @@ internal static class EngineProbe
                 View.GetTree().Quit();
                 return;
             }
+            if(Tag.Contains("quad"))
+            {
+                int count=Tag.Contains("gone")?2:3;
+                if(result["supports"]?.AsObject().Count!=count)throw new Exception("team receipt");
+                GD.Print("SF_TEST RECEIPTS "+count);
+                await Until(()=>Stage=="loot","owner loot",400);
+                await Extract();
+                return;
+            }
             if (Host || Guest)
             {
                 await Until(()=>Stage=="loot","leader loot");
                 if(Tag.Contains("drop"))
                 {
-                    if(Live || result["support"]!=null)throw new Exception("drop receipt");
+                    if(Live || result["supports"]!=null)throw new Exception("drop receipt");
                     GD.Print("SF_TEST HOST DROP PASS");
                     View.GetTree().Quit();
                     return;
                 }
-                if(!Live || ((result["support"]==null) != Tag.Contains("early"))) throw new Exception("missing joint receipt");
+                if(!Live || ((result["supports"]==null) != Tag.Contains("early"))) throw new Exception("missing joint receipt");
                 await Extract();
                 return;
             }

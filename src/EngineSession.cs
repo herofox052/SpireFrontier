@@ -33,6 +33,7 @@ internal sealed partial class EngineSession
     private string _key = "";
     private string _encounterName="";
     private int _max;
+    private int PartySize=1;
     private bool _won;
     private bool _leaving;
     private int _extraCards;
@@ -85,9 +86,14 @@ internal sealed partial class EngineSession
             Player.Creature.SetMaxHpInternal(_max);
             Player.Creature.SetCurrentHpInternal(request.GetProperty("hp").GetInt32());
 
-            if (!IsReplica && request.TryGetProperty("escort", out var escort) && escort.GetBoolean())
-                Escort = CreateEscort();
-            State = RunState.CreateForNewRun(Escort == null ? [Player] : [Player, Escort], [ModelDb.Act<Overgrowth>().ToMutable()], [],
+            _roster[Player]=request.TryGetProperty("slot",out var slot)?slot.GetInt32():0;
+            if(request.TryGetProperty("partySize",out var count))PartySize=Math.Clamp(count.GetInt32(),1,4);
+            if(!IsReplica && request.TryGetProperty("escort",out var escort) && escort.GetBoolean())
+                RegisterEscort();
+#if FRONTIER_TEST
+            if(!IsReplica)EngineProbe.PrepareStory(this);
+#endif
+            State = RunState.CreateForNewRun([Player,.._companions.Keys], [ModelDb.Act<Overgrowth>().ToMutable()], [],
                 GameMode.Standard, isCustom: true, ascensionLevel: 0, seed: _key[..10].ToUpperInvariant());
             run.SetUpNewSingleplayer(State, shouldSave: false);
             await game.Transition.FadeOut();
@@ -102,7 +108,7 @@ internal sealed partial class EngineSession
             CombatManager.Instance.CombatWon += OnWon;
             CombatManager.Instance.CombatEnded += OnEnded;
             _subscribed = true;
-            if (Escort != null) _overlay.GetTree().ProcessFrame += DriveEscort;
+            _overlay.GetTree().ProcessFrame += DriveEscort;
             GD.Print($"[SpireFrontier] Native start: {encounterName} scale={Scale} cards={Player.Deck.Cards.Count} players={State.Players.Count}");
             // This entry point accepts an explicit mutable encounter, writes room
             // history and performs the normal enter / preload / combat lifecycle.
@@ -124,8 +130,9 @@ internal sealed partial class EngineSession
     {
         if (!ReferenceEquals(room.CombatState.RunState, State)) return;
         _won = true;
-        if (Support != null && room.ExtraRewards.TryGetValue(Support, out var drops))
-            _allyHunt = drops.Count(r => r.GetType().Name.Contains("CardReward", StringComparison.Ordinal));
+        foreach(var seat in _seats.Values)
+            if(seat.Support is {} support && room.ExtraRewards.TryGetValue(support,out var drops))
+                seat.Hunt=drops.Count(r=>r.GetType().Name.Contains("CardReward",StringComparison.Ordinal));
         if (Player != null && room.ExtraRewards.TryGetValue(Player, out var rewards))
             _extraCards = rewards.Count(r => r.GetType().Name.Contains("CardReward", StringComparison.Ordinal));
     }
@@ -148,7 +155,10 @@ internal sealed partial class EngineSession
             ["key"] = _key, ["win"] = win, ["hp"] = win ? Player.Creature.CurrentHp : 0,
             ["growth"] = Math.Max(0, Player.Creature.MaxHp - _max), ["used"] = used, ["hunt"] = _extraCards
         };
-        if (Support != null && !_offline) report["support"] = AllyResult(victory);
+        var results=new JsonObject();
+        foreach(var (id,seat) in _seats)
+            if(seat.Support!=null && !seat.Offline)results[id.ToString()]=seat.AllyResult(victory);
+        if(results.Count>0)report["supports"]=results;
         GD.Print($"[SpireFrontier] Native result: victory={win} hp={Player.Creature.CurrentHp} spent={used.Count}");
         QueueReturn(report);
     }
@@ -159,7 +169,7 @@ internal sealed partial class EngineSession
         if (!_subscribed) return;
         CombatManager.Instance.CombatWon -= OnWon;
         CombatManager.Instance.CombatEnded -= OnEnded;
-        if (Escort != null) _overlay.GetTree().ProcessFrame -= DriveEscort;
+        _overlay.GetTree().ProcessFrame -= DriveEscort;
         _subscribed = false;
     }
 

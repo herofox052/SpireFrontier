@@ -185,7 +185,7 @@ func select(i):
 		hint.text=move
 	queue_redraw()
 func ally_fighting(i):
-	return g.native_engine and v.net.live and v.net.ally.get("pos",-1)==i and v.net.ally.get("stage")=="battle"
+	return g.native_engine and v.net.live and v.net.has_battle(i)
 func cleared(i):return m.nodes[i][3] in ["cache","rest","event","echo"] and (i in g.s.visited or i in g.s.claimed)
 func screen(i):return MID+(coords[i]-v.camera)*v.zoom
 func locate(p):
@@ -304,7 +304,8 @@ func _draw():
 		var live=i in near
 		var here=i==g.s.pos
 		var remembered=not lit.has(i)
-		var mate=v.net.ally.get("pos",-1)==i
+		var mates=v.net.at_place(i)
+		var mate=not mates.is_empty()
 		var done=cleared(i)
 		var radius=clampf((10 if kind=="plain" and not here else 20)*z,5,31)*(1.17 if i==hover else 1.)
 		if live or here or mate or i==hover:
@@ -324,7 +325,7 @@ func _draw():
 			draw_circle(danger_mark,maxf(4,11*z),Color("fbd17a"))
 			draw_circle(danger_mark,maxf(3,9.8*z),Color("ac3220"))
 			if z>.5:stamp("!",danger_mark,roundi(16*z),"fff1bf")
-		if mate:stamp("队友",p+Vector2(0,-radius-15),15,"83e8ff")
+		if mate:stamp(" ".join(mates.map(func(m):return str(m.slot+1)+"P")),p+Vector2(0,-radius-15),15,"83e8ff")
 		if z<.61 and not (kind in ["exit","boss"] or here):continue
 		if here or kind in ["boss","exit"] or hover==i or (z>.7 and kind!="plain" and (live or not done)):
 			var text=n[0] if kind in ["exit","boss"] or hover==i else LEGEND[kind]

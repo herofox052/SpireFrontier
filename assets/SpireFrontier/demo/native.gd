@@ -112,7 +112,7 @@ func bar():
 		slot+=1
 		if slot>=4:break
 	caption(g.region().title+"   ·   "+g.region().nodes[s.pos][0],592,6,260,47,18)
-	var online=caption("双人远征" if net.live else "单人远征",943,6,155,47,15,v.TEAL)
+	var online=caption("%d 人远征"%net.roster.size() if net.live else "单人远征",943,6,155,47,15,v.TEAL)
 	hot(hit("联机",943,6,155,47,v.go.bind("net")),online)
 	hot(hit("地图",1230,0,74,60,v.go.bind("route") if s.stage in ["battle","event"] else v.go.bind("help"),"查看地图" if s.stage in ["battle","event"] else "玩法"),right.get_node("Map"))
 	hot(hit("牌组",1304,0,69,60,v.go.bind("field_deck" if s.stage=="map" else "pile_deck"),"调整出战牌组" if s.stage=="map" else "查看出战牌组"),right.get_node("Deck"))
@@ -121,10 +121,13 @@ func bar():
 		var key=s.relics[i]
 		v.icon(key,21+i*57,72,39)
 		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("relics"),g.item_title(key)+"  "+g.describe(key)),root.get_child(-2))
-	if net.live and net.ally.size():
-		var m=net.ally
-		var place_name=g.ally_place(m.pos)
-		caption("队友在"+place_name+("  ·  战斗中" if g.native_engine and m.stage=="battle" else "  ·  生命 "+str(m.hp) if m.pos>=0 else ""),970,74,430,36,18,v.TEAL)
+	if net.live:
+		var rows=net.others()
+		for j in rows.size():
+			var m=rows[j]
+			var zone=g.ally_place(m.pos) if m.pos>=0 else "营地"
+			var label={"battle":"战斗中","assist":"增援中","loot":"搜刮","event":"事件"}.get(m.stage,"生命 "+str(m.hp) if m.pos>=0 else "整备")
+			caption("%dP   "%(m.slot+1)+zone+"   ·   "+label,1028,66+j*27,386,28,16,v.TEAL)
 	var msg=v.save_error if v.save_error else net.note if net.note else v.notice
 	if msg:caption(msg,261,80,881,37,19,v.RED)
 
@@ -528,7 +531,7 @@ func support_hits(f):
 		v.impact_seq=0
 	var places={}
 	for i in f.team.size():
-		places[f.team[i].id]=Vector2(118+i*199 if f.team.size()==3 else 160+i*264,268)
+		places[f.team[i].id]=Vector2(108+(i%3)*187 if f.team.size()>=3 else 160+i*264,268-floori(i/3.)*157)
 	for i in f.foes.size():
 		places[f.foes[i].id]=Vector2(973+(i-(f.foes.size()-1)*.5)*minf(267.,760./maxi(1,f.foes.size())),270-(i%2)*67)
 	for impact in f.impacts:
@@ -558,13 +561,14 @@ func support_view():
 	for i in f.team.size():
 		var member=f.team[i]
 		var npc=member.get("escort",false)
-		var x=118+i*199 if f.team.size()==3 else 160+i*264
-		var hero=creature(root,"ironclad" if npc else "wanderer",x,418,172 if f.team.size()==3 else 190,i==0)
+		var x=108+(i%3)*187 if f.team.size()>=3 else 160+i*264
+		var y=418-floori(i/3.)*157
+		var hero=creature(root,"ironclad" if npc else "wanderer",x,y,101 if f.team.size()>3 else 168,i!=1)
 		var token="%s/%d"%[f.key,member.get("seq",0)]
 		if member.get("seq",0)>0 and v.last_hero_motion.get(i,"")!=token:
 			v.last_hero_motion[i]=token
 			hero.perform(member.motion)
-		health(x,459,"铁甲战士" if npc else "同伴" if i==0 else "你",member.hp,member.max,member.block,"已结束" if member.done else member.powers)
+		health(x,y+41,"铁甲战士" if npc else "同伴" if i!=1 else "你",member.hp,member.max,member.block,"已结束" if member.done else member.powers)
 	if not f.foes.any(func(e):return e.id==v.aim and e.valid):
 		v.aim=-1
 		for enemy in f.foes:

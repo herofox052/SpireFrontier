@@ -67,8 +67,8 @@ internal static class MenuHook
                     case "gain": SfxCmd.Play("event:/sfx/ui/cards/card_movement_B_into_deck", .65f); break;
                 }
             }));
-            overlay.Set("assist_tick", Callable.From<string, string, string>((join, order) =>
-                EngineSession.Current?.Exchange(join, order) ?? ""));
+            overlay.Set("assist_tick", Callable.From<int,string,string,string>((slot,join,order) =>
+                EngineSession.Current?.Exchange(slot,join,order) ?? ""));
             overlay.Set("sync_mirror", Callable.From<string,bool>(frame => EngineSession.Current?.SyncReplica(frame) == true));
             overlay.Set("launch_engine", Callable.From<string>(json => EngineSession.Start(overlay, json)));
             overlay.Set("read_save", Callable.From(() => storage.ReadText(FileName) ?? ""));

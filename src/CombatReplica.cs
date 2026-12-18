@@ -32,7 +32,6 @@ internal sealed partial class EngineSession
     private string _incomingFrame="";
     private readonly Dictionary<int,Creature> _actors=[];
     private readonly Dictionary<int,CardModel> _references=[];
-    private readonly Dictionary<int,int> _motions=[];
     private readonly Dictionary<int,string> _moveKeys=[];
     private Dictionary<string,CardModel>? _catalog;
     private Dictionary<string,PowerModel>? _effects;
@@ -48,7 +47,7 @@ internal sealed partial class EngineSession
             int seq=hit.GetProperty("seq").GetInt32();
             if(seq<=_lastImpact)continue;
             _lastImpact=seq;
-            if(!ReplicaReady || !_actors.TryGetValue(hit.GetProperty("target").GetInt32(),out var unit) ||
+            if(!_actors.TryGetValue(hit.GetProperty("target").GetInt32(),out var unit) ||
                room.GetCreatureNode(unit)==null || unit.GetVfxContainer() is not {} layer)continue;
             int amount=hit.GetProperty("damage").GetInt32();
             bool blocked=hit.GetProperty("blocked").GetBoolean();
@@ -138,27 +137,36 @@ internal sealed partial class EngineSession
         _catalog??=Loadout.Models();
         _effects??=ModelDb.AllPowers.GroupBy(p=>p.Id.Entry).ToDictionary(g=>g.Key,g=>g.First());
         combat.RoundNumber=f.GetProperty("round").GetInt32();
-        if(!ReplicaReady)
+        if(team.GetArrayLength() is <2 or >MaxReinforcements+1)throw new InvalidDataException("party size");
+        bool added=false;
+        // Every recipient sees its own hand in row 1, with stable combat IDs
+        // for everyone else, including later arrivals and story characters.
+        for(int i=0;i<team.GetArrayLength();i++)
         {
-            // Render the explorer and any quest companion. Never schedule their AI here.
-            for(int i=0;i<team.GetArrayLength();i++)
+            var row=team[i];
+            int id=row.GetProperty("id").GetInt32();
+            if(_actors.ContainsKey(id))continue;
+            if(i==1){_actors.Add(id,Player.Creature);_roster[Player]=row.GetProperty("seat").GetInt32();continue;}
+            if(State!.Players.Count>=1+MaxReinforcements)throw new InvalidDataException("too many allies");
+            var other=Player.CreateForNewRun<Ironclad>(UnlockState.all,(ulong)(id+100));
+            other.Deck.Clear(silent:true);
+            foreach(var relic in other.Relics.ToArray())other.RemoveRelicInternal(relic,silent:true);
+            if(row.GetProperty("escort").GetBoolean())
             {
-                var row=team[i];
-                if(i==1){_actors[row.GetProperty("id").GetInt32()]=Player.Creature;continue;}
-                var other=Player.CreateForNewRun<Ironclad>(UnlockState.all,(ulong)(i+100));
-                other.Deck.Clear(silent:true);
-                foreach(var relic in other.Relics.ToArray())other.RemoveRelicInternal(relic,silent:true);
-                if(row.GetProperty("escort").GetBoolean())Escort=other;
-                State!.AddPlayerDebug(other,-1);
-                other.ResetCombatState();
-                combat.AddPlayer(other);
-                cm.AddCreature(other.Creature);
-                room.AddCreature(other.Creature);
-                ShowPartner(room,other.Creature);
-                _actors[row.GetProperty("id").GetInt32()]=other.Creature;
+                Escort??=other;
+                _companions[other]=new StoryActor(_=>{});
             }
-            NCombatRoom.PositionPlayersAndPets(room.CreatureNodes.Where(n=>n.Entity.IsPlayer).ToList(),1f,false);
+            else _roster[other]=row.GetProperty("seat").GetInt32();
+            State.AddPlayerDebug(other,-1);
+            other.ResetCombatState();
+            combat.AddPlayer(other);
+            cm.AddCreature(other.Creature);
+            room.AddCreature(other.Creature);
+            ShowPartner(room,other.Creature);
+            _actors.Add(id,other.Creature);
+            added=true;
         }
+        if(added)Arrange(room);
         var remaining=combat.Enemies.ToList();
         foreach(var row in foes.EnumerateArray())
         {
@@ -182,6 +190,17 @@ internal sealed partial class EngineSession
             }
             remaining.Remove(target);
         }
+        if(!ReplicaReady)
+        {
+            _seenVisual=f.GetProperty("firstFx").GetInt32();
+            _lastImpact=f.GetProperty("firstHit").GetInt32();
+        }
+        // Power flashes and transformation pulses may arrive with the first
+        // snapshot that includes their associated power. Keep defeated actors
+        // available until their last impacts have been displayed.
+        foreach(var row in team.EnumerateArray().Concat(foes.EnumerateArray()))
+            ApplyCreature(row,room);
+        PlayCues(f,combat,room);
         ShowImpacts(f,room);
         foreach(var old in remaining)
         {
@@ -194,9 +213,6 @@ internal sealed partial class EngineSession
             combat.RemoveCreature(old);
             foreach(var k in _actors.Where(p=>p.Value==old).Select(p=>p.Key).ToArray())_actors.Remove(k);
         }
-        foreach(var row in team.EnumerateArray().Concat(foes.EnumerateArray()))
-            ApplyCreature(row,room);
-
         var turn=f.GetProperty("turn").GetInt32();
         if(turn>pc.TurnNumber+100)throw new InvalidDataException("turn");
         bool newTurn=ReplicaReady && pc.TurnNumber<turn;
@@ -234,7 +250,6 @@ internal sealed partial class EngineSession
         var node=room.GetCreatureNode(unit);
         int hp=row.GetProperty("hp").GetInt32(),max=row.GetProperty("max").GetInt32();
         int block=row.GetProperty("block").GetInt32();
-        bool hurt=unit.CurrentHp>hp;
         if(unit.MaxHp!=max)unit.SetMaxHpInternal(max);
         if(unit.CurrentHp!=hp)unit.SetCurrentHpInternal(hp);
         if(block>unit.Block)unit.GainBlockInternal(block-unit.Block);
@@ -265,14 +280,7 @@ internal sealed partial class EngineSession
             _moveKeys[id]=keyName;
             monster.SetMoveImmediate(move,true);
         }
-        int seq=row.GetProperty("seq").GetInt32();
-        var action=row.GetProperty("motion").GetString();
-        if(ReplicaReady && node!=null)
-        {
-            if(seq>_motions.GetValueOrDefault(id) && action is "Hit" or "Cast" or "Attack")node.SetAnimationTrigger(action);
-            else if(hurt)node.SetAnimationTrigger("Hit");
-        }
-        _motions[id]=seq;
+        SyncForm(id,unit);
     }
 
     private void ApplyPiles(CombatState combat,JsonElement piles,PlayerCombatState pc)

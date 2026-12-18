@@ -16,6 +16,11 @@ internal sealed class SteamExpedition : IDisposable
     private const string Prefix = "--sf-join=";
     private const int Port = 28742;
     private readonly CanvasLayer view;
+    // One independently authenticated Steam socket per invited friend. The
+    // root channel also receives join requests. Only it reads launch arguments.
+    private readonly int channel;
+    private int destination=1;
+    private readonly Dictionary<int,SteamExpedition> additional=[];
     private readonly Callback<GameRichPresenceJoinRequested_t>? invitations;
     private readonly Callback<SteamNetConnectionStatusChangedCallback_t>? changes;
     private HSteamListenSocket listener;
@@ -33,13 +38,15 @@ internal sealed class SteamExpedition : IDisposable
     private static string Name(CSteamID id) => SteamFriends.GetFriendPersonaName(id).Replace('\n',' ').Replace('\r',' ');
     private static Dict Error(string why) => new() {["error"]=why};
 
-    internal SteamExpedition(CanvasLayer overlay)
+    internal SteamExpedition(CanvasLayer overlay,int seat=1)
     {
         view=overlay;
+        channel=seat;
         if (!SteamInitializer.Initialized) return;
+        changes=new Callback<SteamNetConnectionStatusChangedCallback_t>(OnChange);
+        if(seat!=1)return;
         invitations=new Callback<GameRichPresenceJoinRequested_t>(invite =>
             ReceiveInvitation(invite.m_rgchConnect, invite.m_steamIDFriend));
-        changes=new Callback<SteamNetConnectionStatusChangedCallback_t>(OnChange);
         foreach(var arg in OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()))
             if(arg.StartsWith(Prefix,StringComparison.Ordinal)) ReceiveInvitation(arg, default);
     }
@@ -48,10 +55,11 @@ internal sealed class SteamExpedition : IDisposable
     {
         if(!launch.StartsWith(Prefix,StringComparison.Ordinal) || !Online) return;
         var halves=launch[Prefix.Length..].Split('-');
-        if(halves.Length!=2 || halves[1].Length!=32 || !halves[1].All(Uri.IsHexDigit) ||
+        if(halves.Length!=3 || !int.TryParse(halves[2],out var seat) || seat is <1 or >3 || halves[1].Length!=32 || !halves[1].All(Uri.IsHexDigit) ||
            !ulong.TryParse(halves[0],out var uid))return;
         var id=new CSteamID(uid);
         if((sender.IsValid() && sender!=id) || !Friend(id))return;
+        destination=seat;
         pending=id;
         ticket=halves[1];
         if(GodotObject.IsInstanceValid(view)) view.CallDeferred("steam_invited",Name(id));
@@ -81,7 +89,7 @@ internal sealed class SteamExpedition : IDisposable
                 break;
             case State.k_ESteamNetworkingConnectionState_ClosedByPeer:
             case State.k_ESteamNetworkingConnectionState_ProblemDetectedLocally:
-                failure="Steam 连接已断开。双方可继续单人探索，回营后可重新邀请。";
+                failure="Steam 连接已断开，可继续探索，回营后可重新邀请。";
                 break;
         }
     }
@@ -107,10 +115,10 @@ internal sealed class SteamExpedition : IDisposable
         if(!ulong.TryParse(friend,out var uid) || !Friend(new CSteamID(uid)))return Error("好友不可用，请刷新好友列表。");
         Close();
         partner=new CSteamID(uid);
-        listener=Sockets.CreateListenSocketP2P(Port,0,Array.Empty<SteamNetworkingConfigValue_t>());
+        listener=Sockets.CreateListenSocketP2P(Port+channel-1,0,Array.Empty<SteamNetworkingConfigValue_t>());
         if(listener==default)return Error("Steam 房间创建失败，请稍后重试。");
         var token=Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        var connect=Prefix+SteamUser.GetSteamID().m_SteamID+"-"+token;
+        var connect=Prefix+SteamUser.GetSteamID().m_SteamID+"-"+token+"-"+channel;
         if(!SteamFriends.InviteUserToGame(partner,connect))
         {
             Close();
@@ -126,7 +134,7 @@ internal sealed class SteamExpedition : IDisposable
         partner=pending;
         var remote=new SteamNetworkingIdentity();
         remote.SetSteamID(partner);
-        connection=Sockets.ConnectP2P(ref remote,Port,0,Array.Empty<SteamNetworkingConfigValue_t>());
+        connection=Sockets.ConnectP2P(ref remote,Port+destination-1,0,Array.Empty<SteamNetworkingConfigValue_t>());
         if(connection==default)return Error("Steam 连接失败，请房主重新邀请。");
         var token=ticket;
         ticket="";
@@ -178,6 +186,13 @@ internal sealed class SteamExpedition : IDisposable
     {
         try
         {
+            if(op.Length>2 && op[^2]=='@' && op[^1] is '2' or '3' && channel==1)
+            {
+                int seat=op[^1]-'0';
+                if(!additional.TryGetValue(seat,out var peer))
+                    additional.Add(seat,peer=new SteamExpedition(view,seat));
+                return peer.Request(op[..^2],arg,data);
+            }
             if(op=="close"){Close();return new Dict();}
             if(!Online)return Error("Steam 未连接。请从 Steam 启动游戏并登录好友服务。");
             return op switch
@@ -210,6 +225,8 @@ internal sealed class SteamExpedition : IDisposable
     public void Dispose()
     {
         Close();
+        foreach(var stream in additional.Values)stream.Dispose();
+        additional.Clear();
         invitations?.Dispose();
         changes?.Dispose();
     }

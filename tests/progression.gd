@@ -83,7 +83,8 @@ func _initialize():
 	check(g.act("bottle_out",0) and g.act("bottle_in",0) and g.act("bottle_out",0),"store potions")
 	var link=Link.new(g)
 	var d={"on":true,"quest":"done","invite":"瓦库","clue":false,"level":1,"armor":0,"crew":g.s.crew,"deck":g.s.deck,"relics":g.s.relics,"vault":g.s.vault,"potions":g.s.potions}
-	check(link.receive_loadout(d),"loadout")
+	link.peers[1]=link.connection(1,"mock","mock","")
+	check(link.receive_loadout(d,link.peers[1]),"loadout")
 	var other=link.remote
 	check(other.act("launch") and other.objective()>0,"remote clue")
 	link.ready=true

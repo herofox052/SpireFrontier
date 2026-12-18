@@ -58,6 +58,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
     internal WildSpec Spec => WildSpec.For(Key);
     internal bool Toxic => Moves.Any(m => m.Element=="poison");
     internal string Strike { get; private set; } = "";
+    internal string ReplayElement { get; set; } = "";
     internal int MotionSerial { get; private set; }
     internal string Motion { get; private set; } = "";
     internal string MotionElement { get; private set; } = "";
@@ -76,7 +77,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
     {
         MotionSerial++;
         Motion = action;
-        MotionElement = action=="Attack" ? Strike : "";
+        MotionElement = action=="Attack" ? (EngineSession.Current?.IsReplica==true ? ReplayElement : Strike) : "";
     }
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()

@@ -1,140 +1,219 @@
 extends RefCounted
 
-# One Steam friend. The host resolves actions, each player saves their own camp.
-const PROTOCOL="sf19-2"
+# Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
+const PROTOCOL="sf20-1"
+const Model=preload("res://SpireFrontier/demo/expedition.gd")
+const MAX_PLAYERS=4
+var peers={}
+var roster=[]
+var me=0
 var frame={}
 var frame_text=""
 var revision=0
-var last_snapshot=0
 var last_retry=0
-var inbox=[]
 var last_order=0
-func clear_link():
-	frame={}
-	frame_text=""
-	revision=0
-	last_snapshot=0
-	last_retry=0
-	last_order=0
-	inbox.clear()
+var inbox={}
+var streams={}
 var transport:Callable
-var connected=false
 var hosting=false
 var guest=false
 var live=false
-var code=""
-var endpoint=""
 var note=""
 var changed=false
 var dirty=false
-var remote
 var ally={}
 var ready=false
 var running=false
 var peer_ready=false
-const Model=preload("res://SpireFrontier/demo/expedition.gd")
-var game
-var buf=PackedByteArray()
-var incoming=-1
-var last=0
-var sent=0
 var pending=0
-var nonce=""
+var game
+var endpoint:
+	get:return peers.values()[0].name if peers else ""
+var remote:
+	get:return peers.values()[0].player if peers else null
+
 func _init(model):
 	game=model
 
-func steam(op,arg="",data=PackedByteArray()):
+func clear_link():
+	frame={}
+	frame_text=""
+	revision=0
+	last_retry=0
+	last_order=0
+	inbox.clear()
+	streams.clear()
+
+func steam(op,arg="",data=PackedByteArray(),channel=1):
 	if not transport.is_valid():return {"error":"请从 Steam 启动游戏后使用好友联机。"}
-	return transport.call(op,arg,data)
+	return transport.call(op+("@"+str(channel) if channel>1 else ""),arg,data)
 
 func now():return Time.get_ticks_msec()
 func inform(t):
 	note=t
 	changed=true
 
-func disconnect_peer(msg):
-	clear_link()
-	if hosting or guest:steam("close")
-	connected=false
-	hosting=false
-	code=""
-	endpoint=""
-	nonce=""
-	if live and running:
-		game.depart()
-		if game.in_engine() and game.s.has("receipt"):game.settle(game.s.receipt)
-		dirty=true
-	if remote:remote.pair(null)
-	remote=null
-	ally={}
-	guest=false
-	peer_ready=false
-	ready=false
-	running=false
-	live=false
-	buf=PackedByteArray()
-	pending=0
-	incoming=-1
-	inform(msg)
+func connection(i,id,name,token):
+	return {"slot":i,"id":id,"name":name,"token":token,"nonce":"","player":null,"live":false,
+		"connected":false,"ready":false,"last":now(),"sent":now(),"buf":PackedByteArray(),"incoming":-1}
 
-func stop(msg="已离开联机"):
-	disconnect_peer(msg)
+func invited(id):
+	return peers.values().any(func(c):return c.id==id)
 
 func connect_friend(friend_id=""):
-	if game.s.stage!="camp" or hosting or guest or live:return false
+	if game.s.stage!="camp" or guest or running or peers.size()>=MAX_PLAYERS-1:return false
 	var create=friend_id!=""
-	var result=steam("invite" if create else "join",friend_id)
+	if (hosting and not create) or invited(friend_id):return false
+	var i=1 if create else 0
+	while peers.has(i):i+=1
+	var result=steam("invite" if create else "join",friend_id,PackedByteArray(),maxi(i,1))
 	if result.has("error"):
-		steam("close")
+		steam("close","",PackedByteArray(),maxi(i,1))
 		inform(result.error)
 		return false
-	code=result.token
-	endpoint=result.name
-	hosting=create
+	peers[i]=connection(i,friend_id,result.name,result.token)
 	guest=not create
-	last=now()
+	hosting=create
+	peer_ready=false
 	inform("已发送 Steam 邀请" if create else "正在连接好友…")
 	return true
 
-func proof(role):
-	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256,code.to_utf8_buffer(),(PROTOCOL+role+nonce+game.fingerprint).to_utf8_buffer()).hex_encode()
+func proof(c,role):
+	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256,c.token.to_utf8_buffer(),(PROTOCOL+role+c.nonce+game.fingerprint).to_utf8_buffer()).hex_encode()
 
-func send_obj(packet):
-	if not connected:return
+func members():
+	var group={0:game}
+	for i in peers:
+		if peers[i].live and peers[i].player:group[i]=peers[i].player
+	return group
+
+func bind_members():
+	var group=members().values()
+	for person in group:person.set_party(group.filter(func(other):return other!=person))
+
+func roster_for_host():
+	var people=[game.current_status().merged({"slot":0,"name":"房主","prepared":true})]
+	for i in peers:
+		var c=peers[i]
+		if not c.live:continue
+		var info=c.player.current_status() if c.player else {"pos":-1,"stage":"camp","hp":0,"max":0}
+		if c.player and c.player.s.has("assist"):
+			info.pos=c.player.s.assist.to
+			info.stage="assist"
+		people.append(info.merged({"slot":i,"name":c.name,"prepared":c.ready}))
+	if game.s.has("assist"):
+		people[0].stage="assist"
+		people[0].pos=game.s.assist.to
+	return people
+
+func others():
+	return roster.filter(func(m):return m.slot!=me)
+
+func at_place(pos):
+	return others().filter(func(m):return m.pos==pos)
+
+func has_battle(pos):
+	return at_place(pos).any(func(m):return m.stage=="battle")
+
+func update_roster(people):
+	roster=people
+	var friends=others()
+	ally=friends.front() if friends else {}
+	changed=true
+
+func stop(msg="已离开联机"):
+	for i in peers:steam("close","",PackedByteArray(),maxi(1,i))
+	if running:
+		game.depart()
+		if game.in_engine() and game.s.has("receipt"):game.settle(game.s.receipt)
+		dirty=true
+	for c in peers.values():
+		if c.player:c.player.pair(null)
+	peers.clear()
+	clear_link()
+	guest=false
+	hosting=false
+	live=false
+	running=false
+	ready=false
+	peer_ready=false
+	me=0
+	pending=0
+	update_roster([])
+	inform(msg)
+
+func disconnect_peer(msg,slot=0):
+	if guest or slot==0 or peers.size()<=1:
+		stop(msg)
+		return
+	var c=peers.get(slot)
+	if not c:return
+	if running and c.player:
+		var state=c.player.s
+		if state.has("reinforcement"):release(c.player)
+		if state.has("assist"):
+			var owner=members().get(state.assist.leader)
+			if owner and owner.s.has("reinforcement"):
+				owner.s.reinforcement.erase(str(slot))
+				if owner.s.reinforcement.is_empty():owner.s.erase("reinforcement")
+			if owner==game:
+				inbox.erase(slot)
+				streams.erase(slot)
+		c.player.depart()
+	steam("close","",PackedByteArray(),slot)
+	peers.erase(slot)
+	live=peers.values().any(func(p):return p.live)
+	if running:bind_members()
+	publish()
+	inform(msg)
+
+func send_obj(packet,dest=0):
+	var c=peers.get(dest)
+	if not c or not c.connected:return
 	var raw=JSON.stringify(packet).to_utf8_buffer()
 	if raw.size()>1048576:
-		disconnect_peer("数据过大，连接已断开")
+		disconnect_peer("数据过大，连接已断开",dest)
 		return
-	var frame=PackedByteArray()
-	frame.resize(4)
-	frame.encode_u32(0,raw.size())
-	frame.append_array(raw)
-	var result=steam("send","",frame)
+	# Lobby and control messages remain small. Compress full inventories and
+	# combat snapshots once per recipient, with an explicit bounded output size.
+	var bytes=PackedByteArray()
+	var compressed=raw.size()>=1024
+	bytes.resize(8 if compressed else 4)
+	if compressed:
+		bytes.encode_u32(4,raw.size())
+		bytes.append_array(raw.compress(FileAccess.COMPRESSION_ZSTD))
+	else:bytes.append_array(raw)
+	bytes.encode_u32(0,(bytes.size()-4) | (0x80000000 if compressed else 0))
+	var result=steam("send","",bytes,maxi(1,dest))
 	if result.has("error"):
-		disconnect_peer(result.error)
+		disconnect_peer(result.error,dest)
 		return
-	sent=now()
+	c.sent=now()
 
 func publish():
-	if not hosting or not live:return
-	if running and remote:
-		ally=remote.current_status()
-		send_obj({"t":"state","s":remote.s,"ally":game.current_status()})
-		if remote.s.stage=="camp" and game.s.stage=="camp":
-			end_session()
-	else:send_obj({"t":"lobby","ally":game.current_status(),"ready":peer_ready})
+	if not hosting:return
+	peer_ready=live and peers.values().all(func(c):return c.live and c.ready and c.player!=null)
+	update_roster(roster_for_host())
+	for i in peers.keys():
+		var c=peers.get(i)
+		if not c or not c.live:continue
+		if running and c.player:send_obj({"t":"state","s":c.player.s,"roster":roster},i)
+		else:send_obj({"t":"lobby","roster":roster,"ready":c.ready},i)
+	if running and members().values().all(func(m):return m.s.stage=="camp"):end_session()
 
 func end_session():
 	pending=0
 	game.pair(null)
-	if remote:remote.pair(null)
-	remote=null
+	for c in peers.values():
+		if c.player:c.player.pair(null)
+		c.player=null
+		c.ready=false
 	running=false
 	ready=false
 	peer_ready=false
-	ally={}
-	inform("双方已回营，可再次准备")
-	if hosting:send_obj({"t":"lobby","ally":game.current_status(),"ready":false})
+	clear_link()
+	inform("全员已回营，可再次准备")
+	if hosting:publish()
 
 # Share the guest's equipped gear, owned relics and active objective for settlement.
 # Card storage, reserve potions, reputation and workshop levels stay local.
@@ -149,8 +228,9 @@ func prepare():
 		"vault":game.s.vault,"invite":game.s.invite,"clue":game.s.clue,"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
 	inform("等待房主出发" if ready else "已取消准备")
 
-func receive_loadout(d):
-	peer_ready=false
+func receive_loadout(d,c):
+	c.ready=false
+	c.player=null
 	if not d.get("on"):return true
 	var m=Model.new()
 	m.native_engine=game.native_engine
@@ -197,9 +277,8 @@ func receive_loadout(d):
 	m.s.xp=0
 	m.s.wins=0
 	if m.restriction()!="" or m.occupied()>m.capacity():return false
-	remote=m
-	peer_ready=true
-	ally=m.current_status()
+	c.player=m
+	c.ready=true
 	return true
 
 func receive_state(d):
@@ -233,63 +312,90 @@ func receive_state(d):
 	if incoming_state.stage=="camp" and old.stage=="report":game.refill_gifts()
 	dirty=true
 
-# Only the expedition host can reserve a neighbor. Movement and wear commit
-# together with a matching native receipt, never at the time of reservation.
-func route(a,other,op,arg,who=0):
+# The expedition host assigns a reservation to exactly one combat owner.
+func route(slot,op,arg,who=0):
+	var group=members()
+	var a=group[slot]
 	if a.s.has("assist"):return a.refuse("正在增援队友")
-	if other and running and a.native_engine and op=="move" and a.s.stage=="map" and other.in_engine() and int(arg)==other.s.pos:
-		if not a.neighbors().has(int(arg)):return a.refuse("只能走到相连的地点")
-		clear_link()
-		a.s.assist={"key":other.s.battle_key,"to":other.s.pos}
-		other.s.reinforcement=a.engine_request(other.s)
-		a.s.serial+=1
-		return true
-	if op=="abandon" and a.s.has("reinforcement"):release(a,other)
+	if running and a.native_engine and op=="move" and a.s.stage=="map":
+		for id in group:
+			var owner=group[id]
+			if id==slot or not owner.in_engine() or owner.s.pos!=int(arg):continue
+			if not a.neighbors().has(int(arg)):return a.refuse("只能走到相连的地点")
+			if a==game:clear_link()
+			a.s.assist={"key":owner.s.battle_key,"to":owner.s.pos,"leader":id,"slot":slot}
+			var seats=owner.s.get("reinforcement",{})
+			seats[str(slot)]=a.engine_request(owner.s)
+			owner.s.reinforcement=seats
+			a.s.serial+=1
+			return true
+	if op=="abandon" and a.s.has("reinforcement"):release(a)
 	return a.act(op,arg,who)
 
-func release(leader,other):
+func release(leader):
 	leader.s.erase("reinforcement")
-	if other and other.s.has("assist"):
-		other.s.erase("assist")
-		other.s.serial+=1
-		other.s.news="增援结束，留在原地"
-	clear_link()
-
-func resolve_pair(leader,other,receipt):
-	if not leader.can_settle(receipt):return false
-	if other and other.s.get("assist",{}).get("key")==leader.s.battle_key:
-		if receipt.has("support"):
-			if not other.valid_result(receipt.support,leader.s.battle_key):return false
-			if not other.move(leader.s.pos,0,leader.s):return false
+	if leader==game:clear_link()
+	for other in members().values():
+		if other.s.has("assist") and other.s.assist.key==leader.s.get("battle_key"):
 			other.s.erase("assist")
-			if not other.settle(receipt.support):return false
-		release(leader,other)
+			other.s.serial+=1
+			other.s.news="增援结束，留在原地"
+			if other==game:clear_link()
+
+func settle_team(leader,receipt):
+	if not leader.can_settle(receipt):return false
+	var results=receipt.get("supports",{})
+	if not results is Dictionary or results.size()>=MAX_PLAYERS:return false
+	var group=members()
+	var accepted=[]
+	for k in results:
+		if not k in ["0","1","2","3"]:return false
+		var other=group.get(int(k))
+		if not other:continue # A disconnect can cross the final receipt.
+		if other==leader or not other.s.has("assist") or other.s.assist.key!=leader.s.battle_key:return false
+		if other.s.assist.to!=leader.s.pos or not other.neighbors().has(leader.s.pos):return false
+		if not other.valid_result(results[k],leader.s.battle_key):return false
+		accepted.append(k)
+	# Validate all receipts before charging anyone durability or moving them.
+	for k in accepted:
+		var other=group[int(k)]
+		if not other.move(leader.s.pos,0,leader.s):return false
+		other.s.erase("assist")
+		if other==game:clear_link()
+		if not other.settle(results[k]):return false
+	release(leader)
 	return leader.settle(receipt)
 
 func cancel_join():
 	if not game.s.has("reinforcement"):return
 	if guest:send_obj({"t":"cancel","key":game.s.battle_key})
 	else:
-		release(game,remote)
+		release(game)
 		publish()
 
-func send_snapshot(key,payload):
+func to_slot(packet,slot):
+	if guest:send_obj(packet)
+	else:send_obj(packet,slot)
+
+func send_snapshot(key,slot,payload):
 	if not live or not running or payload=="":return
-	revision+=1
-	frame_text=payload
-	last_snapshot=now()
-	send_obj({"t":"coframe","key":key,"rev":revision,"body":payload,"hash":payload.sha256_text()})
+	var stream=streams.get(slot,{"revision":0})
+	stream.revision+=1
+	stream.body=payload
+	stream.last=now()
+	streams[slot]=stream
+	to_slot({"t":"coframe","key":key,"dest":slot,"rev":stream.revision,"body":payload,"hash":payload.sha256_text()},slot)
 
 func resync():
 	if now()-last_retry<500:return
 	last_retry=now()
-	send_obj({"t":"resync","key":game.s.assist.key})
+	to_slot({"t":"resync","key":game.s.assist.key,"seat":me},game.s.assist.leader)
 
 func send_order(op,id=-1,target=-1):
 	if not live or not game.s.has("assist") or frame.get("key")!=game.s.assist.key:return false
 	if frame.ack!=last_order or (not frame.active and op!="choose"):return false
 	last_order+=1
-	send_obj({"t":"coinput","key":frame.key,"op":op,"turn":frame.turn,"choice":frame.choice,"seq":last_order,"id":id,"target":target})
+	to_slot({"t":"coinput","key":frame.key,"seat":me,"op":op,"turn":frame.turn,"choice":frame.choice,"seq":last_order,"id":id,"target":target},game.s.assist.leader)
 	return true
 
 func engine_result(receipt):
@@ -298,7 +404,7 @@ func engine_result(receipt):
 		game.s.receipt=receipt
 		send_obj({"t":"resolved","result":receipt})
 	else:
-		if not resolve_pair(game,remote,receipt):return false
+		if not settle_team(game,receipt):return false
 		publish()
 	dirty=true
 	changed=true
@@ -320,26 +426,26 @@ func action(op,arg="",actor=0):
 		inform("先取消准备再更换配装")
 		return false
 	if op=="launch" and hosting:
-		if not live or not peer_ready or not remote:
-			inform("等待好友加入并准备，单人出发请先关闭房间")
+		if not peer_ready or not live:
+			inform("等待所有好友加入并准备，或在联机界面取消未接受的邀请")
 			return false
 		if game.restriction()!="":
 			inform(game.restriction())
 			return false
-		remote.s.map=game.s.map
-		if remote.restriction()!="":
-			inform("队友牌组不符合地图要求")
-			return false
-		game.pair(remote)
-		remote.pair(game)
+		for c in peers.values():
+			c.player.s.map=game.s.map
+			if c.player.restriction()!="":
+				inform("队友牌组不符合地图要求")
+				return false
+		bind_members()
 		running=true
-		remote.act("launch")
-	if route(game,remote,op,arg,actor):
-		if op=="launch" and running:
-			if game.s.has("layout"):
-				remote.s.layout=game.s.layout.duplicate(true)
-				remote.s.charted=[]
-				remote.remember_sight(remote.s.pos)
+		for c in peers.values():c.player.act("launch")
+	if route(0,op,arg,actor):
+		if op=="launch" and running and game.s.has("layout"):
+			for c in peers.values():
+				c.player.s.layout=game.s.layout.duplicate(true)
+				c.player.s.charted=[]
+				c.player.remember_sight(0)
 		dirty=true
 		changed=true
 		note=""
@@ -348,12 +454,16 @@ func action(op,arg="",actor=0):
 	inform(game.reason if game.reason!="" else "此时无法操作")
 	return false
 
-# The other machine may be the native battle owner. Ignore unrelated
-# snapshots, and do not use foreign bottle indexes or paths for local UI.
 func usable_frame(f):
 	if not f is Dictionary or f.get("key")!=game.s.assist.key:return false
 	if not f.get("scene") in game.world.native_encounters.values():return false
 	if not f.get("impacts") is Array or f.impacts.size()>48:return false
+	if not f.get("fx") is Array or f.fx.size()>80:return false
+	var fx_seq=0
+	for cue in f.fx:
+		if not cue is Dictionary or not cue.get("seq") is int or cue.seq<=fx_seq:return false
+		if not cue.get("kind") is String or not cue.get("args") is Array or cue.args.size()>6 or cue.get("layer") not in [0,1,2]:return false
+		fx_seq=cue.seq
 	var impact_seq=0
 	for hit in f.impacts:
 		if not hit is Dictionary or not hit.get("blocked") is bool:return false
@@ -376,7 +486,7 @@ func usable_frame(f):
 		if not f.get(k) is Array or f[k].size()>256:return false
 		for item in f[k]:
 			if not item is Dictionary:return false
-	if f.team.size() not in [2,3] or f.foes.size()>32:return false
+	if f.team.size()<2 or f.team.size()>7 or f.foes.size()>32:return false
 	for m in f.team+f.foes:
 		if not m.get("hp") is int or not m.get("max") is int or m.max<=0 or not m.get("block") is int or not m.get("powers") is String:return false
 	for a in f.team:
@@ -393,39 +503,19 @@ func usable_frame(f):
 		if not c.get("chosen") is bool:return false
 	return true
 
-func decode(d):
-	if not d is Dictionary or not d.get("t") is String:
-		disconnect_peer("数据格式错误")
-		return
-	if not live:
-		if guest and d.t=="hello":
-			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint:
-				stop("版本、地图或卡牌表不同，请使用同一份 Mod")
+func combat_packet(d,src):
+	if not running:return
+	if d.t=="coframe":
+		if not guest:
+			var group=members()
+			var owner=group.get(src)
+			if not owner or not owner.in_engine() or owner.s.battle_key!=d.get("key"):return
+			var target=group.get(int(d.get("dest",-1)))
+			if not target or target.s.get("assist",{}).get("key")!=owner.s.battle_key:return
+			if target!=game:
+				send_obj(d,int(d.dest))
 				return
-			nonce=str(d.get("nonce",""))
-			send_obj({"t":"key","key":proof("join")})
-		elif hosting and d.t=="key":
-			if d.get("key")!=proof("join"):
-				disconnect_peer("邀请已过期，请重新邀请。")
-				return
-			if game.s.stage!="camp":
-				disconnect_peer("请先返回营地")
-				return
-			send_obj({"t":"ok","key":proof("host")})
-			if not connected:return
-			live=true
-			inform("队友已加入")
-			publish()
-		elif guest and d.t=="ok" and d.get("key")==proof("host"):
-			live=true
-			inform("已加入，独立配装并准备")
-		else:disconnect_peer("连接失败，请重新发送 Steam 邀请")
-		return
-	if d.t=="ping":return
-	if running and d.t=="resync" and game.s.has("reinforcement") and d.get("key")==game.s.battle_key:
-		if now()-last_snapshot>=500:send_snapshot(game.s.battle_key,frame_text)
-		return
-	if running and d.t=="coframe" and game.s.has("assist") and d.get("key")==game.s.assist.key:
+		if not game.s.has("assist") or d.get("key")!=game.s.assist.key or int(d.get("dest",-1))!=me:return
 		var stamp=d.get("rev")
 		if not (stamp is int or stamp is float) or int(stamp)<=revision:return
 		var raw=d.get("body")
@@ -435,27 +525,67 @@ func decode(d):
 		var snapshot=game.integers(JSON.parse_string(raw))
 		if usable_frame(snapshot) and snapshot.ack<=last_order and snapshot.ack>=frame.get("ack",0):
 			revision=int(stamp)
-			last_snapshot=now()
 			if frame_text!=raw:
 				frame_text=raw
 				frame=snapshot
 				changed=true
 		else:resync()
 		return
-	if running and d.t=="coinput" and game.s.has("reinforcement") and d.get("key")==game.s.battle_key:
-		if inbox.size()<4 and d.get("op") in ["play","potion","end","choose"] and JSON.stringify(d).length()<384:
-			for field in ["seq","id","turn","target","choice"]:
-				if not (d.get(field) is float or d.get(field) is int) or abs(d[field])>2147483647:return
-			inbox.append(JSON.stringify(game.integers(d)))
+	if not guest:
+		var sender=members().get(src)
+		if not sender or not sender.s.has("assist") or sender.s.assist.key!=d.get("key"):return
+		d.seat=src
+		if sender.s.assist.leader!=me:
+			send_obj(d,sender.s.assist.leader)
+			return
+	var seat=int(d.get("seat",-1))
+	if not game.s.get("reinforcement",{}).has(str(seat)) or d.get("key")!=game.s.battle_key:return
+	if d.t=="resync":
+		if streams.has(seat) and now()-streams[seat].last>500:send_snapshot(game.s.battle_key,seat,streams[seat].body)
 		return
-	if hosting and running and d.t=="cancel" and remote.s.has("reinforcement") and d.get("key")==remote.s.battle_key:
-		release(remote,game)
-		changed=true
-		publish()
+	if not inbox.has(seat):inbox[seat]=[]
+	if inbox[seat].size()<4 and d.get("op") in ["play","potion","end","choose"] and JSON.stringify(d).length()<384:
+		for field in ["seq","id","turn","target","choice"]:
+			if not (d.get(field) is float or d.get(field) is int) or abs(d[field])>2147483647:return
+		inbox[seat].append(JSON.stringify(game.integers(d)))
+
+func decode(d,src=0):
+	if not d is Dictionary or not d.get("t") is String:
+		disconnect_peer("数据格式错误",src)
+		return
+	var c=peers.get(src)
+	if not c or not c.live:
+		if not c:return
+		if guest and d.t=="hello":
+			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
+				stop("版本、地图或卡牌表不同，请使用同一份 Mod")
+				return
+			me=int(d.slot)
+			c.nonce=str(d.get("nonce",""))
+			send_obj({"t":"key","key":proof(c,"join")})
+		elif hosting and d.t=="key":
+			if d.get("key")!=proof(c,"join") or game.s.stage!="camp" or running:
+				disconnect_peer("邀请已过期，请重新邀请。",src)
+				return
+			send_obj({"t":"ok","key":proof(c,"host")},src)
+			if not peers.has(src):return
+			c.live=true
+			live=true
+			inform("队友已加入")
+			publish()
+		elif guest and d.t=="ok" and d.get("key")==proof(c,"host"):
+			c.live=true
+			live=true
+			inform("已加入，独立配装并准备")
+		else:disconnect_peer("连接失败，请重新发送 Steam 邀请",src)
+		return
+	if d.t=="ping":return
+	if d.t in ["coinput","coframe","resync"]:
+		combat_packet(d,src)
 		return
 	if guest:
-		if d.t in ["state","lobby"] and d.get("ally") is Dictionary:
-			ally=game.integers(d.ally)
+		if d.t in ["state","lobby"] and d.get("roster") is Array:
+			update_roster(game.integers(d.roster))
 			if d.t=="state" and d.get("s") is Dictionary and d.s.get("schema")==2:
 				receive_state(d)
 			elif d.t=="lobby":
@@ -467,78 +597,98 @@ func decode(d):
 			inform(str(d.get("msg","")).left(60))
 		return
 	if d.t=="ready" and not running:
-		if not receive_loadout(game.integers(d)):
+		if not receive_loadout(game.integers(d),c):
 			publish()
-			send_obj({"t":"error","msg":"请检查配装和背包容量"})
+			send_obj({"t":"error","msg":"请检查配装和背包容量"},src)
 			inform("同伴配装或背包容量无效")
 			return
-		inform("同伴已准备" if peer_ready else "同伴正在整备")
+		inform("同伴已准备" if c.ready else "同伴正在整备")
 		publish()
 		return
-	if not running or not remote or remote.s.stage=="camp":return
+	var person=c.player
+	if not running or not person or person.s.stage=="camp":return
+	if d.t=="cancel" and person.s.has("reinforcement") and d.get("key")==person.s.battle_key:
+		release(person)
+		publish()
+		return
 	if d.t=="resolved":
-		if resolve_pair(remote,game,game.integers(d.get("result"))):
+		if settle_team(person,game.integers(d.get("result"))):
 			dirty=true
 			changed=true
-		elif remote.in_engine():
-			disconnect_peer("战斗结算校验失败，已转为单人")
+		elif person.in_engine() and d.get("result") is Dictionary and d.result.get("key")==person.s.battle_key:
+			disconnect_peer("战斗结算校验失败，该玩家已转为单人",src)
 			return
 		publish()
 		return
 	if d.t!="act" or not d.get("op") in ["play","choose","field_add","field_store","swap","reward","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
 	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>6 or (d.a!="" and not d.a.is_valid_int()):return
-	if d.get("seq")!=remote.s.serial:
+	if d.get("seq")!=person.s.serial:
 		publish()
-		send_obj({"t":"error","msg":"队伍状态刚更新，请重新选择"})
+		send_obj({"t":"error","msg":"队伍状态刚更新，请重新选择"},src)
 		return
-	if route(remote,game,d.op,d.a):
+	if route(src,d.op,d.a):
 		dirty=true
 		changed=true
 		note=""
 		publish()
-	else:send_obj({"t":"error","msg":remote.reason})
+	else:send_obj({"t":"error","msg":person.reason},src)
 
 func tick():
-	if not hosting and not guest:return
-	var status=steam("poll")
+	for i in peers.keys():
+		if peers.has(i):poll_peer(i,peers[i])
+	if live and running and game.s.has("reinforcement"):
+		for i in streams.keys():
+			if game.s.get("reinforcement",{}).has(str(i)) and now()-streams[i].last>3200:send_snapshot(game.s.battle_key,i,streams[i].body)
+
+func poll_peer(i,c):
+	var status=steam("poll","",PackedByteArray(),maxi(1,i))
 	if status.has("error"):
-		disconnect_peer(status.error)
+		disconnect_peer(status.error,i)
 		return
-	if status.state=="waiting" and hosting and not connected:
-		last=now()
+	if status.state=="waiting" and hosting and not c.connected:
+		c.last=now()
 		return
-	if now()-last>(90000 if live else 35000):
-		disconnect_peer("连接超时。请回营重新邀请。")
+	if now()-c.last>(90000 if c.live else 35000):
+		disconnect_peer("好友连接超时",i)
 		return
 	if status.state!="connected":return
-	if not connected:
-		connected=true
-		last=now()
+	if not c.connected:
+		c.connected=true
+		c.last=now()
 		if hosting:
-			nonce=Crypto.new().generate_random_bytes(16).hex_encode()
-			send_obj({"t":"hello","nonce":nonce,"v":PROTOCOL,"content":game.fingerprint})
-	if live and running and game.s.has("reinforcement") and frame_text!="" and now()-last_snapshot>3200:
-		send_snapshot(game.s.battle_key,frame_text)
-	if live and now()-sent>2600:send_obj({"t":"ping"})
-	if not connected:return
+			c.nonce=Crypto.new().generate_random_bytes(16).hex_encode()
+			send_obj({"t":"hello","nonce":c.nonce,"v":PROTOCOL,"content":game.fingerprint,"slot":i},i)
+	if c.live and now()-c.sent>2600:send_obj({"t":"ping"},i)
+	if not peers.has(i):return
 	for chunk in status.chunks:
-		if buf.size()+chunk.size()>2097152:
-			disconnect_peer("联机数据过大")
+		if c.buf.size()+chunk.size()>2097152:
+			disconnect_peer("联机数据过大",i)
 			return
-		buf.append_array(chunk)
-	for j in 12:
-		if incoming==-1:
-			if buf.size()<4:break
-			incoming=buf.decode_u32(0)
-			buf=buf.slice(4)
-			var cap=(65536 if running else 8192) if hosting else 1048576
-			if incoming<=0 or incoming>cap:
-				disconnect_peer("无效的数据长度")
+		c.buf.append_array(chunk)
+	for j in 32:
+		if c.incoming==-1:
+			if c.buf.size()<4:break
+			var header=c.buf.decode_u32(0)
+			c.incoming=header & 0x7fffffff
+			c.compressed=(header & 0x80000000)!=0
+			c.buf=c.buf.slice(4)
+			if c.incoming<=0 or c.incoming>(1048576 if running else 65536):
+				disconnect_peer("无效的数据长度",i)
 				return
-		if buf.size()<incoming:break
-		var data=JSON.parse_string(buf.slice(0,incoming).get_string_from_utf8())
-		buf=buf.slice(incoming)
-		incoming=-1
-		decode(data)
-		if not connected:return
-		if live:last=now()
+		if c.buf.size()<c.incoming:break
+		var raw=c.buf.slice(0,c.incoming)
+		if c.compressed:
+			var expected=raw.decode_u32(0) if raw.size()>4 else 0
+			if expected<1 or expected>(1048576 if running else 65536):
+				disconnect_peer("无效的压缩长度",i)
+				return
+			raw=raw.slice(4).decompress(expected,FileAccess.COMPRESSION_ZSTD)
+			if raw.size()!=expected:
+				disconnect_peer("联机数据解压失败",i)
+				return
+		var data=JSON.parse_string(raw.get_string_from_utf8())
+		c.buf=c.buf.slice(c.incoming)
+		c.incoming=-1
+		decode(data,i)
+		if not peers.has(i):return
+		if c.live:c.last=now()

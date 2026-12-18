@@ -14,12 +14,25 @@ var s = {}
 var rng = RandomNumberGenerator.new()
 var reason = ""
 var native_engine=false
+var fellow_refs=[]
 var buddy_ref
 var buddy:
 	get:return buddy_ref.get_ref() if buddy_ref else null
 
 func pair(other):
 	buddy_ref=weakref(other) if other!=null else null
+	fellow_refs=[buddy_ref] if buddy_ref else []
+
+func set_party(others):
+	pair(others.front() if others else null)
+	fellow_refs=others.map(func(person):return weakref(person))
+
+func party_needs_rescue():
+	if objective()==s.pos:return true
+	for ref in fellow_refs:
+		var person=ref.get_ref()
+		if person and person.objective()==s.pos:return true
+	return false
 
 func together():
 	return not native_engine and buddy!=null and s.stage=="battle" and buddy.s.stage=="battle" and buddy.s.pos==s.pos and s.duo and buddy.s.duo
@@ -74,7 +87,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-19/" if native_engine else "preview-19/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-20/" if native_engine else "preview-20/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -767,7 +780,7 @@ func move(to,who,shared=null):
 				s.enemy.hp+=extra
 				s.enemy.reinforced=true
 			s.enemy.vuln+=bonus("开场易伤")
-			s.news="加入同伴的战斗。敌人获得增援，双方结束回合后结算。"
+			s.news="加入同伴的战斗。敌人获得增援，全员结束回合后结算。"
 			buddy.s.news="队友已参战。你们共享目标，各自获得战利品。"
 		else:fight(roll_encounter(to),kind)
 		return true
@@ -777,7 +790,9 @@ func move(to,who,shared=null):
 			s.news="这里的补给已被同伴取走。"
 			return true
 		s.claimed.append(to)
-		if buddy and not buddy.s.claimed.has(to):buddy.s.claimed.append(to)
+		for ref in fellow_refs:
+			var person=ref.get_ref()
+			if person and not person.s.claimed.has(to):person.s.claimed.append(to)
 	match kind:
 		"cache":loot(kind)
 		"event":
@@ -1326,7 +1341,7 @@ func fight(id,kind):
 		s.stage="battle"
 		s.battle_key=Crypto.new().generate_random_bytes(12).hex_encode()
 		s.enemy={"id":id,"name":definition[0],"kind":kind}
-		if id=="ruby_raiders" and (objective()==s.pos or (buddy and buddy.objective()==s.pos)):s.enemy.escort=true
+		if id=="ruby_raiders" and party_needs_rescue():s.enemy.escort=true
 		s.party=[{"hp":my().hp,"done":false}]
 		s.news="进入独立战斗"
 		return

@@ -19,7 +19,7 @@ var replica_failed=""
 var mirror_frame=""
 var mirror_picks=""
 var mirror_started=0
-var assisting=""
+var assisting={}
 var next_frame=0
 var squad_note:Label
 var aim=-1
@@ -231,31 +231,36 @@ func _process(_delta):
 	if replica!="":
 		pump_replica()
 	elif inside_engine and assist_tick.is_valid():
-		if s.has("reinforcement"):
-			var key=s.battle_key
-			var fresh=key!=assisting
-			if fresh or net.now()>=next_frame or net.inbox.size():
-				assisting=key
-				next_frame=net.now()+85
-				var payload=assist_tick.call(JSON.stringify(s.reinforcement) if fresh else "",net.inbox.pop_front() if net.inbox.size() else "")
-				if fresh:
-					squad_note.text="同伴正在赶来   ·   下个回合加入"
+		var reserved=s.get("reinforcement",{})
+		for seat in assisting.keys():
+			if not reserved.has(str(seat)) and net.now()>=next_frame:
+				assist_tick.call(seat,"leave","")
+				if net.now()>=next_frame:squad_note.text="同伴已离线"
+				net.streams.erase(seat)
+				net.inbox.erase(seat)
+		if net.now()>=next_frame or reserved.size()>assisting.size() or net.inbox.values().any(func(q):return not q.is_empty()):
+			next_frame=net.now()+70
+			var statuses=[]
+			for slot in reserved:
+				var seat=int(slot)
+				var first=not assisting.has(seat)
+				var orders=net.inbox.get(seat,[])
+				var payload=assist_tick.call(seat,JSON.stringify(reserved[slot]) if not net.streams.has(seat) else "",orders.pop_front() if orders else "")
+				if first:assisting[seat]="赶来中"
 				if payload!="":
 					var body=JSON.parse_string(payload)
-					var ally=body.team[1]
-					var status="等待选牌" if body.pick.size() else "已结束回合" if body.done else "行动中"
-					squad_note.text="同伴   %d / %d    %s"%[ally.hp,ally.max,"" if body.enemy else status]
-					net.send_snapshot(key,payload)
-		elif assisting!="" and net.now()>=next_frame:
-			next_frame=net.now()+200
-			assist_tick.call("leave","")
-			squad_note.text="同伴已离线"
+					var mate=body.team[1]
+					var status="选牌" if body.pick.size() else "已结束" if body.done else "行动中"
+					assisting[seat]="%d/%d %s"%[mate.hp,mate.max,"" if body.enemy else status]
+					net.send_snapshot(s.battle_key,seat,payload)
+				statuses.append("%dP  "%(seat+1)+assisting[seat])
+			if statuses and is_instance_valid(squad_note):squad_note.text="    ·    ".join(statuses)
 	if net.dirty:
 		net.dirty=false
 		checkpoint()
 	if net.changed:
 		net.changed=false
-		if tab=="net" and net.live and not net.running and net.note in ["队友已加入","已加入，独立配装并准备"]:tab=""
+		if tab=="net" and net.guest and net.live and not net.running:tab=""
 		render()
 
 func box(fill,border="45616a",radius=7):
@@ -624,7 +629,7 @@ func header():
 	if s.stage=="camp" and tab=="":
 		native.caption(Camp.ZONES[district],319,5,198,40,21,GOLD)
 		if district!=4:button("‹ 营地总览",879,9,132,36,change_zone.bind(4),0,16)
-	var mode="已联机" if net.live else "等待加入" if net.hosting else "连接中" if net.guest else "好友邀请" if invitation!="" else "双人联机"
+	var mode="已联机" if net.live else "等待加入" if net.hosting else "连接中" if net.guest else "好友邀请" if invitation!="" else "多人联机"
 	button(mode,1040,9,114,36,go.bind("net"),3 if net.live else 0,16)
 	button("玩法",1162,9,78,36,go.bind("help"),0,16)
 	if tab!="":button("返回交谈" if tab=="study" else "返回",1248,9,137,36,go.bind(fusion_from if tab=="fusion" else ""),0,16)
@@ -643,7 +648,9 @@ func footer():
 			camp_ui.hint.position.x=23
 			camp_ui.hint.size.x=850
 	var info=""
-	if net.live and net.ally.size():
+	if net.live and net.others().size()>1:
+		info="队伍 %d / 4    已准备 %d 人"%[net.roster.size(),net.roster.filter(func(m):return m.prepared).size()]
+	elif net.live and net.ally.size():
 		var mate=net.ally
 		var pos=mate.get("pos",-1)
 		var zone=g.ally_place(pos)
@@ -819,13 +826,18 @@ func connect_friend(id):
 	render()
 
 func network():
-	title("双人远征","Steam 好友")
-	if net.hosting or net.guest:
-		panel(332,222,776,406,"10232ff2","987c54",15)
-		tx("已组队" if net.live else "等待好友接受邀请" if net.hosting else "正在连接",369,263,702,52,25,TEAL,1)
-		tx(net.endpoint,365,333,710,60,32,GOLD,1)
-		tx("各自准备牌组，由房主带队出发。" if net.live and not net.running else "可以分路探索，也可以在同一地点并肩作战。",366,407,708,60,19,IVORY,1)
-		button("离开队伍" if net.live else "关闭房间" if net.hosting else "取消连接",535,508,370,58,disconnect_friend,2,20)
+	title("多人远征","Steam 好友")
+	if net.guest or net.running:
+		panel(317,192,806,476,"10232ff2","987c54",15)
+		tx("远征队  %d / 4"%net.roster.size() if net.live else "正在连接",365,221,710,50,28,GOLD,1)
+		for j in net.roster.size():
+			var m=net.roster[j]
+			var place=g.ally_place(m.pos) if m.pos>=0 else "营地"
+			var state={"battle":"交战","assist":"增援","loot":"搜刮","camp":"整备","report":"结算","event":"事件","map":"探索"}.get(m.stage,"")
+			var label=(place+"  ·  "+state) if net.running else "房主" if m.slot==0 else "已准备" if m.prepared else "整备中"
+			tx("%dP   "%(m.slot+1)+("你" if m.slot==net.me else m.name),387,290+j*60,345,52,21,TEAL if m.slot==net.me else IVORY)
+			tx(label,730,290+j*60,320,52,19,GOLD,2)
+		button("离开队伍" if net.live else "取消连接",535,570,370,51,disconnect_friend,2,20)
 		return
 	if s.stage!="camp":
 		tx("请先回到营地，再邀请或加入好友。",163,346,1110,66,26,GOLD,1)
@@ -848,17 +860,35 @@ func network():
 			tx("正在玩杀戮尖塔 2" if f.playing else "在线",23,y+34,477,26,15,TEAL if f.playing else DIM)
 			var invite_button=button("邀请",532,y+12,136,45,connect_friend.bind(f.id),1,18)
 			invite_button.mouse_filter=Control.MOUSE_FILTER_PASS
+			invite_button.disabled=net.invited(f.id) or net.peers.size()>=3
+			if net.invited(f.id):invite_button.text="已邀请"
 		book=previous
 	panel(865,201,503,486,"10232ff2","987c54",14)
+	if net.hosting:
+		tx("远征队    %d / 4"%net.roster.size(),898,218,414,48,24,GOLD)
+		var row=0
+		for i in net.peers:
+			var c=net.peers[i]
+			var y=286+row*91
+			tx("%dP   "%(i+1)+c.name,907,y,318,36,21,IVORY)
+			tx("已准备" if c.ready else "整备中" if c.live else "等待接受",907,y+36,300,29,16,TEAL if c.ready else DIM)
+			if not c.live:button("取消",1202,y+5,118,41,cancel_invitation.bind(i),0,16)
+			row+=1
+		button("关闭房间",951,590,338,50,disconnect_friend,2,19)
+		tx("房主留在营地，可以继续邀请其他好友。",126,700,1188,38,17,DIM,1)
+		return
 	tx("收到的邀请",898,220,428,46,24,GOLD)
 	ornament(1115,299,299)
 	if invitation!="":
 		tx(invitation,890,339,454,66,25,TEAL,1)
-		tx("邀请你加入双人远征",890,407,454,51,20,IVORY,1)
+		tx("邀请你加入多人远征",890,407,454,51,20,IVORY,1)
 		button("加入远征",955,525,322,57,connect_friend.bind(""),1,21)
 	else:
 		tx("在 Steam 聊天中接受好友的邀请，\n然后回到这里加入远征。",884,362,463,120,20,IVORY,1,true)
-	tx("双方需要使用相同版本的 Mod 和卡牌表。",150,698,1150,42,17,DIM,1)
+	tx("队伍最多 4 人，请使用相同版本的 Mod 和卡牌表。",150,698,1150,42,17,DIM,1)
+func cancel_invitation(slot):
+	net.disconnect_peer("邀请已取消",slot)
+	render()
 func disconnect_friend():
 	net.stop()
 	tab=""
@@ -1352,7 +1382,7 @@ func guide():
 	["战斗",("悬停查看怪物池。每次经过都要战斗，独自进入时重抽。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
 	["带回物资","点击奖励收入行囊。材料撤离后入库。营地可调整药水和遗物，初始装备上限为三件。"],
 	["失败代价","阵亡或放弃时，牌组和行囊中只有「归火」牌能带回营地。初始赠牌自带归火。仓库和已装备遗物安全。"],
-	["双人远征",("各自探索。进入同伴正在战斗的地点，在下个常规回合加入。点敌人选目标，双方结束后敌人行动。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
+	["多人远征",("各自探索。进入同伴正在战斗的地点，在下个常规回合加入。点敌人选目标，全员结束回合后敌人行动。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
 	for i in help.size():
 		var x=68+int(i%2)*665
 		var y=202+int(i/2)*164
@@ -1363,7 +1393,7 @@ func warning():
 	var abandon=tab=="abandon"
 	panel(263,245,914,315)
 	tx("放弃这次远征？" if abandon else "断开并保存？",293,274,854,66,31,GOLD,1)
-	tx("将失去 %d 张没有「归火」的牌，以及其余行囊物品和未护送的同伴。\n此操作无法撤销。"%g.at_risk() if abandon else "同伴可继续单人行动。重新组队需要双方都回到营地。",297,350,846,62,20,IVORY,1,true)
+	tx("将失去 %d 张没有「归火」的牌，以及其余行囊物品和未护送的同伴。\n此操作无法撤销。"%g.at_risk() if abandon else "其余同伴可继续探索。回到营地后可重新组队。",297,350,846,62,20,IVORY,1,true)
 	button("继续游戏",434,451,259,54,go.bind(""))
 	button("放弃远征" if abandon else "断开并离开",736,451,259,54,act.bind("abandon") if abandon else close_game,2)
 
@@ -1452,7 +1482,7 @@ func pump_replica():
 	if not sync_mirror.call(mirror_frame if changed else ""):
 		if net.now()-mirror_started>25000:sync_mirror.call("leave")
 		return
-	squad_note.text="第 %d 回合   ·   "%f.round+("敌方行动" if f.enemy else "等待同伴" if f.done else "同伴已结束回合" if f.team[0].done else "协同作战")
+	squad_note.text="第 %d 回合   ·   "%f.round+("敌方行动" if f.enemy else "等待同伴" if f.done else "同伴已结束回合" if f.team.filter(func(m):return not m.escort and m.hp>0).all(func(m):return m.id==f.team[1].id or m.done) else "协同作战")
 	var picking=not f.pick.is_empty()
 	var signature=str(f.choice)+"/"+str(f.ack)+"/"+str(page) if picking else ""
 	if mirror_picks==signature:return
@@ -1522,11 +1552,14 @@ func begin_native():
 	squad_note.position=Vector2(489,82)
 	squad_note.size=Vector2(462,38)
 	field.add_child(squad_note)
-	launch_engine.call(JSON.stringify(g.engine_request()))
+	var req=g.engine_request()
+	req.partySize=maxi(1,net.roster.size())
+	req.slot=net.me
+	launch_engine.call(JSON.stringify(req))
 
 func engine_return(payload):
 	inside_engine=false
-	assisting=""
+	assisting.clear()
 	if is_instance_valid(squad_note):squad_note.queue_free()
 	var response=g.integers(JSON.parse_string(payload))
 	start_error=response.get("error","")
