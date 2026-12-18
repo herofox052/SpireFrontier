@@ -44,6 +44,9 @@ func test():
 	root.add_child(ui)
 	for z in 5:
 		ui.change_zone(z)
+		for k in ui.camp_ui.names:
+			verify(k not in ui.g.Jobs.WORK or k in ui.s.crew,"new camp "+k)
+		if z==3:verify(ui.camp_ui.portraits.keys()==["捏奥"],"only Neow")
 		await snap("zone"+str(z))
 	var doors=[[365,483,0],[1485,414,1],[1090,635,2],[1094,189,3]]
 	for item in doors:
@@ -60,9 +63,10 @@ func test():
 	verify(ui.district==2,"fire entrance")
 	ui.change_zone(0)
 	await camp_click(619,362)
-	verify(ui.tab=="journal" and ui.resident=="","locked smith")
+	verify(ui.tab=="" and ui.resident=="" and not ui.camp_ui.names.has("铁匠·烬锤"),"hidden smith")
 	ui.go("")
 	ui.s.crew.append("铁匠·烬锤")
+	ui.render()
 	await camp_click(619,362)
 	verify(ui.resident=="铁匠·烬锤" and ui.book.has_node("Speaker") and ui.book.has_node("Dialogue"),"smith dialogue")
 	await snap("smith-talk")
@@ -91,8 +95,18 @@ func test():
 	await process_frame
 	verify(ui.s.deck.size()==18 and ui.s.stash.size()==12,"direct camp add")
 	ui.go("")
-	ui.s.crew.append_array(ui.g.region().npc)
+	ui.s.crew.append("药师·芦苇")
 	ui.change_zone(1)
+	verify(ui.camp_ui.names.has("药师·芦苇") and not ui.camp_ui.names.has("巡林人·萨因"),"apothecary alone")
+	await snap("oneherb")
+	ui.s.crew.erase("药师·芦苇")
+	ui.s.crew.append("巡林人·萨因")
+	ui.render()
+	verify(not ui.camp_ui.names.has("药师·芦苇") and ui.camp_ui.names.has("巡林人·萨因"),"scout alone")
+	await snap("onescout")
+	ui.s.crew.append_array(ui.g.Jobs.INVITES.keys().filter(func(k):return k not in ui.s.crew))
+	ui.s.crew.append("铁甲战士")
+	ui.render()
 	await camp_click(624,436)
 	verify(ui.resident=="药师·芦苇","herbalist")
 	ui.camp_ui.dismiss()
@@ -173,8 +187,30 @@ func test():
 	verify(ui.tab=="crew","pool ledger")
 	ui.go("")
 	ui.g.fresh()
+	ui.s.relics=["gale_rotor:1"]
+	ui.s.vault=["gale_rotor:1","gale_rotor:1","ink_lotus:0","ink_lotus:0","grove_lamp:1","bog_spider:2","bone_horn:0","seed_heart:1"]
+	ui.s.vault.append_array(["grove_bow:3","bone_drum:3","thorn_coil:2","gale_conch:1","ink_mask:0","bark_gate:0","bog_cap:2","bog_sting:3"])
+	ui.go("relics")
+	await snap("armory")
+	ui.gear_ui.open("gale_rotor:1")
+	await snap("smelt")
+	ui.act("smelt","gale_rotor:1")
+	verify(ui.s.relics==["gale_rotor:2"],"smelt UI")
+	ui.g.fresh()
 	ui.g.rng.seed=307
 	ui.act("launch")
+	ui.s.stage="event"
+	for i in ui.g.region().events.size():
+		var event=ui.g.region().events[i]
+		if not event.has("biome"):continue
+		ui.s.event_id=i
+		ui.render()
+		var option=ui.book.find_child("EventChoice0",true,false)
+		verify(option!=null and event.biome in option.text and "随机品阶" in option.text,"local event "+event.name)
+		if event.biome=="风元素圣所":await snap("wind_event")
+	ui.s.erase("event_id")
+	ui.s.stage="map"
+	ui.render()
 	await snap("routes")
 	var atlas=ui.book.get_children().filter(func(n):return n.has_method("locate"))[0]
 	verify(atlas.known.size()==19,"fog")

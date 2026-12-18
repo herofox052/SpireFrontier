@@ -82,7 +82,7 @@ func _initialize():
 			clusters[zone][g.Route.cell(m,i)]=true
 		check(clusters.size()==6,"six patches")
 		for kinds in roles.values():
-			check("weak" in kinds and "normal" in kinds and "elite" in kinds and kinds.count("boss")==1,"each patch has all four tiers")
+			check("weak" in kinds and "normal" in kinds and "elite" in kinds and kinds.count("boss")==1 and "event" in kinds,"each patch has all four tiers and events")
 		for cluster in clusters.values():
 			sizes.append(cluster.size())
 			check(cluster.size()>=20 and cluster.size()<=25,"bounded patch")

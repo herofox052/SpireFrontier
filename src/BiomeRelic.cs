@@ -1,0 +1,212 @@
+using System.Text.Json;
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Multiplayer;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Relics;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.ValueProps;
+
+namespace SpireFrontier;
+
+internal sealed record BiomeRelic(string Name,int[] Power)
+{
+    private static readonly Dictionary<string,BiomeRelic> All = Load();
+    internal static bool Known(string id)=>All.ContainsKey(id);
+    private static Dictionary<string,BiomeRelic> Load()
+    {
+        using var file=typeof(BiomeRelic).Assembly.GetManifestResourceStream("active_relics.json")!;
+        return JsonSerializer.Deserialize<Dictionary<string,BiomeRelic>>(file,
+            new JsonSerializerOptions {PropertyNameCaseInsensitive=true})!;
+    }
+
+    internal static Dictionary<int,Charge> Equipped(JsonElement request)
+    {
+        var slots=new Dictionary<int,Charge>();
+        int i=0;
+        foreach(var item in request.GetProperty("relics").EnumerateArray())
+        {
+            if(i>=10)throw new InvalidDataException("Too many expedition relics");
+            var id=item.GetProperty("id").GetString()!;
+            if(All.TryGetValue(id,out var spec))
+            {
+                int tier=item.GetProperty("tier").GetInt32();
+                if(tier is <0 or >3)throw new InvalidDataException("Invalid relic tier");
+                slots[i]=new Charge(id,spec.Power[tier]);
+            }
+            i++;
+        }
+        return slots;
+    }
+
+    internal sealed class Charge(string id,int amount)
+    {
+        public bool Spent;
+        public bool Queued;
+
+        internal async Task Fire(Player player)
+        {
+            var self=player.Creature;
+            var foes=self.CombatState!.HittableEnemies.ToArray();
+            if(foes.Length==0)return;
+            var ctx=new ThrowingPlayerChoiceContext();
+            int n=amount;
+            Task Hit(Creature foe,int strength,ForestElement element=ForestElement.Physical) =>
+                ForestDamage.RelicHit(ctx,self,foe,strength,element);
+            async Task Sweep(int strength,ForestElement element=ForestElement.Physical)
+            {
+                foreach(var foe in foes)if(foe.IsAlive)await Hit(foe,strength,element);
+            }
+            switch(id)
+            {
+                case "ink_lotus":
+                    await PlayerCmd.GainEnergy(1,player);
+                    await CardPileCmd.Draw(ctx,n,player);
+                    break;
+                case "ink_mask":
+                    await PowerCmd.Apply<WeakPower>(ctx,foes,n,self,null);
+                    break;
+                case "ink_shell":
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);
+                    await CardPileCmd.Draw(ctx,player);
+                    break;
+                case "seed_heart":
+                    await CreatureCmd.Heal(self,n);
+                    await CreatureCmd.GainBlock(self,5,ValueProp.Unpowered,null);
+                    break;
+                case "thorn_coil":
+                    await PowerCmd.Apply<ThornsPower>(ctx,self,2,self,null);
+                    await Sweep(n);
+                    break;
+                case "bark_gate":
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);
+                    await PowerCmd.Apply<DexterityPower>(ctx,self,1,self,null);
+                    break;
+                case "bone_fang":await Hit(foes.MinBy(c=>c.CurrentHp)!,n);break;
+                case "bone_drum":await PowerCmd.Apply<StrengthPower>(ctx,self,n,self,null);break;
+                case "bone_horn":
+                    await PowerCmd.Apply<VulnerablePower>(ctx,foes,n,self,null);
+                    await Sweep(5);
+                    break;
+                case "grove_lamp":
+                    await CreatureCmd.Heal(self,n);
+                    await PlayerCmd.GainEnergy(1,player);
+                    break;
+                case "grove_crown":await PowerCmd.Apply<DexterityPower>(ctx,self,n,self,null);break;
+                case "grove_bow":
+                case "bog_sting":
+                    var target=foes.MaxBy(c=>c.CurrentHp)!;
+                    for(int j=0;j<2 && target.IsAlive;j++)
+                        await Hit(target,n,id=="grove_bow"?ForestElement.Wind:ForestElement.Poison);
+                    break;
+                case "gale_rotor":await Sweep(n,ForestElement.Wind);break;
+                case "gale_conch":
+                    await PowerCmd.Apply<SfSway>(ctx,foes,n,self,null);
+                    await Sweep(6,ForestElement.Wind);
+                    break;
+                case "gale_boot":
+                    await PowerCmd.Apply<SfImbuePower>(ctx,self,n,self,null);
+                    await PlayerCmd.GainEnergy(1,player);
+                    break;
+                case "bog_cap":
+                    await PowerCmd.Apply<PoisonPower>(ctx,foes,n,self,null);
+                    await PowerCmd.Apply<WeakPower>(ctx,foes,1,self,null);
+                    break;
+                case "bog_spider":
+                    foreach(var foe in foes)
+                        if(foe.IsAlive)await Hit(foe,foe.GetPowerAmount<PoisonPower>()>0?2*n:n,ForestElement.Poison);
+                    break;
+                default:throw new InvalidOperationException("Unknown active relic: "+id);
+            }
+        }
+    }
+}
+
+internal sealed partial class EngineSession
+{
+    // Keyed by player and equipment index. Duplicate items never share charges.
+    private readonly Dictionary<Player,Dictionary<int,BiomeRelic.Charge>> _gear=new();
+    private int _mirrorSpent;
+    private void RegisterGear(Player p,JsonElement request)=>_gear[p]=BiomeRelic.Equipped(request);
+
+    private int SpentMask(Player p)
+    {
+        int mask=0;
+        if(_gear.TryGetValue(p,out var slots))
+            foreach(var (i,c) in slots)if(c.Spent || c.Queued)mask|=1<<i;
+        return mask;
+    }
+
+    private bool CanActivate(Player p)
+    {
+        var manager=CombatManager.Instance;
+        return Current==this && _entered && !_leaving && !IsPrologue && p.Creature.IsAlive &&
+            manager.IsInProgress && !manager.IsPaused && !manager.IsEnding &&
+            manager.DebugOnlyGetState() is {CurrentSide:CombatSide.Player} state &&
+            ReferenceEquals(state.RunState,State) && state.HittableEnemies.Any() &&
+            RunManager.Instance.ActionQueueSynchronizer.CombatState.ToString()=="PlayPhase" &&
+            !manager.IsPlayerReadyToEndTurn(p);
+    }
+    internal int GearState()
+    {
+        if(Player==null || !_entered || _leaving || IsPrologue)return -1;
+        bool active=IsReplica ? ReplicaReady && _activeReplica : CanActivate(Player);
+        if(NModalContainer.Instance?.OpenModal!=null)active=false;
+        return (IsReplica?_mirrorSpent:SpentMask(Player)) | (active?1024:0);
+    }
+
+    internal bool ClickRelic(int slot)
+    {
+        if(Player==null || (GearState() & 1024)==0 || slot is <0 or >=10 ||
+           (GearState() & (1<<slot))!=0 || !_gear[Player].ContainsKey(slot))return false;
+        return IsReplica ? _overlay.Call("replica_order","relic",slot,-1).AsBool() : QueueRelic(Player,slot);
+    }
+    private bool QueueRelic(Player p,int slot)
+    {
+        if(!CanActivate(p) || !_gear.TryGetValue(p,out var slots) || !slots.TryGetValue(slot,out var item) ||
+            item.Spent || item.Queued || p.PlayerCombatState is not {} pc)return false;
+        item.Queued=true;
+        try
+        {
+            RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new Activate(this,p,item,pc.TurnNumber));
+            return true;
+        }
+        catch {item.Queued=false;throw;}
+    }
+
+    // Engine sessions are local runs. Only the battle owner executes actions.
+    // Peers transmit an index and get authoritative charge bits in the next frame.
+    private sealed class Activate(EngineSession session,Player player,BiomeRelic.Charge item,int turn) : GameAction
+    {
+        public override ulong OwnerId=>player.NetId;
+        public override GameActionType ActionType=>GameActionType.CombatPlayPhaseOnly;
+        public override bool RecordableToReplay=>false;
+        public override INetAction ToNetAction()=>throw new NotSupportedException("Expedition local action");
+        protected override async Task ExecuteAction()
+        {
+            item.Queued=false;
+            if(item.Spent || player.PlayerCombatState?.TurnNumber!=turn || !session.CanActivate(player))return;
+            item.Spent=true;
+            await item.Fire(player);
+        }
+    }
+
+    internal void MountGear(NRelicInventory inventory)
+    {
+        if(!IsPrologue && Player!=null && _gear.TryGetValue(Player,out var slots) && slots.Count>0)
+            _overlay.Call("mount_relics",inventory);
+    }
+}
+
+[HarmonyPatch(typeof(NRelicInventory),nameof(NRelicInventory.Initialize))]
+internal static class ActiveRelicTray
+{
+    private static void Postfix(NRelicInventory __instance)=>EngineSession.Current?.MountGear(__instance);
+}

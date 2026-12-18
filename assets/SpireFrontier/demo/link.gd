@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf22-1"
+const PROTOCOL="sf24-1"
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
 var peers={}
@@ -494,6 +494,7 @@ func usable_frame(f):
 		if not a.get("done") is bool:return false
 	for e in f.foes:
 		if not e.get("id") is int or not e.get("name") is String or not e.get("title") is String or not e.get("intent") is String or not e.get("valid") is bool:return false
+	if not f.get("spentRelics",0) is int or f.get("spentRelics",0) not in range(1024):return false
 	for p in f.potions:
 		if not p.get("id") is int or p.id<0 or p.id>=game.s.bag.size() or not game.world.potions.has(game.s.bag[p.id]) or not p.get("aim") is bool:return false
 	for c in f.hand+f.pick:
@@ -545,7 +546,7 @@ func combat_packet(d,src):
 		if streams.has(seat) and now()-streams[seat].last>500:send_snapshot(game.s.battle_key,seat,streams[seat].body)
 		return
 	if not inbox.has(seat):inbox[seat]=[]
-	if inbox[seat].size()<4 and d.get("op") in ["play","potion","end","choose"] and JSON.stringify(d).length()<384:
+	if inbox[seat].size()<4 and d.get("op") in ["play","potion","end","choose","relic"] and JSON.stringify(d).length()<384:
 		for field in ["seq","id","turn","target","choice"]:
 			if not (d.get(field) is float or d.get(field) is int) or abs(d[field])>2147483647:return
 		inbox[seat].append(JSON.stringify(game.integers(d)))

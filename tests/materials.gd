@@ -39,7 +39,9 @@ func _initialize():
 				check(g.s.stage=="loot" and g.s.offers[0].size()==3 and g.s.offers[0].all(func(k):return g.card(k).who==def.mentor),"memory lesson")
 				check(g.act("pass"),"leave after memory")
 			if def.has("relic"):
-				check(g.s.stage=="loot" and g.s.floor==[def.relic] and g.act("pass"),"story relic")
+				check(g.s.stage=="loot" and g.s.floor.size()==1 and g.s.floor[0].get_slice(":",0)==def.relic and g.act("pass"),"story relic")
+			if def.has("local_relic"):
+				check(g.s.stage=="loot" and g.s.floor.size()==1 and g.s.floor[0].get_slice(":",0) in g.world.local_pools[def.local_relic] and g.act("pass"),"local prize")
 			if def.has("material"):
 				check(g.s.stage=="loot" and g.s.floor==[g.stack(def.material,def.count)] and g.act("pass"),"story reward")
 			check(g.act("move",0) and g.act("move",14) and g.s.stage=="map","no repeat event")

@@ -28,6 +28,11 @@ internal sealed partial class EngineSession
     internal RunState? State { get; private set; }
     internal ProgressState? Progress { get; private set; }
     private readonly Dictionary<PotionModel, int> _bottles = new(ReferenceEqualityComparer.Instance);
+    internal void ShowExpeditionMap()
+    {
+        if (_entered && !_leaving && !IsPrologue) _overlay.Call("battle_map");
+    }
+
     private readonly CanvasLayer _overlay;
     private readonly string _input;
     private string _key = "";
@@ -84,6 +89,7 @@ internal sealed partial class EngineSession
             Player.Deck.Clear(silent: true);
             foreach (var relic in Player.Relics.ToArray()) Player.RemoveRelicInternal(relic, silent: true);
             foreach (var potion in Player.Potions.ToArray()) Player.DiscardPotionInternal(potion, silent: true);
+            RegisterGear(Player,request);
             Loadout.Fill(Player, request, Cards, _bottles);
             Player.Creature.SetMaxHpInternal(_max);
             Player.Creature.SetCurrentHpInternal(request.GetProperty("hp").GetInt32());
@@ -98,6 +104,9 @@ internal sealed partial class EngineSession
             State = RunState.CreateForNewRun([Player,.._companions.Keys], [ModelDb.Act<Overgrowth>().ToMutable()], [],
                 GameMode.Standard, isCustom: true, ascensionLevel: 0, seed: _key[..10].ToUpperInvariant());
             run.SetUpNewSingleplayer(State, shouldSave: false);
+            // Expedition charges and drop-in seats are not part of the tower
+            // replay format. This writer belongs to the disposable run only.
+            if (PartySize > 1 || _gear[Player].Count != 0) run.CombatReplayWriter.IsEnabled=false;
             await game.Transition.FadeOut();
             await PreloadManager.LoadRunAssets([Player.Character]);
             await PreloadManager.LoadActAssets(State.Act);

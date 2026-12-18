@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Commands;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Modding;
@@ -70,6 +71,24 @@ internal static class MenuHook
             overlay.Set("assist_tick", Callable.From<int,string,string,string>((slot,join,order) =>
                 EngineSession.Current?.Exchange(slot,join,order) ?? ""));
             overlay.Set("sync_mirror", Callable.From<string,bool>(frame => EngineSession.Current?.SyncReplica(frame) == true));
+            // The campaign card face is a Control. NCardFlyVfx would send it
+            // to a combat pile, so reuse its trail with our own destination.
+            overlay.Set("card_trail", Callable.From<Control,bool>((card,silent) =>
+            {
+                var path = "res://scenes/vfx/card_trail_" + (silent ? "silent" : "ironclad") + ".tscn";
+                if (!ResourceLoader.Exists(path)) return;
+                var trail=NCardTrailVfx.Create(card,path);
+                if (trail == null) return;
+                trail.Name="StorageTrail";
+                trail.ZIndex=card.ZIndex-1;
+                card.GetParent().AddChild(trail);
+                card.TreeExiting += () => {
+                    if (GodotObject.IsInstanceValid(trail) && trail.IsInsideTree())
+                        _ = trail.FadeOut();
+                };
+            }));
+            overlay.Set("gear_state", Callable.From<int>(() => EngineSession.Current?.GearState()??-1));
+            overlay.Set("use_gear", Callable.From<int,bool>(slot => EngineSession.Current?.ClickRelic(slot)==true));
             overlay.Set("launch_engine", Callable.From<string>(json => EngineSession.Start(overlay, json)));
             overlay.Set("read_save", Callable.From(() => storage.ReadText(FileName) ?? ""));
             overlay.Set("backup_save", Callable.From<string, bool>(json => storage.WriteText("camp-before-reset.json", json)));

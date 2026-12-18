@@ -1,11 +1,17 @@
 shader_type canvas_item;
 uniform int area;
+uniform sampler2D occupied : source_color, filter_linear;
+uniform int resident = 0;
 float halo(vec2 p, vec2 origin, vec2 size) {
 	vec2 d = (p-origin)/size;
 	return max(0.,1.-dot(d,d));
 }
 void fragment() {
 	vec4 c = texture(TEXTURE,UV);
+	if (resident != 0) {
+		float side = smoothstep(.56, .645, UV.x);
+		c = mix(c, texture(occupied, UV), resident == 1 ? 1. - side : side);
+	}
 	float flame = .042 + .03*sin(TIME*5.9)+.018*sin(TIME*13.7);
 	float pulse = .045 + .04*sin(TIME*1.6);
 	float heat = 0.;

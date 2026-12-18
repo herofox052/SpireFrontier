@@ -668,7 +668,7 @@
             {
               "label": "潜入船舱",
               "hp": -8,
-              "relic": "anchor:1"
+              "relic": "anchor"
             },
             {
               "label": "撬开货箱",
@@ -685,7 +685,7 @@
             {
               "label": "用血点灯",
               "hp": -10,
-              "relic": "lantern:2"
+              "relic": "lantern"
             },
             {
               "label": "送它归林",
@@ -702,7 +702,7 @@
             {
               "label": "挤过铁门",
               "hp": -12,
-              "relic": "vajra:1"
+              "relic": "vajra"
             },
             {
               "label": "拆下门闩",
@@ -719,12 +719,12 @@
             {
               "label": "探入石盘",
               "hp": -7,
-              "relic": "oddly_smooth_stone:1"
+              "relic": "oddly_smooth_stone"
             },
             {
               "label": "捞起石珠",
               "hp": 0,
-              "relic": "bag_of_marbles:0"
+              "relic": "bag_of_marbles"
             }
           ]
         },
@@ -736,12 +736,12 @@
             {
               "label": "攀上荆棘",
               "hp": -9,
-              "relic": "bag_of_preparation:1"
+              "relic": "bag_of_preparation"
             },
             {
               "label": "接住红露",
               "hp": 0,
-              "relic": "blood_vial:0"
+              "relic": "blood_vial"
             }
           ]
         },
@@ -775,6 +775,113 @@
               "label": "收拢风息",
               "material": "wind",
               "count": 3
+            }
+          ]
+        },
+        {
+          "name": "无字渡契",
+          "biome": "墨灵沼泽",
+          "portrait": "sunken_treasury",
+          "text": "一张渡契漂在水面，纸上空无一字。你伸手捞它，倒影却先你一步，捧起一件湿漉漉的东西。",
+          "choices": [
+            {
+              "label": "在倒影上按下血印",
+              "hp": -8,
+              "local_relic": "墨灵沼泽"
+            },
+            {
+              "label": "晾干渡契",
+              "material": "essence",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "年轮深处",
+          "biome": "蔓生林地",
+          "portrait": "dense_vegetation",
+          "text": "一株古木被雷劈开。树心裹着一件旧物，嫩枝在你腕上缠了两圈，等你给出交换的代价。",
+          "choices": [
+            {
+              "label": "伸手探入树心",
+              "hp": -8,
+              "local_relic": "蔓生林地"
+            },
+            {
+              "label": "摘下嫩芽",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "猎场的余响",
+          "biome": "兽骨荒野",
+          "portrait": "grave_of_the_forgotten",
+          "text": "兽骨堆里传来一阵鼓点，恰好与你的心跳合拍。最上方的头骨张开了牙关。",
+          "choices": [
+            {
+              "label": "把手伸进兽口",
+              "hp": -8,
+              "local_relic": "兽骨荒野"
+            },
+            {
+              "label": "拾取散落的石片",
+              "material": "stone",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "鹿迹尽头",
+          "biome": "精灵之森",
+          "portrait": "lost_wisp",
+          "text": "一串发光的蹄印止于空地。精灵们抬来一只叶片包裹的小匣，指了指你跳动的脉搏。",
+          "choices": [
+            {
+              "label": "以一滴心血启匣",
+              "hp": -8,
+              "local_relic": "精灵之森"
+            },
+            {
+              "label": "跟随萤火小憩",
+              "hp": 22
+            }
+          ]
+        },
+        {
+          "name": "逆转风眼",
+          "biome": "风元素圣所",
+          "portrait": "tinker_time",
+          "text": "残破的风轮正在倒转。轮轴深处卡着一件祭器，利刃每隔数息便会露出一道缝隙。",
+          "choices": [
+            {
+              "label": "迎风取出祭器",
+              "hp": -8,
+              "local_relic": "风元素圣所"
+            },
+            {
+              "label": "收集逸散的风息",
+              "material": "wind",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "蛛丝裹着的礼物",
+          "biome": "毒瘴灌木林",
+          "portrait": "sapphire_seed",
+          "text": "一枚沉甸甸的茧悬在蛛网上。琥珀色的硬壳透出微光，丝线间渗出一滴滴毒液。",
+          "choices": [
+            {
+              "label": "徒手剥开毒茧",
+              "hp": -8,
+              "local_relic": "毒瘴灌木林"
+            },
+            {
+              "label": "采集解毒草",
+              "material": "herb",
+              "count": 9
             }
           ]
         }
@@ -1220,9 +1327,9 @@
       "首轮回能",
       [
         1,
-        null,
         2,
-        null
+        3,
+        4
       ]
     ],
     "bag_of_marbles": [

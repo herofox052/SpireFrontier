@@ -80,9 +80,10 @@ internal static class Isolation
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
-    private static bool BlockTowerMap(NMapScreen __instance, ref NMapScreen __result)
+    private static bool BlockTowerMap(NMapScreen __instance, ref NMapScreen __result, bool isOpenedFromTopBar)
     {
         if (!EngineSession.Active) return true;
+        if (isOpenedFromTopBar) EngineSession.Current?.ShowExpeditionMap();
         __result = __instance;
         return false;
     }

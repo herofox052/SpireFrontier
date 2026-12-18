@@ -208,6 +208,7 @@ static func generate(config,seed_value):
 			nodes[boss][0]=area.site
 			nodes[boss][3]="boss"
 		var required=["elite","normal","weak"]
+		if available.size()>=4:required.append("event")
 		var spare=[]
 		for i in available:
 			if nodes[i][3] in required:required.erase(nodes[i][3])

@@ -5,7 +5,7 @@ const Layout=preload("res://SpireFrontier/demo/camp_layout.gd")
 const Hotspot=preload("res://SpireFrontier/demo/hotspot.gd")
 const ART="res://SpireFrontier/demo/art/camp/"
 const ZONES=["铸造工坊","药草庭","旅人营火","先古圣所","月栖营地"]
-const TASKS=["锻造与修复   ·   兽印台   ·   拜访铁匠","酿制药水   ·   炼制精华   ·   拜访药师与巡林人","整备牌组   ·   学习与升级卡牌   ·   拜访旅人","拜访先古之民   ·   查阅居民名册"]
+const TASKS=["锻造与修复   ·   兽印台   ·   遗物熔铸","酿制药水   ·   炼制精华","整备牌组   ·   学习与升级卡牌   ·   拜访旅人","拜访先古之民   ·   查阅居民名册"]
 const HEROES=["铁甲战士","静默猎手","储君","观者","亡灵契约师","愚者","故障机器人"]
 const FACES=["ironclad","silent","regent","watcher","necrobinder","fool","defect"]
 const ANCIENTS={"捏奥":"neow","达弗":"darv","诺奴佩普":"nonupeipe","欧洛巴斯":"orobas","佩尔":"pael","坦克斯":"tanx","特兹卡塔拉":"tezcatara","瓦库":"vakuu"}
@@ -35,7 +35,13 @@ func _init(view):
 	v=view
 	native=Native.new(v)
 
-static func path(zone):
+const APOTHECARY="药师·芦苇"
+const SCOUT="巡林人·萨因"
+
+static func path(zone,crew=null):
+	if crew!=null:
+		if zone==0 and SMITH not in crew:return ART+"smithy_empty.png"
+		if zone==1 and (APOTHECARY not in crew or SCOUT not in crew):return ART+"glasshouse_empty.png"
 	return ART+Layout.PLATES[zone]+".png"
 
 func draw():
@@ -46,7 +52,7 @@ func draw():
 	v.put(stage,0,0,Layout.SIZE.x,Layout.SIZE.y)
 	stage.scale=v.V/Layout.SIZE
 	v.book=stage
-	painting=v.texture(path(z))
+	painting=v.texture(path(z,v.s.crew))
 	var canvas=Motion.sprite(stage,painting,Layout.SIZE*.5,Layout.SIZE)
 	canvas.stretch_mode=TextureRect.STRETCH_SCALE
 	canvas.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
@@ -55,15 +61,19 @@ func draw():
 		4:
 			for entry in Layout.VILLAGE:landmark(entry)
 		0:
-			for entry in Layout.SMITHY:landmark(entry)
+			for entry in Layout.SMITHY:
+				if entry[0]!=SMITH or SMITH in v.s.crew:landmark(entry)
 		1:
-			for entry in Layout.GARDEN:landmark(entry)
+			for entry in Layout.GARDEN:
+				if entry[0] not in [APOTHECARY,SCOUT] or entry[0] in v.s.crew:landmark(entry)
 		2:
 			for entry in Layout.CAMPFIRE:landmark(entry)
-			for seat in Layout.SEATS:traveller(seat)
+			for seat in Layout.SEATS:
+				if HEROES[seat[0]] in v.s.crew:traveller(seat)
 		3:
 			landmark(Layout.POOL)
-			for position in Layout.HALL:spirit(position)
+			for position in Layout.HALL:
+				if position[0] in v.s.crew:spirit(position)
 	v.book=page
 	if v.resident in names and v.g.Jobs.present(v.s,v.resident):
 		v.contact()
@@ -74,6 +84,9 @@ func light_scene(canvas,z):
 	var mat=ShaderMaterial.new()
 	mat.shader=preload("res://SpireFrontier/demo/camp_light.gdshader")
 	mat.set_shader_parameter("area",z)
+	if z==1 and (APOTHECARY in v.s.crew)!=(SCOUT in v.s.crew):
+		mat.set_shader_parameter("occupied",v.texture(path(1)))
+		mat.set_shader_parameter("resident",1 if APOTHECARY in v.s.crew else 2)
 	canvas.material=mat
 	var gradient=Gradient.new()
 	gradient.colors=PackedColorArray([Color("100b18ef"),Color("100c1a90"),Color("110c2000")])
@@ -119,7 +132,6 @@ func shadow(x,y,width):
 
 func title(key):
 	if key in DOORS:return ZONES[DOORS[key]]
-	if key in v.g.Jobs.WORK and key not in v.s.crew:return "寻访 · "+key
 	if key in BENCHES:
 		var i=BENCHES[key]
 		return v.g.world.benches[i][0]+"   "+str(v.s.bench[i])+" 级"
@@ -130,7 +142,6 @@ func detail(k):
 	if k in DOORS:return TASKS[DOORS[k]]
 	if k in BENCHES:return v.g.world.benches[BENCHES[k]][1]
 	if k=="imprint":return "以兽牙、元素核与怪物材料凝成卡牌。"
-	if k in v.g.Jobs.WORK and not v.g.Jobs.present(v.s,k):return k+"    ·    查看寻访任务"
 	if k==SMITH:
 		if v.resident!=SMITH:return "跟烬锤聊聊兽牙。"
 		var speech=v.g.world.npc[k][0]
@@ -143,7 +154,6 @@ func detail(k):
 	if k=="repair":return "修复一张卡牌    ·    石材 ×1"
 	if k in QUICK or k=="back":return ""
 	if k in ANCIENTS and k!="捏奥":return k+"   ·   "+v.g.Jobs.WORK[k][0]
-	if not v.s.crew.has(k):return k+"   ·   尚未回营"
 	var data=v.g.world.npc[k]
 	return k+"   「"+data[0]+"」    "+data[1]+(" +"+str(data[2]) if k!="捏奥" else "")
 
@@ -174,7 +184,7 @@ func landmark(spec):
 	for xy in spec[3]:path_points.append(Vector2(xy[0],xy[1]))
 	var button=Hotspot.new()
 	v.put(button,0,0,Layout.SIZE.x,Layout.SIZE.y)
-	button.configure(painting,path_points)
+	button.configure(v.texture(path(1)) if key in [APOTHECARY,SCOUT] else painting,path_points)
 	button.mouse_entered.connect(button.illuminate.bind(true))
 	button.mouse_exited.connect(button.illuminate.bind(false))
 	button.button_down.connect(button.flash)
@@ -261,7 +271,7 @@ func traveller(seat):
 		var image=ART+"pilgrim.png" if id=="watcher" else "res://images/packed/character_select/char_select_"+id+".png"
 		var face=Motion.sprite(actor,v.texture(image),Vector2(0,-height*.5),Vector2(width,height))
 		face.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	actor.modulate=Color("ffedd6") if v.s.crew.has(k) else Color("6d789587")
+	actor.modulate=Color("ffedd6")
 	actor_hit(k,actor,x,foot,width,height)
 
 # Custom camp portraits are optional cosmetics. They are loaded only from
@@ -316,7 +326,6 @@ func spirit(entry):
 	model.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	portraits[k]=model
 	actor.name="Ancient_"+id
-	if k not in v.s.crew:actor.modulate=Color("b8bbd9cc")
 	actor_hit(k,actor,x,foot,maxf(size.x,bounds.x*.66),size.y)
 
 # Use the same art in the hall and the close-up. Portrait overrides only

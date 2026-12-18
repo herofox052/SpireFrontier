@@ -136,7 +136,8 @@ func event_effect(choice):
 	var hp=choice.get("hp",0)
 	if hp>0:lines.append("回复 [color=#95e697]%d[/color] 点生命"%hp)
 	if hp<0:lines.append("失去 [color=#ff9287]%d[/color] 点生命"%-hp)
-	if choice.has("relic"):lines.append("获得遗物 [color=#efc851]"+g.item_title(choice.relic)+"[/color]")
+	if choice.has("relic"):lines.append("获得遗物 [color=#efc851]"+g.world.relics[choice.relic][0]+"[/color]（随机品阶）")
+	if choice.has("local_relic"):lines.append("获得一件随机的[color=#efc851]"+choice.local_relic+"遗物[/color]（随机品阶）")
 	if choice.has("material"):lines.append("获得 [color=#efc851]%d[/color] 份%s"%[choice.count,g.world.materials[choice.material].name])
 	if choice.has("mentor"):
 		var mentor="铁甲战士" if choice.mentor=="战士" else "静默猎手" if choice.mentor=="猎人" else choice.mentor
@@ -228,7 +229,11 @@ func map_view(preview=false):
 	bg.size.x=1814
 	var atlas=preload("res://SpireFrontier/demo/atlas.gd").new()
 	atlas.attach(v,preview)
-	bar()
+	if preview and v.inside_engine:
+		v.panel(-1,-2,1442,62,"0e1e2ace","745946",0)
+		caption("战斗中   ·   "+g.region().nodes[s.pos][0],340,6,760,46,21,v.GOLD)
+		v.button("收起地图   M",1233,10,145,39,v.close_chart,0,16)
+	else:bar()
 	atlas.controls()
 	return true
 
@@ -639,6 +644,15 @@ func support_view():
 		v.icon(k,49+i*72,37,49)
 		var b=hit(k,43+i*72,26,62,74,net.send_order.bind("potion",p.id,v.aim),g.world.potions[k][0])
 		b.disabled=not active or picking or (p.aim and v.aim<0)
+	for i in s.relics.size():
+		var k=s.relics[i]
+		if not g.active_item(k):continue
+		v.icon(k,49+i*54,92,46)
+		var spent=(int(f.get("spentRelics",0))&(1<<i))!=0
+		var b=hit(k,45+i*54,88,54,54,net.send_order.bind("relic",i,-1),g.item_title(k)+"\n"+g.describe(k))
+		b.disabled=not active or picking or spent
+		if spent:v.panel(45+i*54,88,54,54,"121621bc","252525")
+		elif not b.disabled:v.gear_ui.flame(72+i*54,138,i)
 	caption("能量   %d"%f.energy,12,573,178,62,26)
 	caption("抽牌 %d   弃牌 %d"%[f.draw,f.discard],6,648,191,36,17)
 	if picking:v.button("确认选择",1248,598,167,58,net.send_order.bind("choose"),1,21).disabled=f.count<f.min

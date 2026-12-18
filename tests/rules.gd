@@ -47,7 +47,7 @@ func _initialize():
 		check(actor.hand.filter(func(o):return o.ends_with("+")).size()==returned,"only attack upgraded")
 	g.fresh()
 	check(g.val("PommelStrike:3+")[1]==23 and g.val("PommelStrike:3+")[4]==4,"pommel")
-	check(g.choices("lantern")==[0,2],"optional tiers")
+	check(g.choices("lantern")==[0,1,2,3],"lantern smelting tiers")
 	check(g.act("launch") and not g.act("move","13"),"adjacency")
 	check(g.act("move",2) and g.act("take",0) and g.act("pass"),"loot")
 	check(g.act("move",5) and not g.act("recruit") and g.s.stage=="map","no rescue")

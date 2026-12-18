@@ -100,7 +100,7 @@ internal static class EngineProbe
                     client.GetStream().ReadExactly(bytes);
                     chunks.Add(bytes);
                 }
-                else if(client.Client.Poll(0,SelectMode.SelectRead))return new Dict {["error"]="disconnected"};
+                else if(client.Client.Poll(0,SelectMode.SelectRead) && client.Available==0)return new Dict {["error"]="disconnected"};
                 return new Dict {["state"]="connected",["chunks"]=chunks};
             case "send":
                 try { client!.GetStream().Write(data); }
@@ -120,6 +120,7 @@ internal static class EngineProbe
     private static async Task QuadStart()
     {
         Data["relics"]=new Godot.Collections.Array{"anchor:0","anchor:1"};
+        if(Tag.Contains("gear"))Data["relics"].AsGodotArray().Add("bone_drum:0");
         Net.Set("transport",Callable.From<string,string,byte[],Dict>(Bridge));
         var deck=Data["deck"].AsGodotArray();
         Data["lv"]=6;
@@ -181,6 +182,16 @@ internal static class EngineProbe
         if(pc.Hand.Cards.Count!=5 || pc.AllPiles.SelectMany(p=>p.Cards).Max(card=>me.Cards[card].Tier)!=Peer)throw new Exception("wrong hand");
         GD.Print($"SF_TEST QUAD REPLICA slot={Peer} tier={Peer} team={expected}");
         await Capture("partyCombat20");
+        if(Tag.Contains("gear"))
+        {
+            View.Call("battle_map");
+            if(View.Get("battle_chart").VariantType==Variant.Type.Nil)throw new Exception("support map");
+            View.Call("close_chart");
+            if(!me.ClickRelic(2))throw new Exception("replica charge");
+            await Until(()=>(me.GearState()&4)!=0 && me.Player!.Creature.GetPowerAmount<StrengthPower>()==1,"replica charge spent");
+            if(me.ClickRelic(2) || Frame["spentRelics"].AsInt32()!=4)throw new Exception("replica charge reused");
+            GD.Print("SF_TEST QUAD RELIC PASS "+Peer);
+        }
         if(Peer==3 && Tag.Contains("gone"))
         {
             Net.Call("stop");
@@ -625,7 +636,7 @@ internal static class EngineProbe
             await Send("field_wear",bag.IndexOf("vajra:1"),"map");
             if(!Data["relics"].AsGodotArray().Contains("vajra:1")) throw new Exception("field wear");
             await Send("field_stow",Data["relics"].AsGodotArray().IndexOf("vajra:1"),"map");
-            if(Tag.Contains("quad") && (Data["relics"].AsGodotArray().Count!=2 || G.Call("bonus","初始格挡").AsInt32()!=15)) throw new Exception("field anchors");
+            if(Tag.Contains("quad") && (Data["relics"].AsGodotArray().Count!=(Tag.Contains("gear")?3:2) || G.Call("bonus","初始格挡").AsInt32()!=15)) throw new Exception("field anchors");
             View.Call("act","fire_repair","deck/0");
             await Until(()=>Net.Get("pending").AsInt64()==0 && Data["fire"].AsInt32()==1,"fire repair",350);
             if(G.Call("carried","stone").AsInt32()!=9-Peer*3 ||
@@ -1018,6 +1029,8 @@ internal static class EngineProbe
                     ?? throw new Exception("missing choice");
                 async Task SelectStory(int index)
                 {
+                    // Wait for the same layout pass even if screenshots are disabled.
+                    await Delay(.42);
                     var b=Option(index);
                     var center=View.Get("book").As<Control>().GetGlobalTransformWithCanvas().AffineInverse()*
                         (b.GetGlobalTransformWithCanvas()*(b.Size/2));
@@ -1046,7 +1059,7 @@ internal static class EngineProbe
                 if(view.Get("tab").AsString()!=""||Stage!="event"||Data["event_id"].AsInt32()!=0)throw new Exception("resume event");
                 await Capture("story17-spring");
                 await SelectStory(1);
-                if(Stage!="loot"||Data["floor"].AsGodotArray()[0].AsString()!="mat/herb/4")throw new Exception("story material");
+                if(Stage!="loot"||Data["floor"].AsGodotArray()[0].AsString()!="mat/herb/9")throw new Exception("story material");
                 Act("pass");
                 EnterStory(stories[1],3);
                 view.Call("go","pause");
@@ -1059,6 +1072,25 @@ internal static class EngineProbe
                 await Capture("story17-echo");
                 await SelectStory(0);
                 if(Stage!="loot"||Data["offers"].AsGodotArray()[0].AsGodotArray().Count!=3)throw new Exception("mentor reward");
+                Act("reward",3);
+                Act("pass");
+                var events=G.Call("region").AsGodotDictionary()["events"].AsGodotArray();
+                var nextStory=2;
+                for(int i=0;i<events.Count;i++)
+                {
+                    var entry=events[i].AsGodotDictionary();
+                    if(!entry.ContainsKey("biome"))continue;
+                    hero["hp"]=52;
+                    EnterStory(stories[nextStory++],i);
+                    if(entry["biome"].AsString()=="风元素圣所")await Capture("storm26");
+                    await SelectStory(0);
+                    var key=Data["floor"].AsGodotArray()[0].AsString();
+                    if(Stage!="loot" || !BiomeRelic.Known(key.Split(':')[0]) || hero["hp"].AsInt32()!=44)
+                        throw new Exception("biome choice "+key);
+                    Act("take");
+                    Act("pass");
+                }
+                if(nextStory!=8)throw new Exception("all six events");
                 GD.Print("SF_TEST STORY PASS");
                 view.GetTree().Quit();
                 return;
@@ -1103,6 +1135,32 @@ internal static class EngineProbe
             }
             if(Tag.Contains("quad")){await QuadStart();return;}
             if (Host || Guest) { await PairedStart(); return; }
+            if (Tag.StartsWith("gear"))
+            {
+                Data["crew"].AsGodotArray().Add("铁甲战士");
+                foreach(var key in G.Call("stock_keys").AsGodotArray()) Data[key]=100;
+                view.Call("change_zone",2);
+                view.Get("camp_ui").AsGodotObject().Call("select","铁甲战士");
+                view.Call("go","study");
+                await Delay(.55);
+                await Click(121,259);
+                await Delay(.41);
+                if (Data["stash"].AsGodotArray().Count!=13 || view.Get("field").As<Node>().GetNodeOrNull("StorageCard0")==null)
+                    throw new Exception("lesson flight");
+                GD.Print("SF_TEST native trail "+(view.Get("field").As<Node>().GetNodeOrNull("StorageTrail")!=null));
+                if(Tag.Contains("img"))View.GetViewport().GetTexture().GetImage().SavePng("user://learn26.png");
+                await Delay(1.35);
+                view.Call("go","");
+                Act("launch");
+                FixturePool("sylph_crown");
+                Data["layout"].AsGodotDictionary()["rings"].AsGodotArray()[1]=11;
+                Data["party"].AsGodotArray()[0].AsGodotDictionary()["hp"]=35;
+                Data["relics"]=Tag.Contains("wind") ?
+                    new Godot.Collections.Array{"grove_lamp:0","grove_crown:0","grove_bow:0","gale_rotor:1","gale_conch:0","gale_boot:0","bog_sting:0","bog_cap:0","bog_spider:0","gale_rotor:0"} :
+                    new Godot.Collections.Array{"ink_lotus:0","ink_mask:0","ink_shell:0","seed_heart:0","thorn_coil:0","bark_gate:0","bone_fang:0","bone_drum:0","bone_horn:0","anchor:0"};
+                Act("move",1);
+                return;
+            }
             if (Tag.StartsWith("way"))
             {
                 Data["relics"]=new Godot.Collections.Array{"anchor:0","anchor:1"};
@@ -1462,6 +1520,60 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag.StartsWith("gear"))
+            {
+                await Delay(1.35);
+                var hero=player.Creature;
+                var target=state.HittableEnemies.First();
+                var initialHp=target.CurrentHp;
+                var energy=pc.Energy;
+                var root=View.GetTree().Root;
+                async Task Press(Control btn)
+                {
+                    var point=btn.GetGlobalTransformWithCanvas()*(btn.Size*.5f);
+                    var pos=View.Get("book").As<Control>().GetGlobalTransformWithCanvas().AffineInverse()*point;
+                    GD.Print($"SF_TEST click {btn.Name} at {pos} visible {btn.IsVisibleInTree()}");
+                    await Click(pos.X,pos.Y);
+                    await Delay(.24);
+                }
+                var first=root.FindChild("Gear_0",true,false) as Button;
+                GD.Print($"SF_TEST gear {session.GearState()} {first} enemy {initialHp}");
+                await Capture("gear26");
+                if(first==null)throw new Exception("no tray");
+                var map=root.FindChildren("*","",true,false).OfType<MegaCrit.Sts2.Core.Nodes.TopBar.NTopBarMapButton>().First(b=>b.IsVisibleInTree());
+                await Press(map);
+                var plot=View.Get("battle_chart").As<Control>();
+                if(plot==null)throw new Exception("map did not open");
+                await Capture("chart26");
+                await Click(1300,765);
+                await Delay(.25);
+                if(View.Get("battle_chart").VariantType!=Variant.Type.Nil || Stage!="battle")throw new Exception("map did not close");
+                for(int i=0;i<(Tag.Contains("wind")?10:9);i++)
+                {
+                    if(i==0)await Press(first);
+                    else if(!session.ClickRelic(i))throw new Exception("cannot use "+i);
+                    if((session.GearState() & (1<<i))==0 || session.ClickRelic(i))throw new Exception("charge "+i);
+                    await Delay(.63);
+                    GD.Print($"SF_TEST charge {i} mask={session.GearState()} hp={hero.CurrentHp} block={hero.Block} energy={pc.Energy} foe={target.CurrentHp}");
+                }
+                await Delay(1.2);
+                if (Tag.Contains("wind"))
+                {
+                    if (hero.CurrentHp!=37 || hero.GetPowerAmount<DexterityPower>()!=1 || pc.Energy!=energy+2 ||
+                        hero.GetPowerAmount<SfImbuePower>()!=1 || target.GetPowerAmount<SfSway>()!=2 ||
+                        target.GetPowerAmount<PoisonPower>()<6 || target.CurrentHp>initialHp-50)
+                        throw new Exception("element effects");
+                }
+                else if(hero.CurrentHp!=38 || hero.Block<19 || pc.Energy!=energy+1 ||
+                    hero.GetPowerAmount<ThornsPower>()!=2 || hero.GetPowerAmount<StrengthPower>()!=2 ||
+                    hero.GetPowerAmount<DexterityPower>()!=1 || target.GetPowerAmount<WeakPower>()!=1 ||
+                    target.GetPowerAmount<VulnerablePower>()!=1 || target.CurrentHp>initialHp-23 || session.ClickRelic(9))
+                    throw new Exception("forest effects");
+                await Capture("gearUsed26");
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if (Tag.StartsWith("tide"))
             {
                 var tide=View.Get("tide").AsGodotObject();
@@ -2234,6 +2346,19 @@ internal static class EngineProbe
             }
             if (result["error"] != null || view.Get("start_error").AsString()!="") throw new Exception("Return failed");
             await Delay(.8);
+            if(Tag.StartsWith("gear"))
+            {
+                if(Stage!="loot")throw new Exception("loot");
+                Data["offers"]=new Godot.Collections.Array {new Godot.Collections.Array {"WanderStrike:0"}};
+                int count=Data["bag"].AsGodotArray().Count;
+                Act("reward");
+                await Delay(.25);
+                if(Data["bag"].AsGodotArray().Count!=count+1 || view.Get("field").As<Node>().GetNodeOrNull("StorageCard0")==null)
+                    throw new Exception("bag flight");
+                if(Tag.Contains("img"))View.GetViewport().GetTexture().GetImage().SavePng("user://pickup26.png");
+                await Delay(1.35);
+                GD.Print("SF_TEST GEAR PASS");view.GetTree().Quit();return;
+            }
             if (Tag.StartsWith("way")) { if(Stage!="loot") throw new Exception("special transition"); GD.Print("SF_TEST WAY PASS"); view.GetTree().Quit(); return; }
             if (Tag.StartsWith("repeat"))
             {

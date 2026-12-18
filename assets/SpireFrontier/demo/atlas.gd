@@ -137,10 +137,11 @@ func controls():
 	v.panel(-1,720,1442,92,"0d1d27ee","493f36",0)
 	summary=v.tx("",54,734,852,37,19,v.GOLD)
 	hint=v.tx("",55,770,941,28,15,v.IVORY)
-	if g.fires_left() and not preview:
-		v.button("调整牌组   ·   营火修理 ×%d"%g.fires_left(),965,746,254,41,v.go.bind("field_deck"),1,17)
-	else:v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17).disabled=preview
-	if preview:v.button("返回事件" if v.s.stage=="event" else "返回战斗",1235,746,144,41,v.go.bind(""),1,17)
+	if not preview:
+		if g.fires_left():
+			v.button("调整牌组   ·   营火修理 ×%d"%g.fires_left(),965,746,254,41,v.go.bind("field_deck"),1,17)
+		else:v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17)
+	if preview:v.button("返回事件" if v.s.stage=="event" else "返回战斗",1235,746,144,41,v.close_chart if v.inside_engine else v.go.bind(""),1,17)
 	elif m.nodes[g.s.pos][3]=="exit" and g.s.visited.size()>1:v.button("安全撤离",1235,746,144,41,v.act.bind("exit"),1,17)
 	else:v.button("行囊",1235,746,144,41,v.go.bind("bag"),0,17)
 	v.button("总览",1177,661,84,37,frame.bind(true),0,16)
@@ -218,7 +219,7 @@ func select(i):
 		scout.hide()
 		scout.queue_free()
 	hover=i
-	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if i in near else Control.CURSOR_DRAG
+	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if i in near and not preview else Control.CURSOR_DRAG
 	var j=i if i>=0 else g.s.pos
 	var n=m.nodes[j]
 	var label=zone_name(zone_id(j))
@@ -231,7 +232,8 @@ func select(i):
 	if i>=0 and i!=g.s.pos and cleared(i):line+="  ·  已探索"
 	if nearby.has(j):line+="    ·    "+"、".join(nearby[j])
 	summary.text=line
-	if i<0:hint.text=g.s.news
+	if preview and v.inside_engine:hint.text="战斗中仅供查看    ·    拖动平移，滚轮缩放"
+	elif i<0:hint.text=g.s.news
 	elif i==g.s.pos:hint.text="当前位置"
 	elif not lit.has(i):hint.text="视野外   ·   已记录地形"
 	else:

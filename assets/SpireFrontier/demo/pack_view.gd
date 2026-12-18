@@ -166,7 +166,7 @@ func inspect(i):
 		var text=g.describe(k)
 		if g.is_relic(k) and not mat:
 			var copies=s.relics.filter(func(key):return key.get_slice(":",0)==k.get_slice(":",0))
-			if copies.size()>1:
+			if copies.size()>1 and not g.active_item(k):
 				var combined=0
 				for key in copies:combined+=g.relic_power(key)
 				text+="\n已装备 %d 件   ·   合计 +%d"%[copies.size(),combined]
@@ -178,7 +178,9 @@ func inspect(i):
 	var hint=""
 	if relics and base:
 		var next=g.next_relic(k)
-		if next:
+		if next and g.active_item(k):
+			v.button("前往熔铸",112,452,214,39,v.gear_ui.open.bind(k),1,16)
+		elif next:
 			var cost=g.recipe_cost(next)
 			var parts=[]
 			for id in cost:parts.append(g.world.materials[id].name+" ×"+str(cost[id]))

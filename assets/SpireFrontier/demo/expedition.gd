@@ -76,7 +76,15 @@ func setup(sheet):
 	var elements=integers(JSON.parse_string(element_data))
 	if not elements is Dictionary:return "元素牌配置无法读取"
 	world.monster_cards.merge(elements)
-	raw+=wildlife+element_data
+	var catalog=FileAccess.get_file_as_string("res://SpireFrontier/demo/active_relics.json")
+	world.active=integers(JSON.parse_string(catalog))
+	world.local_pools={}
+	for id in world.active:
+		var row=world.active[id]
+		if not world.local_pools.has(row.biome):world.local_pools[row.biome]=[]
+		world.local_pools[row.biome].append(id)
+		world.relics[id]=[row.name,"主动",row.power]
+	raw+=wildlife+element_data+catalog
 	for id in world.craft.values:
 		var row=world.potions[id]
 		var values=world.craft.values[id]
@@ -653,6 +661,9 @@ func effect_text(k):
 		return "材料    %d / %d"%[amount(k),mat.stack]
 	if world.potions.has(k) and k.get_slice(":",0)=="blood_potion":return "回复 %d%% 生命上限"%world.potions[k][2]
 	if world.potions.has(k):return world.potions[k][1]+" +"+str(int(world.potions[k][2]))
+	if active_item(k):
+		var row=world.active[k.get_slice(":",0)]
+		return "每场一次 · "+row.text.replace("{n}",str(relic_power(k)))
 	if not is_card(k):return relic(k)[1]+" +"+str(relic_power(k))
 	var a=val(k)
 	var lines=[]
@@ -678,15 +689,51 @@ func effect_text(k):
 	return "   ".join(lines)
 
 func random_item(arr):return arr[rng.randi_range(0,arr.size()-1)]
-func pick_tier(kind):
+
+func active_item(k):return world.active.has(k.get_slice(":",0))
+
+const LOCAL_CHANCE={"elite":35,"boss":75}
+const RELIC_RATES=[70,23,6,1]
+func relic_tier():
 	var p=rng.randi_range(1,100)
 	for t in 4:
-		p-=int(region().drops[kind][t])
+		p-=RELIC_RATES[t]
 		if p<=0:return t
 	return 0
 
-func relic_or_potion(kind):
-	var t=pick_tier(kind)
+func locale_at(index):
+	var map=region()
+	if index<0 or index>=map.get("biomes",[]).size() or index in map.get("camp",[]):return ""
+	var z=map.biomes[index]
+	return map.generator.biomes[z].name if z>=0 else ""
+
+func local_drop(zone):
+	return random_item(world.local_pools[zone])+":"+str(relic_tier())
+
+func trophy_relic(zone,kind):
+	if not world.local_pools.has(zone) or not LOCAL_CHANCE.has(kind):return ""
+	if rng.randi_range(1,100)>LOCAL_CHANCE[kind]:return ""
+	return local_drop(zone)
+
+# Ordinary stories previously included five relic events out of eleven.
+# Keep echo sites independent. A local story replaces part of the relic pool.
+func roll_story(zone):
+	var local=-1
+	var prizes=[]
+	var plain=[]
+	var events=region().events
+	for i in events.size():
+		var e=events[i]
+		if e.has("biome"):
+			if e.biome==zone:local=i
+		elif e.choices.any(func(c):return c.has("relic")):prizes.append(i)
+		elif not e.choices.any(func(c):return c.has("mentor")):plain.append(i)
+	var roll=rng.randi_range(1,100)
+	if local>=0 and roll<=15:return local
+	return random_item(prizes if roll<=33 else plain)
+
+func relic_or_potion():
+	var t=relic_tier()
 	var eligible=region().relics.filter(func(k):return choices(k).has(t))
 	return random_item(eligible)+":"+str(t) if eligible.size() else random_item(region().potions)
 
@@ -868,10 +915,7 @@ func move(to,who,shared=null):
 	match kind:
 		"cache":loot(kind)
 		"event":
-			var stories=[]
-			for i in region().events.size():
-				if not region().events[i].choices.any(func(c):return c.has("mentor")):stories.append(i)
-			s.event_id=random_item(stories)
+			s.event_id=roll_story(locale_at(to))
 			s.stage="event"
 		"echo":
 			s.event_id=point[4]
@@ -914,7 +958,7 @@ func loot(kind,enemy_id=""):
 			if rng.randi_range(1,100)<=mat.chance:
 				merge_material(s.floor,id,rng.randi_range(mat.amount[0],mat.amount[1]),-1)
 		if rng.randi_range(1,100)<=map.cache_bonus_percent:
-			s.floor.append(relic_or_potion(kind) if rng.randi_range(1,4)==1 else random_item(map.potions))
+			s.floor.append(relic_or_potion() if rng.randi_range(1,4)==1 else random_item(map.potions))
 		return
 	trophies(enemy_id,kind=="boss")
 	if kind in ["weak","normal"] and surge(s.pos)==0:
@@ -924,11 +968,15 @@ func loot(kind,enemy_id=""):
 		if rng.randi_range(1,100)<=table.potion_percent:s.floor.append(random_item(map.potions))
 		else:merge_material(s.floor,random_item(table.materials),1,-1)
 		return
+	var special=trophy_relic(locale_at(s.get("pos",-1)),kind)
+	if special!="":
+		s.floor.append(special)
+		return
 	var weights=map.reward_weights
 	var roll=rng.randi_range(1,weights[0]+weights[1]+weights[2])
 	if roll<=weights[0]:merge_material(s.floor,"essence",2 if kind=="boss" else 1,-1)
 	elif roll<=weights[0]+weights[1]:s.floor.append(random_item(map.potions))
-	else:s.floor.append(relic_or_potion(kind))
+	else:s.floor.append(relic_or_potion())
 
 func event_block(choice):
 	if my().hp+choice.get("hp",0)<=0:return "生命不足"
@@ -950,8 +998,8 @@ func resolve_event(i):
 		s.offers=[]
 		offer("normal",choice.mentor)
 		s.stage="loot"
-	if choice.has("relic"):
-		s.floor=[choice.relic]
+	if choice.has("relic") or choice.has("local_relic"):
+		s.floor=[local_drop(choice.local_relic) if choice.has("local_relic") else choice.relic+":"+str(relic_tier())]
 		s.offers=[]
 		s.stage="loot"
 	if choice.has("material"):
@@ -960,6 +1008,8 @@ func resolve_event(i):
 		merge_material(s.floor,choice.material,choice.count,-1)
 		s.stage="loot"
 	return true
+
+func relics_at_risk():return s.relics.size()+s.bag.filter(is_relic).size()
 
 func at_risk():
 	var count=0
@@ -980,7 +1030,6 @@ func finish(win):
 	if s.stage=="battle":wear_down()
 	s.erase("departure")
 	s.erase("fire")
-	if not win and s.has("brought"):s.relics=s.brought.duplicate()
 	s.erase("brought")
 	s.offers=[]
 	var names=[]
@@ -1016,13 +1065,15 @@ func finish(win):
 		# A departure snapshot validates slot identity, never ownership after
 		# defeat. Resolve the two live inventories exactly once.
 		var lost=at_risk()
+		var lost_gear=relics_at_risk()
+		s.relics=[]
 		s.deck=s.deck.filter(func(k):return has_keyword(k,HEARTH)).map(plain)
 		var returned=0
 		for k in s.bag:
 			if is_card(k) and has_keyword(k,HEARTH):
 				s.stash.append(plain(k))
 				returned+=1
-		s.report="远征失利\n\n归火保留 %d 张牌    遗失 %d 张牌\n牌组保留 %d 张    行囊入库 %d 张\n\n其余行囊物品已失去。\n营地和出发时携带的遗物保留。"%[s.deck.size()+returned,lost,s.deck.size(),returned]
+		s.report="远征失利\n\n归火保留 %d 张牌    遗失 %d 张牌\n牌组保留 %d 张    行囊入库 %d 张\n\n失去随身遗物 %d 件与其余行囊物品。\n营地仓库和藏品库不受影响。"%[s.deck.size()+returned,lost,s.deck.size(),returned,lost_gear]
 	if win and s.clue:s.report+="\n已带回"+s.invite+"的线索   ·   回营后打开任务簿"
 	store_extra_relics()
 	if s.quest=="talk":s.quest="search"
@@ -1219,6 +1270,27 @@ func make_block(key,potion):
 		if s[world.materials[mat].stock]<recipe_cost(key)[mat]:return "材料不足"
 	return ""
 
+func smelt_count(k):return 2+grade(k)
+func smelt(k):
+	if s.stage!="camp" or not is_relic(k):return false
+	var t=grade(k)
+	var id=k.get_slice(":",0)
+	if t<0 or t>=3 or k!=id+":"+str(t) or not choices(id).has(t+1):return false
+	var count=smelt_count(k)
+	var reserve=mini(count,s.vault.count(k))
+	var worn=count-reserve
+	if worn>s.relics.count(k):return refuse("同名同品阶遗物不足")
+	# Consume spare copies first. If equipped copies are needed, the
+	# result stays in the first participating equipment slot.
+	var result=id+":"+str(t+1)
+	for i in reserve:s.vault.erase(k)
+	if worn:
+		s.relics[s.relics.find(k)]=result
+		for i in worn-1:s.relics.erase(k)
+	else:s.vault.append(result)
+	s.news="熔铸成功   ·   "+item_title(result)
+	return true
+
 func promote_relic(ref):
 	if ref.count("/")!=1:return false
 	var z=ref.get_slice("/",0)
@@ -1290,6 +1362,7 @@ func craft(kind,arg):
 			if t>=s.bench[1]:return refuse("刻印台等级不足")
 			if not pay(1+t,1,t):return false
 			s.deck[i]+="+"
+		"smelt":return smelt(arg)
 		"forge_at":return promote_relic(arg)
 		"forge","brew":return make_item(arg,kind=="brew")
 		"alchemy":
@@ -2223,7 +2296,7 @@ func engine_request(target=null):
 		if world.potions.has(k):bottles.append({"index":i,"id":k.get_slice(":",0),"amount":world.potions[k][2]})
 	var relics=[]
 	for k in s.relics:
-		relics.append({"id":k.get_slice(":",0),"amount":relic_power(k)})
+		relics.append({"id":k.get_slice(":",0),"tier":grade(k),"amount":relic_power(k)})
 	var effects={}
 	for name in s.crew:
 		var entry=world.npc[name]

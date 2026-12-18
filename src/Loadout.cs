@@ -111,6 +111,7 @@ internal static class Loadout
             // Native players keep one instance per ID. Preserve each copy's
             // contribution while the expedition keeps the physical items.
             var id = relic.GetProperty("id").GetString()!;
+            if (BiomeRelic.Known(id)) continue;
             bonuses[id] = bonuses.GetValueOrDefault(id) + relic.GetProperty("amount").GetInt32();
         }
         foreach (var (buff, key) in new[] { ("力量","vajra"), ("敏捷","oddly_smooth_stone"), ("首轮抽牌","bag_of_preparation"),

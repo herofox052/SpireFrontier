@@ -58,6 +58,12 @@ var s:
 var embedded=false
 var launch_engine:Callable
 var inside_engine=false
+var battle_chart
+var use_gear:Callable
+var gear_state:Callable
+var card_trail:Callable
+var pending_origin=null
+var gear_ui=preload("res://SpireFrontier/demo/relic_ui.gd").new(self)
 var start_error=""
 var engine_queued=false
 var sheet=""
@@ -189,8 +195,40 @@ func _exit_tree():
 func begin_card(index,piece):
 	drag_card=index
 	drag_piece=piece
+func mount_relics(inventory):
+	gear_ui.mount(inventory)
+
+func close_chart():
+	if is_instance_valid(battle_chart):
+		battle_chart.hide()
+		battle_chart.queue_free()
+	battle_chart=null
+
+func battle_map():
+	if not inside_engine or tide.mode!="" or mirror_picks!="":return
+	if is_instance_valid(battle_chart):
+		close_chart()
+		return
+	var prev=book
+	battle_chart=Control.new()
+	battle_chart.name="BattleChart"
+	field.add_child(battle_chart)
+	book=battle_chart
+	book.size=V
+	var block=ColorRect.new()
+	block.color=Color("101e28")
+	block.mouse_filter=Control.MOUSE_FILTER_STOP
+	put(block,-3000,-3000,7440,6810)
+	if not Native.new(self).map_view(true):close_chart()
+	else:Motion.appear(book,0.,5)
+	book=prev
+
 func _input(event):
-	if inside_engine:return
+	if inside_engine:
+		if event is InputEventKey and is_instance_valid(battle_chart):
+			if event.pressed and not event.echo and event.keycode in [KEY_M,KEY_ESCAPE]:close_chart()
+			get_viewport().set_input_as_handled()
+		return
 	if opened and (tutorial.step>=0 or tide.mode!="") and event is InputEventKey and event.pressed:
 		if not event.echo:
 			if event.keycode==KEY_ESCAPE:
@@ -242,7 +280,12 @@ func _process(_delta):
 		if embedded and can_open.is_valid():launcher.visible=can_open.call()
 		return
 	if tide.mode!="":return
+	var waiting=net.guest and net.running and not inside_engine and s.stage in ["map","loot"]
+	var before=s.bag if waiting else []
 	net.tick()
+	if waiting and not is_same(before,s.bag) and s.stage in ["map","loot"]:
+		fly_gains(before,s.bag,false)
+	if inside_engine:gear_ui.refresh()
 	if replica!="":
 		pump_replica()
 	elif inside_engine and assist_tick.is_valid():
@@ -423,6 +466,9 @@ func icon(key,x,y,sz):
 			glow.tier=t
 			put(glow,x-6,y-6,sz+12,sz+12)
 		file="potion_atlas.sprites/"+key.get_slice(":",0)
+	elif g.active_item(key):
+		gear_ui.icon(key,x,y,sz)
+		return
 	else:
 		var glow=Halo.new()
 		glow.tier=t
@@ -486,7 +532,11 @@ func act(op,arg=""):
 	notice=""
 	confirming=false
 	net.note=""
+	var home=op in ["lesson","learn","store","camp_swap"]
+	var track=home or op in ["reward","take","take_all","field_store","swap"]
+	var before=(s.stash if home else s.bag).duplicate() if track else []
 	var ok=net.action(op,arg)
+	if ok and track:fly_gains(before,s.stash if home else s.bag,home)
 	focus_item=-1
 	if op in ["field_add","field_store","swap","camp_swap","add","store","equip_kit","salvage","sort","fire_repair"]:swap_from=-1
 
@@ -495,7 +545,7 @@ func act(op,arg=""):
 		checkpoint()
 	# We redraw below. Avoid rebuilding the entire card collection next frame.
 	net.changed=false
-	if ok and (not net.guest or not net.running) and op in ["seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","forge_at","alchemy","repair","fire_repair"]:notice=s.news
+	if ok and (not net.guest or not net.running) and op in ["seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","forge_at","smelt","alchemy","repair","fire_repair"]:notice=s.news
 	if ok and op=="equip_kit":page=0
 	if ok and op=="fuse":
 		tab=fusion_from
@@ -503,12 +553,65 @@ func act(op,arg=""):
 	if ok and op in ["seek","invite","cancel_seek"]:
 		wanted=""
 		card_scroll.erase("journal")
-	if ok and op in ["invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","forge_at","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
+	if ok and op in ["invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","forge_at","smelt","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
 		sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
 	if op in ["abandon","camp","launch","exit","skip","recruit","pass","event"] and ok:tab=""
 	render()
+func card_action(op,arg,piece):
+	pending_origin=field.get_global_transform().affine_inverse()*piece.global_position
+	act(op,arg)
+	if not net.guest or not net.running:pending_origin=null
+
+func fly_gains(previous,items,home):
+	# Animate confirmed transfers only. A rejected pickup, full bag, or
+	# unacknowledged guest action should never send a phantom card away.
+	var added=[]
+	for k in items:
+		if not g.is_card(k):continue
+		if k in previous:previous.erase(k)
+		else:added.append(k)
+	if added.is_empty():
+		pending_origin=null
+		return
+	var origin=pending_origin if pending_origin!=null else field.get_local_mouse_position()
+	origin=origin.clamp(Vector2(94,162),Vector2(1346,689))
+	pending_origin=null
+	var end=Vector2(380,26) if home else Vector2(728,31)
+	var old=book
+	var label=Control.new()
+	label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	label.z_index=24
+	label.position=end
+	field.add_child(label)
+	book=label
+	panel(-55,-19,110,38,"10222afb","e4b671",17)
+	tx("仓库" if home else "背包",-54,-19,108,38,18,GOLD,1)
+	book=old
+	var remove=label.create_tween()
+	remove.tween_interval(.86+.09*added.size())
+	remove.tween_property(label,"modulate:a",0.,.2)
+	remove.tween_callback(label.queue_free)
+	for i in added.size():
+		var k=added[i]
+		var piece=Native.new(self).card_face(field,k,g.fee_text(k))
+		piece.name="StorageCard"+str(i)
+		piece.z_index=26
+		piece.position=origin
+		piece.scale=Vector2.ONE*.44
+		if card_trail.is_valid():card_trail.call(piece,g.card(k).who=="猎人")
+		var bend=(origin+end)*.5+Vector2(94 if origin.x<end.x else -94,-minf(origin.y*.55,210))
+		var t=piece.create_tween()
+		t.tween_property(piece,"scale",Vector2.ONE*.57,.13).set_delay(.09*i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		t.tween_method(func(f):
+			piece.position=origin.bezier_interpolate(origin.lerp(bend,.68),bend,end,f)
+			piece.rotation=sin(f*PI)*.24
+			piece.scale=Vector2.ONE*lerpf(.57,.035,f)
+		,0.,1.,.57).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_callback(Motion.burst.bind(self,end,Color(C[g.grade(k)]),11))
+		t.tween_callback(piece.queue_free)
+
 func pager(total,per,x,y):
 	var pages=maxi(1,ceili(float(total)/per))
 	page=clampi(page,0,pages-1)
@@ -588,7 +691,7 @@ func render():
 		camp_ui=Camp.new(self)
 		camp_ui.draw()
 	else:
-		var backdrop=Camp.path(district) if s.stage=="camp" else g.region().back
+		var backdrop=Camp.path(district,s.crew) if s.stage=="camp" else g.region().back
 		var plate=Motion.sprite(book,texture(backdrop),Vector2(720,405),V)
 		plate.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 		var soft=ShaderMaterial.new()
@@ -619,6 +722,7 @@ func render():
 		"repair":repair()
 		"imprint":imprint()
 		"shop":workshop()
+		"smelt":gear_ui.smelt()
 		"crew":residents()
 		"bag","relics","stores":bag()
 		"fusion":fusion_page()
@@ -1168,7 +1272,7 @@ func study_cards():
 		var need=g.Jobs.need(g.card(k))
 		var locked=rep<need
 		if locked:piece.modulate=Color("887e82")
-		var cb=act.bind("lesson",resident+"/"+k)
+		var cb=card_action.bind("lesson",resident+"/"+k,piece)
 		var hit=native.hit(g.cname(k),x-59,y-74,118,148,cb)
 		hit.mouse_filter=Control.MOUSE_FILTER_PASS
 		hit.mouse_entered.connect(preview_card.bind(hit,k,container,root))
@@ -1358,6 +1462,7 @@ func workshop():
 	for i in options.size():
 		var idx=options[i]
 		button(g.world.benches[idx][0],65+i*260,173,240,46,open_work.bind(idx),1 if idx==b else 0,19)
+	if b in [0,2]:button("遗物熔铸",585,173,240,46,gear_ui.open,1,19)
 	panel(64,265,364,438)
 	tx("Lv. "+str(n),91,290,305,56,27,GOLD)
 	tx(g.world.benches[b][1],91,350,304,83,19,IVORY,0,true)
@@ -1446,18 +1551,17 @@ func change_hearth():
 
 func residents():
 	title("营地居民","")
-	var names=g.Jobs.WORK.keys()
+	var names=g.Jobs.WORK.keys().filter(func(k):return g.Jobs.present(s,k))
 	var saved=begin_scroll("crew",58,151,1320,551,ceili(names.size()/3.)*98)
 	for i in names.size():
 		var k=names[i]
 		var x=8+i%3*426
 		var y=6+int(i/3)*98
-		var unlocked=g.Jobs.present(s,k)
-		var base=panel(x,y,408,87,"173638" if unlocked else "12232eef","508780" if unlocked else "30434c")
-		tx(k,x+20,y+8,237,37,20,GOLD if unlocked else DIM)
-		tx("声望 %d"%s.rep.get(k,0) if unlocked else "寻访",x+244,y+7,140,37,16,TEAL,2)
+		var base=panel(x,y,408,87,"173638","508780")
+		tx(k,x+20,y+8,237,37,20,GOLD)
+		tx("声望 %d"%s.rep.get(k,0),x+244,y+7,140,37,16,TEAL,2)
 		var data=g.world.npc[k]
-		tx(data[1]+(" +"+str(data[2]) if data[2] else "") if unlocked else "尚未入营",x+21,y+46,358,32,16,IVORY if unlocked else DIM)
+		tx(data[1]+(" +"+str(data[2]) if data[2] else ""),x+21,y+46,358,32,16,IVORY)
 		Motion.bind(Native.new(self).hit(k,x,y,408,87,visit.bind(k)),base,1.03)
 	book=saved
 func bag():
@@ -1480,7 +1584,7 @@ func loot():
 		var piece=native.card_face(book,k,g.fee_text(k))
 		piece.position=Vector2(x,405)
 		piece.scale=Vector2.ONE*.77
-		var b=native.hit(g.cname(k),x-127,222,254,365,act.bind("reward",j),g.describe(k))
+		var b=native.hit(g.cname(k),x-127,222,254,365,card_action.bind("reward",j,piece),g.describe(k))
 		Motion.bind(b,piece,1.11)
 		native.caption(g.TIERS[g.grade(k)],x-90,587,180,37,17,C[g.grade(k)])
 	button("跳过",641,663,158,40,act.bind("reward",3),4,17)
@@ -1518,7 +1622,7 @@ func guide():
 	["探索","周围两圈为当前视野，见过的地点和道路会留在地图上。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色的回响可领悟角色卡牌。"],
 	["战斗",("悬停查看可能出现的敌人，未见过的敌人显示为未知。每次经过都要战斗，独自进入时重抽。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
 	["带回物资","点击奖励收入行囊。材料撤离后入库。行囊可对照库存。出发限三件遗物，途中可装十件。"],
-	["失败代价","阵亡或放弃时，牌组和行囊中只有「归火」牌能带回营地。初始赠牌自带归火。仓库和出发时携带的遗物安全。"],
+	["失败代价","阵亡或放弃时，牌组和行囊中只有「归火」牌能带回营地。初始赠牌自带归火。随身遗物全部遗失，营地仓库与藏品库安全。"],
 	["多人远征",("各自探索。进入同伴正在战斗的地点，在下个常规回合加入。点敌人选目标，全员结束回合后敌人行动。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
 	for i in help.size():
 		var x=68+int(i%2)*665
@@ -1530,7 +1634,7 @@ func warning():
 	var abandon=tab=="abandon"
 	panel(263,245,914,315)
 	tx("放弃这次远征？" if abandon else "断开并保存？",293,274,854,66,31,GOLD,1)
-	tx("将失去 %d 张没有「归火」的牌，以及其余行囊物品和未护送的同伴。\n此操作无法撤销。"%g.at_risk() if abandon else "其余同伴可继续探索。回到营地后可重新组队。",297,350,846,62,20,IVORY,1,true)
+	tx("将失去 %d 张无归火的牌、%d 件随身遗物及其余行囊物品。\n未护送的同伴也将离开。此操作无法撤销。"%[g.at_risk(),g.relics_at_risk()] if abandon else "其余同伴可继续探索。回到营地后可重新组队。",297,350,846,62,20,IVORY,1,true)
 	button("继续游戏",434,451,259,54,go.bind(""))
 	button("放弃远征" if abandon else "断开并离开",736,451,259,54,act.bind("abandon") if abandon else close_game,2)
 
@@ -1621,6 +1725,7 @@ func pump_replica():
 		return
 	squad_note.text="第 %d 回合   ·   "%f.round+("敌方行动" if f.enemy else "等待同伴" if f.done else "同伴已结束回合" if f.team.filter(func(m):return not m.escort and m.hp>0).all(func(m):return m.id==f.team[1].id or m.done) else "协同作战")
 	var picking=not f.pick.is_empty()
+	if picking:close_chart()
 	var signature=str(f.choice)+"/"+str(f.ack)+"/"+str(page) if picking else ""
 	if mirror_picks==signature:return
 	if mirror_picks=="" or page*7>=f.pick.size():page=0
@@ -1658,6 +1763,9 @@ func replica_order(op,id,target):
 func replica_return():
 	if s.has("assist"):replica_failed=replica
 	replica=""
+	mirror_picks=""
+	close_chart()
+	gear_ui.cells.clear()
 	inside_engine=false
 	if is_instance_valid(squad_note):squad_note.queue_free()
 	tab=""
@@ -1701,6 +1809,8 @@ func tide_speaking():
 	return tide.page>=0
 
 func engine_return(payload):
+	close_chart()
+	gear_ui.cells.clear()
 	inside_engine=false
 	assisting.clear()
 	if is_instance_valid(squad_note):squad_note.queue_free()

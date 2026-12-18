@@ -35,7 +35,7 @@ func _initialize():
 	for i in 7:check(g.act("field_wear",2),"wear in field "+str(i))
 	check(not g.act("field_wear",2) and g.s.relics.size()==10 and g.bonus("初始格挡")==63,"field cap")
 	var field=JSON.stringify(g.s)
-	check(g.act("abandon") and g.s.relics==["anchor:0","anchor:0","anchor:1"] and g.s.vault==["anchor:1"],"death")
+	check(g.act("abandon") and g.s.relics.is_empty() and g.s.vault==["anchor:1"],"death")
 	check(g.restore(field) and g.act("move",4) and g.act("move",0) and g.act("exit"),"return")
 	check(g.s.relics==["anchor:0","anchor:0","anchor:1"] and g.s.vault.count("anchor:0")==8 and g.s.vault.count("anchor:1")==1 and g.s.dust==100,"keep all copies")
 	print("DUPLICATES_DONE failures=",failures)

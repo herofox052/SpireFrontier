@@ -53,11 +53,26 @@ public static class ForestDamage
     private static bool IsExtra(Creature? target, Creature? dealer, ValueProp props, CardModel? card) =>
         Extra.Value is {} hit && hit.Source==dealer && hit.Target==target && card==null && props==ValueProp.Unpowered;
 
+    private static readonly AsyncLocal<(Creature Source,Creature Target,ForestElement Element)?> Relic = new();
+    internal static async Task RelicHit(PlayerChoiceContext ctx,Creature source,Creature target,int n,ForestElement element)
+    {
+        var old=Relic.Value;
+        Relic.Value=(source,target,element);
+        try
+        {
+            VfxCmd.PlayOnCreatureCenter(target,element==ForestElement.Wind?"vfx/vfx_attack_slash":"vfx/vfx_attack_blunt");
+            await CreatureCmd.Damage(ctx,target,n,ValueProp.Move,source,null,null);
+        }
+        finally { Relic.Value=old; }
+    }
+
     private static DamageMark Classify(Creature? target,Creature? dealer,ValueProp props,CardModel? card)
     {
         if (IsTick(target,dealer,props,card)) return new(ForestElement.Poison,false);
         if (IsExtra(target,dealer,props,card)) return new(ForestElement.Wind,false);
         var attack=props.HasFlag(ValueProp.Move);
+        if (attack && card==null && Relic.Value is {} item && item.Source==dealer && item.Target==target &&
+            item.Element!=ForestElement.Physical) return new(item.Element,true);
         if (attack && card is ElementCard elemental) return new(elemental.Element,true);
         if (attack && dealer?.Monster is ForestMonster m && card==null)
         {

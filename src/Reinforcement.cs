@@ -284,6 +284,7 @@ internal sealed partial class EngineSession
                             var op = d.GetProperty("op").GetString();
                             var id = d.GetProperty("id").GetInt32();
                             var target = combat.HittableEnemies.FirstOrDefault(c=>c.CombatId==d.GetProperty("target").GetInt32());
+                            if (op == "relic") battle.QueueRelic(Support,id);
                             if (op == "end") queue.RequestEnqueue(new EndPlayerTurnAction(Support,pc.TurnNumber));
                             if (op == "play" && NetCombatCardDb.Instance.TryGetCard((uint)id,out var card) && card!=null &&
                                 card.Owner==Support && pc.Hand.Cards.Contains(card))
@@ -301,7 +302,7 @@ internal sealed partial class EngineSession
                     }
                 }
                 var frame = JsonSerializer.Serialize(new {
-                    key=_key, ack=_ack, turn=pc.TurnNumber, round=combat.RoundNumber, energy=pc.Energy, active,
+                    spentRelics=battle.SpentMask(Support), key=_key, ack=_ack, turn=pc.TurnNumber, round=combat.RoundNumber, energy=pc.Energy, active,
                     scene=_encounterName, firstFx=_startFx, firstHit=_startHit, impacts=battle._impacts, fx=battle._cues, phase=queue.CombatState.ToString(), piles=battle.Piles(pc),
                     rng=State!.Rng.ToSerializable().Rngs.ToDictionary(r=>r.Key.ToString(),r=>r.Value.counter),
                     ownRng=Support.PlayerRng.ToSerializable().Rngs.ToDictionary(r=>r.Key.ToString(),r=>r.Value.counter),
@@ -348,6 +349,7 @@ internal sealed partial class EngineSession
                 p.Deck.Clear(silent:true);
                 foreach (var relic in p.Relics.ToArray()) p.RemoveRelicInternal(relic,silent:true);
                 foreach (var potion in p.Potions.ToArray()) p.DiscardPotionInternal(potion,silent:true);
+                battle.RegisterGear(p,request);
                 Loadout.Fill(p,request,battle.Cards,_allyBottles);
                 _allyMax=request.GetProperty("max").GetInt32();
                 p.Creature.SetMaxHpInternal(_allyMax);

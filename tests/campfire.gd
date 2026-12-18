@@ -59,7 +59,7 @@ func _initialize():
 	g.my().hp=70
 	check(g.act("field_stow",4) and g.my().hp==60,"clamp on stow")
 	var field=JSON.stringify(g.s)
-	check(g.act("abandon") and g.s.relics==["anchor:0","blood_vial:1","lantern:0"] and g.s.vault==["vajra:0"],"defeat")
+	check(g.act("abandon") and g.s.relics.is_empty() and g.s.vault==["vajra:0"],"defeat")
 	check(g.restore(field) and g.act("move",4) and g.act("move",0) and g.act("exit"),"escape")
 	check(g.s.relics.size()==3 and "anchor:2" in g.s.vault and "vajra:1" in g.s.relics and "vajra:0" in g.s.vault and "strawberry:1" in g.s.vault and "anchor:0" in g.s.vault,"overflow by slot")
 	g.act("camp")

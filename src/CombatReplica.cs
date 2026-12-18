@@ -219,6 +219,7 @@ internal sealed partial class EngineSession
         while(pc.TurnNumber<turn)pc.IncrementTurnNumber();
         if(newTurn && NPlayerTurnBanner.Create(combat.RoundNumber) is {} banner)room.AddChild(banner);
         pc.Energy=f.GetProperty("energy").GetInt32();
+        _mirrorSpent=f.GetProperty("spentRelics").GetInt32();
         var ack=f.GetProperty("ack").GetInt32();
         if(ack!=_lastAppliedAck)NPlayerHand.Instance!.CancelAllCardPlay();
         _lastAppliedAck=ack;
