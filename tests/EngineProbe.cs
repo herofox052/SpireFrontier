@@ -187,9 +187,14 @@ internal static class EngineProbe
             View.Call("battle_map");
             if(View.Get("battle_chart").VariantType==Variant.Type.Nil)throw new Exception("support map");
             View.Call("close_chart");
-            if(!me.ClickRelic(2))throw new Exception("replica charge");
-            await Until(()=>(me.GearState()&4)!=0 && me.Player!.Creature.GetPowerAmount<StrengthPower>()==1,"replica charge spent");
-            if(me.ClickRelic(2) || Frame["spentRelics"].AsInt32()!=4)throw new Exception("replica charge reused");
+            var casts=Peer==2 ? 1 : 2;
+            for(int n=1;n<=casts;n++)
+            {
+                if(!me.ClickRelic(2))throw new Exception("replica charge "+n);
+                await Until(()=>me.GearLeft(2)==2-n && me.Player!.Creature.GetPowerAmount<StrengthPower>()==n &&
+                    Frame["ack"].AsInt32()==Net.Get("last_order").AsInt32(),"replica charge spent");
+            }
+            if(casts==2 && (me.ClickRelic(2) || Frame["spentRelics"].AsInt32()!=4))throw new Exception("replica charge reused");
             GD.Print("SF_TEST QUAD RELIC PASS "+Peer);
         }
         if(Peer==3 && Tag.Contains("gone"))
@@ -647,6 +652,13 @@ internal static class EngineProbe
         }
         await Send("exit",0,"report");
         await Send("camp",0,"camp");
+        if(Tag.Contains("quad") && Tag.Contains("gear"))
+        {
+            var expected=Peer==Leader ? 5 : Peer==2 ? 3 : 1;
+            string relic=Data["relics"].AsGodotArray()[2].AsString();
+            if(relic!="bone_drum:0:"+expected)throw new Exception("individual charge receipt "+Peer+" "+relic);
+            GD.Print($"SF_TEST BANK PASS {Peer} {relic}");
+        }
         await Until(()=>!Net.Get("running").AsBool() && Live,"extract",300);
         if(Tag.Contains("outfit"))
         {
@@ -1157,7 +1169,7 @@ internal static class EngineProbe
                 Data["party"].AsGodotArray()[0].AsGodotDictionary()["hp"]=35;
                 Data["relics"]=Tag.Contains("wind") ?
                     new Godot.Collections.Array{"grove_lamp:0","grove_crown:0","grove_bow:0","gale_rotor:1","gale_conch:0","gale_boot:0","bog_sting:0","bog_cap:0","bog_spider:0","gale_rotor:0"} :
-                    new Godot.Collections.Array{"ink_lotus:0","ink_mask:0","ink_shell:0","seed_heart:0","thorn_coil:0","bark_gate:0","bone_fang:0","bone_drum:0","bone_horn:0","anchor:0"};
+                    new Godot.Collections.Array{"ink_lotus:0","ink_mask:0","ink_shell:0","seed_heart:0","thorn_coil:0","bark_gate:0","bone_fang:0","bone_drum:0:6","bone_horn:0","anchor:0"};
                 Act("move",1);
                 return;
             }
@@ -1536,6 +1548,23 @@ internal static class EngineProbe
                     await Click(pos.X,pos.Y);
                     await Delay(.24);
                 }
+                int[] batteries=Tag.Contains("wind") ? [0,1] : [0,2,3,5,7];
+                if(Round>0)
+                {
+                    int expected=Round-1;
+                    foreach(var i in batteries)
+                    {
+                        if(session.GearLeft(i)!=expected || session.ClickRelic(i)!=(expected>0))
+                            throw new Exception("wrong recharge "+Round+"/"+i);
+                        if(expected>0)await Delay(.6);
+                    }
+                    if(!session.ClickRelic(1))throw new Exception("normal relic did not reset");
+                    await Delay(1.6);
+                    GD.Print("SF_TEST CYCLE "+Round+" PASS");
+                    await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                    await CombatManager.Instance.CheckWinCondition();
+                    return;
+                }
                 var first=root.FindChild("Gear_0",true,false) as Button;
                 GD.Print($"SF_TEST gear {session.GearState()} {first} enemy {initialHp}");
                 await Capture("gear26");
@@ -1552,8 +1581,10 @@ internal static class EngineProbe
                 {
                     if(i==0)await Press(first);
                     else if(!session.ClickRelic(i))throw new Exception("cannot use "+i);
-                    if((session.GearState() & (1<<i))==0 || session.ClickRelic(i))throw new Exception("charge "+i);
                     await Delay(.63);
+                    int expected=batteries.Contains(i) ? (i==7?2:1) : 0;
+                    await Until(()=>session.GearLeft(i)==expected,"first use "+i);
+                    if(expected==0 && session.ClickRelic(i))throw new Exception("reused "+i);
                     GD.Print($"SF_TEST charge {i} mask={session.GearState()} hp={hero.CurrentHp} block={hero.Block} energy={pc.Energy} foe={target.CurrentHp}");
                 }
                 await Delay(1.2);
@@ -1569,6 +1600,22 @@ internal static class EngineProbe
                     hero.GetPowerAmount<DexterityPower>()!=1 || target.GetPowerAmount<WeakPower>()!=1 ||
                     target.GetPowerAmount<VulnerablePower>()!=1 || target.CurrentHp>initialHp-23 || session.ClickRelic(9))
                     throw new Exception("forest effects");
+                await Capture("gearLeft27");
+                foreach(int i in batteries)
+                {
+                    for(int left=session.GearLeft(i)-1;left>=0;left--)
+                    {
+                        if(!session.ClickRelic(i))throw new Exception("second activation "+i);
+                        await Until(()=>session.GearLeft(i)==left,"partial charge "+i);
+                        await Delay(.55);
+                    }
+                    if(session.ClickRelic(i))throw new Exception("exhausted "+i);
+                }
+                await Delay(1.2);
+                if(Tag.Contains("wind") ? hero.CurrentHp!=39 || hero.GetPowerAmount<DexterityPower>()!=2 || pc.Energy!=energy+3 :
+                    hero.CurrentHp!=41 || hero.GetPowerAmount<DexterityPower>()!=2 || hero.GetPowerAmount<StrengthPower>()!=4 ||
+                    pc.Energy!=energy+2 || hero.Block<38 || pc.Hand.Cards.Count!=9)
+                    throw new Exception("charge effects");
                 await Capture("gearUsed26");
                 await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
                 await CombatManager.Instance.CheckWinCondition();
@@ -2349,6 +2396,17 @@ internal static class EngineProbe
             if(Tag.StartsWith("gear"))
             {
                 if(Stage!="loot")throw new Exception("loot");
+                var relics=Data["relics"].AsGodotArray();
+                if(relics[0].AsString()!=(Tag.Contains("wind")?"grove_lamp":"ink_lotus")+":0:"+(Round==1?2:1))
+                    throw new Exception("charge settlement "+relics[0]);
+                if(Tag.Contains("cycle") && Round<2)
+                {
+                    Round++;
+                    Act("pass");
+                    Act("move",0);
+                    Act("move",1);
+                    return;
+                }
                 Data["offers"]=new Godot.Collections.Array {new Godot.Collections.Array {"WanderStrike:0"}};
                 int count=Data["bag"].AsGodotArray().Count;
                 Act("reward");

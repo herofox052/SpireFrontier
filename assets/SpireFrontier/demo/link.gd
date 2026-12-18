@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf24-1"
+const PROTOCOL="sf24-2"
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
 var peers={}
@@ -252,8 +252,7 @@ func receive_loadout(d,c):
 				"potions":
 					if not m.world.potions.has(k):return false
 				"relics":
-					var id=k.get_slice(":",0)
-					if not m.world.relics.has(id) or not m.choices(id).has(m.grade(k)) or k!=id+":"+str(m.grade(k)):return false
+					if not m.valid_relic(k):return false
 		m.s[tag]=d[tag]
 	if not str(d.get("level")).is_valid_int() or not str(d.get("armor")).is_valid_int():return false
 	m.s.invite=d.get("invite","")
@@ -261,10 +260,8 @@ func receive_loadout(d,c):
 	if not m.s.clue is bool or not m.s.invite is String:return false
 	if m.s.invite!="" and (m.s.invite not in m.Jobs.INVITES or m.s.invite in m.s.crew):return false
 	if m.s.relics.size()>m.RELIC_LIMIT or not d.get("vault",[]) is Array:return false
-	for key in m.s.relics+d.get("vault",[]):
-		if not key is String:return false
-		var id=key.get_slice(":",0)
-		if not m.world.relics.has(id) or m.grade(key) not in m.choices(id) or key!=id+":"+str(m.grade(key)):return false
+	for key in d.get("vault",[]):
+		if not m.valid_relic(key):return false
 	m.s.vault=d.get("vault",[])
 	m.s.quest=d.get("quest","return" if "铁甲战士" in m.s.crew else "search")
 	if m.s.quest not in ["search","return","done"] or (m.s.quest=="search")==("铁甲战士" in m.s.crew):return false
@@ -494,6 +491,7 @@ func usable_frame(f):
 		if not a.get("done") is bool:return false
 	for e in f.foes:
 		if not e.get("id") is int or not e.get("name") is String or not e.get("title") is String or not e.get("intent") is String or not e.get("valid") is bool:return false
+	if not game.valid_relic_uses(f.get("relicUses")):return false
 	if not f.get("spentRelics",0) is int or f.get("spentRelics",0) not in range(1024):return false
 	for p in f.potions:
 		if not p.get("id") is int or p.id<0 or p.id>=game.s.bag.size() or not game.world.potions.has(game.s.bag[p.id]) or not p.get("aim") is bool:return false

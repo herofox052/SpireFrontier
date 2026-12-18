@@ -60,7 +60,7 @@ func _initialize():
 	var owner=clients[1]
 	var key=owner.game.s.battle_key
 	var player={"done":false,"hp":20,"max":30,"powers":"","block":0}
-	var body={"key":key,"scene":owner.game.world.native_encounters.values()[0],"turn":1,"round":2,"energy":3,
+	var body={"relicUses":[0,0,0,0,0,0,0,0,0,0],"key":key,"scene":owner.game.world.native_encounters.values()[0],"turn":1,"round":2,"energy":3,
 		"done":false,"active":true,"enemy":false,"team":[player,player,player,player],"foes":[],"hand":[],
 		"potions":[],"pick":[],"min":0,"max":0,"count":0,"choice":0,"ack":0,"rng":{},"draw":0,"discard":0,
 		"piles":[],"fx":[{"seq":1,"kind":"anim","layer":0,"args":[1,"Attack",""]}],"impacts":[],"padding":"x".repeat(2048)}

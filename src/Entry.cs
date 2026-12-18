@@ -87,6 +87,7 @@ internal static class MenuHook
                         _ = trail.FadeOut();
                 };
             }));
+            overlay.Set("gear_left", Callable.From<int,int>(slot => EngineSession.Current?.GearLeft(slot)??0));
             overlay.Set("gear_state", Callable.From<int>(() => EngineSession.Current?.GearState()??-1));
             overlay.Set("use_gear", Callable.From<int,bool>(slot => EngineSession.Current?.ClickRelic(slot)==true));
             overlay.Set("launch_engine", Callable.From<string>(json => EngineSession.Start(overlay, json)));

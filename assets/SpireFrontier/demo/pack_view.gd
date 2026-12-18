@@ -107,6 +107,7 @@ func section(zone,list,y,height,columns,minimum):
 		var row=v.book
 		v.book=tile
 		v.icon(k,10,8,54)
+		if g.rechargeable(k):v.gear_ui.flame(37,63,i,g.charges(k),true)
 		if mat:
 			native.caption(str(g.amount(k)),23,43,51,29,17,v.GOLD)
 			if g.amount(k)==0:tile.modulate=Color("aaaab1")
@@ -161,8 +162,11 @@ func inspect(i):
 		v.Motion.sprite(display,halo,Vector2(219,160),Vector2(310,310))
 		v.ornament(219,46,263)
 		v.icon(k,151,84,136)
+		if g.rechargeable(k):
+			v.gear_ui.flame(219,232,0,g.charges(k))
+			native.caption(g.charge_label(k),11,304,416,35,16,v.TEAL)
 		native.caption(g.item_title(k),10,249,418,46,23,tone)
-		v.ornament(219,307,274)
+		if not g.rechargeable(k):v.ornament(219,307,274)
 		var text=g.describe(k)
 		if g.is_relic(k) and not mat:
 			var copies=s.relics.filter(func(key):return key.get_slice(":",0)==k.get_slice(":",0))
@@ -174,7 +178,8 @@ func inspect(i):
 			var tips={"stone":"升级设施、修复卡牌","herb":"酿制药水、升级药房","ore":"升级各类营地设施","essence":"学习力量、锻造遗物","energy":"学习力量、升级设施","wind":"风系敌人掉落，部分传说与神话卡的学习材料"}
 			text=tips.get(mat,g.describe(k))
 			text+="\n每格最多 %d 份"%g.world.materials[mat].stack
-		v.tx(text,40,327,358,80,18,v.IVORY,1,true)
+		if g.rechargeable(k):v.tx(text,33,338,372,54,16,v.IVORY,1,true)
+		else:v.tx(text,40,327,358,80,18,v.IVORY,1,true)
 	var hint=""
 	if relics and base:
 		var next=g.next_relic(k)

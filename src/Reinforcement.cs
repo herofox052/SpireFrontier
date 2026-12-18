@@ -302,7 +302,8 @@ internal sealed partial class EngineSession
                     }
                 }
                 var frame = JsonSerializer.Serialize(new {
-                    spentRelics=battle.SpentMask(Support), key=_key, ack=_ack, turn=pc.TurnNumber, round=combat.RoundNumber, energy=pc.Energy, active,
+                    spentRelics=battle.SpentMask(Support), relicUses=battle.RelicUses(Support),
+                    key=_key, ack=_ack, turn=pc.TurnNumber, round=combat.RoundNumber, energy=pc.Energy, active,
                     scene=_encounterName, firstFx=_startFx, firstHit=_startHit, impacts=battle._impacts, fx=battle._cues, phase=queue.CombatState.ToString(), piles=battle.Piles(pc),
                     rng=State!.Rng.ToSerializable().Rngs.ToDictionary(r=>r.Key.ToString(),r=>r.Value.counter),
                     ownRng=Support.PlayerRng.ToSerializable().Rngs.ToDictionary(r=>r.Key.ToString(),r=>r.Value.counter),
@@ -392,6 +393,7 @@ internal sealed partial class EngineSession
             foreach (var (bottle,index) in _allyBottles)
                 if (!p.Potions.Contains(bottle)) used.Add(index);
             return new JsonObject { ["key"]=_key, ["win"]=win, ["hp"]=win ? p.Creature.CurrentHp : 0,
+                ["relicUses"]=JsonSerializer.SerializeToNode(battle.RelicUses(p)),
                 ["growth"]=Math.Max(0,p.Creature.MaxHp-_allyMax), ["used"]=used, ["observed"]=JsonSerializer.SerializeToNode(Seen), ["hunt"]=_allyHunt };
         }
 

@@ -61,6 +61,7 @@ var inside_engine=false
 var battle_chart
 var use_gear:Callable
 var gear_state:Callable
+var gear_left:Callable
 var card_trail:Callable
 var pending_origin=null
 var gear_ui=preload("res://SpireFrontier/demo/relic_ui.gd").new(self)

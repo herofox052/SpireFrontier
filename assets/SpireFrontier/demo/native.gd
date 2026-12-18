@@ -120,7 +120,8 @@ func bar():
 	for i in s.relics.size():
 		var key=s.relics[i]
 		v.icon(key,21+i*57,72,39)
-		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("relics"),g.item_title(key)+"  "+g.describe(key)),root.get_child(-2))
+		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("relics"),g.item_title(key)+"  "+g.relic_tip(key)),root.get_child(-2))
+		if g.rechargeable(key):v.gear_ui.flame(40+i*57,113,i,g.charges(key),true)
 	if net.live:
 		var rows=net.others()
 		for j in rows.size():
@@ -649,10 +650,11 @@ func support_view():
 		if not g.active_item(k):continue
 		v.icon(k,49+i*54,92,46)
 		var spent=(int(f.get("spentRelics",0))&(1<<i))!=0
-		var b=hit(k,45+i*54,88,54,54,net.send_order.bind("relic",i,-1),g.item_title(k)+"\n"+g.describe(k))
-		b.disabled=not active or picking or spent
+		var left=g.charges(k)-f.relicUses[i] if g.rechargeable(k) else -1
+		var b=hit(k,45+i*54,88,54,54,net.send_order.bind("relic",i,-1),g.item_title(k)+"\n"+g.relic_tip(k,left))
+		b.disabled=not active or picking or spent or left==0
 		if spent:v.panel(45+i*54,88,54,54,"121621bc","252525")
-		elif not b.disabled:v.gear_ui.flame(72+i*54,138,i)
+		if left>=0 or not b.disabled:v.gear_ui.flame(72+i*54,138,i,left)
 	caption("能量   %d"%f.energy,12,573,178,62,26)
 	caption("抽牌 %d   弃牌 %d"%[f.draw,f.discard],6,648,191,36,17)
 	if picking:v.button("确认选择",1248,598,167,58,net.send_order.bind("choose"),1,21).disabled=f.count<f.min

@@ -28,9 +28,11 @@ func icon(k,x,y,sz):
 	art.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	art.material=v.tex_cache[key]
 
-func flame(x,y,seed):
+func flame(x,y,seed,points=-1,resting=false):
 	var wick=Flame.new()
 	wick.pulse=seed*.41
+	wick.points=points
+	wick.resting=resting
 	return v.put(wick,x,y,1,1)
 
 # Inventory slots are indexed by the original expedition loadout. Duplicate
@@ -55,7 +57,9 @@ func mount(inventory):
 		b.add_child(inner)
 		v.book=inner
 		v.icon(key,6,3,52)
-		cells[i]=[b,flame(32,55,i),b.tooltip_text]
+		var charged=v.g.rechargeable(key)
+		var wick=flame(32,56,i,v.g.charges(key) if charged else -1)
+		cells[i]={"button":b,"flame":wick,"key":key,"charged":charged,"tip":b.tooltip_text}
 		v.Motion.bind(b,inner,1.16)
 		v.sound_button(b)
 		b.pressed.connect(trigger.bind(i))
@@ -74,19 +78,25 @@ func refresh():
 	var enabled=state>=0 and (state&1024)!=0 and not is_instance_valid(v.battle_chart)
 	if v.replica!="" and (v.net.frame.get("ack",-1)!=v.net.last_order or v.mirror_picks!=""):enabled=false
 	for i in cells:
-		var b=cells[i][0]
+		var cell=cells[i]
+		var b=cell.button
 		if not is_instance_valid(b):continue
-		var spent=state>=0 and (state&(1<<i))!=0
-		b.disabled=spent or not enabled
-		b.modulate=Color("665f60ac") if spent else Color.WHITE if enabled else Color("bebaba")
-		cells[i][1].visible=enabled and not spent
-		var status="本场已使用" if spent else "点击发动" if enabled else "等待行动"
-		if b.get_meta("charge_status","")!=status:
-			b.set_meta("charge_status",status)
-			b.tooltip_text=cells[i][2]+"\n"+status
+		var locked=state>=0 and (state&(1<<i))!=0
+		var remaining=v.gear_left.call(i) if cell.charged else -1
+		var empty=remaining==0 if cell.charged else locked
+		b.disabled=empty or locked or not enabled
+		b.modulate=Color("857d7ec6") if empty else Color.WHITE if enabled else Color("bebaba")
+		cell.flame.visible=cell.charged or not b.disabled
+		cell.flame.points=remaining
+		var status=("充能耗尽" if cell.charged else "本场已使用") if empty else "等待行动" if b.disabled else "点击发动"
+		if cell.get("status")!=status or cell.get("left")!=remaining:
+			cell.status=status
+			cell.left=remaining
+			var info="\n"+v.g.charge_label(cell.key,remaining) if cell.charged else ""
+			b.tooltip_text=cell.tip+info+"\n"+status
 
 func open(k=""):
-	selected=k
+	selected=v.g.relic_base(k) if k else ""
 	v.go("smelt")
 
 func choose(k):
@@ -103,7 +113,8 @@ func smelt():
 	v.button("遗物熔铸",585,173,240,46,open,1,19).disabled=true
 	v.tx("普通 ×2   ›   稀有 ×3   ›   传说 ×4   ›   神话",854,173,520,46,18,v.GOLD,2)
 	var stock={}
-	for k in s.vault+s.relics:
+	for item in s.vault+s.relics:
+		var k=g.relic_base(item)
 		if g.next_relic(k)!="":stock[k]=stock.get(k,0)+1
 	if stock.is_empty():
 		v.tx("仓库与装备栏里没有可熔铸的遗物",160,330,1120,70,24,v.IVORY,1)
@@ -127,7 +138,7 @@ func smelt():
 	var from=selected
 	var result=g.next_relic(from)
 	var need=g.smelt_count(from)
-	var spare=mini(need,s.vault.count(from))
+	var spare=mini(need,g.smelt_options(s.vault,from).size())
 	var ready=stock[from]>=need
 	v.panel(663,245,712,466,"101f2af7","936e46")
 	v.ornament(1019,282,431)
@@ -137,6 +148,7 @@ func smelt():
 		v.icon(k,cx-58,313,116)
 		v.tx(g.item_title(k),cx-154,445,308,42,21,v.C[g.grade(k)],1)
 		v.tx(g.describe(k),cx-143,491,286,77,17,v.IVORY,1,true)
+	if g.rechargeable(result):v.tx("成品自带 2 点充能",894,410,250,37,15,v.TEAL,1)
 	v.tx("›",984,334,70,71,56,v.GOLD,1)
 	var hint="还缺 %d 件同名同品阶遗物"%(need-stock[from])
 	if ready:

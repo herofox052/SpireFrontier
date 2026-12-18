@@ -16,7 +16,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SpireFrontier;
 
-internal sealed record BiomeRelic(string Name,int[] Power)
+internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false)
 {
     private static readonly Dictionary<string,BiomeRelic> All = Load();
     internal static bool Known(string id)=>All.ContainsKey(id);
@@ -39,16 +39,20 @@ internal sealed record BiomeRelic(string Name,int[] Power)
             {
                 int tier=item.GetProperty("tier").GetInt32();
                 if(tier is <0 or >3)throw new InvalidDataException("Invalid relic tier");
-                slots[i]=new Charge(id,spec.Power[tier]);
+                var initial=spec.Recharge ? item.GetProperty("charges").GetInt32() : 1;
+                if(initial is <0 or >3)throw new InvalidDataException("Invalid initial charge");
+                slots[i]=new Charge(id,spec.Power[tier],initial,spec.Recharge);
             }
             i++;
         }
         return slots;
     }
 
-    internal sealed class Charge(string id,int amount)
+    internal sealed class Charge(string id,int amount,int initial,bool rechargeable)
     {
-        public bool Spent;
+        public bool Rechargeable => rechargeable;
+        public int Used;
+        public int Remaining => initial-Used;
         public bool Queued;
 
         internal async Task Fire(Player player)
@@ -136,11 +140,28 @@ internal sealed partial class EngineSession
     private int _mirrorSpent;
     private void RegisterGear(Player p,JsonElement request)=>_gear[p]=BiomeRelic.Equipped(request);
 
+    // Snapshot and settlement share the same per-slot use counters. Only
+    // equipment with persistent charges needs to report its consumption.
+    private int[] RelicUses(Player p)
+    {
+        var counts=new int[10];
+        if(_gear.TryGetValue(p,out var slots))
+            foreach(var (i,c) in slots)if(c.Rechargeable)counts[i]=c.Used;
+        return counts;
+    }
+
+    internal int GearLeft(int slot)
+    {
+        if(Player==null || !_gear.TryGetValue(Player,out var slots) || !slots.TryGetValue(slot,out var item))
+            return 0;
+        return item.Remaining;
+    }
+
     private int SpentMask(Player p)
     {
         int mask=0;
         if(_gear.TryGetValue(p,out var slots))
-            foreach(var (i,c) in slots)if(c.Spent || c.Queued)mask|=1<<i;
+            foreach(var (i,c) in slots)if(c.Remaining<=0 || c.Queued)mask|=1<<i;
         return mask;
     }
 
@@ -164,14 +185,15 @@ internal sealed partial class EngineSession
 
     internal bool ClickRelic(int slot)
     {
-        if(Player==null || (GearState() & 1024)==0 || slot is <0 or >=10 ||
-           (GearState() & (1<<slot))!=0 || !_gear[Player].ContainsKey(slot))return false;
+        var state=GearState();
+        if(Player==null || state<0 || (state & 1024)==0 || slot is <0 or >=10 ||
+           (state & (1<<slot))!=0 || GearLeft(slot)<=0)return false;
         return IsReplica ? _overlay.Call("replica_order","relic",slot,-1).AsBool() : QueueRelic(Player,slot);
     }
     private bool QueueRelic(Player p,int slot)
     {
         if(!CanActivate(p) || !_gear.TryGetValue(p,out var slots) || !slots.TryGetValue(slot,out var item) ||
-            item.Spent || item.Queued || p.PlayerCombatState is not {} pc)return false;
+            item.Remaining<=0 || item.Queued || p.PlayerCombatState is not {} pc)return false;
         item.Queued=true;
         try
         {
@@ -189,11 +211,13 @@ internal sealed partial class EngineSession
         public override GameActionType ActionType=>GameActionType.CombatPlayPhaseOnly;
         public override bool RecordableToReplay=>false;
         public override INetAction ToNetAction()=>throw new NotSupportedException("Expedition local action");
+        protected override void CancelAction()=>item.Queued=false;
+
         protected override async Task ExecuteAction()
         {
             item.Queued=false;
-            if(item.Spent || player.PlayerCombatState?.TurnNumber!=turn || !session.CanActivate(player))return;
-            item.Spent=true;
+            if(item.Remaining<=0 || player.PlayerCombatState?.TurnNumber!=turn || !session.CanActivate(player))return;
+            item.Used++;
             await item.Fire(player);
         }
     }

@@ -444,8 +444,9 @@ func restore(text):
 	for item in s.deck+s.stash:
 		if not valid_card(item):return false
 	for k in s.relics+s.vault:
-		var id=k.get_slice(":",0)
-		if id not in world.relics or grade(k) not in choices(id):return false
+		if not valid_relic(k):return false
+	for k in s.bag+s.get("floor",[]):
+		if is_relic(k) and not valid_relic(k):return false
 	if s.stage in ["camp","report"]:store_extra_relics()
 	s.duo=false
 	# A saved battle keeps its chosen enemy and receipt. Other old pre-rolls
@@ -663,7 +664,8 @@ func effect_text(k):
 	if world.potions.has(k):return world.potions[k][1]+" +"+str(int(world.potions[k][2]))
 	if active_item(k):
 		var row=world.active[k.get_slice(":",0)]
-		return "每场一次 · "+row.text.replace("{n}",str(relic_power(k)))
+		var rule="每次消耗 1 点充能" if rechargeable(k) else "每场一次"
+		return rule+" · "+row.text.replace("{n}",str(relic_power(k)))
 	if not is_card(k):return relic(k)[1]+" +"+str(relic_power(k))
 	var a=val(k)
 	var lines=[]
@@ -691,6 +693,51 @@ func effect_text(k):
 func random_item(arr):return arr[rng.randi_range(0,arr.size()-1)]
 
 func active_item(k):return world.active.has(k.get_slice(":",0))
+
+# Relic keys use id:tier[:half-charges]. A plain key is a newly
+# obtained relic or a pre-charge save. Moving the string moves the
+# individual charge and progress, even among identical copies.
+const MAX_CHARGE=3
+const INITIAL_CHARGE=2
+func rechargeable(k):
+	return world.active.get(k.get_slice(":",0),{}).get("recharge",false)
+
+func relic_base(k):return k.get_slice(":",0)+":"+str(grade(k))
+func charge_units(k):
+	return int(k.get_slice(":",2)) if k.count(":")==2 else 2*INITIAL_CHARGE
+func charges(k):return int(charge_units(k)/2)
+func with_units(k,n):
+	return relic_base(k)+(":"+str(n) if n!=2*INITIAL_CHARGE else "")
+
+func valid_relic(k):
+	if not k is String or not is_relic(k) or grade(k) not in choices(k.get_slice(":",0)):return false
+	if k==relic_base(k):return true
+	var units=charge_units(k)
+	return rechargeable(k) and units>=0 and units<=2*MAX_CHARGE and k==with_units(k,units)
+
+func charge_label(k,left=-1):
+	var n=charges(k) if left<0 else left
+	var suffix="已充满" if n==MAX_CHARGE else "再参战 %d 场恢复 1 点"%(2-charge_units(k)%2)
+	return "充能 %d/%d    ·    %s"%[n,MAX_CHARGE,suffix]
+
+func relic_tip(k,left=-1):
+	return describe(k)+("\n"+charge_label(k,left) if rechargeable(k) else "")
+
+# Only a resolved battle advances equipment. Newly awarded items still
+# belong to the loot screen, and an unadmitted helper has no receipt.
+func valid_relic_uses(counts):
+	if not counts is Array or counts.size()!=FIELD_LIMIT:return false
+	for i in counts.size():
+		var cap=charges(s.relics[i]) if i<s.relics.size() and rechargeable(s.relics[i]) else 0
+		if not counts[i] is int or counts[i]<0 or counts[i]>cap:return false
+	return true
+
+func recharge_equipment(counts):
+	for i in s.relics.size():
+		var k=s.relics[i]
+		if not rechargeable(k):continue
+		var spent=counts[i] if counts else 0
+		s.relics[i]=with_units(k,mini(2*MAX_CHARGE,charge_units(k)-2*spent+1))
 
 const LOCAL_CHANCE={"elite":35,"boss":75}
 const RELIC_RATES=[70,23,6,1]
@@ -1090,7 +1137,10 @@ const FIELD_LIMIT=10
 func relic_limit():return RELIC_LIMIT if s.stage in ["camp","report"] else FIELD_LIMIT
 func is_relic(k):return world.relics.has(k.get_slice(":",0)) and ":" in k
 func protected_item(k):
-	return "@" in k or (is_relic(k) and s.bag.count(k)+s.relics.count(k)<=s.get("brought",[]).count(k))
+	if not is_relic(k):return "@" in k
+	# Usage does not change which kind of relic was brought from camp.
+	var matches=func(item):return is_relic(item) and relic_base(item)==relic_base(k)
+	return (s.bag+s.relics).filter(matches).size()<=s.get("brought",[]).filter(matches).size()
 
 func field_relic(op,i):
 	if op=="field_wear":
@@ -1271,22 +1321,27 @@ func make_block(key,potion):
 	return ""
 
 func smelt_count(k):return 2+grade(k)
+func smelt_options(pool,k):
+	var same=pool.filter(func(copy):return relic_base(copy)==k)
+	# Preserve the most charged copies in each pool.
+	same.sort_custom(func(a,b):return charge_units(a)<charge_units(b))
+	return same
+
 func smelt(k):
-	if s.stage!="camp" or not is_relic(k):return false
-	var t=grade(k)
-	var id=k.get_slice(":",0)
-	if t<0 or t>=3 or k!=id+":"+str(t) or not choices(id).has(t+1):return false
+	if s.stage!="camp" or not valid_relic(k):return false
+	var result=next_relic(k)
+	if result=="":return false
+	k=relic_base(k)
 	var count=smelt_count(k)
-	var reserve=mini(count,s.vault.count(k))
-	var worn=count-reserve
-	if worn>s.relics.count(k):return refuse("同名同品阶遗物不足")
-	# Consume spare copies first. If equipped copies are needed, the
-	# result stays in the first participating equipment slot.
-	var result=id+":"+str(t+1)
-	for i in reserve:s.vault.erase(k)
-	if worn:
-		s.relics[s.relics.find(k)]=result
-		for i in worn-1:s.relics.erase(k)
+	var reserve=smelt_options(s.vault,k)
+	var worn=smelt_options(s.relics,k)
+	if reserve.size()+worn.size()<count:return refuse("同名同品阶遗物不足")
+	# Vault first. A smelted relic starts with the same charge as a drop.
+	for i in mini(count,reserve.size()):s.vault.erase(reserve[i])
+	var needed=count-reserve.size()
+	if needed>0:
+		s.relics[s.relics.find(worn[0])]=result
+		for i in range(1,needed):s.relics.erase(worn[i])
 	else:s.vault.append(result)
 	s.news="熔铸成功   ·   "+item_title(result)
 	return true
@@ -1542,7 +1597,8 @@ func victory():
 	if together():buddy.award()
 	award()
 
-func award():
+func award(relic_uses=[]):
+	recharge_equipment(relic_uses)
 	wear_down()
 	s.cleared+=1
 	if s.enemy.kind=="boss":s.bosses+=1
@@ -2296,7 +2352,9 @@ func engine_request(target=null):
 		if world.potions.has(k):bottles.append({"index":i,"id":k.get_slice(":",0),"amount":world.potions[k][2]})
 	var relics=[]
 	for k in s.relics:
-		relics.append({"id":k.get_slice(":",0),"tier":grade(k),"amount":relic_power(k)})
+		var entry={"id":k.get_slice(":",0),"tier":grade(k),"amount":relic_power(k)}
+		if rechargeable(k):entry.charges=charges(k)
+		relics.append(entry)
 	var effects={}
 	for name in s.crew:
 		var entry=world.npc[name]
@@ -2317,6 +2375,7 @@ func valid_result(receipt,key):
 	if not receipt.get("win") is bool or not receipt.get("used") is Array:return false
 	for field in ["hp","growth","hunt"]:
 		if not receipt.get(field) is int or receipt[field]<0:return false
+	if receipt.has("relicUses") and not valid_relic_uses(receipt.relicUses):return false
 	if receipt.growth>200 or receipt.hunt>20 or receipt.hp>maxhp()+receipt.growth:return false
 	if receipt.win!=(receipt.hp>0):return false
 	var seen={}
@@ -2340,5 +2399,5 @@ func settle(receipt):
 	used.reverse()
 	for i in used:remove_item(i)
 	my().hunt=receipt.hunt
-	award()
+	award(receipt.get("relicUses",[]))
 	return true

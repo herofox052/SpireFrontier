@@ -1,5 +1,6 @@
 {
   "ink_lotus": {
+    "recharge": true,
     "name": "夜墨莲盏",
     "biome": "墨灵沼泽",
     "text": "抽 {n} 张牌，获得 1 点能量。",
@@ -24,6 +25,7 @@
     "cell": 1
   },
   "ink_shell": {
+    "recharge": true,
     "name": "沉潭螺",
     "biome": "墨灵沼泽",
     "text": "获得 {n} 点格挡，抽 1 张牌。",
@@ -36,6 +38,7 @@
     "cell": 2
   },
   "seed_heart": {
+    "recharge": true,
     "name": "长青胚种",
     "biome": "蔓生林地",
     "text": "回复 {n} 点生命，获得 5 点格挡。",
@@ -60,6 +63,7 @@
     "cell": 4
   },
   "bark_gate": {
+    "recharge": true,
     "name": "古树门盾",
     "biome": "蔓生林地",
     "text": "获得 {n} 点格挡和 1 点敏捷。",
@@ -84,6 +88,7 @@
     "cell": 6
   },
   "bone_drum": {
+    "recharge": true,
     "name": "猎骨战鼓",
     "biome": "兽骨荒野",
     "text": "获得 {n} 点力量。",
@@ -108,6 +113,7 @@
     "cell": 8
   },
   "grove_lamp": {
+    "recharge": true,
     "name": "引路萤灯",
     "biome": "精灵之森",
     "text": "回复 {n} 点生命，获得 1 点能量。",
@@ -120,6 +126,7 @@
     "cell": 9
   },
   "grove_crown": {
+    "recharge": true,
     "name": "翠枝鹿冠",
     "biome": "精灵之森",
     "text": "获得 {n} 点敏捷。",

@@ -186,6 +186,7 @@ internal sealed partial class EngineSession
             if (!Player.Potions.Any(p => ReferenceEquals(p, bottle))) used.Add(index);
         var report = new JsonObject {
             ["key"] = _key, ["win"] = win, ["hp"] = win ? Player.Creature.CurrentHp : 0,
+            ["relicUses"] = JsonSerializer.SerializeToNode(RelicUses(Player)),
             ["observed"] = JsonSerializer.SerializeToNode(_seen), ["growth"] = Math.Max(0, Player.Creature.MaxHp - _max), ["used"] = used, ["hunt"] = _extraCards
         };
         var results=new JsonObject();
