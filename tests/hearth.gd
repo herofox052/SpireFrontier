@@ -41,9 +41,9 @@ func _initialize():
 	g.s.deck=[]
 	for i in 15:g.s.deck.append("PommelStrike:0")
 	check(g.launch(),"nonstarter deck")
-	g.s.steps=0
-	g.my().hp=6
-	check(g.act("move",1) and g.s.stage=="report" and g.s.deck.is_empty(),"fatigue")
+	g.my().hp=1
+	check(g.act("move",1) and g.s.stage=="battle" and g.my().hp==1,"arrival at one hp")
+	check(g.finish(false) and g.s.stage=="report" and g.s.deck.is_empty(),"defeat")
 	var saved=g.s.duplicate(true)
 	check(g.act("camp") and g.s.deck.size()==15 and g.s.stash.size()==3 and g.restriction()=="","no minting")
 	var peer=Link.new(g)

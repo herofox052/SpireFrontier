@@ -29,6 +29,18 @@ internal sealed partial class EngineSession : ICardSelector
     private readonly Dictionary<PotionModel,int> _allyBottles = new(ReferenceEqualityComparer.Instance);
     private readonly List<(CardPile pile, Action changed)> _piles = new();
     private int _allyMax, _allyHunt, _ack;
+    // A snapshot can cover multiple hits and can be sent more than once.
+    // Keep a rolling tail of individual native results, keyed within this fight.
+    private readonly record struct Impact(int seq,uint target,int damage,bool blocked);
+    private readonly Queue<Impact> _impacts=new();
+    private int _impactSerial;
+    internal void RecordImpact(DamageResult result)
+    {
+        if(IsReplica || Support==null || _offline || _leaving || result.Receiver.CombatId is not uint id)return;
+        int amount=result.UnblockedDamage+result.OverkillDamage;
+        _impacts.Enqueue(new Impact(++_impactSerial,id,amount,result.WasFullyBlocked));
+        if(_impacts.Count>48)_impacts.Dequeue();
+    }
     private string _lastFrame = "";
     private bool _offline, _starting;
 
@@ -36,13 +48,14 @@ internal sealed partial class EngineSession : ICardSelector
     private TaskCompletionSource<IEnumerable<CardModel>>? _selection;
     private CardModel[] _options=[];
     private readonly List<int> _chosen=[];
-    private int _min, _limit;
+    private int _min, _limit, _choiceId;
 
     Task<IEnumerable<CardModel>> ICardSelector.GetSelectedCards(IEnumerable<CardModel> options,int minSelect,int maxSelect)
     {
         var cards=options.ToArray();
         if (_offline || _leaving || cards.Length<=minSelect || _selection!=null)
             return Task.FromResult(cards.Take(minSelect));
+        _choiceId++;
         _options=cards;
         _min=Math.Max(0,minSelect);
         _limit=Math.Min(cards.Length,maxSelect);
@@ -74,7 +87,21 @@ internal sealed partial class EngineSession : ICardSelector
         promise?.TrySetResult(cards);
     }
     private static string Powers(Creature c) =>
-        string.Join("  ",c.Powers.Take(4).Select(p=>p.Title.GetFormattedText()+p.DisplayAmount));
+        string.Join("  ",c.Powers.Select(p=>p.Title.GetFormattedText()+p.DisplayAmount));
+    private static object[] Effects(Creature c) => c.Powers.Select(p=>(object)new {
+        id=p.Id.Entry,amount=p.Amount,source=p.Applier?.CombatId
+    }).ToArray();
+
+    // A card is addressed by combat ID, never by its name or hand position.
+    private object SnapshotCard(CardModel c) => new {
+        id=NetCombatCardDb.Instance.GetCardId(c),model=c.GetType().Name,key=CardName(c),
+        tier=Cards.TryGetValue(c,out var spec)?spec.Tier:0,level=c.CurrentUpgradeLevel,
+        cost=c.EnergyCost.GetWithModifiers(CostModifiers.All), keywords=c.Keywords.Select(k=>(int)k),
+        vars=c.DynamicVars.ToDictionary(v=>v.Key,v=>v.Value.BaseValue)
+    };
+    private object Piles(PlayerCombatState pc) => pc.AllPiles.Select(p=>new {
+        name=p.Type.ToString(),cards=p.Cards.Select(SnapshotCard)
+    });
     private static string Intent(Creature c, CombatState combat)
     {
         if (c.Monster==null || c.Monster.IsPerformingMove) return "";
@@ -126,7 +153,7 @@ internal sealed partial class EngineSession : ICardSelector
                 if (seq == _ack + 1)
                 {
                     _ack = seq;
-                    if (_selection!=null && d.GetProperty("op").GetString()=="choose") Choose(d.GetProperty("id").GetInt32());
+                    if (_selection!=null && d.GetProperty("op").GetString()=="choose" && d.GetProperty("turn").GetInt32()==pc.TurnNumber && d.GetProperty("choice").GetInt32()==_choiceId) Choose(d.GetProperty("id").GetInt32());
                     else if (active && _selection==null && d.GetProperty("turn").GetInt32() == pc.TurnNumber)
                     {
                         var op = d.GetProperty("op").GetString();
@@ -150,14 +177,18 @@ internal sealed partial class EngineSession : ICardSelector
             }
             var frame = JsonSerializer.Serialize(new {
                 key=_key, ack=_ack, turn=pc.TurnNumber, round=combat.RoundNumber, energy=pc.Energy, active,
+                scene=_encounterName, impacts=_impacts, phase=queue.CombatState.ToString(), piles=Piles(pc),
+                rng=State!.Rng.ToSerializable().Rngs.ToDictionary(r=>r.Key.ToString(),r=>r.Value.counter),
+                ownRng=Support.PlayerRng.ToSerializable().Rngs.ToDictionary(r=>r.Key.ToString(),r=>r.Value.counter),
                 done=cm.IsPlayerReadyToEndTurn(Support), enemy=combat.CurrentSide==CombatSide.Enemy,
                 draw=pc.DrawPile.Cards.Count, discard=pc.DiscardPile.Cards.Count,
-                pick=_options.Select((c,i)=>new {id=i,key=CardName(c),fee=c.EnergyCost.GetWithModifiers(CostModifiers.All),
+                choice=_choiceId, pick=_options.Select((c,i)=>new {id=i,key=CardName(c),fee=c.EnergyCost.GetWithModifiers(CostModifiers.All),
                     title=c.Title,chosen=_chosen.Contains(i)}), min=_min,max=_limit,count=_chosen.Count,
-                team=combat.Players.OrderBy(p=>p==Escort).Select(p=>new {escort=p==Escort,hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
+                team=combat.Players.OrderBy(p=>p==Escort).Select(p=>new {escort=p==Escort,id=p.Creature.CombatId,effects=Effects(p.Creature),energy=p.PlayerCombatState?.Energy??0,hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
                     seq=HeroMotions.GetValueOrDefault(p).Seq, motion=HeroMotions.GetValueOrDefault(p).Motion ?? "",
                     powers=Powers(p.Creature),done=cm.IsPlayerReadyToEndTurn(p)}),
                 foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),
+                    model=c.Monster!.Id.Entry,slot=c.SlotName,move=c.Monster.NextMove?.Id,effects=Effects(c),
                     element=(c.Monster as ForestMonster)?.Announced?.Element ?? "",
                     seq=(c.Monster as ForestMonster)?.MotionSerial ?? 0, motion=(c.Monster as ForestMonster)?.Motion ?? "",
                     motionElement=(c.Monster as ForestMonster)?.MotionElement ?? "",
@@ -227,6 +258,7 @@ internal sealed partial class EngineSession : ICardSelector
                 _piles.Add((pile,Changed));
             }
             room.AddCreature(p.Creature);
+            ShowPartner(room,p.Creature);
             NCombatRoom.PositionPlayersAndPets(room.CreatureNodes.Where(n=>n.Entity.IsPlayer).ToList(),1f,false);
             manager.AddCreature(p.Creature);
             _selector=run.CardSelectorStack.PushSelector(p,this);

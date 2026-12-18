@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-双人可分路的搜打撤原型，当前为 v0.18.0。两人可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+双人可分路的搜打撤原型，当前为 v0.19.0。两人可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -36,7 +36,7 @@
 - src/Entry.cs 在 NMainMenu 准备完毕后挂接 F8 入口，通过 ModStorage 读取卡牌表，写入本地独立存档。远征层挂在持续存在的 NGame 下，跨主菜单和房间切换保留网络连接。
 - assets/SpireFrontier/demo/world.json 定义地图、邻接边、特殊目的地、敌人、掉率、居民、遗物和药水。节点编号从 0 开始，索引 0 是入场点。新增地图后在营地切换。遗物的四个数值按普通、稀有、传说、神话排列，以 null 禁用某档。native_encounters 把地图敌人 ID 对应到本机 EncounterModel 类名。新增独特机制时还需更新 expedition.gd 和原版模型映射。
 - src/EngineSession.cs 将本机牌组和装备装入临时单人 RunState，加载原版 NRun、NCombatRoom 和 CombatManager。CombatWon 记录胜利，CombatEnded 或失败事件提交一次结果，延迟至本帧结束后清理并返回远征。退出重试使用快照。src/Isolation.cs 的 Harmony 补丁只在这个临时局内生效，用来隔离爬塔存档、教程、战后奖励和结局。
-- src/Loadout.cs 绑定卡牌费用、动态变量、稀有度和升级、克隆，登记每瓶药水在随身列表的索引。共斗时由 src/Reinforcement.cs 在先进入者的战斗中添加第二位玩家，增援者通过 TCP 发送指令，详情见[增援实现](docs/reinforcement.md)。房主按战斗编号验收结果，双方的卡组、背包和生命独立。改动原版模型或变量名后要在游戏中复测。
+- src/Loadout.cs 绑定卡牌费用、动态变量、稀有度和升级、克隆，登记每瓶药水在随身列表的索引。共斗时由 src/Reinforcement.cs 在先进入者的战斗中添加第二位玩家，增援者通过 Steam 发送指令，详情见[增援实现](docs/reinforcement.md)。房主按战斗编号验收结果，双方的卡组、背包和生命独立。改动原版模型或变量名后要在游戏中复测。
 - native.gd 将原版地图组件绑定到网状路线。普通事件和力量回响从本机游戏载入 events/default_event_layout 与 events/event_option_button，按 world.json 的 portrait 指定插画，为每个事件提供两个选项。文本、消耗、奖励和联机校验都由远征管理，不进入爬塔的多人投票流程。
 - view.gd 管理营地、背包、操作与存档，camp.gd 在五幅场景中绑定建筑、人物、营火和圣所。camp_layout.gd 使用 1672 × 941 原画坐标记录物件轮廓、人物落脚点和事件视图的取景。hotspot.gd 控制物件高亮，camp_light.gdshader 与 shrine_light.gdshader 控制火光和水面反光。八个席位可以从本地 portraits 目录单独读取 PNG，文件名见试玩说明。atlas.gd 根据 routes.gd 的视野和自己的到访记录绘制可见节点与路径，悬停时显示与抽取共用的遭遇池。mist.gdshader 读取游戏本地的云雾纹理。平移和缩放写入本机存档，队友同步和移动都不改变视角。motion.gd 负责贴图按钮、粒子和动效，rarity.gd 绘制遗物光效。旧的独立预览和旧档中尚未结束的简化战斗沿用预览适配器。预览和游戏内的联机协议指纹互斥。
 - routes.gd 生成共 397 个网状地点。种子决定林区边缘与疏密，cells 记录视野使用的逻辑坐标，surges 记录各点的额外强度。world.json 中 generator.places 以节点编号字符串为键指定少量固定地点。generator.weights 定义其余节点的权重，plain 留空，event 从地图 events 中抽取普通事件，echo 对应 generator.echoes 指定的角色事件，cache 生成材料。generator.biomes 每项带有配色、地名词根和弱敌、普通、精英、首领四类怪物池。cluster_size 给出每个连片群落的规模范围，biomes 数组中的 -1 代表普通密林。没有 generator 的地图沿用静态 nodes 和 edges。当前路线存在 s.layout，联机由房主同步，读档不会重建。
@@ -45,14 +45,14 @@
 - pack_view.gd 按随身物品顺序显示战利品与容量。expedition.gd 的 volume、occupied、fits 统一校验单件、批量、奖励和换牌的空间消耗。行囊和地面均以 mat/材料ID/数量 表示一叠。merge_material 优先填入未满的堆叠，再使用空余容量。单件支持部分收取。读档时移除旧格位和预先生成的遭遇，保留已开始的战斗和所有物品。
 - world.json 的 materials 以稳定 ID 定义名称、图标 art、每叠上限 stack、营地库存字段 stock、搜刮概率 chance 和数量范围 amount。为兼容旧存档，石材、药草和精华继续对应 metal、herb、dust。新材料应使用独立的库存字段并提供图标。地图的 cache_bonus_percent 单独控制额外物品。工坊的升级费用见 expedition.gd 的 bench_cost，导师价格与声望门槛见 jobs.gd。
 - maps.overgrowth.common_battle 定义普通奖励。trophies 按遭遇 ID 配置去重的材料列表。trophy_chances 按数量 0 至 4 设置权重，首领每项额外加一。材料中的 stock 是存档字段，不能和角色属性重名。
-- world.json 的 monster_cards 以原版引擎注册的类名为键，stats 沿用 CSV 十五项数值的顺序，recipe 按材料 ID 扣除。新增怪物牌需注册 CustomCardModel 和 Loadout.Models，并补充预览逻辑。撕咬的伤害加成由 FeralBite.ModifyDamageMultiplicative 按当前卡牌实例和目标类型判定。新牌暂时独立于用户 CSV。
+- world.json 的 monster_cards 以原版引擎注册的类名为键，damage、block、amount 按四档品质填写，recipe 按材料 ID 扣除。新增怪物牌需注册 CustomCardModel 和 Loadout.Models，并补充预览逻辑。撕咬的伤害加成由 FeralBite.ModifyDamageMultiplicative 按当前卡牌实例和目标类型判定。新牌暂时独立于用户 CSV。
 - tests/beast.gd 覆盖普通掉落、强敌精华、配方缺料、撤离失败、专属材料、力量回响和重复到访。EngineProbe 用 toothimg11 驱动原版战斗与学习界面，host11tooth 和 guest11tooth 覆盖同点增援并各自取得牙齿。
 - expedition.gd 处理规则、卡牌实例、掉落与结算。data/cards.csv 以 ID 和品质为复合主键。修改数值无需重新编译，游戏内重启前将表同步到 mods/SpireFrontier。不要用构建产物覆盖正在编辑的设计表。
-- link.gd 实现双人局域网直连和版本校验，房主处理远征输入，双方保有各自的营地。联机房间码只用于可信网络上的入房确认。协议改变时更新 PROTOCOL。
+- SteamExpedition.cs 复用游戏初始化的 Steamworks.NET、好友邀请与 P2P 连接，link.gd 处理入房校验和双人状态。房主处理远征输入，双方保有各自的营地。协议改变时更新 PROTOCOL。
 
 - Wayfarer.cs 定义两张独立的 BaseLib 卡牌，禁止加入原版卡池。打击、防御使用独立 CSV ID，绑定到游戏本身的打击、防御模型。地图强度通过整百分数传入原版引擎，只有当前远征的敌人参与缩放。
 - 卡牌标识由基础 ID、冒号与品质序号构成。可选的 ~i 表示初始赠牌，~数字表示剩余耐久，@数字标记出发时的快照下标，末尾 + 表示升级。归火由每张实例单独判定，~i 默认附带归火，后附的归火写在品质和耐久之间，例如 PommelStrike:0!hearth~4@2+。使用 simple、plain、uses、has_keyword 读取标识。
-- 工作台或事件可在本地权威结算中调用 grant_keyword(zone, index, HEARTH)。zone 可为 deck、stash 或 bag，返回 true 时才扣费和保存。重复附加返回 false。联机时由房主结算，未开放无成本的客户端命令。tests/hearth.gd 验证同名牌、换牌、背包、疲劳、升级和私人仓库。测试驱动 hearth13img 还会核验原版关键字、提示和阵亡回执。
+- 工作台或事件可在本地权威结算中调用 grant_keyword(zone, index, HEARTH)。zone 可为 deck、stash 或 bag，返回 true 时才扣费和保存。重复附加返回 false。联机时由房主结算，未开放无成本的客户端命令。tests/hearth.gd 验证同名牌、换牌、背包、低血量移动、升级和私人仓库。测试驱动 hearth13img 还会核验原版关键字、提示和阵亡回执。
 - world.json 的 reward_weights 按精华、药水、遗物顺序设置。mythic_per_10000 控制每个卡牌候选的神话几率。generator.biomes 定义群落专属候选。首领只由各群落的 boss 池产生。同一列表中重复 ID 表示权重。sight 指定可见圈数。普通区域按 pools 抽取。art 目录只包含本项目的原创插画。
 
 ## 测试与协作
@@ -91,7 +91,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - jobs.gd 的 INVITES 记录寻访任务、节点类型和交付材料。invite 和 clue 是个人进度。任务簿复用地图已有地点。力量回响独立提供三选一奖励。
 - expedition.gd 的 fuse 使用区域和下标区分每张实体牌，主牌查表换档，材料牌按下标倒序移除。原版战斗与营地按同一套品质数据绘制神话牌。
-- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf18-1 需要两端同步升级。
+- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf19-2 需要两端同步升级。
 
 ## 0.17.0 密林遭遇与事件
 
@@ -103,4 +103,10 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - [密林配方](docs/elemental-crafting.md)列出 14 张元素怪物牌、专属掉落及升阶费用。element_cards.json 既作为游戏资源又嵌入程序集，修改后要重新打包。ElementCard、EssencePowers 与 ForestDamage 处理原版战斗。增援者只发送操作，由先进入战斗的一端结算。
 - world.json 下 craft.relic、craft.potion 为基础费用，craft.values 按四种品质记录药效。药水普通版沿用旧 ID，其余带品质后缀。Loadout 仅在创建的本局药水副本上设置数值。
-- tests/essence.gd 枚举全部 100 个概率区间，检查 2 万次首领材料抽取、配方原子扣费、品质、存档和装备。EngineProbe 的 essence0tourimg 从冠鹿庭开始依次验证敌群、元素伤害与状态。host18outfitelement 和 guest18outfitelement 验证双人混编增援。当前协议 sf18-1。
+- tests/essence.gd 枚举全部 100 个概率区间，检查 2 万次首领材料抽取、配方原子扣费、品质、存档和装备。EngineProbe 的 essence0tourimg 从冠鹿庭开始依次验证敌群、元素伤害与状态。host18outfitelement 和 guest18outfitelement 验证双人混编增援。当前协议 sf19-2。
+
+## 0.19.0 双人远征
+
+- 正式包只使用 Steam 好友与 SteamNetworkingSockets。房主选中好友后发送 InviteUserToGame，受邀端通过 GameRichPresenceJoinRequested_t 或启动参数接收，由玩家在营地确认加入。仅允许邀请目标的 Steam 身份，握手验证临时凭据、协议和内容摘要。勿把握手凭据写入日志。
+- CombatReplica.cs 在本机原版战斗里显示另一端的战况。增援端不执行远端战斗动作，不保存临时运行局或生成结算。详情见[同点增援](docs/reinforcement.md)。
+- tests/materials.gd 检查旧档和 1 点生命下的 200 次连续移动，tests/essence.gd 覆盖所有怪物牌。测试引擎中用 rank19img 依次点选撕咬各档，使用 host19reverseimg 与 guest19reverseimg 验证反向增援和选牌。host19chainelement 与 guest19chainelement 检查同步牌堆、能量、生命、药水与连续两个共同回合。使用 latedrop 后缀测试入场后掉线。host19chaindragguardelement 与 guest19chaindragguardelementimg 用原版房间检查逐段伤害、格挡、中毒和鼠标拖牌。测试光标只在测试程序集的模拟拖动期间生效。双进程测试使用仅测试编译可用的本地回环适配器。

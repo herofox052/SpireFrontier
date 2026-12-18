@@ -95,11 +95,8 @@ func bar():
 	place(root,bar,0,0,1920,1080,.75)
 	only(bar,["BgImage","LeftAlignedStuff","RightAlignedStuff"])
 	var left=bar.get_node("LeftAlignedStuff")
-	only(left,["TopBarHp","RoomIcons"])
+	only(left,["TopBarHp"])
 	label(left.get_node("TopBarHp/HpLabel"),"%d/%d"%[h.hp,g.maxhp()],24,"ff9385")
-	var room=left.get_node("RoomIcons")
-	only(room,["FloorIcon"])
-	label(room.get_node("FloorIcon/FloorNumLabel"),"行动 %d"%s.steps,22)
 	var right=bar.get_node("RightAlignedStuff")
 	only(right,["Map","Deck","PauseButton"])
 	hide_all(right,["Map/Control/HotkeyIcon","Deck/HotkeyIcon","PauseButton/HotkeyIcon"])
@@ -134,11 +131,8 @@ func bar():
 func event_effect(choice):
 	var lines=[]
 	var hp=choice.get("hp",0)
-	var steps=choice.get("steps",0)
 	if hp>0:lines.append("回复 [color=#95e697]%d[/color] 点生命"%hp)
 	if hp<0:lines.append("失去 [color=#ff9287]%d[/color] 点生命"%-hp)
-	if steps>0:lines.append("获得 [color=#95e697]%d[/color] 点行动"%steps)
-	if steps<0:lines.append("消耗 [color=#ff9287]%d[/color] 点行动"%-steps)
 	if choice.has("material"):lines.append("获得 [color=#efc851]%d[/color] 份%s"%[choice.count,g.world.materials[choice.material].name])
 	if choice.has("mentor"):
 		var mentor="铁甲战士" if choice.mentor=="战士" else "静默猎手" if choice.mentor=="猎人" else choice.mentor
@@ -525,6 +519,31 @@ func combat():
 	fan(holder)
 	return true
 
+# If the local engine room could not start, the fallback still shows
+# individual hits. Keep the labels alive across hand redraws.
+func support_hits(f):
+	if f.impacts.is_empty():return
+	if v.impact_fight!=f.key:
+		v.impact_fight=f.key
+		v.impact_seq=0
+	var places={}
+	for i in f.team.size():
+		places[f.team[i].id]=Vector2(118+i*199 if f.team.size()==3 else 160+i*264,268)
+	for i in f.foes.size():
+		places[f.foes[i].id]=Vector2(973+(i-(f.foes.size()-1)*.5)*minf(267.,760./maxi(1,f.foes.size())),270-(i%2)*67)
+	for impact in f.impacts:
+		if impact.seq<=v.impact_seq:continue
+		v.impact_seq=impact.seq
+		if not places.has(impact.target):continue
+		var at=places[impact.target]
+		var label=caption("格挡" if impact.blocked else str(impact.damage),at.x-66+(impact.seq%3-1)*27,at.y,132,62,34,"a4e5ff" if impact.blocked else "ffcf9f")
+		label.reparent(v.field,false)
+		label.z_index=31
+		var tween=label.create_tween()
+		tween.tween_property(label,"position:y",at.y-83,0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(label,"modulate:a",0.,0.43).set_delay(.42)
+		tween.tween_callback(label.queue_free)
+
 func support_view():
 	backdrop(root)
 	var f=net.frame
@@ -533,6 +552,7 @@ func support_view():
 		caption("赶往战场",380,488,680,58,32)
 		caption("下个玩家回合加入",380,550,680,44,21)
 		return
+	support_hits(f)
 	var active=f.active
 	caption("第 %d 回合    ·    "%f.round+("敌方行动" if f.enemy else "等待同伴" if f.done else "协同作战"),381,29,678,48,24)
 	for i in f.team.size():

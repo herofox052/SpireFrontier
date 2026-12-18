@@ -13,7 +13,6 @@ func _initialize():
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","setup")
 	g.rng.seed=307
 	check(g.act("launch"),"start")
-	g.s.steps=10000
 	var m=g.region()
 	var start=g.Route.sight(m,0)
 	var mate=Game.new()
@@ -39,7 +38,6 @@ func _initialize():
 	g.rng.seed=307
 	g.fresh()
 	g.act("launch")
-	g.s.steps=10000
 	m=g.region()
 	var mapped={}
 	var sample={}

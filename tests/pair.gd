@@ -14,13 +14,39 @@ func _initialize():
 		return
 	g.s.potions=["fire_potion","fire_potion","fire_potion"]
 	net=preload("res://SpireFrontier/demo/link.gd").new(g)
-	if host:
-		net.host("127.0.0.1",38853)
-		net.code="41842294"
-	else:
+	net.transport=bridge
+	if not host:
 		g.s.metal=29
 		g.s.stash.append("PommelStrike:2")
-		net.join("127.0.0.1","41842294",38853)
+	if not net.connect_friend("test" if host else ""):quit(1)
+
+# Isolated two-process transport fixture. No TCP code is in the game package.
+var socket
+var listener
+func bridge(op,_arg,bytes):
+	match op:
+		"invite":
+			listener=TCPServer.new()
+			if listener.listen(38853,"127.0.0.1")!=OK:return {"error":"bind"}
+		"join":
+			socket=StreamPeerTCP.new()
+			if socket.connect_to_host("127.0.0.1",38853)!=OK:return {"error":"connect"}
+		"poll":
+			if not socket:
+				if not listener.is_connection_available():return {"state":"waiting"}
+				socket=listener.take_connection()
+			socket.poll()
+			if socket.get_status()!=StreamPeerTCP.STATUS_CONNECTED:return {"state":"connecting"}
+			var chunks=[]
+			var n=socket.get_available_bytes()
+			if n>0:chunks.append(socket.get_data(n)[1])
+			return {"state":"connected","chunks":chunks}
+		"send":
+			if socket.put_data(bytes)!=OK:return {"error":"send"}
+		"close":
+			if socket:socket.disconnect_from_host()
+			if listener:listener.stop()
+	return {"name":"Fixture","token":"loopback"}
 func step():
 	print("phase ",phase," ",g.s.stage," ",g.s.get("pos",-1)," mate ",net.ally)
 	phase+=1

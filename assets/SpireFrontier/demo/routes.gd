@@ -290,7 +290,7 @@ static func generate(config,seed_value):
 			nodes[i][0]=["强盗营地","营地哨塔","营地栅门"][n]
 			nodes[i][3]="normal"
 			surges[i]=0
-	return {"camp":camp,"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"steps":config.steps,"cells":cells,"fringe":fringe,"surges":surges}
+	return {"camp":camp,"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"cells":cells,"fringe":fringe,"surges":surges}
 
 static func cell(map,i):
 	if map.has("cells"):return Vector2i(map.cells[i][0],map.cells[i][1])

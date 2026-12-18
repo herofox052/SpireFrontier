@@ -39,6 +39,7 @@ internal sealed record CardSpec(string Id, int Tier, int[] Base, int[] Up)
     internal void Apply(CardModel card, bool upgraded)
     {
         var row = upgraded ? Up : Base;
+        if (row.Length==0) return; // Display-only replicas receive their values from the battle owner.
         if (!card.EnergyCost.CostsX) card.EnergyCost.SetCustomBaseCost(row[0]);
         foreach (var (name, variable) in card.DynamicVars)
         {

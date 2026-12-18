@@ -18,6 +18,16 @@ func _initialize():
 	check(g.s.nibbit_tooth==0 and g.s.mawler_tooth==0 and g.s.stash.count(key)==1,"pay once")
 	check(g.restore(JSON.stringify(g.s)) and g.act("add",g.s.stash.find(key)) and g.act("launch"),"equip")
 	var home=g.s.duplicate(true)
+	for t in 4:
+		var bite="FeralBite:"+str(t)
+		g.s=home.duplicate(true)
+		g.fight("mawler","weak")
+		var stats=g.val(bite)
+		check(stats.slice(0,4)==[1,t+2,2,t+2],"tier stats "+bite)
+		var before=g.s.enemy.hp
+		var start_block=g.my().block
+		g.my().hand.push_front(g.make(g.my(),bite))
+		check(g.act("play",0) and g.my().block==start_block+t+2 and before-g.s.enemy.hp==2*floori(1.5*(t+2)),"species bonus "+bite)
 	for id in ["nibbit","mawler","breeze_wisp"]:
 		g.s=home.duplicate(true)
 		g.fight(id,"weak")

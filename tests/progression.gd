@@ -69,7 +69,7 @@ func _initialize():
 	for invalid in ["stash/0,stash/1,stash/1","stash/0,stash/1,stash/3","stash/0,stash/1,stash/4","stash/0,stash/1,stash/99","stash/0,stash/1"]:
 		check(not g.act("fuse",invalid) and g.s==snap,"reject "+invalid)
 	check(g.act("fuse","stash/0,stash/1,stash/2") and g.s.stash[0]=="PommelStrike:3!hearth~2+" and g.restore(JSON.stringify(g.s)),"fusion preserves")
-	check(g.promoted(g.s.stash[0])=="" and g.promoted("FeralBite:0")=="","no fourth tier")
+	check(g.promoted(g.s.stash[0])=="" and g.promoted("FeralBite:0")=="FeralBite:1" and g.promoted("FeralBite:3")=="","no fourth tier")
 	g.s.stash.append("CrushingSweep:2+")
 	check(g.act("fuse","deck/16,stash/3,deck/17") and g.s.deck[16]=="CrushingSweep:3~i" and g.valid_card(g.s.deck[16]),"cross inventory")
 	check(g.act("equip_kit") and g.s.deck.size()==17 and g.s.deck.has("CrushingSweep:3~i"),"no regenerated copies")

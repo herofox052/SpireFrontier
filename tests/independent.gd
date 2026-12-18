@@ -75,6 +75,7 @@ func _initialize():
 	check(solo.in_engine() and solo.s.battle_key==key,"disconnect mid-combat")
 	for mode in ["win","loss","early","abort","disconnect"]:
 		cooperative(mode)
+	check_frames()
 	print("INDEPENDENT_DONE failures=",failures)
 	quit(1 if failures else 0)
 
@@ -90,14 +91,11 @@ func cooperative(mode):
 	check(first.act("launch") and late.act("launch"),"pair launch")
 	late.s.layout=first.s.layout.duplicate(true)
 	check(room.route(first,late,"move",1),"first enter")
-	late.s.steps=0
-	late.my().hp=6
-	check(not room.route(late,first,"move",1),"lethal fatigue")
-	late.my().hp=36
+	late.my().hp=1 if mode=="early" else 36
 	var start=late.s.duplicate(true)
 	check(room.route(late,first,"move",1),"reserve "+mode)
 	check(not late.in_engine() and late.s.assist.key==first.s.battle_key,"no second encounter")
-	check(first.s.reinforcement.hp==30 and first.s.reinforcement.deck[0].id=="DaggerThrow","fatigue and loadout")
+	check(first.s.reinforcement.hp==late.my().hp and first.s.reinforcement.deck[0].id=="DaggerThrow","arrival hp and loadout")
 	check(not room.route(late,first,"move",1) and not room.route(late,first,"field_store",0),"lock while waiting")
 	var receipt={"key":first.s.battle_key,"hp":50,"used":[],"growth":0,"hunt":0,"win":true}
 	match mode:
@@ -120,10 +118,51 @@ func cooperative(mode):
 			check(room.resolve_pair(first,late,receipt) and not room.resolve_pair(first,late,receipt),"exactly once")
 			check(first.s.stage=="loot" and first.s.bag.size()==2,"leader keeps bottles")
 			if r.win:
-				check(late.s.pos==1 and late.s.steps==-1 and late.my().hp==23,"committed arrival")
+				check(late.s.pos==1 and not late.s.has("steps") and late.my().hp==23,"committed arrival")
 				check(late.s.stage=="loot" and late.s.bag==["blood_potion"] and late.uses(late.s.deck[0])==5,"separate reward and wear")
 			else:check(late.s.stage=="report" and late.s.deck.size()==17 and first.s.deck.size()==18 and not "DaggerThrow:0" in late.s.deck,"only fallen ally loses ordinary card")
 	check(not late.s.has("assist") and not first.s.has("reinforcement"),"remove reservation")
 	if mode in ["early","abort","disconnect"]:
-		for k in ["steps","pos","deck","bag","visited","party","stage"]:
+		for k in ["pos","deck","bag","visited","party","stage"]:
 			check(late.s[k]==start[k],"no charge "+mode+" "+k)
+
+func check_frames():
+	var g=model()
+	g.launch()
+	g.s.assist={"key":"active","to":1}
+	var link=Link.new(g)
+	link.guest=true
+	link.live=true
+	link.running=true
+	var player={"done":false,"hp":20,"max":30,"powers":"","block":0}
+	var body={"key":"active","scene":g.world.native_encounters.values()[0],"turn":1,"round":2,"energy":3,"done":false,"active":true,"enemy":false,"team":[player,player],"foes":[],"hand":[],"potions":[],"pick":[],"min":0,"max":0,"count":0,"choice":0,"ack":0,"rng":{},"draw":0,"discard":0,"piles":[],"impacts":[{"seq":1,"target":2,"damage":1,"blocked":false}]}
+	for p in ["Draw","Hand","Discard","Play","Exhaust"]:
+		body.piles.append({"name":p,"cards":[]})
+	var raw=JSON.stringify(body)
+	var packet={"key":"active","t":"coframe","rev":3,"body":raw,"hash":raw.sha256_text()}
+	link.decode(packet)
+	check(link.frame.get("energy")==3 and link.revision==3,"complete snapshot")
+	body.energy=1
+	packet.body=JSON.stringify(body)
+	packet.rev=4
+	link.decode(packet)
+	check(link.frame.get("energy")==3 and link.revision==3,"corrupt snapshot ignored")
+	packet.hash=packet.body.sha256_text()
+	packet.rev=2
+	link.decode(packet)
+	check(link.frame.get("energy")==3 and link.revision==3,"stale snapshot ignored")
+	packet.rev=5
+	packet.key="other"
+	link.decode(packet)
+	check(link.frame.get("energy")==3 and link.revision==3,"unrelated encounter")
+	packet.key="active"
+	link.decode(packet)
+	check(link.frame.get("energy")==1 and link.revision==5,"recover on complete state")
+	body.impacts.append(body.impacts[0])
+	packet.rev=6
+	packet.body=JSON.stringify(body)
+	packet.hash=packet.body.sha256_text()
+	link.decode(packet)
+	check(link.revision==5,"duplicate impact sequence")
+	link.stop()
+	check(link.frame.is_empty() and link.frame_text=="" and link.revision==0 and not g.s.has("assist"),"no leaked snapshot")

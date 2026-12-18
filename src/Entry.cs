@@ -39,7 +39,7 @@ internal static class MenuHook
         try
         {
             // The main menu is freed on each entry into NRun. Keep the campaign
-            // and its TCP peer on the persistent game node instead.
+            // and its peer on the persistent game node instead.
             if (game.GetNodeOrNull<CanvasLayer>("FrontierMenu") is { } retained)
             {
                 EngineSession.MenuReturned();
@@ -69,9 +69,13 @@ internal static class MenuHook
             }));
             overlay.Set("assist_tick", Callable.From<string, string, string>((join, order) =>
                 EngineSession.Current?.Exchange(join, order) ?? ""));
+            overlay.Set("sync_mirror", Callable.From<string,bool>(frame => EngineSession.Current?.SyncReplica(frame) == true));
             overlay.Set("launch_engine", Callable.From<string>(json => EngineSession.Start(overlay, json)));
             overlay.Set("read_save", Callable.From(() => storage.ReadText(FileName) ?? ""));
             overlay.Set("write_save", Callable.From<string, bool>(json => storage.WriteText(FileName, json)));
+            var steam = new SteamExpedition(overlay);
+            overlay.Set("steam_api",Callable.From<string,string,byte[],Godot.Collections.Dictionary>(steam.Request));
+            overlay.TreeExiting += steam.Dispose;
             game.AddChild(overlay);
             GD.Print("[SpireFrontier] Menu attached");
 #if FRONTIER_TEST

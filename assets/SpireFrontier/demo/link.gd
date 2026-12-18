@@ -1,17 +1,24 @@
 extends RefCounted
 
-# One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
-const PORT=28742
-const PROTOCOL="sf18-1"
+# One Steam friend. The host resolves actions, each player saves their own camp.
+const PROTOCOL="sf19-2"
 var frame={}
+var frame_text=""
+var revision=0
+var last_snapshot=0
+var last_retry=0
 var inbox=[]
 var last_order=0
 func clear_link():
 	frame={}
+	frame_text=""
+	revision=0
+	last_snapshot=0
+	last_retry=0
 	last_order=0
 	inbox.clear()
-var server=null
-var peer=null
+var transport:Callable
+var connected=false
 var hosting=false
 var guest=false
 var live=false
@@ -33,23 +40,12 @@ var last=0
 var sent=0
 var pending=0
 var nonce=""
-var wait_until=0
-var attempts=0
-var addresses=[]
-
 func _init(model):
 	game=model
-	for address in IP.get_local_addresses():
-		if private_ip(address) and address!="127.0.0.1" and not addresses.has(address):addresses.append(address)
-	addresses.append("127.0.0.1")
 
-func private_ip(a):
-	if not a.is_valid_ip_address() or a.contains(":"):return false
-	var p=a.split(".")
-	if p.size()!=4:return false
-	var x=int(p[0])
-	var y=int(p[1])
-	return x==10 or x==127 or (x==172 and y>=16 and y<=31) or (x==192 and y==168) or (x==100 and y>=64 and y<=127)
+func steam(op,arg="",data=PackedByteArray()):
+	if not transport.is_valid():return {"error":"请从 Steam 启动游戏后使用好友联机。"}
+	return transport.call(op,arg,data)
 
 func now():return Time.get_ticks_msec()
 func inform(t):
@@ -58,8 +54,12 @@ func inform(t):
 
 func disconnect_peer(msg):
 	clear_link()
-	if peer:peer.disconnect_from_host()
-	peer=null
+	if hosting or guest:steam("close")
+	connected=false
+	hosting=false
+	code=""
+	endpoint=""
+	nonce=""
 	if live and running:
 		game.depart()
 		if game.in_engine() and game.s.has("receipt"):game.settle(game.s.receipt)
@@ -78,51 +78,29 @@ func disconnect_peer(msg):
 	inform(msg)
 
 func stop(msg="已离开联机"):
-	if server:server.stop()
-	server=null
 	disconnect_peer(msg)
-	hosting=false
-	code=""
-	endpoint=""
 
-func host(address,port=PORT):
-	if game.s.stage!="camp":return false
-	if not addresses.has(address):return false
-	stop()
-	server=TCPServer.new()
-	if server.listen(port,address)!=OK:
-		stop("无法创建房间，请检查地址和端口")
+func connect_friend(friend_id=""):
+	if game.s.stage!="camp" or hosting or guest or live:return false
+	var create=friend_id!=""
+	var result=steam("invite" if create else "join",friend_id)
+	if result.has("error"):
+		steam("close")
+		inform(result.error)
 		return false
-	code="%08d"%(Crypto.new().generate_random_bytes(4).decode_u32(0)%100000000)
-	endpoint=address
-	hosting=true
-	attempts=0
-	wait_until=0
-	inform("等待同伴连接")
-	return true
-
-func join(address,pin,port=PORT):
-	if game.s.stage!="camp":return false
-	if not private_ip(address) or pin.length()!=8 or not pin.is_valid_int():
-		inform("请输入局域网 IPv4 和 8 位房间码")
-		return false
-	stop()
-	guest=true
-	code=pin
-	endpoint=address
+	code=result.token
+	endpoint=result.name
+	hosting=create
+	guest=not create
 	last=now()
-	peer=StreamPeerTCP.new()
-	if peer.connect_to_host(address,port)!=OK:
-		stop("无法连接")
-		return false
-	inform("正在连接房主…")
+	inform("已发送 Steam 邀请" if create else "正在连接好友…")
 	return true
 
 func proof(role):
 	return Crypto.new().hmac_digest(HashingContext.HASH_SHA256,code.to_utf8_buffer(),(PROTOCOL+role+nonce+game.fingerprint).to_utf8_buffer()).hex_encode()
 
 func send_obj(packet):
-	if not peer:return
+	if not connected:return
 	var raw=JSON.stringify(packet).to_utf8_buffer()
 	if raw.size()>1048576:
 		disconnect_peer("数据过大，连接已断开")
@@ -131,7 +109,10 @@ func send_obj(packet):
 	frame.resize(4)
 	frame.encode_u32(0,raw.size())
 	frame.append_array(raw)
-	if peer.put_data(frame)!=OK:disconnect_peer("连接已中断")
+	var result=steam("send","",frame)
+	if result.has("error"):
+		disconnect_peer(result.error)
+		return
 	sent=now()
 
 func publish():
@@ -258,11 +239,9 @@ func route(a,other,op,arg,who=0):
 	if a.s.has("assist"):return a.refuse("正在增援队友")
 	if other and running and a.native_engine and op=="move" and a.s.stage=="map" and other.in_engine() and int(arg)==other.s.pos:
 		if not a.neighbors().has(int(arg)):return a.refuse("只能走到相连的地点")
-		if a.s.steps<=0 and a.my().hp<=6:return a.refuse("体力不足，无法赶到战场")
 		clear_link()
 		a.s.assist={"key":other.s.battle_key,"to":other.s.pos}
 		other.s.reinforcement=a.engine_request(other.s)
-		if a.s.steps<=0:other.s.reinforcement.hp-=6
 		a.s.serial+=1
 		return true
 	if op=="abandon" and a.s.has("reinforcement"):release(a,other)
@@ -294,11 +273,23 @@ func cancel_join():
 		release(game,remote)
 		publish()
 
+func send_snapshot(key,payload):
+	if not live or not running or payload=="":return
+	revision+=1
+	frame_text=payload
+	last_snapshot=now()
+	send_obj({"t":"coframe","key":key,"rev":revision,"body":payload,"hash":payload.sha256_text()})
+
+func resync():
+	if now()-last_retry<500:return
+	last_retry=now()
+	send_obj({"t":"resync","key":game.s.assist.key})
+
 func send_order(op,id=-1,target=-1):
 	if not live or not game.s.has("assist") or frame.get("key")!=game.s.assist.key:return false
 	if frame.ack!=last_order or (not frame.active and op!="choose"):return false
 	last_order+=1
-	send_obj({"t":"coinput","key":frame.key,"op":op,"turn":frame.turn,"seq":last_order,"id":id,"target":target})
+	send_obj({"t":"coinput","key":frame.key,"op":op,"turn":frame.turn,"choice":frame.choice,"seq":last_order,"id":id,"target":target})
 	return true
 
 func engine_result(receipt):
@@ -361,9 +352,25 @@ func action(op,arg="",actor=0):
 # snapshots, and do not use foreign bottle indexes or paths for local UI.
 func usable_frame(f):
 	if not f is Dictionary or f.get("key")!=game.s.assist.key:return false
+	if not f.get("scene") in game.world.native_encounters.values():return false
+	if not f.get("impacts") is Array or f.impacts.size()>48:return false
+	var impact_seq=0
+	for hit in f.impacts:
+		if not hit is Dictionary or not hit.get("blocked") is bool:return false
+		for k in ["seq","damage","target"]:
+			if not hit.get(k) is int or hit[k]<0 or hit[k]>2147483647:return false
+		if hit.seq<=impact_seq or (hit.blocked and hit.damage!=0):return false
+		impact_seq=hit.seq
+	if not f.get("piles") is Array or f.piles.size()!=5 or not f.get("rng") is Dictionary:return false
+	var slots={}
+	for pile in f.piles:
+		if not pile is Dictionary or not pile.get("name") is String or slots.has(pile.name):return false
+		if not pile.get("cards") is Array or pile.cards.size()>1024:return false
+		slots[pile.name]=pile.cards.size()
+	if slots.get("Draw")!=f.get("draw") or slots.get("Discard")!=f.get("discard"):return false
 	for k in ["active","done","enemy"]:
 		if not f.get(k) is bool:return false
-	for k in ["ack","turn","round","energy","draw","discard","min","max","count"]:
+	for k in ["choice","ack","turn","round","energy","draw","discard","min","max","count"]:
 		if not f.get(k) is int:return false
 	for k in ["team","foes","hand","potions","pick"]:
 		if not f.get(k) is Array or f[k].size()>256:return false
@@ -399,34 +406,45 @@ func decode(d):
 			send_obj({"t":"key","key":proof("join")})
 		elif hosting and d.t=="key":
 			if d.get("key")!=proof("join"):
-				attempts+=1
-				wait_until=now()+mini(10000,attempts*700)
-				send_obj({"t":"reject"})
-				disconnect_peer("房间码不正确，等待重新连接")
+				disconnect_peer("邀请已过期，请重新邀请。")
 				return
 			if game.s.stage!="camp":
 				disconnect_peer("请先返回营地")
 				return
-			attempts=0
 			send_obj({"t":"ok","key":proof("host")})
+			if not connected:return
 			live=true
 			inform("队友已加入")
 			publish()
 		elif guest and d.t=="ok" and d.get("key")==proof("host"):
 			live=true
 			inform("已加入，独立配装并准备")
-		else:disconnect_peer("连接失败，请核对房间码")
+		else:disconnect_peer("连接失败，请重新发送 Steam 邀请")
 		return
 	if d.t=="ping":return
+	if running and d.t=="resync" and game.s.has("reinforcement") and d.get("key")==game.s.battle_key:
+		if now()-last_snapshot>=500:send_snapshot(game.s.battle_key,frame_text)
+		return
 	if running and d.t=="coframe" and game.s.has("assist") and d.get("key")==game.s.assist.key:
-		var snapshot=game.integers(d.get("body"))
-		if usable_frame(snapshot):
-			frame=snapshot
-			changed=true
+		var stamp=d.get("rev")
+		if not (stamp is int or stamp is float) or int(stamp)<=revision:return
+		var raw=d.get("body")
+		if not raw is String or raw.sha256_text()!=d.get("hash"):
+			resync()
+			return
+		var snapshot=game.integers(JSON.parse_string(raw))
+		if usable_frame(snapshot) and snapshot.ack<=last_order and snapshot.ack>=frame.get("ack",0):
+			revision=int(stamp)
+			last_snapshot=now()
+			if frame_text!=raw:
+				frame_text=raw
+				frame=snapshot
+				changed=true
+		else:resync()
 		return
 	if running and d.t=="coinput" and game.s.has("reinforcement") and d.get("key")==game.s.battle_key:
 		if inbox.size()<4 and d.get("op") in ["play","potion","end","choose"] and JSON.stringify(d).length()<384:
-			for field in ["seq","id","turn","target"]:
+			for field in ["seq","id","turn","target","choice"]:
 				if not (d.get(field) is float or d.get(field) is int) or abs(d[field])>2147483647:return
 			inbox.append(JSON.stringify(game.integers(d)))
 		return
@@ -481,33 +499,39 @@ func decode(d):
 	else:send_obj({"t":"error","msg":remote.reason})
 
 func tick():
-	if hosting and server and not peer and now()>=wait_until and server.is_connection_available():
-		peer=server.take_connection()
-		last=now()
-		peer.set_no_delay(true)
-		nonce=Crypto.new().generate_random_bytes(16).hex_encode()
-		send_obj({"t":"hello","nonce":nonce,"v":PROTOCOL,"content":game.fingerprint})
-	if not peer:return
-	peer.poll()
-	if now()-last>((90000 if game.native_engine else 18000) if live else 8000) or peer.get_status() in [StreamPeerTCP.STATUS_ERROR,StreamPeerTCP.STATUS_NONE]:
-		disconnect_peer("连接已断开，可继续单人远征，回营后可重连。")
+	if not hosting and not guest:return
+	var status=steam("poll")
+	if status.has("error"):
+		disconnect_peer(status.error)
 		return
-	if peer.get_status()!=StreamPeerTCP.STATUS_CONNECTED:return
+	if status.state=="waiting" and hosting and not connected:
+		last=now()
+		return
+	if now()-last>(90000 if live else 35000):
+		disconnect_peer("连接超时。请回营重新邀请。")
+		return
+	if status.state!="connected":return
+	if not connected:
+		connected=true
+		last=now()
+		if hosting:
+			nonce=Crypto.new().generate_random_bytes(16).hex_encode()
+			send_obj({"t":"hello","nonce":nonce,"v":PROTOCOL,"content":game.fingerprint})
+	if live and running and game.s.has("reinforcement") and frame_text!="" and now()-last_snapshot>3200:
+		send_snapshot(game.s.battle_key,frame_text)
 	if live and now()-sent>2600:send_obj({"t":"ping"})
-	if not peer:return
-	var cap=(65536 if running else 8192) if hosting else 1048576
-	var amount=mini(peer.get_available_bytes(),cap)
-	if amount>0:
-		var r=peer.get_data(amount)
-		if r[0]!=OK:
-			disconnect_peer("连接已中断")
+	if not connected:return
+	for chunk in status.chunks:
+		if buf.size()+chunk.size()>2097152:
+			disconnect_peer("联机数据过大")
 			return
-		buf.append_array(r[1])
+		buf.append_array(chunk)
 	for j in 12:
 		if incoming==-1:
 			if buf.size()<4:break
 			incoming=buf.decode_u32(0)
 			buf=buf.slice(4)
+			var cap=(65536 if running else 8192) if hosting else 1048576
 			if incoming<=0 or incoming>cap:
 				disconnect_peer("无效的数据长度")
 				return
@@ -516,5 +540,5 @@ func tick():
 		buf=buf.slice(incoming)
 		incoming=-1
 		decode(data)
-		if not peer:return
+		if not connected:return
 		if live:last=now()

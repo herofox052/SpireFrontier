@@ -1,5 +1,8 @@
 // Opt-in integration driver. Excluded from release builds.
 using System.Text.Json.Nodes;
+using System.Net;
+using System.Net.Sockets;
+using Dict = Godot.Collections.Dictionary;
 using Godot;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -47,8 +50,52 @@ internal static class EngineProbe
         foreach(var area in biomes)
             area.AsGodotDictionary()["weak"]=new Godot.Collections.Array {encounter};
     }
+    // Test-only adapter. Exercises the same friend buttons, handshake, frame parser and session lifecycle.
+    private static TcpListener? listen;
+    private static TcpClient? client;
+    private static Dict Bridge(string op,string arg,byte[] data)
+    {
+        switch(op)
+        {
+            case "friends":
+                var people=new Godot.Collections.Array();
+                people.Add(new Dict {["name"]="林间旅人",["playing"]=false,["id"]="test-offline"});
+                people.Add(new Dict {["name"]="雨夜守灯人",["playing"]=true,["id"]="test"});
+                return new Dict {["friends"]=people};
+            case "invite":
+                if(arg!="test")throw new Exception("wrong friend");
+                listen=new TcpListener(IPAddress.Loopback,38873);
+                listen.Start();
+                break;
+            case "join":
+                client=new TcpClient {NoDelay=true};
+                client.Connect(IPAddress.Loopback,38873);
+                break;
+            case "poll":
+                if(client==null)
+                {
+                    if(!listen!.Pending())return new Dict {["state"]="waiting"};
+                    client=listen.AcceptTcpClient();
+                    client.NoDelay=true;
+                }
+                var chunks=new Godot.Collections.Array();
+                if(client.Available>0)
+                {
+                    var bytes=new byte[Math.Min(65536,client.Available)];
+                    client.GetStream().ReadExactly(bytes);
+                    chunks.Add(bytes);
+                }
+                else if(client.Client.Poll(0,SelectMode.SelectRead))return new Dict {["error"]="disconnected"};
+                return new Dict {["state"]="connected",["chunks"]=chunks};
+            case "send":client!.GetStream().Write(data);break;
+            case "close":client?.Dispose();listen?.Stop();client=null;listen=null;break;
+        }
+        return new Dict {["name"]="雨夜守灯人",["token"]="test-invitation"};
+    }
+
     private static async Task PairedStart()
     {
+        Net.Set("transport",Callable.From<string,string,byte[],Dict>(Bridge));
         if(Tag.Contains("outfit"))
         {
             Data["crew"].AsGodotArray().Add("铁甲战士");
@@ -65,8 +112,14 @@ internal static class EngineProbe
                 var deck=Data["deck"].AsGodotArray();
                 for(int i=0;i<deck.Count;i++)deck[i]="DaggerThrow:0";
             }
-            Net.Call("host","127.0.0.1",38873);
-            Net.Set("code","99417742");
+            if(Tag.Contains("img"))
+            {
+                View.Call("go","net");
+                await Capture("steam19host");
+                await Click(695,319);
+                await Until(()=>Net.Get("hosting").AsBool(),"invite button");
+            }
+            else Net.Call("connect_friend","test");
             await Until(() => Net.Get("peer_ready").AsBool(), "ready",400);
             Act("launch");
             FixturePool(Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
@@ -94,7 +147,13 @@ internal static class EngineProbe
             var deck=Data["deck"].AsGodotArray();
             if(!Reverse) for(int i=0;i<deck.Count;i++) deck[i]=Tag.Contains("element")?"SfGust:0":"PommelStrike:0+";
             if(Tag.Contains("element")) Data["potions"]=new Godot.Collections.Array {"blood_potion","poison_potion:2"};
-            Net.Call("join","127.0.0.1","99417742",38873);
+            if(Tag.Contains("img"))
+            {
+                View.Call("steam_invited","雨夜守灯人");
+                await Capture("steam19guest");
+                await Click(1118,550);
+            }
+            else Net.Call("connect_friend","");
             await Until(() => Live,"join");
             Net.Call("prepare");
             if(Reverse)
@@ -127,6 +186,17 @@ internal static class EngineProbe
 
     private static Godot.Collections.Dictionary Frame => Net.Get("frame").AsGodotDictionary();
     private static bool Active => Frame.TryGetValue("active",out var v) && v.AsBool();
+    // PushInput injects events into a hidden viewport but GetMousePosition
+    // still polls the desktop. Keep the drag fixture independent of the user.
+    private static Vector2? dragPosition;
+    [HarmonyLib.HarmonyPatch(typeof(Viewport),nameof(Viewport.GetMousePosition))]
+    private static class DragPointer
+    {
+        private static void Postfix(Viewport __instance,ref Vector2 __result)
+        {
+            if(dragPosition is {} point && __instance==View.GetViewport())__result=point;
+        }
+    }
     private static async Task Click(float x,float y)
     {
         var pos=View.Get("book").As<Control>().GetGlobalTransformWithCanvas()*new Vector2(x,y);
@@ -138,14 +208,13 @@ internal static class EngineProbe
     }
     private static async Task AllyTest()
     {
-        int steps = Data["steps"].AsInt32();
         await Send("move",1,"map");
-        if(!Data.ContainsKey("assist") || Data["steps"].AsInt32()!=steps) throw new Exception("reserve");
+        if(!Data.ContainsKey("assist") || Data.ContainsKey("steps")) throw new Exception("reserve");
         GD.Print("SF_TEST QUEUED");
         if(Tag.Contains("early"))
         {
             await Until(()=>!Data.ContainsKey("assist"),"early end",400);
-            if(Stage!="map" || Data["steps"].AsInt32()!=steps || Data["pos"].AsInt32()!=0 || Data["offers"].AsGodotArray().Count!=0)
+            if(Stage!="map" || Data.ContainsKey("steps") || Data["pos"].AsInt32()!=0 || Data["offers"].AsGodotArray().Count!=0)
                 throw new Exception("early result");
             GD.Print("SF_TEST UNCHARGED PASS");
             await Send("exit",0,"report");
@@ -155,13 +224,28 @@ internal static class EngineProbe
             View.GetTree().Quit();
             return;
         }
-        await Until(()=> Active,"reinforcement",400);
+        await Until(()=> Active,"reinforcement",550);
+        if(!Tag.Contains("drop") || Tag.Contains("latedrop"))
+        {
+            await Until(()=>EngineSession.Current?.ReplicaReady==true,"native reinforcement",340);
+            await Delay(.45);
+            var pc=EngineSession.Current!.Player!.PlayerCombatState!;
+            if(pc.Hand.Cards.Count!=Frame["hand"].AsGodotArray().Count || pc.Energy!=Frame["energy"].AsInt32() ||
+                pc.DrawPile.Cards.Count!=Frame["draw"].AsInt32() || CombatManager.Instance.DebugOnlyGetState()!.RoundNumber!=2)
+                throw new Exception("replicated piles or round");
+            GD.Print($"SF_TEST REPLICA PASS hand={pc.Hand.Cards.Count} draw={pc.DrawPile.Cards.Count} round=2");
+            await Delay(1.5);
+            if(NCombatRoom.Instance!.Ui.DrawPile.Get("_currentCount").AsInt32()!=pc.DrawPile.Cards.Count)
+                throw new Exception("HUD pile count");
+            await Capture("native19mirror");
+        }
         if(Frame["turn"].AsInt32()!=1 || Frame["round"].AsInt32()!=2 || Frame["team"].AsGodotArray().Count!=(Tag.Contains("raiders")?3:2))
             throw new Exception("wrong admission turn");
         if(Tag.Contains("drop"))
         {
             Net.Call("stop");
-            if(Stage!="map" || Data["steps"].AsInt32()!=steps || Data.ContainsKey("assist"))throw new Exception("drop");
+            if(Stage!="map" || Data.ContainsKey("steps") || Data.ContainsKey("assist"))throw new Exception("drop");
+            await Until(()=>EngineSession.Current==null && !View.Get("inside_engine").AsBool(),"exit replica after disconnect",220);
             GD.Print("SF_TEST GUEST DROP PASS");
             await Delay(.5);
             View.GetTree().Quit();
@@ -187,12 +271,45 @@ internal static class EngineProbe
             await Delay(.7);
             GD.Print($"SF_TEST ally {View.GetViewport().GetTexture().GetImage().SavePng("user://ally.png")}");
         }
-        if(Tag.Contains("show")) await Click(720,645);
-        else Net.Call("send_order","play",hand[0].AsGodotDictionary()["id"],id);
+        var seat=EngineSession.Current!.Player!;
+        var fight=CombatManager.Instance.DebugOnlyGetState()!;
+        var victim=fight.HittableEnemies.First();
+        if(Tag.Contains("drag"))
+        {
+            var viewport=View.GetViewport();
+            var holder=NCombatRoom.Instance!.Ui.Hand.GetCardHolder(seat.PlayerCombatState!.Hand.Cards[2])!;
+            // Start on the visible face, above the bottom cancel strip.
+            var src=holder.GetGlobalTransformWithCanvas()*new Vector2(0,-122);
+            var dst=NCombatRoom.Instance.GetCreatureNode(victim)!.GetGlobalTransformWithCanvas()*new Vector2(0,-110);
+            dragPosition=src;
+            GD.Print($"SF_TEST DRAG {src} -> {dst}");
+            viewport.PushInput(new InputEventMouseMotion {Position=src,GlobalPosition=src},true);
+            await Delay(.3);
+            viewport.PushInput(new InputEventMouseButton {Position=src,GlobalPosition=src,ButtonIndex=MouseButton.Left,Pressed=true},true);
+            for(int i=1;i<=12;i++)
+            {
+                var pos=src.Lerp(dst,i/12f);
+                dragPosition=pos;
+                viewport.PushInput(new InputEventMouseMotion {Position=pos,GlobalPosition=pos,ButtonMask=MouseButtonMask.Left,Relative=(dst-src)/12},true);
+                await Delay(.06);
+            }
+            await Delay(.28);
+            GD.Print($"SF_TEST RELEASE target={dst} pointer={viewport.GetMousePosition()}");
+            viewport.PushInput(new InputEventMouseButton {Position=dst,GlobalPosition=dst,ButtonIndex=MouseButton.Left,Pressed=false},true);
+            await Delay(.12);
+            dragPosition=null;
+        }
+        else if(!seat.PlayerCombatState!.Hand.Cards[0].TryManualPlay(victim))throw new Exception("replica cannot play");
         if(Reverse)
         {
             await Until(()=>Frame["pick"].AsGodotArray().Count>0,"discard options");
-            Net.Call("send_order","choose",0);
+            if(Tag.Contains("img"))
+            {
+                await Capture("native19pick");
+                var amount=Math.Min(7,Frame["pick"].AsGodotArray().Count);
+                await Click(720-(amount-1)*91.5f,405);
+            }
+            else Net.Call("send_order","choose",0);
             await Until(()=>Frame["pick"].AsGodotArray().Count==0 && Frame["hand"].AsGodotArray().Count==4,"discard");
             GD.Print("SF_TEST DISCARD PASS");
         }
@@ -201,14 +318,28 @@ internal static class EngineProbe
             if(Frame["foes"].AsGodotArray().Count!=2)throw new Exception("mixed team size");
             await Until(()=>Frame["energy"].AsInt32()==2 && Frame["hand"].AsGodotArray().Count==4 &&
                 Frame["foes"].AsGodotArray()[0].AsGodotDictionary()["hp"].AsInt32()<=hp-3,"three wind hits",220);
+            await Until(()=>Frame["impacts"].AsGodotArray().Count>=3,"individual damage events");
+            await Delay(.1);
+            var impacts=Frame["impacts"].AsGodotArray().TakeLast(3).Select(h=>h.AsGodotDictionary()).ToArray();
+            if(impacts.Any(h=>h["damage"].AsInt32()!=1 || h["blocked"].AsBool() || h["target"].AsInt32()!=id.AsInt32()))
+                throw new Exception("expected 3 individual 1s");
+            if(Tag.Contains("img"))
+            {
+                var layer=victim.GetVfxContainer()!;
+                int floating=layer.GetChildren().OfType<MegaCrit.Sts2.Core.Nodes.Vfx.NDamageNumVfx>().Count();
+                if(floating!=3)throw new Exception($"expected three native numbers, got {floating}");
+                GD.Print($"SF_TEST DAMAGE NUMBERS {floating} {View.GetViewport().GetTexture().GetImage().SavePng("user://native19damage.png")}");
+            }
             GD.Print("SF_TEST MIXED ALLY GUST PASS");
         }
         else await Until(()=>Frame["energy"].AsInt32()==2 && Frame["hand"].AsGodotArray().Count==6,"ally action");
         await Delay(.6);
         if(Frame["foes"].AsGodotArray()[0].AsGodotDictionary()["hp"].AsInt32()>=hp)throw new Exception("damage");
         GD.Print("SF_TEST ALLY CARD PASS");
-        if(Tag.Contains("show")) await Click(142,53);
-        else Net.Call("send_order","potion",1,id);
+        if(seat.PlayerCombatState!.Energy!=2 || seat.PlayerCombatState.Hand.Cards.Count!=Frame["hand"].AsGodotArray().Count ||
+            victim.CurrentHp!=Frame["foes"].AsGodotArray()[0].AsGodotDictionary()["hp"].AsInt32())throw new Exception("replicated play");
+        GD.Print("SF_TEST REPLICA PLAY PASS");
+        RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new UsePotionAction(seat.Potions.Last(),victim,true));
         await Until(()=>Frame["potions"].AsGodotArray().Count==1,"drink");
         await Delay(.6);
         if(Tag.Contains("element"))
@@ -218,18 +349,61 @@ internal static class EngineProbe
         }
         GD.Print("SF_TEST POTION PASS");
         await Until(()=>Frame["team"].AsGodotArray()[0].AsGodotDictionary()["done"].AsBool(),"leader done");
-        if(Tag.Contains("show")) await Click(1320,633);
-        else Net.Call("send_order","end");
-        await Until(()=>Active && Frame["turn"].AsInt32()==2,"shared turn");
+        if(seat.Potions.Count()!=1)throw new Exception("replica potion count");
+        await Capture("native19powers");
+        if(Tag.Contains("img"))
+        {
+            var button=NCombatRoom.Instance!.Ui.EndTurnButton;
+            var center=View.Get("book").As<Control>().GetGlobalTransformWithCanvas().AffineInverse()*
+                (button.GetGlobalTransformWithCanvas()*(button.Size/2));
+            GD.Print($"SF_TEST END CLICK {center}, state={button.Get("_state")}");
+            await Click(center.X,center.Y);
+        }
+        else RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(seat,seat.PlayerCombatState!.TurnNumber));
+        await Until(()=>Active && Frame["turn"].AsInt32()==2,"shared turn",400);
         GD.Print("SF_TEST SHARED END PASS");
+        if(Tag.Contains("chain"))
+        {
+            await Until(()=>seat.PlayerCombatState!.TurnNumber==2 && fight.RoundNumber==3,"resync round three");
+            await Delay(.5);
+            if(seat.PlayerCombatState!.Energy!=Frame["energy"].AsInt32() ||
+               seat.PlayerCombatState.DiscardPile.Cards.Count!=Frame["discard"].AsInt32() ||
+               seat.Creature.CurrentHp!=Frame["team"].AsGodotArray()[1].AsGodotDictionary()["hp"].AsInt32())
+                throw new Exception("round three diverged");
+            if(Tag.Contains("guard"))
+            {
+                await Until(()=>Frame["impacts"].AsGodotArray().Count>=6,"blocked and partial impact",200);
+                var results=Frame["impacts"].AsGodotArray().Select(h=>h.AsGodotDictionary()).ToArray();
+                if(results[3]["damage"].AsInt32()!=12 || !results[4]["blocked"].AsBool() || results[4]["damage"].AsInt32()!=0 ||
+                    results[5]["blocked"].AsBool() || results[5]["damage"].AsInt32()!=3)throw new Exception("blocked impact value");
+                if(Tag.Contains("img"))
+                {
+                    await Delay(.12);
+                    GD.Print($"SF_TEST GUARD {View.GetViewport().GetTexture().GetImage().SavePng("user://native19guard.png")}");
+                }
+                GD.Print("SF_TEST BLOCK PASS");
+            }
+            await Capture("native19third");
+            var end=NCombatRoom.Instance!.Ui.EndTurnButton;
+            if(end.Get("_state").AsInt32()!=0)throw new Exception("turn button disabled");
+            if(Tag.Contains("img"))
+            {
+                var pos=View.Get("book").As<Control>().GetGlobalTransformWithCanvas().AffineInverse()*
+                    (end.GetGlobalTransformWithCanvas()*(end.Size/2));
+                await Click(pos.X,pos.Y);
+            }
+            else end.CallReleaseLogic();
+            await Until(()=>Active && Frame["turn"].AsInt32()==3 && fight.RoundNumber==4,"second shared end",350);
+            GD.Print("SF_TEST CHAIN PASS");
+        }
         if(Tag.Contains("show"))
         {
             await Delay(.4);
             await Click(720,645);
             GD.Print("SF_TEST MOUSE FINISH");
         }
-        await Until(()=>Stage=="loot","ally loot",300);
-        if(Data["steps"].AsInt32()!=steps-1 || Data["pos"].AsInt32()!=1) throw new Exception("move");
+        await Until(()=>Stage=="loot" && EngineSession.Current==null && !View.Get("inside_engine").AsBool(),"ally loot",450);
+        if(Data.ContainsKey("steps") || Data["pos"].AsInt32()!=1) throw new Exception("move");
         if(Data["deck"].AsGodotArray().Any(k=>!k.AsString().Contains("~5@")))throw new Exception("wear");
         if(Data["bag"].AsGodotArray().Count!=1)throw new Exception("potion count");
         if (Tag.Contains("tooth"))
@@ -327,6 +501,31 @@ internal static class EngineProbe
             G.Call("fresh");
             view.Call("open_game");
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if(Tag.StartsWith("rank"))
+            {
+                view.Call("go","imprint");
+                await Delay(.8);
+                for(int i=1;i<4;i++)
+                {
+                    await Click(720+.86f*(528+i*99-720),242);
+                    await Until(()=>view.Get("tier").AsInt32()==i,"bite tier "+i);
+                    await Delay(.45);
+                }
+                await Capture("mythicBite19");
+                GD.Print("SF_TEST BITE TIER PASS");
+                view.GetTree().Quit();
+                return;
+            }
+            if(Tag.StartsWith("steamoffline"))
+            {
+                var status=Net.Call("steam","friends").AsGodotDictionary();
+                if(!status.ContainsKey("error"))throw new Exception("expected offline");
+                view.Call("go","net");
+                await Capture("steam19offline");
+                GD.Print("SF_TEST STEAM OFFLINE PASS");
+                view.GetTree().Quit();
+                return;
+            }
             if(Tag.StartsWith("essence"))
             {
                 Round=int.Parse(new string(Tag.Where(char.IsDigit).ToArray()));
@@ -337,7 +536,7 @@ internal static class EngineProbe
                         Data[mat.AsGodotDictionary()["stock"].AsString()]=20;
                     Data["bench"]=new Godot.Collections.Array {4,4,4,4,4};
                     foreach(var key in defs["monster_cards"].AsGodotDictionary().Keys)
-                        for(int tier=0;tier<(key.AsString()=="FeralBite"?1:4);tier++)
+                        for(int tier=0;tier<4;tier++)
                         {
                             var tag=key.AsString()+":"+tier;
                             var text=G.Call("describe",tag).AsString();
@@ -574,6 +773,7 @@ internal static class EngineProbe
             if (Tag.StartsWith("tooth"))
             {
                 Act("launch");
+                if(Tag.Contains("img")) await Capture("travel19");
                 FixturePool("nibbit");
                 Act("move",1);
                 return;
@@ -610,11 +810,9 @@ internal static class EngineProbe
                 await SelectStory(0);
                 if(Stage!="event"||hero["hp"].AsInt32()!=4)throw new Exception("disabled event");
                 hero["hp"]=52;
-                Data["steps"]=0;
                 Data["event_id"]=2;
                 view.Call("render");
-                if(!Option(1).Disabled||Option(0).Disabled)throw new Exception("steps requirement");
-                Data["steps"]=35;
+                if(Option(1).Disabled||Option(0).Disabled||Data.ContainsKey("steps"))throw new Exception("bridge event");
                 Data["event_id"]=0;
                 view.Call("render");
                 await Delay(.6);
@@ -1253,7 +1451,7 @@ internal static class EngineProbe
             if (Tag.StartsWith("tooth"))
             {
                 var target=state.HittableEnemies.Single();
-                string expected=new[]{"Nibbit","Mawler","Nibbit","Mawler","SfBreezeWisp"}[Round];
+                string expected=new[]{"Nibbit","Mawler","Nibbit","Mawler","SfBreezeWisp","Mawler"}[Round];
                 if (target.Monster!.GetType().Name!=expected) throw new Exception("unexpected enemy");
                 if (Round>=2)
                 {
@@ -1266,10 +1464,10 @@ internal static class EngineProbe
                         GD.Print($"SF_TEST bite art {View.GetViewport().GetTexture().GetImage().SavePng("user://biteplay.png")}");
                     }
                     queue.RequestEnqueue(new PlayCardAction(bite,target));
-                    await Until(()=>player.Creature.Block>=block+2,"bite block");
+                    await Until(()=>player.Creature.Block>=block+Round,"bite block");
                     await Delay(.45);
                     GD.Print($"SF_TEST BITE {expected} damage={hp-target.CurrentHp} block={player.Creature.Block-block} energy={pc.Energy}");
-                    if(hp-target.CurrentHp!=(Round==4?4:6) || player.Creature.Block-block!=2 || pc.Energy!=2)
+                    if(hp-target.CurrentHp!=(Round==4?2*Round:2*(int)(Round*1.5)) || player.Creature.Block-block!=Round || pc.Energy!=2)
                         throw new Exception("bite effect");
                 }
                 await CreatureCmd.Kill(target,force:true);
@@ -1370,7 +1568,23 @@ internal static class EngineProbe
                     GD.Print($"SF_TEST team {View.GetViewport().GetTexture().GetImage().SavePng("user://team.png")}");
                 }
                 queue.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
-                await Until(()=>pc.TurnNumber>2 && queue.CombatState.ToString()=="PlayPhase","shared end",300);
+                await Until(()=>pc.TurnNumber>2 && queue.CombatState.ToString()=="PlayPhase","shared end",650);
+                if(Tag.Contains("chain"))
+                {
+                    if(Tag.Contains("guard"))
+                    {
+                        var bear=state.HittableEnemies.Last();
+                        var context=new ThrowingPlayerChoiceContext();
+                        await CreatureCmd.GainBlock(bear,6m,ValueProp.Unpowered,null);
+                        int before=bear.CurrentHp;
+                        await CreatureCmd.Damage(context,bear,2,ValueProp.Unpowered,player.Creature);
+                        if(bear.CurrentHp!=before || bear.Block<1)throw new Exception("fully blocked");
+                        await CreatureCmd.Damage(context,bear,bear.Block+3,ValueProp.Unpowered,player.Creature);
+                        if(bear.CurrentHp!=before-3 || bear.Block!=0)throw new Exception("partial block");
+                    }
+                    queue.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
+                    await Until(()=>pc.TurnNumber>3 && queue.CombatState.ToString()=="PlayPhase","fourth turn",400);
+                }
                 if(Tag.Contains("show"))return;
                 await Delay(1.5);
                 await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
@@ -1532,10 +1746,15 @@ internal static class EngineProbe
                     {
                         await Delay(.72);
                         GD.Print($"SF_TEST smith {view.GetViewport().GetTexture().GetImage().SavePng("user://newsmith.png")}");
-                        await Click(292,587);
+                        view.Call("go","imprint");
                         await Delay(.7);
                         if(view.Get("tab").AsString()!="imprint") throw new Exception("imprint hotspot");
                         GD.Print($"SF_TEST imprint {view.GetViewport().GetTexture().GetImage().SavePng("user://imprint.png")}");
+                        await Delay(.65);
+                        await Click(809,242);
+                        await Until(()=>view.Get("tier").AsInt32()==3,"mythic bite");
+                        await Delay(.55);
+                        await Capture("bite19");
                         await Click(1130,596);
                         await Delay(.55);
                     }
@@ -1552,13 +1771,18 @@ internal static class EngineProbe
                     var cards=Data["deck"].AsGodotArray();
                     while(cards.Count>5)cards.RemoveAt(0);
                 }
-                if(Round>=5)
+                if(Round>=6)
                 {
                     GD.Print("SF_TEST TOOTH PASS");
                     view.GetTree().Quit();
                     return;
                 }
-                FixturePool(new[]{"nibbit","mawler","nibbit","mawler","breeze_wisp"}[Round]);
+                if(Round>=3)
+                {
+                    var testDeck=Data["deck"].AsGodotArray();
+                    testDeck[testDeck.Count-1]="FeralBite:"+(Round-2);
+                }
+                FixturePool(new[]{"nibbit","mawler","nibbit","mawler","breeze_wisp","mawler"}[Round]);
                 Act("move",1);
                 return;
             }

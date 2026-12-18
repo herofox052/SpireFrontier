@@ -1,0 +1,419 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Characters;
+using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
+using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Unlocks;
+using MegaCrit.Sts2.addons.mega_text;
+
+namespace SpireFrontier;
+
+// A replica owns a real NRun and NCombatRoom but no gameplay authority. Local
+// interactions become orders. Only the first arrival advances the combat RNG,
+// resolves card effects, makes decisions for enemies and issues the receipt.
+internal sealed partial class EngineSession
+{
+    internal bool IsReplica { get; private set; }
+    internal bool ReplicaReady { get; private set; }
+    private bool _entered, _replicaClosing, _activeReplica;
+    private string _incomingFrame="";
+    private readonly Dictionary<int,Creature> _actors=[];
+    private readonly Dictionary<int,CardModel> _references=[];
+    private readonly Dictionary<int,int> _motions=[];
+    private readonly Dictionary<int,string> _moveKeys=[];
+    private Dictionary<string,CardModel>? _catalog;
+    private Dictionary<string,PowerModel>? _effects;
+    private int _lastAppliedAck;
+    private int _lastImpact;
+    private readonly Dictionary<Creature,(ulong time,int lane)> _floating=new();
+    private void ShowImpacts(JsonElement frame,NCombatRoom room)
+    {
+        // Consume these before deleting defeated nodes. Use only visual effects,
+        // never CreatureCmd.Damage or hooks in the receiving room.
+        foreach(var hit in frame.GetProperty("impacts").EnumerateArray())
+        {
+            int seq=hit.GetProperty("seq").GetInt32();
+            if(seq<=_lastImpact)continue;
+            _lastImpact=seq;
+            if(!ReplicaReady || !_actors.TryGetValue(hit.GetProperty("target").GetInt32(),out var unit) ||
+               room.GetCreatureNode(unit)==null || unit.GetVfxContainer() is not {} layer)continue;
+            int amount=hit.GetProperty("damage").GetInt32();
+            bool blocked=hit.GetProperty("blocked").GetBoolean();
+            if(blocked)
+            {
+                if(NBlockSparkVfx.Create(unit) is {} spark)layer.AddChild(spark);
+                if(NDamageBlockedVfx.Create(unit) is {} guard)layer.AddChild(guard);
+            }
+            else
+            {
+                if(NDamageNumVfx.Create(unit,amount,requireInteractable:false) is {} damage)
+                {
+                    layer.AddChild(damage);
+                    // Distinct hits can arrive together in a single packet.
+                    ulong now=Time.GetTicksMsec();
+                    int lane=_floating.TryGetValue(unit,out var previous) && now-previous.time<1100 ? (previous.lane+1)%3 : 0;
+                    _floating[unit]=(now,lane);
+                    if(lane!=0)damage.Position+=new Vector2(lane==1 ? -84f : 84f,0);
+                }
+                if(amount>0 && NHitSparkVfx.Create(unit) is {} flash)layer.AddChild(flash);
+            }
+#if FRONTIER_TEST
+            GD.Print($"SF_TEST IMPACT {seq} target={unit.Name} damage={amount} blocked={blocked}");
+#endif
+        }
+    }
+    private string _buttonText="";
+    internal int ArrivalRound {get; private set;}
+    private readonly Dictionary<CardModel,bool> _available=new(ReferenceEqualityComparer.Instance);
+    internal bool CanUseReplicaCard(CardModel card,out bool allowed) => _available.TryGetValue(card,out allowed);
+
+    private static void ShowPartner(NCombatRoom room, Creature player)
+    {
+        if(room.GetCreatureNode(player) is not {} node)return;
+        // A normal multiplayer run places remote health elsewhere in its HUD.
+        AccessTools.Field(typeof(NCreature),"_isRemotePlayerOrPet")?.SetValue(node,false);
+        node.AnimateInStateDisplayForCombatStart();
+    }
+    private static readonly System.Reflection.MethodInfo SetTurnState=AccessTools.Method(typeof(NEndTurnButton),"SetState");
+    private static readonly object EnabledTurn=Enum.Parse(SetTurnState.GetParameters()[0].ParameterType,"Enabled");
+    private static readonly object DisabledTurn=Enum.Parse(SetTurnState.GetParameters()[0].ParameterType,"Disabled");
+    private static readonly System.Reflection.PropertyInfo Disabled = AccessTools.Property(typeof(CombatManager),"PlayerActionsDisabled");
+
+    internal bool SyncReplica(string snapshot)
+    {
+        if(!IsReplica || _leaving)return false;
+        if(snapshot=="leave")_replicaClosing=true;
+        else if(snapshot.Length>0)_incomingFrame=snapshot;
+        if(!_entered)return false;
+        if(_replicaClosing)
+        {
+            QueueReturn(new JsonObject());
+            return false;
+        }
+        if(_incomingFrame.Length==0)return ReplicaReady;
+        var manager=CombatManager.Instance;
+        if(manager.DebugOnlyGetState() is not {} combat || !ReferenceEquals(combat.RunState,State) ||
+            RunManager.Instance.ActionQueueSynchronizer.CombatState.ToString()!="PlayPhase" ||
+            Player?.PlayerCombatState==null || NCombatRoom.Instance==null || NPlayerHand.Instance==null)return false;
+        try
+        {
+            using var doc=JsonDocument.Parse(_incomingFrame);
+            var frame=doc.RootElement;
+            if(frame.GetProperty("key").GetString()!=_key || frame.GetProperty("scene").GetString()!=_encounterName)
+                throw new InvalidOperationException("mismatched combat");
+            _incomingFrame="";
+            ApplySnapshot(combat,frame);
+            if(!ReplicaReady)GD.Print($"[SpireFrontier] Native reinforcement synchronized round={combat.RoundNumber}");
+            ReplicaReady=true;
+            return true;
+        }
+        catch(Exception e)
+        {
+            GD.PrintErr($"[SpireFrontier] Replica fallback: {e}");
+            QueueReturn(new JsonObject());
+            return false;
+        }
+    }
+
+    private void ApplySnapshot(CombatState combat, JsonElement f)
+    {
+        var cm=CombatManager.Instance;
+        var room=NCombatRoom.Instance!;
+        var pc=Player!.PlayerCombatState!;
+        var team=f.GetProperty("team");
+        var foes=f.GetProperty("foes");
+        _catalog??=Loadout.Models();
+        _effects??=ModelDb.AllPowers.GroupBy(p=>p.Id.Entry).ToDictionary(g=>g.Key,g=>g.First());
+        combat.RoundNumber=f.GetProperty("round").GetInt32();
+        if(!ReplicaReady)
+        {
+            // Render the explorer and any quest companion. Never schedule their AI here.
+            for(int i=0;i<team.GetArrayLength();i++)
+            {
+                var row=team[i];
+                if(i==1){_actors[row.GetProperty("id").GetInt32()]=Player.Creature;continue;}
+                var other=Player.CreateForNewRun<Ironclad>(UnlockState.all,(ulong)(i+100));
+                other.Deck.Clear(silent:true);
+                foreach(var relic in other.Relics.ToArray())other.RemoveRelicInternal(relic,silent:true);
+                if(row.GetProperty("escort").GetBoolean())Escort=other;
+                State!.AddPlayerDebug(other,-1);
+                other.ResetCombatState();
+                combat.AddPlayer(other);
+                cm.AddCreature(other.Creature);
+                room.AddCreature(other.Creature);
+                ShowPartner(room,other.Creature);
+                _actors[row.GetProperty("id").GetInt32()]=other.Creature;
+            }
+            NCombatRoom.PositionPlayersAndPets(room.CreatureNodes.Where(n=>n.Entity.IsPlayer).ToList(),1f,false);
+        }
+        var remaining=combat.Enemies.ToList();
+        foreach(var row in foes.EnumerateArray())
+        {
+            int id=row.GetProperty("id").GetInt32();
+            var name=row.GetProperty("model").GetString();
+            string? slot=row.GetProperty("slot").GetString();
+            if(!_actors.TryGetValue(id,out var target))
+            {
+                target=remaining.FirstOrDefault(c=>!_actors.ContainsValue(c) && c.Monster!.Id.Entry==name && c.SlotName==slot);
+                if(target==null)
+                {
+                    var model=combat.Encounter!.AllPossibleMonsters.First(m=>m.Id.Entry==name);
+                    if(slot!=null && (slot.Length>64 || slot.Any(c=>!char.IsLetterOrDigit(c) && c!='_')))throw new InvalidDataException("slot");
+                    target=combat.CreateCreature(model.ToMutable(),CombatSide.Enemy,slot);
+                    combat.AddCreature(target);
+                    cm.AddCreature(target);
+                    room.AddCreature(target);
+                    target.Monster!.RollMove(combat.PlayerCreatures);
+                }
+                _actors.Add(id,target);
+            }
+            remaining.Remove(target);
+        }
+        ShowImpacts(f,room);
+        foreach(var old in remaining)
+        {
+            if(room.GetCreatureNode(old) is {} node)
+            {
+                node.StartDeathAnim(true);
+                room.RemoveCreatureNode(node);
+            }
+            cm.RemoveCreature(old);
+            combat.RemoveCreature(old);
+            foreach(var k in _actors.Where(p=>p.Value==old).Select(p=>p.Key).ToArray())_actors.Remove(k);
+        }
+        foreach(var row in team.EnumerateArray().Concat(foes.EnumerateArray()))
+            ApplyCreature(row,room);
+
+        var turn=f.GetProperty("turn").GetInt32();
+        if(turn>pc.TurnNumber+100)throw new InvalidDataException("turn");
+        bool newTurn=ReplicaReady && pc.TurnNumber<turn;
+        while(pc.TurnNumber<turn)pc.IncrementTurnNumber();
+        if(newTurn && NPlayerTurnBanner.Create(combat.RoundNumber) is {} banner)room.AddChild(banner);
+        pc.Energy=f.GetProperty("energy").GetInt32();
+        var ack=f.GetProperty("ack").GetInt32();
+        if(ack!=_lastAppliedAck)NPlayerHand.Instance!.CancelAllCardPlay();
+        _lastAppliedAck=ack;
+        _available.Clear();
+        ApplyPiles(combat,f.GetProperty("piles"),pc);
+        foreach(var item in f.GetProperty("hand").EnumerateArray())
+            if(_references.TryGetValue(item.GetProperty("id").GetInt32(),out var card))
+                _available[card]=item.GetProperty("playable").GetBoolean();
+        var potions=f.GetProperty("potions").EnumerateArray().Select(p=>p.GetProperty("id").GetInt32()).ToHashSet();
+        foreach(var (p,index) in _bottles)
+            if(!potions.Contains(index) && Player.Potions.Contains(p))Player.RemoveUsedPotionInternal(p);
+        _activeReplica=f.GetProperty("active").GetBoolean() && f.GetProperty("pick").GetArrayLength()==0;
+        combat.CurrentSide=f.GetProperty("enemy").GetBoolean() ? CombatSide.Enemy : CombatSide.Player;
+        Disabled.SetValue(cm,!_activeReplica);
+        SetTurnState.Invoke(room.Ui.EndTurnButton,[_activeReplica ? EnabledTurn : DisabledTurn]);
+        string caption=f.GetProperty("enemy").GetBoolean() ? "敌方行动" :
+            f.GetProperty("done").GetBoolean() ? "等待同伴" : $"结束第{combat.RoundNumber}回合";
+        if(caption!=_buttonText)
+        {
+            _buttonText=caption;
+            room.Ui.EndTurnButton.GetNode<MegaLabel>("Visuals/Label").SetTextAutoSize(caption);
+        }
+    }
+
+    private void ApplyCreature(JsonElement row,NCombatRoom room)
+    {
+        int id=row.GetProperty("id").GetInt32();
+        var unit=_actors[id];
+        var node=room.GetCreatureNode(unit);
+        int hp=row.GetProperty("hp").GetInt32(),max=row.GetProperty("max").GetInt32();
+        int block=row.GetProperty("block").GetInt32();
+        bool hurt=unit.CurrentHp>hp;
+        if(unit.MaxHp!=max)unit.SetMaxHpInternal(max);
+        if(unit.CurrentHp!=hp)unit.SetCurrentHpInternal(hp);
+        if(block>unit.Block)unit.GainBlockInternal(block-unit.Block);
+        if(block<unit.Block)unit.LoseBlockInternal(unit.Block-block);
+        var unused=unit.Powers.ToList();
+        foreach(var effect in row.GetProperty("effects").EnumerateArray())
+        {
+            string key=effect.GetProperty("id").GetString()!;
+            int n=effect.GetProperty("amount").GetInt32();
+            var power=unused.FirstOrDefault(v=>v.Id.Entry==key);
+            if(power!=null)
+            {
+                unused.Remove(power);
+                if(power.Amount!=n)power.SetAmount(n);
+            }
+            else if(_effects!.TryGetValue(key,out var canonical))
+            {
+                power=canonical.ToMutable();
+                if(effect.GetProperty("source") is {ValueKind:JsonValueKind.Number} from)
+                    power.Applier=_actors.GetValueOrDefault(from.GetInt32());
+                power.ApplyInternal(unit,n);
+            }
+        }
+        foreach(var obsolete in unused)obsolete.RemoveInternal();
+        if(unit.Monster is {} monster && row.GetProperty("move").GetString() is {} keyName &&
+           _moveKeys.GetValueOrDefault(id)!=keyName && monster.MoveStateMachine?.States.GetValueOrDefault(keyName) is MoveState move)
+        {
+            _moveKeys[id]=keyName;
+            monster.SetMoveImmediate(move,true);
+        }
+        int seq=row.GetProperty("seq").GetInt32();
+        var action=row.GetProperty("motion").GetString();
+        if(ReplicaReady && node!=null)
+        {
+            if(seq>_motions.GetValueOrDefault(id) && action is "Hit" or "Cast" or "Attack")node.SetAnimationTrigger(action);
+            else if(hurt)node.SetAnimationTrigger("Hit");
+        }
+        _motions[id]=seq;
+    }
+
+    private void ApplyPiles(CombatState combat,JsonElement piles,PlayerCombatState pc)
+    {
+        var hand=NPlayerHand.Instance!;
+        var desired=new Dictionary<CardPile,List<CardModel>>();
+        var live=new HashSet<int>();
+        foreach(var stack in piles.EnumerateArray())
+        {
+            var pile=pc.AllPiles.Single(p=>p.Type.ToString()==stack.GetProperty("name").GetString());
+            var cards=new List<CardModel>();
+            desired.Add(pile,cards);
+            foreach(var record in stack.GetProperty("cards").EnumerateArray())
+            {
+                int id=record.GetProperty("id").GetInt32();
+                if(!live.Add(id))throw new InvalidDataException("duplicate card");
+                var model=record.GetProperty("model").GetString()!;
+                if(!_references.TryGetValue(id,out var card) || card.GetType().Name!=model)
+                {
+                    card=combat.CreateCard(_catalog![model],Player!);
+                    _references[id]=card;
+                    int tier=record.GetProperty("tier").GetInt32();
+                    int level=record.GetProperty("level").GetInt32();
+                    for(int j=0;j<Math.Min(8,level);j++)
+                    {
+                        card.UpgradeInternal(silent:true);
+                        card.FinalizeUpgradeInternal();
+                    }
+                    // Rarity lookup needs the tier only. Do not reapply an empty CSV row.
+                    Cards[card]=new CardSpec(model,tier,[],[]);
+                }
+                foreach(var (name,variable) in card.DynamicVars)
+                    if(record.GetProperty("vars").TryGetProperty(name,out var number) && variable.BaseValue!=number.GetDecimal())
+                        variable.BaseValue=number.GetDecimal();
+                var words=record.GetProperty("keywords").EnumerateArray().Select(w=>(CardKeyword)w.GetInt32()).ToHashSet();
+                foreach(var word in card.Keywords.Except(words).ToArray())card.RemoveKeyword(word);
+                foreach(var word in words.Except(card.Keywords).ToArray())card.AddKeyword(word);
+                int cost=record.GetProperty("cost").GetInt32();
+                if(!card.EnergyCost.CostsX && card.EnergyCost.GetWithModifiers(CostModifiers.All)!=cost)
+                    card.EnergyCost.SetCustomBaseCost(cost);
+                cards.Add(card);
+            }
+        }
+        if(desired.Count!=pc.AllPiles.Count)throw new InvalidDataException("pile count");
+        var changed=desired.Where(pair=>!pair.Key.Cards.SequenceEqual(pair.Value)).ToList();
+        foreach(var (pile,cards) in changed)
+        {
+            if(pile==pc.Hand)
+                foreach(var c in pile.Cards.Except(cards).ToList())
+                    if(hand.GetCardHolder(c)!=null)hand.Remove(c);
+            pile.Clear();
+        }
+        foreach(var (pile,cards) in changed)
+        {
+            for(int i=0;i<cards.Count;i++)
+            {
+                var c=cards[i];
+                pile.AddInternal(c);
+                if(pile==pc.Hand && hand.GetCardHolder(c)==null)
+                {
+                    var visual=NCard.Create(c)!;
+                    var holder=hand.Add(visual,i);
+                    visual.UpdateVisuals(PileType.Hand,CardPreviewMode.Normal);
+                    holder.UpdateCard();
+                }
+            }
+            // Native counters advance by one on CardAddFinished. After a bulk
+            // replacement a remove completion clamps the counter to the pile.
+            pile.InvokeCardRemoveFinished();
+        }
+        foreach(var id in _references.Keys.Except(live).ToList())
+        {
+            var removed=_references[id];
+            Cards.Remove(removed);
+            if(combat.ContainsCard(removed))combat.RemoveCard(removed);
+            _references.Remove(id);
+        }
+        foreach(var c in pc.Hand.Cards)hand.GetCard(c)?.UpdateVisuals(PileType.Hand,CardPreviewMode.Normal);
+    }
+
+    internal void ReplicaOrder(GameAction action)
+    {
+        if(!_activeReplica || !ReplicaReady || _leaving || Player==null)return;
+        int Remote(uint? target)=>target.HasValue?_actors.FirstOrDefault(p=>p.Value.CombatId==target).Key:-1;
+        string op;
+        int id=-1,target=-1;
+        switch(action)
+        {
+            case PlayCardAction play:
+                var model=play.NetCombatCard.ToCardModelOrNull();
+                if(model==null || !_references.ContainsValue(model))return;
+                id=_references.First(p=>p.Value==model).Key;
+                target=Remote(play.TargetId);
+                op="play";
+                break;
+            case UsePotionAction potion:
+                if(Player.GetPotionAtSlotIndex((int)potion.PotionIndex) is not {} bottle || !_bottles.TryGetValue(bottle,out id))return;
+                op="potion";
+                target=Remote(potion.TargetId);
+                break;
+            case EndPlayerTurnAction:op="end";break;
+            default:return;
+        }
+        if(!_overlay.Call("replica_order",op,id,target).AsBool())
+        {
+            if(action is PlayCardAction)Callable.From(()=>NPlayerHand.Instance?.CancelAllCardPlay()).CallDeferred();
+            if(action is EndPlayerTurnAction && NCombatRoom.Instance is {} room)SetTurnState.Invoke(room.Ui.EndTurnButton,[EnabledTurn]);
+        }
+    }
+}
+
+[HarmonyPatch(typeof(ActionQueueSynchronizer),nameof(ActionQueueSynchronizer.RequestEnqueue))]
+internal static class ForwardReplicaOrders
+{
+    private static bool Prefix(GameAction action)
+    {
+        if(EngineSession.Current is not {IsReplica:true} replica)return true;
+        if(action is PlayCardAction or EndPlayerTurnAction or UsePotionAction)replica.ReplicaOrder(action);
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(NPlayerTurnBanner),nameof(NPlayerTurnBanner.Create))]
+internal static class ArrivalBanner
+{
+    private static void Prefix(ref int roundNumber)
+    {
+        if(EngineSession.Current is {IsReplica:true,ReplicaReady:false} replica)
+            roundNumber=replica.ArrivalRound;
+    }
+}
+
+// The owner has combat history for cards whose usability depends on prior actions.
+[HarmonyPatch]
+internal static class ReplicaCardAccess
+{
+    private static System.Reflection.MethodBase TargetMethod() => AccessTools.GetDeclaredMethods(typeof(CardModel))
+        .Single(m=>m.Name==nameof(CardModel.CanPlay) && m.GetParameters().Length==2);
+    private static void Postfix(CardModel __instance,ref bool __result)
+    {
+        if(EngineSession.Current is {IsReplica:true} replica && replica.CanUseReplicaCard(__instance,out var ok))
+            __result=ok;
+    }
+}

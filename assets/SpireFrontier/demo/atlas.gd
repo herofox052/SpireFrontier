@@ -180,7 +180,7 @@ func select(i):
 	elif i==g.s.pos:hint.text="当前位置"
 	elif not lit.has(i):hint.text="视野外   ·   已记录地形"
 	else:
-		var move="行动 −1" if i in near else "未相邻"
+		var move="点击前往" if i in near else "未相邻"
 		if i in near and ally_fighting(i):move="增援同伴   ·   下个回合加入"
 		hint.text=move
 	queue_redraw()

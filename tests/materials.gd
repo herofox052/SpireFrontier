@@ -13,7 +13,15 @@ func _initialize():
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","setup")
 	g.rng.seed=812
 	check(g.act("launch") and g.act("move",15),"plain")
-	check(g.s.steps==35 and g.s.stage=="map" and g.my().hp==60 and g.s.floor.is_empty(),"no event on plain")
+	check(not g.s.has("steps") and g.s.stage=="map" and g.my().hp==60 and g.s.floor.is_empty(),"no event on plain")
+	g.s.steps=-3
+	g.s.layout.steps=36
+	g.my().hp=1
+	check(g.restore(JSON.stringify(g.s)) and not g.s.has("steps") and not g.region().has("steps"),"remove obsolete fields")
+	for i in 100:
+		check(g.act("move",0) and g.act("move",15) and g.my().hp==1 and g.s.stage=="map","unlimited travel")
+	check(not g.act("move",15),"adjacency still required")
+	g.my().hp=60
 	check(g.act("move",0) and g.act("move",14) and g.s.stage=="event","story")
 	var idx=g.s.event_id
 	check(g.restore(JSON.stringify(g.s)) and g.s.event_id==idx,"save pending choice")
@@ -26,7 +34,7 @@ func _initialize():
 			g.my().hp=40
 			var def=g.region().events[event].choices[option] if option<2 else {}
 			check(g.act("event",option) and not g.act("event",option),"one choice")
-			check(g.my().hp==40+def.get("hp",0) and g.s.steps==33+def.get("steps",0),"choice costs")
+			check(g.my().hp==40+def.get("hp",0) and not def.has("steps") and not g.s.has("steps"),"choice costs")
 			if def.has("mentor"):
 				check(g.s.stage=="loot" and g.s.offers[0].size()==3 and g.s.offers[0].all(func(k):return g.card(k).who==def.mentor),"memory lesson")
 				check(g.act("pass"),"leave after memory")

@@ -43,7 +43,7 @@ func depart_battle():
 func current_status():
 	var on_map=s.stage in ["battle","map","loot","rescue","event"]
 	return {"stage":s.stage,"pos":s.pos if on_map else -1,"hp":s.party[0].hp if on_map else 0,
-		"max":maxhp(),"level":s.lv,"items":s.bag.size(),"done":s.stage=="battle" and s.party[0].done,"ready":s.get("ready",false),"steps":s.get("steps",0)}
+		"max":maxhp(),"level":s.lv,"items":s.bag.size(),"done":s.stage=="battle" and s.party[0].done,"ready":s.get("ready",false)}
 
 func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
@@ -74,7 +74,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-18/" if native_engine else "preview-18/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-19/" if native_engine else "preview-19/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -106,10 +106,10 @@ func setup(sheet):
 	# The same JSON is embedded in the native models. No edits to the player's CSV.
 	for id in world.monster_cards:
 		var def=world.monster_cards[id]
-		for t in (4 if def.has("element") else 1):
-			var stats=def.get("stats",[])
-			if def.has("element"):
-				stats=[def.cost,def.damage[t],def.hits,def.block[t],0,0,0,0,0,0,0,0,0,0,def.amount[t]]
+		for stat in ["damage","block","amount"]:
+			if not def.get(stat) is Array or def[stat].size()!=TIERS.size():return "怪物牌品质配置错误 "+id
+		for t in TIERS.size():
+			var stats=[def.cost,def.damage[t],def.hits,def.block[t],0,0,0,0,0,0,0,0,0,0,def.amount[t]]
 			var key=id+":"+str(t)
 			if cards.has(key) or stats.size()!=STATS.size():return "怪物牌配置错误 "+id
 			var tag="消耗" if def.get("exhaust",false) else "无"
@@ -300,6 +300,7 @@ func restore(text):
 	var loaded=JSON.parse_string(text)
 	if typeof(loaded)!=TYPE_DICTIONARY or loaded.get("schema",0)!=2: return false
 	s=integers(loaded)
+	s.erase("steps") # Retire pre-0.19 travel budgets without regenerating the map.
 	s.quest=s.get("quest","return" if "铁甲战士" in s.crew else "search")
 	if s.quest not in ["search","talk","return","done"]:return false
 	if not s.has("invite"):
@@ -315,6 +316,7 @@ func restore(text):
 	for k in s.bottles:
 		if not k in world.potions:return false
 	if s.has("layout"):
+		s.layout.erase("steps")
 		if not s.layout.has("fringe") and s.layout.has("cells") and s.layout.has("biomes"):
 			s.layout.fringe=Route.fringes(s.layout.cells,s.layout.biomes)
 		# Keep charted positions. Migrate retired public boss sites without rerolling a live battle.
@@ -576,9 +578,8 @@ func effect_text(k):
 	if card(k).id in ["WanderStrike","StrikeIronclad","StrikeSilent"]:return "造成 %d 点伤害。"%a[1]
 	if card(k).id in ["WanderDefend","DefendIronclad","DefendSilent"]:return "获得 %d 点格挡。"%a[3]
 	var def=world.monster_cards.get(card(k).id,{})
-	if def.has("element"):
+	if def.has("text"):
 		return def.text.replace("{Damage}",str(a[1])).replace("{Block}",str(a[3])).replace("{Power}",str(a[14]))+(" 消耗。" if def.exhaust else "")
-	if card(k).id=="FeralBite":return "造成 %d 点伤害 %d 次。获得 %d 点格挡。对小啃兽、蛮兽造成 1.5 倍伤害。"%[a[1],a[2],a[3]]
 	if card(k).id=="CrushingSweep":return "对所有敌人造成 %d 点伤害。"%a[1]
 	if card(k).id=="WayfarerElixir":return "恢复 %d 点生命，获得 %d 点能量。"%[a[11],a[10]]
 	if card(k).id=="Aggression":
@@ -649,7 +650,6 @@ func launch():
 	s.charted=[]
 	s.erase("roaming")
 	remember_sight(0)
-	s.steps=int(region().steps)+bonus("行动")
 	s.bag=s.potions.duplicate()
 	s.potions=[]
 	s.rescued=[]
@@ -747,10 +747,6 @@ func roll_encounter(index):
 func move(to,who,shared=null):
 	if not neighbors().has(to):return refuse("只能走到相连的地点")
 	s.pos=to
-	s.steps-=1
-	if s.steps<0:
-		for h in s.party:h.hp=maxi(0,h.hp-6)
-		if wiped():return finish(false)
 	var point=region().nodes[to]
 	var kind=point[3]
 	var first=not s.visited.has(to)
@@ -796,7 +792,7 @@ func move(to,who,shared=null):
 		"plain":pass
 		"rest":
 			var hp=my().hp
-			for h in s.party:h.hp=mini(maxhp(),h.hp+18)
+			for h in s.party:h.hp=mini(maxhp(),h.hp+18+bonus("营火回复"))
 			s.news="营火休整    生命 +%d"%(my().hp-hp)
 		"exit":s.news=""
 	return true
@@ -848,7 +844,6 @@ func loot(kind,enemy_id=""):
 
 func event_block(choice):
 	if my().hp+choice.get("hp",0)<=0:return "生命不足"
-	if choice.get("steps",0)<0 and s.steps+choice.steps<0:return "行动不足"
 	return ""
 
 func resolve_event(i):
@@ -856,11 +851,9 @@ func resolve_event(i):
 	if i<0 or i>options.size():return false
 	var choice=options[i] if i<options.size() else {}
 	var hp=choice.get("hp",0)
-	var steps=choice.get("steps",0)
 	var blocked=event_block(choice)
 	if blocked:return refuse(blocked)
 	my().hp=mini(maxhp(),my().hp+hp)
-	s.steps+=steps
 	s.stage="map"
 	s.erase("event_id")
 	s.news=choice.get("label","")

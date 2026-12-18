@@ -138,7 +138,7 @@ func detail(k):
 		if v.g.can_learn("FeralBite"):speech="两颗牙都在。看到左边那本书了吗？把牙嵌进去，等它自己合上。"
 		elif v.s.nibbit_tooth>0:speech="小啃兽的牙够锋利了。再带一颗蛮兽的牙回来，记住咬合的力道。"
 		elif v.s.mawler_tooth>0:speech="蛮兽的牙够沉。还缺一颗小啃兽的牙，去密林小径找找。"
-		elif (v.s.deck+v.s.stash).any(func(card):return v.g.simple(card)=="FeralBite:0"):
+		elif (v.s.deck+v.s.stash).any(func(card):return v.g.card(card).id=="FeralBite"):
 			speech="撕咬要快，收势要稳。牌磨坏了就放在右边的修复台上。"
 		return "烬锤   「"+speech+"」"
 	if k=="repair":return "修复一张卡牌    ·    石材 ×1"

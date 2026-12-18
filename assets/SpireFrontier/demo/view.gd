@@ -13,11 +13,19 @@ var swap_from=-1
 var shown=""
 var district=4
 var assist_tick:Callable
+var sync_mirror:Callable
+var replica=""
+var replica_failed=""
+var mirror_frame=""
+var mirror_picks=""
+var mirror_started=0
 var assisting=""
 var next_frame=0
 var squad_note:Label
 var aim=-1
 var last_foe_motion=""
+var impact_fight=""
+var impact_seq=0
 var last_hero_motion={}
 var resident=""
 var wanted=""
@@ -65,7 +73,8 @@ var building=0
 var tier=0
 var card_scroll={}
 var category=0
-var server_index=0
+var steam_api:Callable
+var invitation=""
 var search=""
 var current=""
 var notice=""
@@ -120,6 +129,7 @@ func _ready():
 			zoom=clampf(saved[2]/1000000.,.1,1.6)
 			camera_ready=true
 	net=Link.new(g)
+	net.transport=steam_api
 	reframe()
 	if not embedded:open_game()
 
@@ -152,6 +162,7 @@ func open_game():
 	if embedded and can_open.is_valid() and not can_open.call():return
 	opened=true
 	launcher.hide()
+	if invitation!="" and s.get("stage")=="camp":tab="net"
 	render()
 func close_game():
 	if net.live and tab!="leave":
@@ -217,7 +228,9 @@ func _process(_delta):
 		if embedded and can_open.is_valid():launcher.visible=can_open.call()
 		return
 	net.tick()
-	if inside_engine and assist_tick.is_valid():
+	if replica!="":
+		pump_replica()
+	elif inside_engine and assist_tick.is_valid():
 		if s.has("reinforcement"):
 			var key=s.battle_key
 			var fresh=key!=assisting
@@ -232,7 +245,7 @@ func _process(_delta):
 					var ally=body.team[1]
 					var status="等待选牌" if body.pick.size() else "已结束回合" if body.done else "行动中"
 					squad_note.text="同伴   %d / %d    %s"%[ally.hp,ally.max,"" if body.enemy else status]
-					net.send_obj({"t":"coframe","key":key,"body":body})
+					net.send_snapshot(key,payload)
 		elif assisting!="" and net.now()>=next_frame:
 			next_frame=net.now()+200
 			assist_tick.call("leave","")
@@ -242,7 +255,7 @@ func _process(_delta):
 		checkpoint()
 	if net.changed:
 		net.changed=false
-		if tab=="net" and net.live and not net.running:tab=""
+		if tab=="net" and net.live and not net.running and net.note in ["队友已加入","已加入，独立配装并准备"]:tab=""
 		render()
 
 func box(fill,border="45616a",radius=7):
@@ -522,6 +535,8 @@ func render():
 		page=0
 		confirming=false
 	if s.has("assist") and tab!="leave":
+		if sync_mirror.is_valid() and not net.frame.is_empty() and replica_failed!=s.assist.key:
+			begin_replica.call_deferred()
 		Native.new(self).support_view()
 		refreshing=false
 		return
@@ -603,14 +618,13 @@ func header():
 	else:
 		image(Motion.UI+"top_bar/top_bar_heart.tres",538,12,31,31)
 		native.caption("%d / %d"%[s.party[0].hp,g.maxhp()],570,7,96,39,17,RED)
-		native.caption("行动  %d"%s.steps,668,7,103,39,17)
 		if tab!="bag" and s.stage!="loot":
-			image("res://images/relics/bag_of_preparation.png",792,10,34,34)
-			native.caption("%d / %d"%[g.occupied(),g.capacity()],830,7,89,39,17,TEAL)
+			image("res://images/relics/bag_of_preparation.png",709,10,34,34)
+			native.caption("%d / %d"%[g.occupied(),g.capacity()],747,7,89,39,17,TEAL)
 	if s.stage=="camp" and tab=="":
 		native.caption(Camp.ZONES[district],319,5,198,40,21,GOLD)
 		if district!=4:button("‹ 营地总览",879,9,132,36,change_zone.bind(4),0,16)
-	var mode="已联机" if net.live else "等待加入" if net.hosting else "连接中" if net.guest else "双人联机"
+	var mode="已联机" if net.live else "等待加入" if net.hosting else "连接中" if net.guest else "好友邀请" if invitation!="" else "双人联机"
 	button(mode,1040,9,114,36,go.bind("net"),3 if net.live else 0,16)
 	button("玩法",1162,9,78,36,go.bind("help"),0,16)
 	if tab!="":button("返回交谈" if tab=="study" else "返回",1248,9,137,36,go.bind(fusion_from if tab=="fusion" else ""),0,16)
@@ -634,7 +648,7 @@ func footer():
 		var pos=mate.get("pos",-1)
 		var zone=g.ally_place(pos)
 		info="同伴   "+zone+"   "+{"battle":"战斗","loot":"搜刮","report":"已结算","camp":"整备","map":"探索","rescue":"营救","event":"事件"}.get(mate.stage,"")+"   "+("开战时生命 %d / %d"%[mate.hp,mate.max] if g.native_engine and mate.stage=="battle" else "生命 %d / %d"%[mate.hp,mate.max] if pos>=0 else ("已准备" if net.peer_ready else ""))
-	elif net.hosting:info=net.endpoint+"     房间码  "+net.code
+	elif net.hosting:info="等待 "+net.endpoint+" 加入"
 	tx(info,910,y-5,482,48,17,TEAL,2)
 
 func toggle_marks():
@@ -789,39 +803,63 @@ func open_work(i):
 func title(name,detail):
 	tx(name,65,87,1280,58,30,GOLD)
 	if detail:tx(detail,67,147,1310,38,18,DIM)
-func network():
-	title("双人远征","请在可信局域网内组队。")
-	panel(60,210,645,469)
-	panel(735,210,645,469)
-	tx("创建房间",95,235,505,45,27,TEAL)
-	tx("选择朋友能访问的本机 IPv4，房间使用 TCP 28742。",95,293,575,46,18,IVORY,0,true)
-	var addr=net.addresses[server_index%net.addresses.size()]
-	button(addr+"    切换网卡",95,363,540,50,cycle_addr).disabled=net.hosting or net.guest
-	tx("127.0.0.1 仅供本机双开测试。" if addr=="127.0.0.1" else "将上面的地址和创建后的 8 位房间码告诉朋友。",95,424,560,45,17,GOLD)
-	if net.hosting:
-		tx("房间码    "+net.code,95,478,550,55,29,GOLD)
-		button("关闭房间",95,566,540,60,disconnect_lan,2)
+func steam_invited(friend_name):
+	invitation=friend_name
+	launcher.text="远征邀请   F8"
+	if not opened or inside_engine or net.live or net.hosting or net.guest:return
+	if s.get("stage")=="camp" and tab in ["","net"]:go("net")
 	else:
-		button("创建房间",95,566,540,60,start_host,1).disabled=net.guest or s.stage!="camp"
-	tx("加入朋友",770,235,544,45,27,TEAL)
-	tx("请使用相同版本的 Mod、卡牌表与地图数据。",770,293,556,46,18)
-	var ip=edit(net.endpoint if net.guest else "","房主 IPv4",770,360,535)
-	var code=edit("","8 位房间码",770,431,535)
-	code.max_length=8
-	tx("加入后点「准备出发」，由房主开始。",770,501,552,42,17,DIM)
-	if net.guest:button("断开连接",770,566,535,60,disconnect_lan,2)
-	else:button("加入房间",770,566,535,60,start_join.bind(ip,code),1).disabled=net.hosting or s.stage!="camp"
-	tx("中途断开后，双方可继续各自的单人进度。重新联机须先回营。",65,685,1300,42,18,GOLD,1)
-func cycle_addr():
-	server_index=(server_index+1)%net.addresses.size()
+		notice="收到 Steam 好友邀请，回营后可加入。"
+		render()
+
+func connect_friend(id):
+	if net.connect_friend(id):
+		invitation=""
+		launcher.text="雾境远征   F8"
 	render()
-func start_host():
-	net.host(net.addresses[server_index])
-	render()
-func start_join(ip,pin):
-	net.join(ip.text.strip_edges(),pin.text.strip_edges())
-	render()
-func disconnect_lan():
+
+func network():
+	title("双人远征","Steam 好友")
+	if net.hosting or net.guest:
+		panel(332,222,776,406,"10232ff2","987c54",15)
+		tx("已组队" if net.live else "等待好友接受邀请" if net.hosting else "正在连接",369,263,702,52,25,TEAL,1)
+		tx(net.endpoint,365,333,710,60,32,GOLD,1)
+		tx("各自准备牌组，由房主带队出发。" if net.live and not net.running else "可以分路探索，也可以在同一地点并肩作战。",366,407,708,60,19,IVORY,1)
+		button("离开队伍" if net.live else "关闭房间" if net.hosting else "取消连接",535,508,370,58,disconnect_friend,2,20)
+		return
+	if s.stage!="camp":
+		tx("请先回到营地，再邀请或加入好友。",163,346,1110,66,26,GOLD,1)
+		return
+	var result=net.steam("friends")
+	var friends=result.get("friends",[])
+	friends.sort_custom(func(a,b):return a.playing if a.playing!=b.playing else a.name.naturalnocasecmp_to(b.name)<0)
+	panel(72,201,767,486,"10232ff2","537176",14)
+	tx("在线好友    %d"%friends.size(),106,216,416,53,24,TEAL)
+	button("刷新",680,225,123,37,render,0,16)
+	if friends.is_empty():
+		tx(result.get("error","暂无在线好友"),120,343,661,144,20,IVORY,1,true)
+	else:
+		var previous=begin_scroll("friends",98,284,721,375,friends.size()*76)
+		for i in friends.size():
+			var f=friends[i]
+			var y=76*i
+			panel(3,y+1,688,67,"183644" if f.playing else "132b38","486462",9)
+			tx(f.name,22,y+4,479,33,19,IVORY)
+			tx("正在玩杀戮尖塔 2" if f.playing else "在线",23,y+34,477,26,15,TEAL if f.playing else DIM)
+			var invite_button=button("邀请",532,y+12,136,45,connect_friend.bind(f.id),1,18)
+			invite_button.mouse_filter=Control.MOUSE_FILTER_PASS
+		book=previous
+	panel(865,201,503,486,"10232ff2","987c54",14)
+	tx("收到的邀请",898,220,428,46,24,GOLD)
+	ornament(1115,299,299)
+	if invitation!="":
+		tx(invitation,890,339,454,66,25,TEAL,1)
+		tx("邀请你加入双人远征",890,407,454,51,20,IVORY,1)
+		button("加入远征",955,525,322,57,connect_friend.bind(""),1,21)
+	else:
+		tx("在 Steam 聊天中接受好友的邀请，\n然后回到这里加入远征。",884,362,463,120,20,IVORY,1,true)
+	tx("双方需要使用相同版本的 Mod 和卡牌表。",150,698,1150,42,17,DIM,1)
+func disconnect_friend():
 	net.stop()
 	tab=""
 	render()
@@ -1022,7 +1060,7 @@ func imprint():
 	var ids=g.world.monster_cards.keys()
 	var id=ids[chosen]
 	var data=g.world.monster_cards[id]
-	tier=clampi(tier,0,3 if data.has("element") else 0)
+	tier=clampi(tier,0,g.TIERS.size()-1)
 	var key=id+":"+str(tier)
 	title("兽印台","")
 	var native=Native.new(self)
@@ -1043,13 +1081,13 @@ func imprint():
 		area.mouse_filter=Control.MOUSE_FILTER_PASS
 		Motion.bind(area,line,1.02)
 	book=previous
-	for t in (4 if data.has("element") else 1):
+	for t in g.TIERS.size():
 		button(g.TIERS[t],482+99*t,195,93,40,inspect_power.bind(chosen,t),3 if tier==t else 0,16)
 	var piece=native.card_face(book,key,g.fee_text(key))
 	piece.position=Vector2(675,462)
 	piece.scale=Vector2.ONE*.85
 	Motion.bind(native.hit(g.cname(key),540,264,270,389,func():pass,g.describe(key)),piece,1.055)
-	tx("普通牌由材料学习，升阶消耗两张同名同品质牌" if data.has("element") else "野兽的咬合之力",452,674,449,44,16,DIM,1)
+	tx("普通牌由材料学习，升阶消耗两张同名同品质牌",452,674,449,44,16,DIM,1)
 	panel(914,184,449,535,"10212cf1","97714b")
 	tx("学习材料",940,203,391,44,23,GOLD,1)
 	ornament(1138,259,316)
@@ -1376,6 +1414,89 @@ func engine_page():
 	if not engine_queued:
 		engine_queued=true
 		begin_native.call_deferred()
+
+func begin_replica():
+	if inside_engine or not s.has("assist") or net.frame.is_empty() or replica_failed==s.assist.key:return
+	var f=net.frame
+	var enemy=g.world.native_encounters.find_key(f.scene)
+	if enemy==null:return
+	var req=g.engine_request({"enemy":{"id":enemy},"pos":s.assist.to,"battle_key":s.assist.key})
+	req.replica=true
+	req.round=f.round
+	replica=f.key
+	mirror_frame=""
+	mirror_picks=""
+	mirror_started=net.now()
+	inside_engine=true
+	book.hide()
+	squad_note=Label.new()
+	squad_note.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	squad_note.add_theme_font_override("font",font)
+	squad_note.add_theme_font_size_override("font_size",18)
+	squad_note.add_theme_constant_override("outline_size",5)
+	squad_note.add_theme_color_override("font_color",Color(GOLD))
+	squad_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	squad_note.position=Vector2(466,77)
+	squad_note.size=Vector2(508,38)
+	squad_note.text="正在同步战斗"
+	field.add_child(squad_note)
+	launch_engine.call(JSON.stringify(req))
+
+func pump_replica():
+	if not s.has("assist") or s.assist.key!=replica or net.frame.is_empty() or not net.live:
+		sync_mirror.call("leave")
+		return
+	var f=net.frame
+	var changed=net.frame_text!=mirror_frame
+	mirror_frame=net.frame_text
+	if not sync_mirror.call(mirror_frame if changed else ""):
+		if net.now()-mirror_started>25000:sync_mirror.call("leave")
+		return
+	squad_note.text="第 %d 回合   ·   "%f.round+("敌方行动" if f.enemy else "等待同伴" if f.done else "同伴已结束回合" if f.team[0].done else "协同作战")
+	var picking=not f.pick.is_empty()
+	var signature=str(f.choice)+"/"+str(f.ack)+"/"+str(page) if picking else ""
+	if mirror_picks==signature:return
+	if mirror_picks=="" or page*7>=f.pick.size():page=0
+	mirror_picks=signature
+	if is_instance_valid(book) and book!=field:book.queue_free()
+	book=Control.new()
+	book.size=V
+	field.add_child(book)
+	if not picking:
+		book.hide()
+		return
+	panel(0,0,1440,810,"071825da","071825da",0)
+	var blocker=book.get_child(-1)
+	blocker.mouse_filter=Control.MOUSE_FILTER_STOP
+	tx("选择卡牌    %d / %d"%[f.count,f.max],430,98,580,57,26,GOLD,1)
+	var count=mini(7,f.pick.size()-page*7)
+	for i in count:
+		var c=f.pick[page*7+i]
+		var x=720+(i-(count-1)*.5)*183
+		var cb=net.send_order.bind("choose",c.id)
+		if g.valid_card(c.key):
+			var piece=Native.new(self).card_face(book,c.key,str(c.fee))
+			piece.position=Vector2(x,376 if c.chosen else 410)
+			piece.scale=Vector2.ONE*.62
+			Motion.bind(Native.new(self).hit(c.title,x-88,225,176,360,cb,g.describe(c.key)),piece,1.12)
+		else:button(c.title,x-87,363,174,68,cb,1 if c.chosen else 0)
+	if page>0:button("上一页",290,658,154,49,turn_page.bind(-1))
+	if f.pick.size()>(page+1)*7:button("下一页",994,658,154,49,turn_page.bind(1))
+	button("确认选择",610,651,220,60,net.send_order.bind("choose"),1,20).disabled=f.count<f.min
+
+func replica_order(op,id,target):
+	if replica!="" and s.has("assist") and s.assist.key==replica:return net.send_order(op,id,target)
+	return false
+
+func replica_return():
+	if s.has("assist"):replica_failed=replica
+	replica=""
+	inside_engine=false
+	if is_instance_valid(squad_note):squad_note.queue_free()
+	tab=""
+	page=0
+	checkpoint()
+	render()
 
 func retry_native():
 	start_error=""

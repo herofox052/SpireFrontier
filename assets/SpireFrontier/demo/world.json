@@ -12,7 +12,6 @@
         2,
         1
       ],
-      "steps": 18,
       "nodes": [
         [
           "南岸渡口",
@@ -269,7 +268,6 @@
       ],
       "generator": {
         "raiders": true,
-        "steps": 36,
         "places": {
           "0": [
             "林心渡口",
@@ -593,15 +591,14 @@
         {
           "name": "风过吊桥",
           "portrait": "slippery_bridge",
-          "text": "猎人在树干上刻了一条近路。\n桥下的旧背篓里，似乎还装着什么。",
+          "text": "桥头的石缝里渗出清泉。\n桥下的旧背篓里，似乎还装着什么。",
           "choices": [
             {
-              "label": "抄近路",
-              "steps": 3
+              "label": "掬水解渴",
+              "hp": 4
             },
             {
               "label": "翻找背篓",
-              "steps": -1,
               "material": "herb",
               "count": 5
             }
@@ -614,8 +611,7 @@
           "choices": [
             {
               "label": "烤火歇脚",
-              "hp": 6,
-              "steps": 1
+              "hp": 6
             },
             {
               "label": "收集内芯",
@@ -649,8 +645,9 @@
               "mentor": "猎人"
             },
             {
-              "label": "循迹抄近路",
-              "steps": 1
+              "label": "采集足迹旁的药草",
+              "material": "herb",
+              "count": 2
             }
           ]
         }
@@ -1227,7 +1224,7 @@
     ],
     "巡林人·萨因": [
       "沿渡口的石阶往回走。",
-      "行动",
+      "营火回复",
       4
     ],
     "铁匠·烬锤": [
@@ -1593,27 +1590,33 @@
     "FeralBite": {
       "name": "撕咬",
       "art": "bite.png",
-      "stats": [
-        1,
+      "recipe": {
+        "nibbit_tooth": 1,
+        "mawler_tooth": 1
+      },
+      "kind": "攻击",
+      "cost": 1,
+      "hits": 2,
+      "damage": [
         2,
+        3,
+        4,
+        5
+      ],
+      "block": [
         2,
-        2,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
+        3,
+        4,
+        5
+      ],
+      "amount": [
         0,
         0,
         0,
         0
       ],
-      "recipe": {
-        "nibbit_tooth": 1,
-        "mawler_tooth": 1
-      }
+      "exhaust": false,
+      "text": "造成 {Damage} 点伤害 2 次。获得 {Block} 点格挡。对小啃兽、蛮兽造成 1.5 倍伤害。"
     }
   },
   "craft": {

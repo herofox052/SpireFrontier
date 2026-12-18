@@ -36,7 +36,6 @@ func _initialize():
 	for j in 5:check(abs(histogram[j+1]-counts[j]*200)<240,"histogram "+str(j))
 	for key in g.stock_keys():g.s[key]=100
 	for id in g.world.monster_cards:
-		if id=="FeralBite":continue
 		g.s.stash.clear()
 		for i in 3:check(g.act("learn",id),"learn "+id)
 		check(g.act("fuse","stash/0,stash/1,stash/2") and g.s.stash==[id+":1"],"fuse "+id)

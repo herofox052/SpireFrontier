@@ -129,6 +129,7 @@ public static class ForestDamage
         if (EngineSession.Current is not {} session || !ReferenceEquals(target.CombatState?.RunState,session.State)) return;
         var mark=Classify(target,dealer,props,cardSource);
         Marks.AddOrUpdate(results,mark);
+        session.RecordImpact(results);
         bool tick=IsTick(target,dealer,props,cardSource);
 #if FRONTIER_TEST
         if (tick) Godot.GD.Print("SF_TEST POISON TICK "+mark);

@@ -31,6 +31,7 @@ internal sealed partial class EngineSession
     private readonly CanvasLayer _overlay;
     private readonly string _input;
     private string _key = "";
+    private string _encounterName="";
     private int _max;
     private bool _won;
     private bool _leaving;
@@ -44,6 +45,7 @@ internal sealed partial class EngineSession
         if (Current != null) return;
         if (RunManager.Instance.IsInProgress || NGame.Instance?.MainMenu == null)
         {
+            if(overlay.Get("replica").AsString()!=""){overlay.Call("replica_return");return;}
             overlay.Call("engine_return", "{\"error\":\"原版局仍在运行，请先回到主菜单。\"}");
             return;
         }
@@ -63,7 +65,9 @@ internal sealed partial class EngineSession
             _key = request.GetProperty("key").GetString()!;
             Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 200) / 100m;
             _max = request.GetProperty("max").GetInt32();
-            var encounterName = request.GetProperty("encounter").GetString();
+            var encounterName = _encounterName = request.GetProperty("encounter").GetString()!;
+            IsReplica = request.TryGetProperty("replica", out var mirror) && mirror.GetBoolean();
+            if(IsReplica) ArrivalRound=request.GetProperty("round").GetInt32();
             var encounter = ForestLineup.Resolve(encounterName) ?? ModelDb.AllEncounters.FirstOrDefault(e => e.GetType().Name == encounterName)
                 ?? throw new InvalidOperationException($"Unknown encounter: {encounterName}");
             var old = SaveManager.Instance.Progress;
@@ -81,7 +85,7 @@ internal sealed partial class EngineSession
             Player.Creature.SetMaxHpInternal(_max);
             Player.Creature.SetCurrentHpInternal(request.GetProperty("hp").GetInt32());
 
-            if (request.TryGetProperty("escort", out var escort) && escort.GetBoolean())
+            if (!IsReplica && request.TryGetProperty("escort", out var escort) && escort.GetBoolean())
                 Escort = CreateEscort();
             State = RunState.CreateForNewRun(Escort == null ? [Player] : [Player, Escort], [ModelDb.Act<Overgrowth>().ToMutable()], [],
                 GameMode.Standard, isCustom: true, ascensionLevel: 0, seed: _key[..10].ToUpperInvariant());
@@ -104,8 +108,9 @@ internal sealed partial class EngineSession
             // history and performs the normal enter / preload / combat lifecycle.
             await run.EnterMapCoordDebug(State.Map.StartingMapPoint.coord, encounter.RoomType,
                 model: encounter.ToMutable(), showTransition: false);
+            _entered=true;
 #if FRONTIER_TEST
-            EngineProbe.Entered(this);
+            if (!IsReplica) EngineProbe.Entered(this);
 #endif
         }
         catch (Exception ex)
@@ -133,6 +138,7 @@ internal sealed partial class EngineSession
     internal void Complete(bool win)
     {
         if (_leaving || Player == null) return;
+        if (IsReplica) { QueueReturn(new JsonObject()); return; }
         bool victory = win;
         win &= Player.Creature.CurrentHp > 0;
         var used = new JsonArray();
@@ -206,6 +212,11 @@ internal sealed partial class EngineSession
         Detach();
         Current = null;
         if (!GodotObject.IsInstanceValid(_overlay)) return;
+        if(IsReplica)
+        {
+            _overlay.Call("replica_return");
+            return;
+        }
         _overlay.Call("engine_return", report.ToJsonString());
 #if FRONTIER_TEST
         EngineProbe.Returned(_overlay, report);
