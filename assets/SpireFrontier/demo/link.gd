@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf21-1"
+const PROTOCOL="sf22-1"
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
 var peers={}
@@ -260,13 +260,11 @@ func receive_loadout(d,c):
 	m.s.clue=d.get("clue",false)
 	if not m.s.clue is bool or not m.s.invite is String:return false
 	if m.s.invite!="" and (m.s.invite not in m.Jobs.INVITES or m.s.invite in m.s.crew):return false
-	if m.s.relics.size()>m.RELIC_LIMIT or not d.get("vault",[]) is Array or d.get("vault",[]).size()>m.world.relics.size():return false
-	var owned={}
+	if m.s.relics.size()>m.RELIC_LIMIT or not d.get("vault",[]) is Array:return false
 	for key in m.s.relics+d.get("vault",[]):
 		if not key is String:return false
 		var id=key.get_slice(":",0)
-		if id in owned or not m.world.relics.has(id) or m.grade(key) not in m.choices(id) or key!=id+":"+str(m.grade(key)):return false
-		owned[id]=true
+		if not m.world.relics.has(id) or m.grade(key) not in m.choices(id) or key!=id+":"+str(m.grade(key)):return false
 	m.s.vault=d.get("vault",[])
 	m.s.quest=d.get("quest","return" if "铁甲战士" in m.s.crew else "search")
 	if m.s.quest not in ["search","return","done"] or (m.s.quest=="search")==("铁甲战士" in m.s.crew):return false

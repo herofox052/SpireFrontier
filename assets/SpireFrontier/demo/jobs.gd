@@ -143,9 +143,9 @@ static func interact(g,op,arg):
 			var key=job[3]
 			var t=g.grade(key)
 			if rep<10:return g.refuse("声望不足")
-			if (s.relics+s.vault).any(func(k):return k.get_slice(":",0)==key.get_slice(":",0) and g.grade(k)>=t):return g.refuse("已有同等或更高品质的遗物")
 			if not g.pay(2+t,0,1+2*t):return false
+			var worn=s.relics.size()<g.RELIC_LIMIT
 			g.equip(key)
-			s.news=("已装备 " if key in s.relics else "已入藏 ")+g.item_title(key)
+			s.news=("已装备 " if worn else "已入藏 ")+g.item_title(key)
 		_:return false
 	return true

@@ -119,6 +119,7 @@ internal static class EngineProbe
     }
     private static async Task QuadStart()
     {
+        Data["relics"]=new Godot.Collections.Array{"anchor:0","anchor:1"};
         Net.Set("transport",Callable.From<string,string,byte[],Dict>(Bridge));
         var deck=Data["deck"].AsGodotArray();
         Data["lv"]=6;
@@ -623,7 +624,8 @@ internal static class EngineProbe
             var bag=Data["bag"].AsGodotArray();
             await Send("field_wear",bag.IndexOf("vajra:1"),"map");
             if(!Data["relics"].AsGodotArray().Contains("vajra:1")) throw new Exception("field wear");
-            await Send("field_stow",1,"map");
+            await Send("field_stow",Data["relics"].AsGodotArray().IndexOf("vajra:1"),"map");
+            if(Tag.Contains("quad") && (Data["relics"].AsGodotArray().Count!=2 || G.Call("bonus","初始格挡").AsInt32()!=15)) throw new Exception("field anchors");
             View.Call("act","fire_repair","deck/0");
             await Until(()=>Net.Get("pending").AsInt64()==0 && Data["fire"].AsInt32()==1,"fire repair",350);
             if(G.Call("carried","stone").AsInt32()!=9-Peer*3 ||
@@ -947,7 +949,7 @@ internal static class EngineProbe
             }
             if (Tag.StartsWith("wander"))
             {
-                if (Data["deck"].AsGodotArray().Count!=18 || Data["stash"].AsGodotArray().Count!=0)
+                if (Data["deck"].AsGodotArray().Count!=18 || Data["stash"].AsGodotArray().Count!=12)
                     throw new Exception("starter");
                 if (Tag.Contains("img"))
                 {
@@ -1088,13 +1090,14 @@ internal static class EngineProbe
             if (Host || Guest) { await PairedStart(); return; }
             if (Tag.StartsWith("way"))
             {
+                Data["relics"]=new Godot.Collections.Array{"anchor:0","anchor:1"};
                 Act("launch");
                 FixturePool("inklet");
                 Data["layout"].AsGodotDictionary()["rings"].AsGodotArray()[1]=11;
                 Data["party"].AsGodotArray()[0].AsGodotDictionary()["hp"]=42;
                 var cards=Data["deck"].AsGodotArray();
                 cards.Clear();
-                foreach(var k in new[]{"CrushingSweep:3","WayfarerElixir:3","WanderDefend:0~0","CrushingSweep:0","WanderDefend:1~i"})cards.Add(k);
+                foreach(var k in new[]{"CrushingSweep:3+","WayfarerElixir:3+","WanderDefend:0~0","CrushingSweep:0","WanderDefend:1~i"})cards.Add(k);
                 Act("move",1);
                 return;
             }
@@ -1780,7 +1783,7 @@ internal static class EngineProbe
             {
                 var targets=state.HittableEnemies.ToArray();
                 var elixir=hand.Single(c=>c is WayfarerElixir);
-                var strike=hand.Single(c=>c is CrushingSweep && c.DynamicVars.Damage.BaseValue==8);
+                var strike=hand.Single(c=>c is CrushingSweep && c.DynamicVars.Damage.BaseValue==13);
                 var opener=hand.Single(c=>c is CrushingSweep && c.DynamicVars.Damage.BaseValue==5);
                 var broken=hand.Single(c=>c.Keywords.Contains(MegaCrit.Sts2.Core.Entities.Cards.CardKeyword.Unplayable));
                 GD.Print($"SF_TEST special {elixir.Title} {strike.Title} {broken.Title} monsters={targets.Length} HP={string.Join(",",targets.Select(t=>t.MaxHp))}");
@@ -1791,20 +1794,21 @@ internal static class EngineProbe
                 }
                 var energy=pc.Energy;
                 var hp=player.Creature.CurrentHp;
+                if(player.Creature.Block!=15)throw new Exception("stacked anchors "+player.Creature.Block);
                 queue.RequestEnqueue(new PlayCardAction(elixir,null));
                 await Until(()=>pc.Energy==energy+3,"elixir energy");
-                if(player.Creature.CurrentHp!=hp+2)throw new Exception("elixir health");
+                if(player.Creature.CurrentHp!=hp+3)throw new Exception("elixir health");
                 queue.RequestEnqueue(new PlayCardAction(opener,null));
                 await Until(()=>targets.All(t=>t.CurrentHp==t.MaxHp-1 && !t.HasPower<MegaCrit.Sts2.Core.Models.Powers.SlipperyPower>()),"slippery");
                 queue.RequestEnqueue(new PlayCardAction(strike,null));
-                await Until(()=>targets.All(t=>t.CurrentHp==t.MaxHp-9),"aoe");
+                await Until(()=>targets.All(t=>t.CurrentHp==t.MaxHp-14),"aoe");
                 await CreatureCmd.GainBlock(targets[0],5m,MegaCrit.Sts2.Core.ValueProps.ValueProp.Move,null);
                 if(targets[0].Block!=10)throw new Exception("enemy block");
                 var turn=pc.TurnNumber;
                 queue.RequestEnqueue(new EndPlayerTurnAction(player,turn));
                 await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","scaled damage");
                 GD.Print($"SF_TEST scaled damage hp={player.Creature.CurrentHp}");
-                if(player.Creature.CurrentHp!=26)throw new Exception("Expected 44+6-24");
+                if(player.Creature.CurrentHp!=36)throw new Exception("Expected 45+15-24");
                 GD.Print("SF_TEST SPECIAL PASS");
                 await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
                 await CombatManager.Instance.CheckWinCondition();
@@ -1986,7 +1990,7 @@ internal static class EngineProbe
                 view.Call("go","study");
                 await Capture("qlearn");
                 await Click(121,259);
-                if(Data["stash"].AsGodotArray().Count!=1) throw new Exception("lesson click");
+                if(Data["stash"].AsGodotArray().Count!=13) throw new Exception("lesson click");
                 await Delay(.6);
                 Data["rep"].AsGodotDictionary()["铁甲战士"]=30;
                 view.Call("render");
@@ -1998,7 +2002,7 @@ internal static class EngineProbe
                 await Capture("qscroll");
                 await Click(121,259);
                 await Delay(.6);
-                if(view.Get("book").As<Node>().GetNode<ScrollContainer>("Scroll_study").ScrollVertical<470 || Data["stash"].AsGodotArray().Count!=2)
+                if(view.Get("book").As<Node>().GetNode<ScrollContainer>("Scroll_study").ScrollVertical<470 || Data["stash"].AsGodotArray().Count!=14)
                     throw new Exception("scrolled lesson");
                 GD.Print("SF_TEST SCROLL PASS");
                 view.Call("go","deck");
@@ -2012,7 +2016,7 @@ internal static class EngineProbe
                 var deck=Data["deck"].AsGodotArray();
                 var stash=Data["stash"].AsGodotArray();
                 if (Stage!="report" || deck.Count!=19 || !deck.Any(k=>k.AsString()=="FeralBite:0!hearth~1") ||
-                    deck.Any(k=>k.AsString()=="WanderDefend:0") || stash.Count!=1 || stash[0].AsString()!="Backflip:0!hearth+" ||
+                    deck.Any(k=>k.AsString()=="WanderDefend:0") || stash.Count!=13 || stash[12].AsString()!="Backflip:0!hearth+" ||
                     Data["bag"].AsGodotArray().Count!=0)throw new Exception("hearth settlement");
                 if (Tag.Contains("img"))
                 {

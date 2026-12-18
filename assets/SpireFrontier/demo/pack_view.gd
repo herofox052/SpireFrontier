@@ -164,6 +164,12 @@ func inspect(i):
 		native.caption(g.item_title(k),10,249,418,46,23,tone)
 		v.ornament(219,307,274)
 		var text=g.describe(k)
+		if g.is_relic(k) and not mat:
+			var copies=s.relics.filter(func(key):return key.get_slice(":",0)==k.get_slice(":",0))
+			if copies.size()>1:
+				var combined=0
+				for key in copies:combined+=g.relic_power(key)
+				text+="\n已装备 %d 件   ·   合计 +%d"%[copies.size(),combined]
 		if mat:
 			var tips={"stone":"升级设施、修复卡牌","herb":"酿制药水、升级药房","ore":"升级各类营地设施","essence":"学习力量、锻造遗物","energy":"学习力量、升级设施","wind":"风系敌人掉落，部分传说与神话卡的学习材料"}
 			text=tips.get(mat,g.describe(k))
@@ -179,11 +185,11 @@ func inspect(i):
 			var block=g.make_block(next,false)
 			native.caption("升至"+g.TIERS[g.grade(next)]+"   ·   "+g.compact_text(next),10,378,418,31,16,v.C[g.grade(next)])
 			native.caption("    ".join(parts),10,410,418,31,15,v.IVORY)
-			var forge=v.button(block if block else "升阶",112,452,214,39,v.act.bind("forge",next),1,16)
+			var forge=v.button(block if block else "升阶",112,452,214,39,v.act.bind("forge_at",item.zone+"/"+str(item.idx)),1,16)
 			forge.disabled=block!=""
 		else:hint="已达最高品质"
 	elif relics and s.stage in ["map","loot"]:
-		hint="点击卸入背包" if item.zone=="relics" else "点击替换同名遗物" if g.equipped_index(k)>=0 else "点击装备"
+		hint="点击卸入背包" if item.zone=="relics" else "点击装备"
 	elif item.zone=="bag" and g.is_relic(k):hint="点击装备" if s.stage in ["map","loot"] else "战斗结束后可装备"
 	elif item.zone=="bag" and potion:hint="点击使用" if s.stage=="battle" or k.get_slice(":",0)=="blood_potion" else "战斗中使用"
 	elif item.zone=="bag" and g.is_card(k) and s.stage=="map":hint="点击加入牌组"

@@ -56,6 +56,7 @@ public sealed class WayfarerElixir : CustomCardModel
     public override List<(string, string)> Localization =>
         [("title", "游荡者的秘药"), ("description", "恢复 [green]{Heal}[/green] 点生命。\n获得 [gold]{Energy}[/gold] 点能量。")];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new HealVar(1), new EnergyVar(1)];
+    protected override void OnUpgrade() => DynamicVars["Heal"].UpgradeValueBy(1);
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.TriggerAnim(Owner.Creature,"Cast",.12f);
@@ -71,6 +72,8 @@ public sealed class CrushingSweep : CustomCardModel
     public override List<(string, string)> Localization =>
         [("title", "猛击"), ("description", "对所有敌人造成 [blue]{Damage}[/blue] 点伤害。")];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5m, ValueProp.Move)];
+    // The expedition applies the CSV row for the actual tier after the native upgrade.
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2);
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)

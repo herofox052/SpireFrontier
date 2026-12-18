@@ -54,14 +54,14 @@ func _initialize():
 	check(g.relic_limit()==3 and g.act("launch") and g.relic_limit()==10,"slots")
 	g.s.bag.append_array(["vajra:1","anchor:2","strawberry:1"])
 	check(not g.act("field_wear",0) and g.act("field_wear",2) and g.s.relics.size()==4,"four equipped")
-	check(g.act("field_wear",2) and g.s.relics[0]=="anchor:2" and g.s.bag[2]=="anchor:0","in-place exchange")
-	check(not g.act("drop",2) and g.act("field_wear",3) and g.maxhp()==71,"protect old and grow")
+	check(g.act("field_wear",2) and g.s.relics[4]=="anchor:2" and g.bonus("初始格挡")==19,"stacked relics")
+	check(g.act("field_stow",0) and not g.act("drop",3) and g.act("field_wear",2) and g.maxhp()==71,"protect old and grow")
 	g.my().hp=70
 	check(g.act("field_stow",4) and g.my().hp==60,"clamp on stow")
 	var field=JSON.stringify(g.s)
 	check(g.act("abandon") and g.s.relics==["anchor:0","blood_vial:1","lantern:0"] and g.s.vault==["vajra:0"],"defeat")
 	check(g.restore(field) and g.act("move",4) and g.act("move",0) and g.act("exit"),"escape")
-	check(g.s.relics.size()==3 and "anchor:2" in g.s.relics and "vajra:1" in g.s.vault and "vajra:0" not in g.s.vault and "strawberry:1" in g.s.vault,"best only and overflow")
+	check(g.s.relics.size()==3 and "anchor:2" in g.s.vault and "vajra:1" in g.s.relics and "vajra:0" in g.s.vault and "strawberry:1" in g.s.vault and "anchor:0" in g.s.vault,"overflow by slot")
 	g.act("camp")
 	check(g.act("launch") and g.act("move",1),"native scouting")
 	var sight=["nibbit","axe_ruby_raider","bogus"]

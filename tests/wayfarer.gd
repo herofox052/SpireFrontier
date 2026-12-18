@@ -11,13 +11,15 @@ func settle(win):
 func _initialize():
 	g.native_engine=true
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","csv")
-	check(g.s.deck.count("WanderStrike:1~i")==7 and g.s.deck.count("WanderDefend:1~i")==7 and g.s.deck.size()==18 and g.s.stash.is_empty(),"kit")
+	check(g.s.deck.count("WanderStrike:0~i")==7 and g.s.deck.count("WanderDefend:0~i")==7 and g.s.deck.size()==18 and g.s.stash==g.reserve_gifts(),"kit")
 	for t in 4:
 		var a=g.val("WayfarerElixir:"+str(t))
 		var b=g.val("CrushingSweep:"+str(t))
 		check(a[0]==0 and a[11]==[1,1,2,2][t] and a[10]==[1,2,2,3][t] and b[0]==1 and b[1]==5+t,"new stats")
+		var ap=g.val("WayfarerElixir:"+str(t)+"+")
+		check(ap[11]==a[11]+1 and ap[10]==a[10] and g.val("CrushingSweep:"+str(t)+"+")[1]==b[1]+2+t,"upgrade "+str(t))
 		for suffix in ["","+"]:
-			var bonus=[0,1,2,4][t]+(3 if suffix=="+" else 0)
+			var bonus=2*t+(3 if suffix=="+" else 0)
 			for id in ["WanderStrike","StrikeIronclad","StrikeSilent"]:
 				var key=id+":"+str(t)+suffix
 				var expected=6+bonus if id=="WanderStrike" else 6+t+(3 if suffix=="+" else 0)
@@ -28,6 +30,7 @@ func _initialize():
 				if id=="DefendSilent":expected=5+t+(3 if suffix=="+" else 0)
 				if id=="DefendIronclad":expected=([8,10,12,15] if suffix=="+" else [5,7,9,11])[t]
 				check(g.val(key)[3]==expected,"block "+key)
+	g.s.stash=[]
 	g.s.erase("kit_version")
 	g.s.erase("kit")
 	g.s.deck=Game.LEGACY.duplicate()
@@ -40,6 +43,7 @@ func _initialize():
 	check(g.act("equip_kit") and g.s.deck==g.starter() and "Backflip:0+" in g.s.stash and g.s.stash.size()==11,"one click starter")
 	check(g.act("equip_kit") and g.s.stash.size()==11,"no duplication")
 	g.fresh()
+	g.s.stash=[]
 	g.s.deck[2]="PommelStrike:0~1+"
 	g.s.deck[3]="PommelStrike:0+"
 	check(g.grant_keyword("deck",2,g.HEARTH) and g.grant_keyword("deck",3,g.HEARTH),"protect two upgraded copies")
@@ -60,7 +64,7 @@ func _initialize():
 	var snapshot=g.s.duplicate(true)
 	check(not g.act("swap",103) and g.s==snapshot,"rarity rollback")
 	check(g.act("swap",102) and g.s.deck[1]=="Backflip:0" and g.uses(g.s.bag[2])==-1,"swap")
-	check(g.act("move",0) and g.act("exit") and "Backflip:0" in g.s.deck and "WanderStrike:1~i" in g.s.stash,"keep swap")
+	check(g.act("move",0) and g.act("exit") and "Backflip:0" in g.s.deck and "WanderStrike:0~i" in g.s.stash,"keep swap")
 	g.fresh()
 	g.rng.seed=2751
 	g.act("launch")

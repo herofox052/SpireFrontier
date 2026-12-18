@@ -107,7 +107,12 @@ internal static class Loadout
         }
         var bonuses = new Dictionary<string, int>();
         foreach (var relic in request.GetProperty("relics").EnumerateArray())
-            bonuses[relic.GetProperty("id").GetString()!] = relic.GetProperty("amount").GetInt32();
+        {
+            // Native players keep one instance per ID. Preserve each copy's
+            // contribution while the expedition keeps the physical items.
+            var id = relic.GetProperty("id").GetString()!;
+            bonuses[id] = bonuses.GetValueOrDefault(id) + relic.GetProperty("amount").GetInt32();
+        }
         foreach (var (buff, key) in new[] { ("力量","vajra"), ("敏捷","oddly_smooth_stone"), ("首轮抽牌","bag_of_preparation"),
                     ("开场易伤","bag_of_marbles"), ("首轮回能","lantern"), ("初始格挡","anchor") })
             if (request.GetProperty("crew").TryGetProperty(buff, out var n) && n.GetInt32() > 0)

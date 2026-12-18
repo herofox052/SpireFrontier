@@ -39,6 +39,7 @@ var camp_ui
 var camp_names=false
 var label_switch
 const Native=preload("res://SpireFrontier/demo/native.gd")
+var tutorial=preload("res://SpireFrontier/demo/tutorial.gd").new(self)
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const Link=preload("res://SpireFrontier/demo/link.gd")
 const Camp=preload("res://SpireFrontier/demo/camp.gd")
@@ -61,6 +62,7 @@ var engine_queued=false
 var sheet=""
 var read_save:Callable
 var write_save:Callable
+var backup_save:Callable
 var can_open:Callable
 var field
 var book
@@ -116,6 +118,7 @@ func _ready():
 		if not demo_test and FileAccess.file_exists("user://expedition-v2.json"):from_disk=FileAccess.get_file_as_string("user://expedition-v2.json")
 	g.native_engine=embedded and launch_engine.is_valid()
 	fatal=g.setup(sheet)
+	if fatal=="" and from_disk=="" and not demo_test:g.fresh(true)
 	if fatal=="" and from_disk!="":
 		if not g.restore(from_disk):fatal="营地记录格式不匹配，已暂停写入以保护存档。"
 		elif g.in_engine() and s.has("receipt"):
@@ -162,7 +165,8 @@ func open_game():
 	if embedded and can_open.is_valid() and not can_open.call():return
 	opened=true
 	launcher.hide()
-	if invitation!="" and s.get("stage")=="camp":tab="net"
+	tutorial.resume()
+	if tutorial.step<0 and invitation!="" and s.get("stage")=="camp":tab="net"
 	render()
 func close_game():
 	if net.live and tab!="leave":
@@ -185,6 +189,12 @@ func begin_card(index,piece):
 	drag_piece=piece
 func _input(event):
 	if inside_engine:return
+	if opened and tutorial.step>=0 and event is InputEventKey and event.pressed:
+		if not event.echo:
+			if event.keycode==KEY_ESCAPE:tutorial.cancel()
+			elif event.keycode==KEY_F8:close_game()
+		get_viewport().set_input_as_handled()
+		return
 	if opened and drag_card>=0 and is_instance_valid(drag_piece):
 		var point=field.get_local_mouse_position()
 		if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -477,7 +487,7 @@ func act(op,arg=""):
 		checkpoint()
 	# We redraw below. Avoid rebuilding the entire card collection next frame.
 	net.changed=false
-	if ok and (not net.guest or not net.running) and op in ["seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","alchemy","repair","fire_repair"]:notice=s.news
+	if ok and (not net.guest or not net.running) and op in ["seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","forge_at","alchemy","repair","fire_repair"]:notice=s.news
 	if ok and op=="equip_kit":page=0
 	if ok and op=="fuse":
 		tab=fusion_from
@@ -485,7 +495,7 @@ func act(op,arg=""):
 	if ok and op in ["seek","invite","cancel_seek"]:
 		wanted=""
 		card_scroll.erase("journal")
-	if ok and op in ["invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
+	if ok and op in ["invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","forge_at","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
 		sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
@@ -504,6 +514,7 @@ func turn_page(n):
 func render():
 	if refreshing or not opened or inside_engine:return
 	refreshing=true
+	tutorial.targets.clear()
 	pack_ui=null
 	camp_ui=null
 	drag_card=-1
@@ -606,6 +617,7 @@ func render():
 		"leave","abandon":warning()
 	book=surface
 	footer()
+	tutorial.draw()
 	refreshing=false
 
 func header():
@@ -628,7 +640,7 @@ func header():
 			native.caption("%d / %d"%[g.occupied(),g.capacity()],747,7,89,39,17,TEAL)
 	if s.stage=="camp" and tab=="":
 		native.caption(Camp.ZONES[district],319,5,198,40,21,GOLD)
-		if district!=4:button("‹ 营地总览",879,9,132,36,change_zone.bind(4),0,16)
+
 	var mode="已联机" if net.live else "等待加入" if net.hosting else "连接中" if net.guest else "好友邀请" if invitation!="" else "多人联机"
 	button(mode,1040,9,114,36,go.bind("net"),3 if net.live else 0,16)
 	button("玩法",1162,9,78,36,go.bind("help"),0,16)
@@ -663,9 +675,84 @@ func toggle_marks():
 	camp_ui.refresh_names()
 	if is_instance_valid(label_switch):label_switch.text=mark_title()
 func mark_title():return ("隐藏名称" if camp_names else "显示名称")+"   Tab"
+func reset_allowed():
+	return opened and not inside_engine and not net.live and not net.guest and not net.hosting and not net.running and tutorial.step<0 and tab=="" and district==4 and s.stage=="camp" and fatal==""
+
+func reset_profile():
+	if not reset_allowed():return
+	var previous=g.s
+	var old_text=JSON.stringify(previous)
+	var backed=false
+	if embedded:
+		if backup_save.is_valid() and write_save.is_valid():backed=backup_save.call(old_text)
+	else:
+		var file=FileAccess.open("user://expedition-before-reset.json",FileAccess.WRITE)
+		if file:
+			file.store_string(old_text)
+			file.close()
+			backed=FileAccess.get_file_as_string("user://expedition-before-reset.json")==old_text
+	if not backed:
+		notice="备份失败，已取消清档"
+		render()
+		return
+	g.fresh(true)
+	checkpoint()
+	if save_error!="":
+		g.s=previous
+		render()
+		return
+	net.note=""
+	fusion=[]
+	card_scroll.clear()
+	search=""
+	resident=""
+	notice=""
+	wanted=""
+	last_serial=-1
+	invitation=""
+	camera_ready=false
+	tutorial.resume()
+	render()
+
+func reset_control():
+	var b=button("长按清档",1249,83,134,39,func():pass,5,16)
+	b.name="ResetCamp"
+	b.tooltip_text="按住 2 秒，备份并重开当前远征档。不会影响原版存档。"
+	b.disabled=not reset_allowed()
+	if b.disabled:
+		b.tooltip_text="离开联机房间后可清档"
+		return
+	var meter=panel(10,34,0,3,"ffd580","ffd580",1)
+	meter.reparent(b,false)
+	meter.position=Vector2(10,34)
+	meter.hide()
+	var timer=[null]
+	var cancel=func():
+		if timer[0]!=null:timer[0].kill()
+		timer[0]=null
+		b.text="长按清档"
+		meter.hide()
+	var window=get_window()
+	window.focus_exited.connect(cancel)
+	b.tree_exiting.connect(func():window.focus_exited.disconnect(cancel))
+	b.mouse_exited.connect(cancel)
+	b.button_up.connect(cancel)
+	b.button_down.connect(func():
+		if not reset_allowed():return
+		b.text="松开取消"
+		meter.size.x=0
+		meter.show()
+		timer[0]=b.create_tween()
+		timer[0].tween_property(meter,"size:x",114.,2.)
+		timer[0].tween_callback(func():
+			if is_instance_valid(b) and b.is_visible_in_tree():reset_profile()))
+
 func camp():
+	if district!=4:
+		button("‹ 返回营地总览",37,78,185,45,change_zone.bind(4),0,17).name="BackToCamp"
+	elif tutorial.step<0:reset_control()
 	var y=748
-	button("整备牌组    %d  /  %d"%[s.deck.size(),g.region().max],42,y,272,40,go.bind("deck"),0,17)
+	tutorial.remember("manage",button("整备牌组    %d  /  %d"%[s.deck.size(),g.region().max],42,y,272,40,go.bind("deck"),0,17))
 	button("行囊",318,y,106,40,go.bind("bag"),0,17)
 	button("居民",428,y,106,40,go.bind("crew"),0,17)
 	button("任务",538,y,106,40,go.bind("journal"),1 if s.clue or s.quest=="return" else 0,17)
@@ -698,7 +785,6 @@ func contact():
 	var relic=duty[3]
 	var t=g.grade(relic)
 	var accessible=rep>=10
-	var owned=(s.relics+s.vault).any(func(item):return item.get_slice(":",0)==relic.get_slice(":",0) and g.grade(item)>=t)
 	var x=965
 	var scrim=ColorRect.new()
 	scrim.color=Color("070e19d8")
@@ -731,7 +817,7 @@ func contact():
 	tx(g.item_title(relic),x+60,399,342,32,17,C[t])
 	tx(g.compact_text(relic),x+60,428,342,32,16,DIM)
 	var cost="购买    石材 ×%d    精华 ×%d"%[2+t,1+2*t]
-	button("已拥有" if owned else cost if accessible else "声望达到 10 解锁购买",x,470,400,42,act.bind("trade",k),4,16).disabled=owned or not accessible
+	button(cost if accessible else "声望达到 10 解锁购买",x,470,400,42,act.bind("trade",k),4,16).disabled=not accessible
 	if k in g.Jobs.MENTORS:button("学习力量   ·   "+g.Jobs.MENTORS[k],x,531,400,48,go.bind("study"),1,19)
 	button("结束交谈",x+99,607,200,40,camp_ui.dismiss,0,17)
 
@@ -1014,7 +1100,9 @@ func deck():
 			elif can_break:
 				button("分解",left,cy+114,47,28,act.bind("salvage",i),4,14).tooltip_text="石材 +%d"%(1+t)
 			if can_rank:
-				button("升阶",left+(50 if can_plus or can_break else 0),cy+114,47,28,begin_fusion.bind(ref),3,13).tooltip_text="消耗两张同名同品质的牌"
+				var rank=button("升阶",left+(50 if can_plus or can_break else 0),cy+114,47,28,begin_fusion.bind(ref),3,13)
+				rank.tooltip_text="消耗两张同名同品质的牌"
+				if ref=="deck/0":tutorial.remember("rank",rank)
 		book=root
 	for t in 4:tx("%s  %d / %d"%[g.TIERS[t],g.count_tier(t),g.limit(t)],57+t*163,720,158,34,16,C[t] if g.count_tier(t)<=g.limit(t) else RED)
 	tx(g.restriction() if g.restriction() else "悬停放大卡牌    ·    点击在两侧移动",746,720,630,34,16,RED if g.restriction() else DIM,2)
@@ -1124,7 +1212,7 @@ func fusion_page():
 	native.caption("→",365,373,72,59,42,GOLD)
 	native.caption("保留升级与词条，耐久不超过新上限",104,672,604,56,17,DIM)
 	var extras=[]
-	for zone in ["deck","stash"]:
+	for zone in ["stash","deck"]:
 		for i in s[zone].size():
 			var ref=zone+"/"+str(i)
 			if ref!=fusion[0] and g.simple(s[zone][i])==g.simple(main):extras.append(ref)
@@ -1141,12 +1229,14 @@ func fusion_page():
 		tx(g.cname(k),94,y+3,288,33,18,C[g.grade(k)])
 		tx(("牌组" if ref.begins_with("deck") else "仓库")+"    "+("初始赠牌" if g.uses(k)<0 else ("归火    " if g.has_keyword(k,g.HEARTH) else "")+g.label_wear(k)),94,y+34,328,31,15,DIM)
 		tx("已选" if selected else "选择",412,y+14,86,42,17,GOLD if selected else IVORY,1)
-		Motion.bind(Native.new(self).hit(ref,6,y,514,69,toggle_fuel.bind(ref),g.describe(k)),base,1.018)
+		var hit=Native.new(self).hit(ref,6,y,514,69,toggle_fuel.bind(ref),g.describe(k))
+		tutorial.remember(ref,hit)
+		Motion.bind(hit,base,1.018)
 	if extras.size()<2:tx("还缺 %d 张同名、同品质的卡牌"%(2-extras.size()),18,extras.size()*78+22,500,74,19,DIM,1)
 	book=saved
 	tx("所选副本将永久消耗。",788,589,532,40,17,IVORY,1)
 	button("取消",791,650,162,54,go.bind(fusion_from),0,17)
-	button("消耗两张并升阶",975,650,343,54,act.bind("fuse",",".join(fusion)),1,18).disabled=fusion.size()!=3
+	tutorial.remember("commit",button("消耗两张并升阶",975,650,343,54,act.bind("fuse",",".join(fusion)),1,18)).disabled=fusion.size()!=3
 
 func inspect_power(index,quality=0):
 	chosen=index
@@ -1406,6 +1496,7 @@ func report():
 
 func guide():
 	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是游荡者，战士与猎人的牌可以自由混搭。")
+	if s.stage=="camp":button("重看升阶教学",1109,113,207,46,tutorial.review,3,18)
 	var help=[
 	["准备","在任务簿寻访新居民。完成委托提升声望，向导师学习卡牌。同名同品质的三张牌可以升阶。"],
 	["探索","周围两圈为当前视野，见过的地点和道路会留在地图上。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色的回响可领悟角色卡牌。"],

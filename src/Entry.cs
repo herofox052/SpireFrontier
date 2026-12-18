@@ -72,6 +72,7 @@ internal static class MenuHook
             overlay.Set("sync_mirror", Callable.From<string,bool>(frame => EngineSession.Current?.SyncReplica(frame) == true));
             overlay.Set("launch_engine", Callable.From<string>(json => EngineSession.Start(overlay, json)));
             overlay.Set("read_save", Callable.From(() => storage.ReadText(FileName) ?? ""));
+            overlay.Set("backup_save", Callable.From<string, bool>(json => storage.WriteText("camp-before-reset.json", json)));
             overlay.Set("write_save", Callable.From<string, bool>(json => storage.WriteText(FileName, json)));
             var steam = new SteamExpedition(overlay);
             overlay.Set("steam_api",Callable.From<string,string,byte[],Godot.Collections.Dictionary>(steam.Request));

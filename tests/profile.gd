@@ -7,15 +7,17 @@ func _initialize():
 	var g=load("res://SpireFrontier/demo/expedition.gd").new()
 	g.native_engine=true
 	if g.setup(FileAccess.get_file_as_string(args[0]))!="":quit(1);return
+	g.fresh(true)
 	var fresh=JSON.stringify(g.s)
-	if not g.restore(fresh) or g.restriction()!="" or g.s.lv!=1 or g.s.xp!=0 or not g.s.stash.is_empty() or g.s.deck.size()!=18:
+	if not g.restore(fresh) or g.restriction()!="" or g.s.lv!=1 or g.s.xp!=0 or g.s.stash!=g.reserve_gifts() or g.s.deck.size()!=18:
 		quit(2);return
+	if g.s.quest!="offered" or not g.act("accept_intro") or g.s.quest!="search":quit(18);return
 	for id in g.KIT:
-		var key=id+(":2~i" if id=="CrushingSweep" else ":1~i")
+		var key=id+(":2~i" if id=="CrushingSweep" else ":1~i" if id=="WayfarerElixir" else ":0~i")
 		if g.s.deck.count(key)!=(7 if id in ["WanderStrike","WanderDefend"] else 2) or g.card(key).who!="游荡者" or g.uses(key)!=-1:
 			quit(3);return
-	if g.count_tier(1)!=16 or g.count_tier(2)!=2 or g.limit(1)!=18 or g.limit(2)!=2:quit(12);return
-	if g.val(g.s.deck[0])[1]!=7 or g.val(g.s.deck[0]+"+")[1]!=10 or g.val(g.s.deck[7])[3]!=6 or g.val(g.s.deck[7]+"+")[3]!=9:quit(13);return
+	if g.count_tier(0)!=14 or g.count_tier(1)!=2 or g.count_tier(2)!=2 or g.limit(1)!=4 or g.limit(2)!=2:quit(12);return
+	if g.val(g.s.deck[0])[1]!=6 or g.val(g.s.deck[0]+"+")[1]!=9 or g.val(g.s.deck[7])[3]!=5 or g.val(g.s.deck[7]+"+")[3]!=8:quit(13);return
 	if g.val(g.s.deck[14])[10]!=2 or g.val(g.s.deck[16])[1]!=7:quit(14);return
 	g.s.deck.append("CrushingSweep:2")
 	if g.restriction()=="":quit(15);return
@@ -39,7 +41,7 @@ func _initialize():
 			if not old.has(zone):continue
 			for i in old[zone].size():
 				var k=old[zone][i]
-				var expected=k.replace(":0~i",":2~i" if k.begins_with("CrushingSweep:") else ":1~i")
+				var expected=g.promote_gift(k)
 				if g.s[zone][i]!=expected:quit(17);return
 		var once=JSON.stringify(g.s)
 		if not g.restore(once) or JSON.stringify(g.s)!=once:quit(10);return

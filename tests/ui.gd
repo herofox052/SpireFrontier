@@ -87,7 +87,7 @@ func test():
 	press("学习力量")
 	await snap("lessons")
 	press("打击")
-	if ui.s.stash.size()!=1:
+	if ui.s.stash.size()!=13:
 		printerr("no lesson")
 		quit(1)
 		return

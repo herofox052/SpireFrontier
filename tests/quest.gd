@@ -52,7 +52,7 @@ func _initialize():
 	g.s.energy=45
 	g.s.dust=45
 	check(g.restore(JSON.stringify(g.s)) and g.act("deliver","铁甲战士") and not g.act("deliver","铁甲战士") and g.s.metal==42,"deliver once")
-	check(g.act("lesson","铁甲战士/PommelStrike:1") and g.act("trade","铁甲战士") and not g.act("trade","铁甲战士") and "vajra:1" in g.s.relics,"purchases")
+	check(g.act("lesson","铁甲战士/PommelStrike:1") and g.act("trade","铁甲战士") and g.act("trade","铁甲战士") and g.s.relics.count("vajra:1")==2,"purchases")
 	for i in [2,3]:
 		check(g.act("errand","铁甲战士") and g.act("deliver","铁甲战士") and g.act("lesson","铁甲战士/PommelStrike:"+str(i)),"advanced lesson")
 	var resident=g.s.duplicate(true)
@@ -81,6 +81,6 @@ func _initialize():
 	resident.erase("quest")
 	resident.erase("rep")
 	resident.erase("errands")
-	check(g.restore(JSON.stringify(resident)) and g.s.quest=="return" and g.s.stash.size()==4,"legacy profile")
+	check(g.restore(JSON.stringify(resident)) and g.s.quest=="return" and g.s.stash.size()==16,"legacy profile")
 	print("QUEST_DONE contracts=",g.Jobs.WORK.size()," failures=",failures)
 	quit(int(failures>0))
