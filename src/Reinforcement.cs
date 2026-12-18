@@ -47,9 +47,14 @@ internal sealed partial class EngineSession
     }).ToArray();
 
     // A card is addressed by combat ID, never by its name or hand position.
+    // Generated cards can have no expedition spec. Their actual rarity must
+    // survive the trip to the reinforcement room, including single-tier cards.
+    private static int NativeTier(CardModel c)=>c.Rarity switch {
+        CardRarity.Ancient=>3, CardRarity.Rare=>2, CardRarity.Uncommon=>1, _=>0
+    };
     private object SnapshotCard(CardModel c) => new {
         id=NetCombatCardDb.Instance.GetCardId(c),model=c.GetType().Name,key=CardName(c),
-        tier=Cards.TryGetValue(c,out var spec)?spec.Tier:0,level=c.CurrentUpgradeLevel,
+        tier=Cards.TryGetValue(c,out var spec)?spec.Tier:NativeTier(c),level=c.CurrentUpgradeLevel,
         extra=spec!=null && TierEffects.UsesExtra(spec.Id)?new[]{spec.Base,spec.Up}:null,
         cost=c.EnergyCost.GetWithModifiers(CostModifiers.All), keywords=c.Keywords.Select(k=>(int)k),
         vars=c.DynamicVars.ToDictionary(v=>v.Key,v=>v.Value.BaseValue)
@@ -75,7 +80,7 @@ internal sealed partial class EngineSession
 
     private string CardName(CardModel c)
     {
-        var id = Cards.TryGetValue(c,out var spec) ? $"{spec.Id}:{spec.Tier}" : c.GetType().Name+":0";
+        var id = Cards.TryGetValue(c,out var spec) ? $"{spec.Id}:{spec.Tier}" : c.GetType().Name+":"+NativeTier(c);
         if (c.Keywords.Contains(ExpeditionKeywords.Hearthward)) id+="!hearth";
         return id + (c.IsUpgraded ? "+" : "");
     }

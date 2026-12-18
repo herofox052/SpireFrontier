@@ -4,6 +4,13 @@ const Route=preload("res://SpireFrontier/demo/routes.gd")
 const BATTLES=["weak","normal","elite","boss"]
 const TIERS = ["普通","稀有","传说","神话"]
 const STATS = ["费用","伤害","段数","格挡","抽牌","力量","敏捷","中毒","虚弱","易伤","回能","回复","失血","小刀","特效值"]
+# Native-only designs have exactly one CSV row. Keep checking all four rows
+# for every other card so an accidental deletion still fails at load time.
+const ORIGINAL_ONLY={
+	"DemonicShield":1,"InfernalBlade":1,"Juggling":1,"CalculatedGamble":1,"InfiniteBlades":1,"Mirage":1,
+	"Cascade":2,"DarkEmbrace":2,"Dominate":2,"Hellraiser":2,"PrimalForce":2,"Malaise":2,
+	"Corruption":3
+}
 const WORLD = "res://SpireFrontier/demo/world.json"
 var cards = {}
 var render_card:Callable
@@ -113,9 +120,18 @@ func setup(sheet):
 			elif raw_price.is_valid_int() and int(raw_price)>=0 and int(raw_price)<=2147483647:prices.append(int(raw_price))
 			else:return "回收价格须为空或非负整数，第 %d 行"%(i+1)
 		cards[key]={"prices":prices,"origin":r[3],"id":r[0],"who":"游荡者" if r[0] in KIT else r[1],"name":r[2],"kind":r[4],"tier":TIERS.find(r[5]),"fx":[r[6],r[39]],"tags":[r[37],r[38]],"v":[v.slice(0,15),v.slice(15)]}
+	for id in ORIGINAL_ONLY:
+		var tier=ORIGINAL_ONLY[id]
+		var native_key=id+":"+str(tier)
+		if not cards.has(native_key) or cards[native_key].origin!=["Common","Uncommon","Rare","Ancient"][tier]:
+			return "缺少原版品质或原版档位不符 "+id
 	for k in cards:
+		var c=cards[k]
+		if ORIGINAL_ONLY.has(c.id):
+			if c.tier!=ORIGINAL_ONLY[c.id]:return c.name+"只保留原版品质，请更新卡牌表"
+			continue
 		for t in 4:
-			if not cards.has(cards[k].id+":"+str(t)): return "缺少稀有度 "+k
+			if not cards.has(c.id+":"+str(t)):return "缺少稀有度 "+k
 	# The same JSON is embedded in the native models. No edits to the player's CSV.
 	for id in world.monster_cards:
 		var def=world.monster_cards[id]
@@ -309,10 +325,33 @@ func promote_gift(k):
 	if plain(k).trim_suffix("+")!=old:return k
 	return gift_key(id)+k.substr(old.length())
 
+# Change only the tier digit. Keep upgrade, enchantment, wear, departure
+# slot and combat instance suffixes, including keys in the preview's mod map.
+func original_card_key(k):
+	if not k is String:return k
+	var id=k.get_slice(":",0)
+	if not ORIGINAL_ONLY.has(id):return k
+	var key=simple(k)
+	if key.length()!=id.length()+2 or key.right(1) not in ["0","1","2","3"]:return k
+	return id+":"+str(ORIGINAL_ONLY[id])+k.substr(key.length())
+
+func migrate_tiers(value):
+	if value is Array:
+		for i in value.size():value[i]=migrate_tiers(value[i])
+	elif value is Dictionary:
+		for old in value.keys():
+			var key=original_card_key(old)
+			value[key]=migrate_tiers(value[old])
+			if key!=old:value.erase(old)
+	elif value is String:return original_card_key(value)
+	return value
+
 func restore(text):
 	var loaded=JSON.parse_string(text)
 	if typeof(loaded)!=TYPE_DICTIONARY or loaded.get("schema",0)!=2: return false
 	s=integers(loaded)
+	for zone in ["deck","stash","bag","departure","floor","offers","party"]:
+		if s.has(zone):s[zone]=migrate_tiers(s[zone])
 	s.erase("steps") # Retire pre-0.19 travel budgets without regenerating the map.
 	s.quest=s.get("quest","return" if "铁甲战士" in s.crew else "search")
 	if s.quest not in ["search","talk","return","done"]:return false
@@ -1000,7 +1039,7 @@ func copy_at(ref):
 	return s[z][int(i)]
 
 func promoted(k):
-	if k=="" or grade(k)>=3:return ""
+	if k=="" or grade(k)>=3 or ORIGINAL_ONLY.has(simple(k).get_slice(":",0)):return ""
 	var next=card(k).id+":"+str(grade(k)+1)
 	return next+k.substr(simple(k).length()) if cards.has(next) else ""
 
@@ -1392,7 +1431,7 @@ func draw_cards(h,n,mid=true):
 func make_knives(h,n,up=false,ink=false):
 	for j in n:give(h,make(h,("InkShiv:0" if ink else "Shiv:0")+("+" if up else "")))
 func random_card(h,attack,up):
-	var keys=cards.keys().filter(func(k):return grade(k)==0 and cards[k].id not in world.monster_cards and "联机" not in tags(k) and (not attack or card(k).kind=="攻击"))
+	var keys=cards.keys().filter(func(k):return (grade(k)==0 or ORIGINAL_ONLY.has(cards[k].id)) and cards[k].id not in world.monster_cards and "联机" not in tags(k) and (not attack or card(k).kind=="攻击"))
 	return make(h,random_item(keys)+("+" if up else ""))
 func lose(h,n,own=true):
 	if n<=0:return
@@ -1653,7 +1692,7 @@ func resolve(h,c,k,a,fee):
 			request(h,"契约",1,draw)
 			draw=0
 		"Cascade":
-			for j in (fee+int(up)+n):
+			for j in (fee+int(up)):
 				var next=top(h)
 				if next=="":break
 				auto(h,next)
@@ -1797,7 +1836,7 @@ func resolve(h,c,k,a,fee):
 				h.spent.erase(o)
 				auto(h,upgrade(o) if up else o)
 		"Malaise":
-			weak=fee+int(up)+n
+			weak=fee+int(up)
 			e.str-=weak
 		"MasterPlanner":buff(h,"谋划",1)
 		"Mirage":blocks=e.poison

@@ -15,8 +15,8 @@ namespace SpireFrontier;
 [HarmonyPatch]
 internal static class TierEffects
 {
-    internal static bool UsesExtra(string id) => id is "Anger" or "BodySlam" or "Havoc" or "Cascade"
-        or "Malaise" or "Aggression" or "CrimsonMantle" or "Colossus";
+    internal static bool UsesExtra(string id) => id is "Anger" or "BodySlam" or "Havoc"
+        or "Aggression" or "CrimsonMantle" or "Colossus";
 
     private static bool Stats(CardModel card, out int[] values)
     {
@@ -31,12 +31,6 @@ internal static class TierEffects
     {
         if (card is Anger or BodySlam && Stats(card,out var row) && row[2]>1)
             __instance.WithHitCount(row[2]);
-    }
-
-    [HarmonyPostfix,HarmonyPatch(typeof(CardModel),nameof(CardModel.ResolveEnergyXValue))]
-    private static void ExtraX(CardModel __instance,ref int __result)
-    {
-        if (__instance is Cascade or Malaise && Stats(__instance,out var row)) __result+=row[14];
     }
 
     [HarmonyPrefix,HarmonyPatch(typeof(Havoc),"OnPlay")]
@@ -103,13 +97,11 @@ internal static class TierEffects
         var row=plus?spec.Up:spec.Base;
         if(row.Length!=15)return description;
         int extra=row[14];
-        string x=plus?"X+1":"X";
         return spec.Id switch {
             "Anger" when row[2]>1 =>description.Replace("点伤害。",$"点伤害 [blue]{row[2]}[/blue] 次。"),
             "BodySlam" when row[1]>0 || row[2]>1 =>description.Replace("值的伤害。",
                 (row[1]>0?$"值加 [blue]{row[1]}[/blue] 点的伤害":"值的伤害")+(row[2]>1?$" [blue]{row[2]}[/blue] 次。":"。")),
             "Havoc" when extra>1 =>description.Replace("顶部的牌",$"顶部的 [blue]{extra}[/blue] 张牌"),
-            "Cascade" or "Malaise" when extra>0 => description.Replace(x,$"X+{extra+(plus?1:0)}"),
             "Aggression" when extra>1 =>description.Replace("一张随机攻击牌",$" [blue]{extra}[/blue] 张随机攻击牌"),
             "CrimsonMantle" when row[12]!=1 =>description.Replace("失去1点生命",$"失去 [blue]{row[12]}[/blue] 点生命"),
             "Colossus" when extra>0 =>description.Replace("降低50%",$"降低{Math.Min(100,extra)}%"),

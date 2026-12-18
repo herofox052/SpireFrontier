@@ -1034,7 +1034,7 @@ internal static class EngineProbe
                 var sample=Data["deck"].AsGodotArray();
                 sample.Clear();
                 string[] ids=Tag.Contains("top") ?
-                    ["Havoc:3","Cascade:3","Malaise:3","DefendSilent:3","DeadlyPoison:3"] :
+                    ["Havoc:3","Cascade:2","Malaise:2","DefendSilent:3","DeadlyPoison:3"] :
                     ["Anger:3","BodySlam:3","Aggression:3","CrimsonMantle:0","Colossus:3"];
                 foreach(var id in ids)sample.Add(id);
                 Act("move",1);
@@ -1436,10 +1436,10 @@ internal static class EngineProbe
                     if(pc.DrawPile.Cards.Count!=2)throw new Exception("Havoc count "+pc.DrawPile.Cards.Count);
                     pc.Energy=1;
                     await Play("Cascade");
-                    if(pc.DrawPile.Cards.Count!=0)throw new Exception("X bonus");
+                    if(pc.DrawPile.Cards.Count!=1)throw new Exception("Cascade native X");
                     pc.Energy=1;
                     await Play("Malaise",true);
-                    if(target.GetPower<WeakPower>()?.Amount!=2)throw new Exception("Malaise bonus");
+                    if(target.GetPower<WeakPower>()?.Amount!=1)throw new Exception("Malaise native X");
                     pc.Energy=2;
                     await Play("DeadlyPoison",true);
                     if(target.GetPower<PoisonPower>()?.Amount!=17)throw new Exception("poison");
