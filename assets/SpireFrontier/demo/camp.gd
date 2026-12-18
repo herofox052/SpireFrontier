@@ -169,7 +169,7 @@ func select(k):
 	if not v.g.Jobs.present(v.s,k):
 		v.resident=""
 		v.wanted=k
-		v.go("journal")
+		v.diary.open(1,"","invite/"+k)
 		return
 	v.resident=k
 	v.render()

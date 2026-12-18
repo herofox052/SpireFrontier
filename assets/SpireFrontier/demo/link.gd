@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf24-2"
+const PROTOCOL="sf25-1"
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
 var peers={}
@@ -225,7 +225,7 @@ func prepare():
 		return
 	ready=not ready
 	send_obj({"t":"ready","on":ready,"deck":game.s.deck,"potions":game.s.potions,"relics":game.s.relics,
-		"vault":game.s.vault,"invite":game.s.invite,"clue":game.s.clue,"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
+		"chronicle":game.Chronicle.pack(game.s),"vault":game.s.vault,"invite":game.s.invite,"clue":game.s.clue,"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
 	inform("等待房主出发" if ready else "已取消准备")
 
 func receive_loadout(d,c):
@@ -265,6 +265,7 @@ func receive_loadout(d,c):
 	m.s.vault=d.get("vault",[])
 	m.s.quest=d.get("quest","return" if "铁甲战士" in m.s.crew else "search")
 	if m.s.quest not in ["search","return","done"] or (m.s.quest=="search")==("铁甲战士" in m.s.crew):return false
+	if d.has("chronicle") and not m.Chronicle.load_party(m,d.chronicle):return false
 	m.s.lv=clampi(int(d.level),1,1000)
 	m.s.armor=clampi(int(d.armor),0,8)
 	m.s.fed=clampi(int(str(d.get("fed",0))),0,10000)
@@ -300,6 +301,10 @@ func receive_state(d):
 	incoming_state.bench=old.bench
 	incoming_state.bottles=old.bottles
 	incoming_state.rep=old.rep
+	incoming_state.contracts=old.contracts
+	incoming_state.boards=old.boards
+	if old.stage!="report" and incoming_state.stage=="report" and incoming_state.wins>old.wins:
+		for k in game.Chronicle.PEOPLE:game.Chronicle.draw(game,k,true)
 	incoming_state.errands=old.errands
 	if old.stage=="camp" and incoming_state.stage=="camp":return
 	# A publish triggered by the host's own move may cross a guest action
@@ -620,7 +625,7 @@ func decode(d,src=0):
 			return
 		publish()
 		return
-	if d.t!="act" or not d.get("op") in ["play","choose","field_add","field_store","field_wear","field_stow","fire_repair","swap","reward","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
+	if d.t!="act" or not d.get("op") in ["inspect_site","secure","unseal","play","choose","field_add","field_store","field_wear","field_stow","fire_repair","swap","reward","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
 	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>8:return
 	if d.op=="fire_repair":
 		if d.a.count("/")!=1 or d.a.get_slice("/",0) not in ["deck","bag"] or not d.a.get_slice("/",1).is_valid_int():return

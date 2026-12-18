@@ -18,6 +18,9 @@ func _initialize():
 	g.s.quest="done"
 	var home=g.s.duplicate(true)
 	for name in g.Jobs.INVITES:
+		if name==g.Chronicle.H:
+			check(not g.act("seek",name),"hunter requires her story")
+			continue
 		g.s=home.duplicate(true)
 		check(g.act("seek",name) and not g.act("invite",name),"need clue")
 		check(g.act("launch") and not g.region().nodes.any(func(n):return n[3]=="rescue"),"no rescues")
@@ -41,7 +44,7 @@ func _initialize():
 	g.s.crew.append("静默猎手")
 	for who in g.Jobs.MENTORS:
 		var data=[]
-		for reputation in [0,10,20,30]:
+		for reputation in [0,16,32,80]:
 			var eligible=g.cards.values().filter(func(c):return c.who==g.Jobs.MENTORS[who] and c.tier==0 and g.Jobs.need(c)<=reputation)
 			data.append(eligible.size())
 		check(data[0]>0 and data[0]<=6 and data[0]<data[3],"limited lessons "+who)
@@ -49,11 +52,11 @@ func _initialize():
 	g.s.energy=40
 	check(not g.act("lesson","铁甲战士/Whirlwind:0"),"unearned")
 	check(g.act("lesson","铁甲战士/PommelStrike:0") and g.s.dust==39 and g.s.energy==39 and g.s.metal==home.metal and g.s.herb==home.herb,"fees")
-	g.s.rep["铁甲战士"]=30
+	g.s.rep["铁甲战士"]=g.Chronicle.XP[-1]
 	var snap=g.s.duplicate(true)
 	check(not g.act("lesson","铁甲战士/Whirlwind:2") and g.s==snap,"missing wind")
 	g.s.wind=1
-	check(g.act("lesson","铁甲战士/Whirlwind:2") and g.s.wind==0,"wind required")
+	check(not g.act("lesson","铁甲战士/Whirlwind:2") and g.s.wind==1,"legendary instruction deferred")
 	for b in 5:
 		g.s=home.duplicate(true)
 		check(not g.act("bench",b),"not free")

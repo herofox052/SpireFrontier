@@ -29,6 +29,8 @@ func attach(view):
 	for j in tabs.size():
 		var key=tabs[j]
 		v.button(["背包","遗物","营地物资" if base else "材料对照"][j],462+j*177,84,166,44,v.go.bind(key),1 if key==v.tab else 0,17)
+	if s.stage in ["map","loot"] and g.Chronicle.box_size(s)>0:
+		v.button("安全箱    %d / %d"%[s.safe.size(),g.Chronicle.box_size(s)],1108,84,192,44,v.go.bind("locker"),3,17)
 	if stores and not base:
 		materials()
 		return
@@ -170,7 +172,7 @@ func inspect(i):
 		var text=g.describe(k)
 		if g.is_relic(k) and not mat:
 			var copies=s.relics.filter(func(key):return key.get_slice(":",0)==k.get_slice(":",0))
-			if copies.size()>1 and not g.active_item(k):
+			if copies.size()>1 and not g.active_item(k) and k.get_slice(":",0) not in g.Chronicle.TIDES:
 				var combined=0
 				for key in copies:combined+=g.relic_power(key)
 				text+="\n已装备 %d 件   ·   合计 +%d"%[copies.size(),combined]

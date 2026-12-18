@@ -43,30 +43,35 @@ func _initialize():
 	check(g.act("lesson","铁甲战士/PommelStrike:0") and g.s.stash.back()=="PommelStrike:0","lesson")
 	check(not g.act("lesson","铁甲战士/Backflip:0") and not g.act("lesson","铁甲战士/PommelStrike:1"),"source and tier")
 	check(not g.act("trade","铁甲战士") and not g.act("forge","vajra:1"),"locked relic")
-	check(g.act("errand","铁甲战士") and not g.act("errand","铁甲战士"),"one contract")
+	var signed="铁甲战士/0"
+	g.s.boards["铁甲战士"]=[signed]
+	check(g.act("sign",signed) and not g.act("sign",signed),"one contract")
 	g.s.metal=2
 	var before=g.s.duplicate(true)
-	check(not g.act("deliver","铁甲战士") and g.s==before,"insufficient inventory")
+	check(not g.act("turn_in",signed) and g.s==before,"insufficient inventory")
 	g.s.metal=45
 	g.s.herb=45
 	g.s.energy=45
 	g.s.dust=45
-	check(g.restore(JSON.stringify(g.s)) and g.act("deliver","铁甲战士") and not g.act("deliver","铁甲战士") and g.s.metal==42,"deliver once")
+	check(g.restore(JSON.stringify(g.s)) and g.act("turn_in",signed) and not g.act("turn_in",signed) and g.s.metal==42,"deliver once")
+	g.s.rep["铁甲战士"]=g.Chronicle.XP[3]
 	check(g.act("lesson","铁甲战士/PommelStrike:1") and g.act("trade","铁甲战士") and g.act("trade","铁甲战士") and g.s.relics.count("vajra:1")==2,"purchases")
-	for i in [2,3]:
-		check(g.act("errand","铁甲战士") and g.act("deliver","铁甲战士") and g.act("lesson","铁甲战士/PommelStrike:"+str(i)),"advanced lesson")
+	for i in [2,3]:check(not g.act("lesson","铁甲战士/PommelStrike:"+str(i)),"later chapter")
 	var resident=g.s.duplicate(true)
 	for name in g.Jobs.WORK:
+		if name in g.Chronicle.PEOPLE:continue
 		g.s=start.duplicate(true)
 		if name in g.world.npc and name not in g.s.crew:g.s.crew.append(name)
 		g.s.metal=45
 		g.s.herb=45
 		g.s.dust=45
-		check(g.act("errand",name) and g.act("deliver",name) and g.act("trade",name) and g.Jobs.WORK[name][3] in g.s.relics,"contract "+name)
-		if name=="静默猎手":check(g.act("lesson",name+"/Backflip:1"),"hunter")
+		check(g.act("errand",name) and g.act("deliver",name),"contract "+name)
+		check(g.act("trade",name)==(g.grade(g.Jobs.WORK[name][3])<=1),"trade limit "+name)
+		if name=="静默猎手":check(g.act("lesson",name+"/Backflip:0"),"hunter")
 	var link=Link.new(g)
 	g.s=resident
-	check(g.act("errand","捏奥"),"personal errand")
+	var neow=g.s.boards["捏奥"][0]
+	check(g.act("sign",neow),"personal errand")
 	var other=Model.new()
 	other.world=g.world
 	other.cards=g.cards
@@ -77,10 +82,11 @@ func _initialize():
 	other.act("launch")
 	link.ready=true
 	link.receive_state({"s":other.s})
-	check(g.s.quest=="done" and g.s.rep["铁甲战士"]==30 and g.s.errands.has("捏奥") and g.objective()==-1,"guest privacy")
+	check(g.s.quest=="done" and g.s.rep["铁甲战士"]==g.Chronicle.XP[3] and neow in g.s.contracts and g.objective()==-1,"guest privacy")
 	resident.erase("quest")
 	resident.erase("rep")
+	resident.erase("tales")
 	resident.erase("errands")
-	check(g.restore(JSON.stringify(resident)) and g.s.quest=="return" and g.s.stash.size()==16,"legacy profile")
+	check(g.restore(JSON.stringify(resident)) and g.s.quest=="return" and g.s.stash.size()==14,"legacy profile")
 	print("QUEST_DONE contracts=",g.Jobs.WORK.size()," failures=",failures)
 	quit(int(failures>0))

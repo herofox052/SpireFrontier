@@ -38,7 +38,9 @@ func test():
 	m=atlas()
 	m.frame(false)
 	m.select(3)
-	if ui.g.encounter_rates(ui.g.encounter_pool(3)).size()!=7:failures+=1
+	var center=ui.g.encounter_rates(ui.g.encounter_pool(3))
+	var expected=ui.g.region().pools.weak+ui.g.region().pools.normal
+	if center.size()!=6 or not expected.all(func(id):return center.has(id)):failures+=1
 	await snap("forest-center")
 	for i in layout.nodes.size():
 		if layout.surges[i]>0:idx=i

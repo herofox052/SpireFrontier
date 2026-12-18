@@ -1,0 +1,250 @@
+extends SceneTree
+const Model=preload("res://SpireFrontier/demo/expedition.gd")
+const C=preload("res://SpireFrontier/demo/chronicle.gd")
+const Link=preload("res://SpireFrontier/demo/link.gd")
+var g=Model.new()
+var failures=0
+func check(ok,label):
+	if not ok:
+		failures+=1
+		if failures<24:printerr("FAIL ",label)
+
+func stock():
+	for id in g.world.materials:g.s[g.world.materials[id].stock]=100
+
+func home():
+	g.fresh()
+	g.s.quest="done"
+	g.s.crew.append(C.I)
+	stock()
+
+func back(success=true):
+	g.s.pos=0
+	if g.s.visited.size()<2:g.s.visited.append(1)
+	check(g.act("exit" if success else "abandon") and g.act("camp"),"settle")
+
+func visit(i):
+	g.s.pos=i
+	g.s.pos=g.neighbors()[0]
+	check(g.act("move",i),"travel "+str(i))
+
+func outcome():
+	var result={"key":g.s.battle_key,"win":true,"hp":41,"growth":0,"used":[],"hunt":0}
+	if g.s.enemy.id=="byrdonis":result.used=[g.s.bag.find("fire_potion")]
+	check(g.settle(result),"victory")
+	if g.s.stage=="loot":check(g.act("pass"),"leave")
+
+func chains():
+	home()
+	check(not g.act("seek",C.H),"no hunter shortcut")
+	for k in C.PEOPLE:
+		for row in g.world.story.lines[k]:
+			var index=g.s.tales[k]
+			check(g.act("begin_story",k) and not g.act("begin_story",k),"sign "+row.title)
+			check(row.prompt and row.end and g.grade(row.card)<2 and g.valid_card(row.card),"card "+row.card)
+			if row.relic:check(g.valid_relic(row.relic) and g.grade(row.relic)<2,"relic "+row.relic)
+			if row.has("cost"):
+				var mat=g.world.materials[row.cost.keys()[0]].stock
+				g.s[mat]=0
+				var old=g.s.duplicate(true)
+				check(not g.act("story_done",k) and old==g.s,"atomic")
+				stock()
+			if row.has("proof"):
+				if row.has("card_req"):
+					check(g.act("add",g.s.stash.find("Breakthrough:1")),"equip card")
+				if row.has("potion"):g.s.potions=["fire_potion"]
+				check(not g.act("story_done",k) and g.act("launch"),"must bring proof")
+				var goal=C.target(g,k)
+				check(goal>0 and C.objective_text(g,row).length()>0,"locate "+row.title)
+				if goal<0:return
+				if row.has("potion") or row.has("gear") or row.has("card_req"):
+					var before=g.s.duplicate(true)
+					g.s.relics=[]
+					g.s.bag=[]
+					g.s.deck=g.s.deck.filter(func(item):return g.card(item).id!="Breakthrough")
+					check(not C.qualifies(g,row),"strict gear")
+					g.s=before
+				visit(goal)
+				if g.s.stage=="event":
+					check(not g.act("inspect_site",C.PEOPLE.find(k)),"no skipping")
+					check(g.act("event",0),"echo")
+				if g.in_engine():
+					if row.has("enemy"):check(g.s.enemy.id==row.enemy,"encounter "+row.title)
+					check(g.restore(JSON.stringify(g.s)),"in fight")
+					outcome()
+				if g.s.stage=="loot":check(g.act("pass"),"leave loot")
+				if row.has("site"):
+					var slot=C.PEOPLE.find(k)
+					check(g.act("inspect_site",slot) and not g.act("inspect_site",slot),"investigate")
+				check(k in g.s.found and g.restore(JSON.stringify(g.s)),"recover "+row.title)
+				back()
+				check(k in g.s.proven,"proof "+row.title)
+			check(g.restore(JSON.stringify(g.s)) and g.act("story_done",k) and not g.act("story_done",k),"complete "+row.title)
+			check(g.s.tales[k]==index+1 and g.s.stash.back()==row.card,"reward "+row.title)
+		check(not g.act("begin_story",k),"chapter end")
+	check(C.H in g.s.crew and g.s.tales[C.N]==8 and g.s.tales[C.I]==6,"two endings")
+	home()
+	check(g.act("begin_story",C.N) and g.act("begin_story",C.I) and g.act("launch"),"dual launch")
+	visit(2)
+	check(g.act("pass") and g.act("inspect_site",0),"recover clue")
+	back(false)
+	check(g.s.proven.is_empty() and g.s.found.is_empty() and g.s.taking.size()==2,"lost proof")
+	for seed_value in 50:
+		g.s.tales[C.N]=seed_value%8
+		g.s.tales[C.I]=seed_value%6
+		g.rng.seed=seed_value
+		g.act("launch")
+		for k in C.PEOPLE:
+			var row=C.story(g,k)
+			if row.has("proof"):check(C.target(g,k)>0,"available "+str(seed_value))
+		back()
+
+func boards():
+	home()
+	var all_text=[]
+	for k in C.PEOPLE:
+		check(g.s.boards[k].size()==3,"early pool")
+		for lv in 13:
+			g.s.rep[k]=C.XP[lv]
+			C.draw(g,k,true)
+			check(g.s.boards[k].size()==3+int(lv/3),"windows")
+		g.s.rep[k]=0
+		for i in g.world.story.jobs[k].size():
+			var key=k+"/"+str(i)
+			var row=C.task(g,key)
+			check(row.prompt not in all_text and row.end not in all_text,"original dialogue")
+			all_text.append_array([row.prompt,row.end])
+			g.s.boards[k]=[key]
+			check(g.act("sign",key) and not g.act("sign",key),"sign "+row.title)
+			var start=g.s.rep[k]
+			check(g.act("turn_in",key) and not g.act("turn_in",key) and g.s.rep[k]==start+row.xp,"pay "+row.title)
+		g.s.rep[k]=230
+		C.gain(g,k,16)
+		check(g.s.rep[k]==230 and C.level(g.s,k)==12,"level cap")
+	home()
+	var open=g.s.boards.duplicate(true)
+	check(g.restore(JSON.stringify(g.s)) and g.s.boards==open,"no reroll on load")
+	check(not g.act("sign",g.world.story.jobs[C.N].size()+1),"invalid key")
+	for j in 3:check(g.act("sign",g.s.boards[C.N][j]),"3 slots")
+	check(not g.act("sign",g.s.boards[C.I][0]),"shared limit")
+	check(g.act("launch"),"failed trip")
+	back(false)
+	check(g.s.boards==open and g.act("launch"),"no failure refresh")
+	back()
+	check(g.s.boards[C.N]==open[C.N] and g.s.boards[C.I]!=open[C.I] and g.s.contracts.size()==3,"stable signed cases")
+	check(g.act("resign",g.s.contracts[0]) and g.act("sign",g.s.boards[C.I][0]),"replace")
+	home()
+	var old=g.s.duplicate(true)
+	old.erase("tales")
+	old.errands[C.I]=true
+	check(g.restore(JSON.stringify(old)) and C.I+"/0" in g.s.contracts and g.act("turn_in",C.I+"/0"),"legacy")
+
+func perks():
+	home()
+	check(not g.act("charm") and not g.act("bless","neows_talisman") and not g.act("rune","anchor"),"locked")
+	for i in range(1,13):
+		g.s.rep[C.I]=C.XP[i]
+		if i==1:check(g.act("charm"),"equip mythic")
+		check(C.strength(g.s)==1+int(i/4),"strength tier")
+		var learned=g.cards.values().filter(func(c):return c.who=="战士" and g.Jobs.need(c)==C.XP[i] and not g.requires_ally(c.id+":"+str(c.tier)))
+		check(learned.size()>0,"new skills "+str(i))
+	for key in g.cards:
+		var c=g.card(key)
+		if c.who in ["游荡者","战士","猎人"] and (c.tier>1 or c.origin in ["Rare","Ancient"]):check(g.Jobs.need(c)==g.Jobs.FUTURE,"ceiling "+key)
+	for id in C.RUNES:
+		var before=g.relic_power(id+":0")
+		check(g.act("rune",id) and not g.act("rune",id) and g.relic_power(id+":0")==before+C.RUNES[id][2],"family "+id)
+	for id in C.TIDES:
+		var r=C.TIDES[id]
+		check(r[1]==3 and r[7].keys().any(func(x):return x in ["ore","stone","herb","energy","essence"]) and r[8].keys().all(func(x):return x not in ["ore","stone","herb","energy","essence"]),"tiers and fees")
+		for j in 3:
+			var op=["bless","tide_buy","tide_forge"][j]
+			g.s.rep[C.N]=C.XP[r[4+j]]-1
+			check(not g.act(op,id),"gate")
+			g.s.rep[C.N]+=1
+			check(g.act(op,id),"unlock "+op+" "+id)
+			if j:check(C.tide_key(id) in g.s.relics+g.s.vault,"owned")
+	stock()
+	g.s.relics=["booming_conch:3","anchor:0","bone_drum:0"]
+	check(g.restore(JSON.stringify(g.s)) and g.act("launch"),"perks persisted")
+	check(g.act("move",1),"combat")
+	var q=g.engine_request()
+	check(q.crew["力量"]==5 and q.relics[0].id=="booming_conch" and q.blessing=="lava_rock" and q.relics[2].charges==2 and q.relics[1].amount==10,"native slots")
+	outcome()
+	g.s.bag=["mat/ink/2","PommelStrike:1","vajra:0"]
+	check(g.act("secure",0) and g.act("secure",0) and not g.act("secure",0),"full")
+	check(g.restore(JSON.stringify(g.s)) and g.act("unseal",0) and g.act("secure",1),"reload")
+	var prev=g.s[g.world.materials.ink.stock]
+	back(false)
+	check(g.s.stash.has("PommelStrike:1") and g.s[g.world.materials.ink.stock]==prev+2 and not g.s.relics and g.s.safe.is_empty(),"secure on death")
+	home()
+	var p=Link.new(g)
+	g.act("begin_story",C.N)
+	g.s.rep[C.N]=32
+	g.s.rep[C.I]=32
+	g.act("bless","neows_talisman")
+	g.act("charm")
+	var d={"on":true,"quest":"done","level":1,"armor":0,"crew":g.s.crew,"deck":g.s.deck,"relics":g.s.relics,"vault":g.s.vault,"potions":g.s.potions,"chronicle":C.pack(g.s)}
+	var c={}
+	check(p.receive_loadout(d,c) and c.player.s.taking==[C.N] and c.player.s.charm and c.player.s.bless=="neows_talisman","party equipment")
+	d.chronicle.rep[C.N]=0
+	check(not p.receive_loadout(d,c),"invalid blessing")
+
+func ancients():
+	home()
+	g.s.rep[C.N]=230
+	for key in C.TIDES:
+		check(g.choices(key)==[3] and g.valid_relic(key+":3") and not g.valid_relic(key+":2"),"ancient-only "+key)
+	check(g.act("bless","neows_talisman") and g.act("launch"),"take blessing")
+	check(g.s.deck.filter(func(c):return c.ends_with("+")).size()==2,"upgrade a pair")
+	visit(1)
+	outcome()
+	back()
+	check(g.s.deck.all(func(c):return not c.ends_with("+")),"loan expiration")
+	check(g.act("tide_forge","neows_talisman") and g.s.deck.filter(func(c):return c.ends_with("+")).size()==2,"pickup")
+	var prev=g.maxhp()
+	check(g.act("tide_buy","nutritious_oyster") and g.maxhp()==prev+11,"oyster")
+	check(g.act("bless","nutritious_oyster") and g.act("launch") and g.maxhp()==prev+22,"extra blessing")
+	g.s.relics=["stone_humidifier:3","fishing_rod:3","lava_rock:3"]
+	visit(4)
+	check(g.maxhp()==prev+27 and g.my().hp==g.maxhp(),"campfire")
+	visit(4)
+	check(g.maxhp()==prev+27,"only on rest")
+	for i in 3:
+		visit(1)
+		outcome()
+		check(g.restore(JSON.stringify(g.s)),"persistent counter")
+		check(g.s.relics[1]==["fishing_rod:3:1","fishing_rod:3:2","fishing_rod:3"][i],"rod rotation")
+	check(g.s.deck.filter(func(c):return c.ends_with("+")).size()==3,"permanent random upgrade")
+	g.s.enemy={"id":"kin_priest","kind":"elite"}
+	C.after_battle(g)
+	check(g.s.relics[1]=="fishing_rod:3" and g.s.floor.size()==0,"not a normal battle")
+	g.s.enemy.kind="boss"
+	C.after_battle(g)
+	check(g.s.floor.size()==2 and g.s.floor.all(g.is_relic) and g.s.relics[2]=="lava_rock:3:1","lava drops")
+	C.after_battle(g)
+	check(g.s.floor.size()==2,"single lava trigger")
+	back()
+	check(g.maxhp()==prev+11+2*(g.s.lv-1) and not g.s.has("rest_hp"),"end trip max hp")
+	home()
+	g.s.rep[C.N]=230
+	g.s.rep[C.I]=230
+	check(g.act("begin_story",C.N) and g.act("sign",g.s.boards[C.I][0])==false,"cap")
+	check(g.act("launch") and g.act("move",1),"field case")
+	outcome()
+	g.s.bag.append_array(["fishing_rod:3:2","mat/stone/4"])
+	check(g.act("secure",g.s.bag.find("fishing_rod:3:2")) and g.act("secure",g.s.bag.find("mat/stone/4")),"secure rare")
+	var snapshot=JSON.stringify(g.s)
+	check(g.restore(snapshot),"safe reload")
+	back(false)
+	check("fishing_rod:3:2" in g.s.vault and g.s.metal==104,"personal keepsakes")
+
+func _initialize():
+	g.native_engine=true
+	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","startup")
+	chains()
+	boards()
+	perks()
+	ancients()
+	print("FOREST_DONE episodes=14 jobs=24 seeds=50 failures=",failures)
+	quit(int(failures>0))

@@ -57,6 +57,18 @@ public static class ExpeditionKeywords
 
 internal static class Loadout
 {
+    // Pickups, rest sites and post-combat rewards span transient engine runs.
+    // The conch uses its unmodified combat hooks and both original dynamic vars.
+    private static bool NeowRelic(Player player, string id)
+    {
+        if (id is "fishing_rod" or "lava_rock") return true;
+        if (id is not ("booming_conch" or "neows_talisman" or "nutritious_oyster" or "stone_humidifier"))
+            return false;
+        var relic = ModelDb.AllRelics.First(r => r.Id.Entry.Equals(id,StringComparison.OrdinalIgnoreCase));
+        player.AddRelicInternal(relic.ToMutable(), silent:true);
+        return true;
+    }
+
     private static int[] Values(JsonElement item, string key)
     {
         var values = item.GetProperty(key).EnumerateArray().Select(n => n.GetInt32()).ToArray();
@@ -105,6 +117,8 @@ internal static class Loadout
                 entry.GetProperty("broken").GetBoolean());
             player.Deck.AddInternal(card, silent: true);
         }
+        if (request.TryGetProperty("blessing", out var blessing))
+            NeowRelic(player,blessing.GetString() ?? "");
         var bonuses = new Dictionary<string, int>();
         foreach (var relic in request.GetProperty("relics").EnumerateArray())
         {
@@ -112,6 +126,7 @@ internal static class Loadout
             // contribution while the expedition keeps the physical items.
             var id = relic.GetProperty("id").GetString()!;
             if (BiomeRelic.Known(id)) continue;
+            if (NeowRelic(player,id)) continue;
             bonuses[id] = bonuses.GetValueOrDefault(id) + relic.GetProperty("amount").GetInt32();
         }
         foreach (var (buff, key) in new[] { ("力量","vajra"), ("敏捷","oddly_smooth_stone"), ("首轮抽牌","bag_of_preparation"),

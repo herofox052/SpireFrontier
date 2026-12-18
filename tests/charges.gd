@@ -16,7 +16,7 @@ func _initialize():
 		for t in 4:
 			var k=id+":"+str(t)
 			check(g.rechargeable(k)==(id in targeted),"scope "+k)
-			check(g.valid_relic(k),"original key "+k)
+			check(g.valid_relic(k)==(t in g.choices(id)),"available grade "+k)
 			if id not in targeted:
 				check(not g.valid_relic(k+":3"),"no passive/non-charged suffix")
 				continue

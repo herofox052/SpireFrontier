@@ -49,7 +49,7 @@ func _initialize():
 	g.s.bench=[4,4,4,4,4]
 	for name in g.Jobs.WORK:
 		if not name in g.s.crew:g.s.crew.append(name)
-		g.s.rep[name]=10
+		g.s.rep[name]=g.Jobs.trade_need(name)
 	for cat in ["potion","relic"]:
 		for id in g.world.craft[cat]:
 			var potion=cat=="potion"

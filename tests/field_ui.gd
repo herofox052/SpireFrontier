@@ -122,7 +122,7 @@ func test():
 	verify(ui.tab=="shop" and ui.building==4,"alchemy")
 	ui.go("")
 	ui.change_zone(2)
-	ui.s.rep["铁甲战士"]=30
+	ui.s.rep["铁甲战士"]=ui.g.Chronicle.XP[-1]
 	await snap("zonefull")
 	await camp_click(540,441)
 	click(Vector2(1117,553))
@@ -226,7 +226,7 @@ func test():
 	verify(atlas.known.size()==19,"fog")
 	var goal=ui.g.objective()
 	var start=ui.s.pos
-	click(Vector2(112,143))
+	click(Vector2(112,190))
 	await process_frame
 	verify(ui.camera==atlas.coords[goal] and atlas.locate(atlas.screen(goal))==goal,"track hidden camp")
 	verify(ui.s.pos==start and not atlas.known.has(goal) and not atlas.lit.has(goal),"no free movement or reveal")

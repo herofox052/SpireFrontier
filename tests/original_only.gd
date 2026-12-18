@@ -15,7 +15,7 @@ func _initialize():
 	check(g.ORIGINAL_ONLY.size()==13,"fixed card count")
 	g.s.crew.append_array(["铁甲战士","静默猎手"])
 	g.s.quest="done"
-	g.s.rep={"铁甲战士":40,"静默猎手":40}
+	g.s.rep={"铁甲战士":230,"静默猎手":40}
 	g.s.dust=500
 	g.s.energy=500
 	g.s.wind=30
@@ -28,7 +28,7 @@ func _initialize():
 		for grade in 4:
 			var old=id+":"+str(grade)
 			check(g.valid_card(old)==(old==key),"valid "+old)
-			check(g.act("lesson",name+"/"+old)==(old==key and not g.requires_ally(key)),"lesson "+old)
+			check(g.act("lesson",name+"/"+old)==(old==key and grade<=1 and not g.requires_ally(key)),"lesson "+old)
 			legacy.append(old+"!hearth~2+")
 			expected.append(key+"!hearth~2+")
 	g.fresh()

@@ -840,7 +840,7 @@ internal static class EngineProbe
                 view.Call("visit","铁甲战士");
                 view.Call("go","study");
                 await Capture("invStudy");
-                Data["rep"].AsGodotDictionary()["铁甲战士"]=30;
+                Data["rep"].AsGodotDictionary()["铁甲战士"]=230;
                 view.Call("choose_tier",3);
                 await Capture("invMythwall");
                 Data["relics"]=new Godot.Collections.Array {"anchor:0","vajra:1","lantern:0"};
@@ -1147,6 +1147,23 @@ internal static class EngineProbe
             }
             if(Tag.Contains("quad")){await QuadStart();return;}
             if (Host || Guest) { await PairedStart(); return; }
+            if (Tag.StartsWith("oath"))
+            {
+                Data["crew"].AsGodotArray().Add("铁甲战士");
+                Data["quest"]="done";
+                Data["rep"].AsGodotDictionary()["铁甲战士"]=230;
+                Data["rep"].AsGodotDictionary()["捏奥"]=230;
+                Data["charm"]=true;
+                Data["bless"]="booming_conch";
+                Data["relics"]=new Godot.Collections.Array{"neows_talisman:3","anchor:0","stone_humidifier:3"};
+                Data["runes"]=new Godot.Collections.Array{"anchor"};
+                Act("launch");
+                var layout=Data["layout"].AsGodotDictionary();
+                layout["nodes"].AsGodotArray()[1].AsGodotArray()[3]="elite";
+                layout["biomes"].AsGodotArray()[1]=0;
+                Act("move",1);
+                return;
+            }
             if (Tag.StartsWith("gear"))
             {
                 Data["crew"].AsGodotArray().Add("铁甲战士");
@@ -1532,6 +1549,16 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag.StartsWith("oath"))
+            {
+                var str=player.Creature.GetPowerAmount<StrengthPower>();
+                GD.Print($"SF_TEST OATH hand={hand.Count} energy={pc.Energy} block={player.Creature.Block} str={str}");
+                if(hand.Count!=7 || pc.Energy!=4 || player.Creature.Block!=10 || str!=5)
+                    throw new Exception("native blessings");
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if(Tag.StartsWith("gear"))
             {
                 await Delay(1.35);
@@ -2251,7 +2278,7 @@ internal static class EngineProbe
                 await Click(121,259);
                 if(Data["stash"].AsGodotArray().Count!=13) throw new Exception("lesson click");
                 await Delay(.6);
-                Data["rep"].AsGodotDictionary()["铁甲战士"]=30;
+                Data["rep"].AsGodotDictionary()["铁甲战士"]=230;
                 view.Call("render");
                 await Delay(.5);
                 var scroll=view.Get("book").As<Node>().GetNode<ScrollContainer>("Scroll_study");
@@ -2393,6 +2420,11 @@ internal static class EngineProbe
             }
             if (result["error"] != null || view.Get("start_error").AsString()!="") throw new Exception("Return failed");
             await Delay(.8);
+            if(Tag.StartsWith("oath"))
+            {
+                if(Stage!="loot") throw new Exception("oath return");
+                GD.Print("SF_TEST OATH PASS");view.GetTree().Quit();return;
+            }
             if(Tag.StartsWith("gear"))
             {
                 if(Stage!="loot")throw new Exception("loot");

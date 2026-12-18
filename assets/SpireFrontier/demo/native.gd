@@ -122,6 +122,14 @@ func bar():
 		v.icon(key,21+i*57,72,39)
 		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("relics"),g.item_title(key)+"  "+g.relic_tip(key)),root.get_child(-2))
 		if g.rechargeable(key):v.gear_ui.flame(40+i*57,113,i,g.charges(key),true)
+	var extra=21+s.relics.size()*57
+	if s.get("loan",""):
+		v.icon(s.loan,extra,72,39)
+		hot(hit("赐福",extra-6,67,52,52,v.go.bind("relics"),"出发赐福    "+g.item_title(s.loan)+"  "+g.relic_tip(s.loan)),root.get_child(-2))
+		extra+=57
+	if s.charm:
+		v.diary.seal(extra,72,40)
+		hit("护身符",extra-6,67,52,52,v.go.bind("relics"),"神话 · 铁甲战士的护身符    力量 +"+str(g.Chronicle.strength(s)))
 	if net.live:
 		var rows=net.others()
 		for j in rows.size():

@@ -16,6 +16,7 @@ var pressed_at=Vector2.ZERO
 var dragging=false
 var moved=false
 var preview=false
+var pins={}
 var hint
 var summary
 var icons={}
@@ -146,17 +147,38 @@ func controls():
 	else:v.button("行囊",1235,746,144,41,v.go.bind("bag"),0,17)
 	v.button("总览",1177,661,84,37,frame.bind(true),0,16)
 	v.button("回到当前位置",1268,661,133,37,frame.bind(false),4,15)
+	var top=124
+	if not preview:
+		v.button("任务簿",42,top,114,39,v.diary.open,0,16)
+		if g.Chronicle.box_size(g.s):v.button("安全箱",163,top,114,39,v.go.bind("locker"),3,16)
+		top+=47
 	if g.tracking() and g.objective() in g.s.visited:
-		v.tx("已找到线索   ·   安全撤离",43,123,300,41,17,v.GOLD)
+		v.tx("已找到线索   ·   安全撤离",43,top,300,41,17,v.GOLD)
+		top+=44
 	elif g.objective()>=0:
-		v.button(task_title(),42,123,206,41,track,1,17).tooltip_text="定位"+site_name()
+		var title="寻访"+g.s.invite if g.tracking() else "寻找铁甲战士"
+		pins[g.objective()]=[title,"到达后安全撤离，带回线索" if g.tracking() else "与被围困的战士并肩作战"]
+	for k in g.s.taking:
+		var row=g.Chronicle.story(g,k)
+		var where=g.Chronicle.target(g,k)
+		if where>=0:
+			var hint_text=g.Chronicle.objective_text(g,row)
+			if pins.has(where):pins[where][1]+="    ·    "+hint_text
+			else:pins[where]=[row.title,hint_text]
+			if where==g.s.pos and row.has("site") and not preview:
+				v.button(row.action,467,643,499,53,v.act.bind("inspect_site",g.Chronicle.PEOPLE.find(k)),1,19)
+		elif k in g.s.found:
+			v.tx("已取得   ·   "+row.proof,42,top,355,41,17,v.GOLD)
+			top+=44
+	for target in pins:
+		v.button(pins[target][0],42,top,234,40,track.bind(target),1,16).tooltip_text=pins[target][1]
+		top+=46
 	select(-1)
-func task_title():return "寻访"+g.s.invite if g.tracking() else "寻找铁甲战士"
-func site_name():return m.nodes[g.objective()][0] if g.tracking() else "强盗营地"
-func track():
-	v.camera=coords[g.objective()]
+
+func track(target):
+	v.camera=coords[target]
 	v.zoom=1.
-	select(g.objective())
+	select(target)
 	queue_redraw()
 func frame(all):
 	v.camera=(lower+upper)*.5 if all else coords[g.s.pos]
@@ -206,11 +228,11 @@ func scout_pool(i):
 func select(i):
 	sync_fog()
 	if not is_instance_valid(hint):return
-	if i>=0 and i==g.objective() and not known.has(i):
+	if i>=0 and i in pins and not known.has(i):
 		hover=i
 		if is_instance_valid(scout):scout.hide()
-		summary.text=task_title()+"   ·   "+site_name()
-		hint.text="到达后安全撤离，带回线索" if g.tracking() else "穿过密林，与被围困的战士并肩作战"
+		summary.text=pins[i][0]+"   ·   "+m.nodes[i][0]
+		hint.text=pins[i][1]
 		queue_redraw()
 		return
 	if not known.has(i):i=-1
@@ -234,6 +256,7 @@ func select(i):
 	summary.text=line
 	if preview and v.inside_engine:hint.text="战斗中仅供查看    ·    拖动平移，滚轮缩放"
 	elif i<0:hint.text=g.s.news
+	elif i in pins:hint.text=pins[i][1]
 	elif i==g.s.pos:hint.text="当前位置"
 	elif not lit.has(i):hint.text="视野外   ·   已记录地形"
 	else:
@@ -246,8 +269,8 @@ func ally_fighting(i):
 func cleared(i):return m.nodes[i][3] in ["cache","rest","event","echo"] and (i in g.s.visited or i in g.s.claimed)
 func screen(i):return MID+(coords[i]-v.camera)*v.zoom
 func locate(p):
-	var target=g.objective()
-	if target>=0 and screen(target).distance_to(p)<maxf(13,35*v.zoom):return target
+	for target in pins:
+		if screen(target).distance_to(p)<maxf(13,35*v.zoom):return target
 	var best=-1
 	var d=clampf(42.*v.zoom,11,51)
 	for i in known:
@@ -381,17 +404,17 @@ func _draw():
 			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"b9ced6" if remembered else "ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")
 
 	# The objective is a separate marker, never a reveal of terrain or actors.
-	var target=g.objective()
-	if target>=0:
+	for target in pins:
 		var spot=screen(target)
-		var pin=spot.clamp(Vector2(66,76),Vector2(1370,571))
+		var pin=spot.clamp(Vector2(94,76),Vector2(1346,571))
+		if pin.x<315 and pin.y<257:pin.y=266
 		if not Rect2(14,14,1412,632).has_point(spot):
 			var along=(spot-pin).normalized()
 			var arrow=pin+along*23
 			var side=along.orthogonal()*11
 			draw_colored_polygon(PackedVector2Array([arrow,pin+side,pin-side]),Color("ffcf69"))
-			stamp(site_name(),pin-along*26,16,"ffde89")
-			return
+			stamp(pins[target][0],pin-along*26,16,"ffde89")
+			continue
 		pin=spot
 		var r=clampf(34*z,14,44)
 		draw_arc(pin,r,0,TAU,48,Color("ffcf69"),3,true)
@@ -399,4 +422,4 @@ func _draw():
 		draw_circle(tip,13,Color("66311a"))
 		draw_arc(tip,13,0,TAU,24,Color("ffda83"),2,true)
 		stamp("!",tip,19,"ffde89")
-		stamp(site_name(),pin+Vector2(0,-r-28 if pin.y>r+40 else r+30),16,"ffde89")
+		stamp(pins[target][0],pin+Vector2(0,-r-28 if pin.y>r+40 else r+30),16,"ffde89")
