@@ -29,7 +29,9 @@ func _initialize():
 	check(priced.setup("\n".join(test_lines))=="" and priced.buyback_price("Aggression:0")==null,"blank differs from zero")
 	for t in 4:
 		var key="Aggression:"+str(t)
-		check(g.val(key)==g.val("Aggression:0") and g.val(key+"+")==g.val("Aggression:0+"),"aggression parity")
+		var cost=[3,2,1,1][t]
+		var returned=2 if t==3 else 1
+		check(g.val(key)[0]==cost and g.val(key+"+")[14]==returned,"aggression tiers")
 		check(g.tags(key)=="无" and g.tags(key+"+")=="固有","innate only on upgrade")
 		g.fresh()
 		g.launch()
@@ -38,12 +40,13 @@ func _initialize():
 		var actor=g.my()
 		check(g.card(actor.hand[0]).id=="Aggression","innate start")
 		actor.trash=[g.make(actor,"DefendSilent:0"),g.make(actor,"PommelStrike:1")]
-		check(g.act("play",0) and actor.str==0 and actor.energy==2 and actor.block==6,"only one cost")
+		if returned==2:actor.trash.append(g.make(actor,"PommelStrike:1"))
+		check(g.act("play",0) and actor.str==0 and actor.energy==3-cost and actor.block==6,"pay exact cost")
 		check(g.act("end") and actor.str==0 and actor.hand[0].begins_with("PommelStrike:1") and actor.hand[0].ends_with("+"),"retrieve before draw")
 		check(actor.trash.all(func(o):return not o.begins_with("PommelStrike")),"no duplication")
-		check(actor.hand.filter(func(o):return o.ends_with("+")).size()==1,"only attack upgraded")
+		check(actor.hand.filter(func(o):return o.ends_with("+")).size()==returned,"only attack upgraded")
 	g.fresh()
-	check(g.val("PommelStrike:3+")[1]==13 and g.val("PommelStrike:3+")[4]==4,"pommel")
+	check(g.val("PommelStrike:3+")[1]==23 and g.val("PommelStrike:3+")[4]==4,"pommel")
 	check(g.choices("strawberry")==[0],"optional tiers")
 	check(g.act("launch") and not g.act("move","13"),"adjacency")
 	check(g.act("move",2) and g.act("take",0) and g.act("pass"),"loot")
@@ -91,6 +94,13 @@ func _initialize():
 			var h=g.s.party[0]
 			h.hand.push_front(key+extra)
 			h.energy=12
+			if g.card(key).id=="Midnight":
+				var base_cost=g.val(key+extra)[0]
+				check(base_cost==[16,14,12,10][g.grade(key)],"midnight tier")
+				h.energy=3
+				check(not g.act("play",0) and g.reason=="能量不足" and h.energy==3,"midnight insufficient")
+				g.s.enemy.burn=base_cost-3
+				check(g.cost(h,key+extra)==3,"midnight exhaust discount")
 			h.draw=[]
 			var result=g.act("play",0)
 			check(result or g.reason=="需要同伴在同一场战斗",key+extra)

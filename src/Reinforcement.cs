@@ -38,13 +38,19 @@ internal sealed partial class EngineSession
     private static string Powers(Creature c) =>
         string.Join("  ",c.Powers.Select(p=>p.Title.GetFormattedText()+p.DisplayAmount));
     private static object[] Effects(Creature c) => c.Powers.Select(p=>(object)new {
-        id=p.Id.Entry,amount=p.Amount,source=p.Applier?.CombatId
+        id=p.Id.Entry,amount=p.Amount,source=p.Applier?.CombatId,
+        detail=p switch {
+            MegaCrit.Sts2.Core.Models.Powers.ColossusPower=>p.DynamicVars["DamageDecrease"].BaseValue,
+            MegaCrit.Sts2.Core.Models.Powers.CrimsonMantlePower=>p.DynamicVars["SelfDamage"].BaseValue,
+            _=>(decimal?)null
+        }
     }).ToArray();
 
     // A card is addressed by combat ID, never by its name or hand position.
     private object SnapshotCard(CardModel c) => new {
         id=NetCombatCardDb.Instance.GetCardId(c),model=c.GetType().Name,key=CardName(c),
         tier=Cards.TryGetValue(c,out var spec)?spec.Tier:0,level=c.CurrentUpgradeLevel,
+        extra=spec!=null && TierEffects.UsesExtra(spec.Id)?new[]{spec.Base,spec.Up}:null,
         cost=c.EnergyCost.GetWithModifiers(CostModifiers.All), keywords=c.Keywords.Select(k=>(int)k),
         vars=c.DynamicVars.ToDictionary(v=>v.Key,v=>v.Value.BaseValue)
     };

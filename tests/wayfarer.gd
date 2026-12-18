@@ -20,10 +20,14 @@ func _initialize():
 			var bonus=[0,1,2,4][t]+(3 if suffix=="+" else 0)
 			for id in ["WanderStrike","StrikeIronclad","StrikeSilent"]:
 				var key=id+":"+str(t)+suffix
-				check(g.val(key)[1]==6+bonus,"damage "+key)
+				var expected=6+bonus if id=="WanderStrike" else 6+t+(3 if suffix=="+" else 0)
+				check(g.val(key)[1]==expected,"damage "+key)
 			for id in ["WanderDefend","DefendIronclad","DefendSilent"]:
 				var key=id+":"+str(t)+suffix
-				check(g.val(key)[3]==5+bonus,"block "+key)
+				var expected=5+bonus
+				if id=="DefendSilent":expected=5+t+(3 if suffix=="+" else 0)
+				if id=="DefendIronclad":expected=([8,10,12,15] if suffix=="+" else [5,7,9,11])[t]
+				check(g.val(key)[3]==expected,"block "+key)
 	g.s.erase("kit_version")
 	g.s.erase("kit")
 	g.s.deck=Game.LEGACY.duplicate()

@@ -30,7 +30,7 @@ internal sealed class CardText
             var spec=new CardSpec(id,row["tier"].AsInt32(),vars[0].AsInt32Array(),vars[1].AsInt32Array());
             var card=_pool[id].ToMutable();
             Loadout.Configure(card,spec,plus,hearth,broken);
-            var rich=card.GetDescriptionForPile(PileType.Deck);
+            var rich=TierEffects.Describe(card.GetDescriptionForPile(PileType.Deck),spec,plus);
             return new GDict { ["rich"]=rich, ["plain"]=Plain(rich) };
         }
         catch (Exception error)

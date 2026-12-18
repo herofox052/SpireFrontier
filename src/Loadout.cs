@@ -15,7 +15,7 @@ internal sealed record CardSpec(string Id, int Tier, int[] Base, int[] Up)
     private int Column(string variable) => variable switch
     {
         "Essence" => 14,
-        "Damage" => 1, "CalculationBase" when Id is "AshenStrike" or "PerfectedStrike" or
+        "Damage" => 1, "CalculationBase" when Id is "AshenStrike" or "PerfectedStrike" or "BodySlam" or
             "Bully" or "Murder" or "PreciseCut" => 1,
         "HitCount" or "Repeat" => 2, "Block" or "CrimsonMantlePower" => 3,
         "Cards" when Id is "BladeDance" or "BladeOfInk" or "BladeSymphony" or

@@ -272,6 +272,13 @@ internal sealed partial class EngineSession
                     power.Applier=_actors.GetValueOrDefault(from.GetInt32());
                 power.ApplyInternal(unit,n);
             }
+            if(effect.TryGetProperty("detail",out var detail) && detail.ValueKind==JsonValueKind.Number)
+            {
+                if(power is MegaCrit.Sts2.Core.Models.Powers.ColossusPower)
+                    power.DynamicVars["DamageDecrease"].BaseValue=Math.Clamp(detail.GetDecimal(),0,1);
+                if(power is MegaCrit.Sts2.Core.Models.Powers.CrimsonMantlePower)
+                    power.DynamicVars["SelfDamage"].BaseValue=Math.Clamp(detail.GetDecimal(),0,9999);
+            }
         }
         foreach(var obsolete in unused)obsolete.RemoveInternal();
         if(unit.Monster is {} monster && row.GetProperty("move").GetString() is {} keyName &&
@@ -309,8 +316,13 @@ internal sealed partial class EngineSession
                         card.UpgradeInternal(silent:true);
                         card.FinalizeUpgradeInternal();
                     }
-                    // Rarity lookup needs the tier only. Do not reapply an empty CSV row.
-                    Cards[card]=new CardSpec(model,tier,[],[]);
+                    // The authoritative engine has already evaluated the normal variables.
+                    // Keep only the overrides needed by the recipient's card descriptions.
+                    var extra=record.GetProperty("extra");
+                    if(TierEffects.UsesExtra(model) && extra.ValueKind==JsonValueKind.Array &&
+                       extra.GetArrayLength()==2 && extra[0].GetArrayLength()==15 && extra[1].GetArrayLength()==15)
+                        Cards[card]=new CardSpec(model,tier,extra[0].Deserialize<int[]>()!,extra[1].Deserialize<int[]>()!);
+                    else Cards[card]=new CardSpec(model,tier,[],[]);
                 }
                 foreach(var (name,variable) in card.DynamicVars)
                     if(record.GetProperty("vars").TryGetProperty(name,out var number) && variable.BaseValue!=number.GetDecimal())

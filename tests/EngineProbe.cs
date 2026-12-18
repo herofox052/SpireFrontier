@@ -1026,6 +1026,20 @@ internal static class EngineProbe
                 Act("move",target);
                 return;
             }
+            if(Tag.StartsWith("tierplay"))
+            {
+                G.Call("fresh");
+                Act("launch");
+                FixturePool("sylph_crown");
+                var sample=Data["deck"].AsGodotArray();
+                sample.Clear();
+                string[] ids=Tag.Contains("top") ?
+                    ["Havoc:3","Cascade:3","Malaise:3","DefendSilent:3","DeadlyPoison:3"] :
+                    ["Anger:3","BodySlam:3","Aggression:3","CrimsonMantle:0","Colossus:3"];
+                foreach(var id in ids)sample.Add(id);
+                Act("move",1);
+                return;
+            }
             if (Tag.StartsWith("audit"))
             {
                 Audit();
@@ -1235,6 +1249,26 @@ internal static class EngineProbe
                 }
                 spec.Apply(card, i==1);
                 if(i==1) card.FinalizeUpgradeInternal();
+                if(Tag.Contains("tiers"))
+                {
+                    if(i==1)stock.FinalizeUpgradeInternal();
+                    static object ReadStats(CardModel c)=>new {
+                        cost=c.EnergyCost.CostsX ? 0 : c.EnergyCost.GetWithModifiers(MegaCrit.Sts2.Core.Entities.Cards.CostModifiers.All),
+                        vars=c.DynamicVars.ToDictionary(p=>p.Key,p=>p.Value.BaseValue)
+                    };
+                    var origin=record.TryGetValue("origin",out var originalRarity)?originalRarity.AsString():"";
+                    var sourceTier=origin switch { "Basic" or "Common"=>0, "Uncommon"=>1, "Rare"=>2, "Ancient"=>3, _=>-1 };
+                    if(sourceTier>=0 && (record["who"].AsString() is "战士" or "猎人") && spec.Tier==sourceTier &&
+                       (model.Rarity.ToString()!=origin ||
+                        System.Text.Json.JsonSerializer.Serialize(ReadStats(stock))!=System.Text.Json.JsonSerializer.Serialize(ReadStats(card))))
+                        throw new Exception($"Original tier changed: {id}/{i}");
+                    GD.Print("SF_CARD "+System.Text.Json.JsonSerializer.Serialize(new {
+                        id, tier=spec.Tier, upgrade=i, rarity=model.Rarity.ToString(),
+                        stock=ReadStats(stock), applied=ReadStats(card),
+                        text=TierEffects.UsesExtra(id)?CardText.Plain(TierEffects.Describe(
+                            card.GetDescriptionForPile(MegaCrit.Sts2.Core.Entities.Cards.PileType.Deck),spec,i==1)):""
+                    }));
+                }
                 foreach(var (key,v) in card.DynamicVars)
                 {
                     var original=stock.DynamicVars[key].BaseValue;
@@ -1245,9 +1279,9 @@ internal static class EngineProbe
             }
         }
         foreach(var key in world["potions"].AsGodotDictionary().Keys)
-            if(!ModelDb.AllPotions.Any(x=>x.Id.Entry==key.AsString().ToUpperInvariant())) throw new Exception($"Missing potion {key}");
+            if(!ModelDb.AllPotions.Any(x=>x.Id.Entry==key.AsString().Split(':')[0].ToUpperInvariant())) throw new Exception($"Missing potion {key}");
         foreach(var key in world["relics"].AsGodotDictionary().Keys)
-            if(!ModelDb.AllRelics.Any(x=>x.Id.Entry==key.AsString().ToUpperInvariant())) throw new Exception($"Missing relic {key}");
+            if(!ModelDb.AllRelics.Any(x=>x.Id.Entry==key.AsString().Split(':')[0].ToUpperInvariant())) throw new Exception($"Missing relic {key}");
         foreach(var name in world["native_encounters"].AsGodotDictionary().Values)
             if(ForestLineup.Resolve(name.AsString())==null && !ModelDb.AllEncounters.Any(x=>x.GetType().Name==name.AsString())) throw new Exception($"Missing encounter {name}");
         if (count!=items.Count*2) throw new Exception("Missing cards");
@@ -1378,6 +1412,60 @@ internal static class EngineProbe
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
+            if(Tag.StartsWith("tierplay"))
+            {
+                var target=state.HittableEnemies.Single();
+                var hero=player.Creature;
+                async Task Play(string id,bool aim=false)
+                {
+                    var item=hand.Single(c=>c.GetType().Name==id);
+                    GD.Print($"SF_TEST BEFORE {id} energy={pc.Energy} block={hero.Block} hp={target.CurrentHp}");
+                    queue.RequestEnqueue(new PlayCardAction(item,aim?target:null));
+                    await Until(()=>!hand.Contains(item),id);
+                    await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                    await Delay(.27);
+                }
+                if(Tag.Contains("top"))
+                {
+                    for(int n=0;n<6;n++)
+                    {
+                        var extra=state.CreateCard(ModelDb.Card<WanderDefend>(),player);
+                        await CardPileCmd.AddGeneratedCardToCombat(extra,MegaCrit.Sts2.Core.Entities.Cards.PileType.Draw,player);
+                    }
+                    await Play("Havoc");
+                    if(pc.DrawPile.Cards.Count!=2)throw new Exception("Havoc count "+pc.DrawPile.Cards.Count);
+                    pc.Energy=1;
+                    await Play("Cascade");
+                    if(pc.DrawPile.Cards.Count!=0)throw new Exception("X bonus");
+                    pc.Energy=1;
+                    await Play("Malaise",true);
+                    if(target.GetPower<WeakPower>()?.Amount!=2)throw new Exception("Malaise bonus");
+                    pc.Energy=2;
+                    await Play("DeadlyPoison",true);
+                    if(target.GetPower<PoisonPower>()?.Amount!=17)throw new Exception("poison");
+                }
+                else
+                {
+                    await PlayerCmd.GainEnergy(10,player);
+                    int hp=target.CurrentHp;
+                    await Play("Anger",true);
+                    if(hp-target.CurrentHp!=16)throw new Exception("anger "+(hp-target.CurrentHp));
+                    await Play("Colossus");
+                    if(hero.GetPower<ColossusPower>()?.DynamicVars["DamageDecrease"].BaseValue!=.1m)throw new Exception("reduction");
+                    hp=target.CurrentHp;
+                    int expected=(hero.Block+6)*2;
+                    await Play("BodySlam",true);
+                    if(hp-target.CurrentHp!=expected)throw new Exception($"slam {hp-target.CurrentHp} vs {expected}");
+                    await Play("Aggression");
+                    if(hero.GetPower<AggressionPower>()?.Amount!=2)throw new Exception("retrieve count");
+                    await Play("CrimsonMantle");
+                    if(hero.GetPower<CrimsonMantlePower>()?.DynamicVars["SelfDamage"].BaseValue!=2)throw new Exception("mantle");
+                }
+                GD.Print("SF_TEST TIER EFFECTS PASS");
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if(Tag.StartsWith("essence"))
             {
                 var hero=player.Creature;
@@ -1803,6 +1891,13 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if(Tag.StartsWith("tierplay"))
+            {
+                if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("tier settlement");
+                GD.Print("SF_TEST TIER SETTLED");
+                view.GetTree().Quit();
+                return;
+            }
             if(Tag.StartsWith("essence"))
             {
                 if (Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("formation settlement");

@@ -1535,7 +1535,7 @@ func incoming():
 	var h=my()
 	var amount=float(intent())
 	if current_move().has("element") and power(h,"屏障"):return 0
-	if power(h,"巨像") and s.enemy.vuln:amount*=0.5
+	if power(h,"巨像") and s.enemy.vuln:amount*=1.-power(h,"巨像")/100.
 	if power(h,"肉盾"):amount*=1.5
 	if together() and power(buddy.my(),"肉盾"):amount*=0.5
 	if power(h,"无实体"):amount=minf(1,amount)
@@ -1644,7 +1644,7 @@ func resolve(h,c,k,a,fee):
 		"Blaze":
 			if ally:ally.str+=str_gain
 			str_gain=0
-		"BodySlam":d=h.block
+		"BodySlam":d+=h.block
 		"Brand":
 			request(h,"烙印",1,str_gain)
 			str_gain=0
@@ -1653,11 +1653,11 @@ func resolve(h,c,k,a,fee):
 			request(h,"契约",1,draw)
 			draw=0
 		"Cascade":
-			for j in (fee+int(up)):
+			for j in (fee+int(up)+n):
 				var next=top(h)
 				if next=="":break
 				auto(h,next)
-		"Colossus":buff(h,"巨像",1)
+		"Colossus":h.powers["巨像"]=maxi(power(h,"巨像"),n if n else 50)
 		"Corruption":buff(h,"腐化",1)
 		"CrimsonMantle":
 			buff(h,"披风",blocks)
@@ -1694,8 +1694,10 @@ func resolve(h,c,k,a,fee):
 		"ForgottenRitual":
 			if h.burn==0:energy=0
 		"Havoc":
-			var next=top(h)
-			if next!="":auto(h,next,true)
+			for j in maxi(1,n):
+				var next=top(h)
+				if next=="":break
+				auto(h,next,true)
 		"Hellraiser":buff(h,"狂徒",1)
 		"InfernalBlade":
 			var o=random_card(h,true,false)
@@ -1795,7 +1797,7 @@ func resolve(h,c,k,a,fee):
 				h.spent.erase(o)
 				auto(h,upgrade(o) if up else o)
 		"Malaise":
-			weak=fee+int(up)
+			weak=fee+int(up)+n
 			e.str-=weak
 		"MasterPlanner":buff(h,"谋划",1)
 		"Mirage":blocks=e.poison

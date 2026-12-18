@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-支持一至四人分路的搜打撤原型，当前为 v0.20.0。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+支持一至四人分路的搜打撤原型，当前为 v0.20.1。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -91,7 +91,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - jobs.gd 的 INVITES 记录寻访任务、节点类型和交付材料。invite 和 clue 是个人进度。任务簿复用地图已有地点。力量回响独立提供三选一奖励。
 - expedition.gd 的 fuse 使用区域和下标区分每张实体牌，主牌查表换档，材料牌按下标倒序移除。原版战斗与营地按同一套品质数据绘制神话牌。
-- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf20-1 需要所有端同步升级。
+- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf20-2 需要所有端同步升级。
 
 ## 0.17.0 密林遭遇与事件
 
@@ -103,7 +103,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - [密林配方](docs/elemental-crafting.md)列出 14 张元素怪物牌、专属掉落及升阶费用。element_cards.json 既作为游戏资源又嵌入程序集，修改后要重新打包。ElementCard、EssencePowers 与 ForestDamage 处理原版战斗。增援者只发送操作，由先进入战斗的一端结算。
 - world.json 下 craft.relic、craft.potion 为基础费用，craft.values 按四种品质记录药效。药水普通版沿用旧 ID，其余带品质后缀。Loadout 仅在创建的本局药水副本上设置数值。
-- tests/essence.gd 枚举全部 100 个概率区间，检查 2 万次首领材料抽取、配方原子扣费、品质、存档和装备。EngineProbe 的 essence0tourimg 从冠鹿庭开始依次验证敌群、元素伤害与状态。host18outfitelement 和 guest18outfitelement 验证双人混编增援。当前协议 sf20-1。
+- tests/essence.gd 枚举全部 100 个概率区间，检查 2 万次首领材料抽取、配方原子扣费、品质、存档和装备。EngineProbe 的 essence0tourimg 从冠鹿庭开始依次验证敌群、元素伤害与状态。host18outfitelement 和 guest18outfitelement 验证双人混编增援。当前协议 sf20-2。
 
 ## 0.19.0 双人远征
 
@@ -116,3 +116,9 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 - 房间最多四名真人。地图房主转发战斗请求和各自的输入，任何人均可先开战。每场战斗按座位管理最多三名真人援军。六个增援席位由真人援军和剧情伙伴共享。参见[同点增援](docs/reinforcement.md)。
 - src/CombatVisuals.cs 记录原版表现事件，按本地允许的特效类型重放。src/CombatReplica.cs 依次关联角色、更新状态、重放特效，最后移除已死亡的目标。
 - tests/party.gd 检查四人分路、组队和个人结算，tests/relay.gd 覆盖压缩消息、识别错误数据和分发。FrontierTest 下依次启动 host、guest、guestb、guestc，加同一个 quad 后缀，使用本地端口 38873 至 38875。relay 由第二位玩家开战，sixseat 加三个自动伙伴并检查超限，latejoin 分批加入，gone 让最后一名队友掉线。双端 tourfx 后缀可以检查多个图层的原版特效。测试用模拟传输与截图逻辑不进入正式包。
+
+## 0.20.1 职业牌分档
+
+- 90 张战士牌与 91 张猎人牌按各自原版品质定标。基础与白卡对应普通，蓝卡对应稀有，金卡对应传说，先古对应神话。普通打击、防御的职业版与游荡者各自独立。
+- src/TierEffects.cs 仅对远征登记的卡牌生效。愤怒、全身撞击读取段数，全身撞击还把伤害列加到每段格挡伤害上。好勇斗狠和破灭读取特效值作为张数，破灭填 0 时沿用原版一张。倾泻、萎靡读取特效值作为 X 的额外增量，不包含升级自带的 1。巨像读取特效值的百分数，0 保留原版 50%，叠加时采用较高的减伤。绯红披风读取失血列。
+- 测试包中 audit21tiers5 检查全部品质和升级值。tierplay21 检查双段、减伤、取回和回合失血。tierplay21top 检查翻牌、X 费和施毒。正式包不包含测试代码。联机协议 sf20-2 会携带特殊牌面参数和巨像、绯红披风的状态值。
