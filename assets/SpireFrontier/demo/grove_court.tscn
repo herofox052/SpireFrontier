@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[node name="GroveCourt" type="Control"]
+mouse_filter = 2
+
+[node name="LeftTree" type="Marker2D" parent="."]
+position = Vector2(1000, 733)
+
+[node name="Crown" type="Marker2D" parent="."]
+position = Vector2(1340, 690)
+
+[node name="RightTree" type="Marker2D" parent="."]
+position = Vector2(1690, 733)

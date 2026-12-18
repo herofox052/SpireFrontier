@@ -63,7 +63,7 @@ func _initialize():
 	for trial in 12000:
 		var id=g.roll_encounter(sample.index)
 		counts[id]=counts.get(id,0)+1
-	var intruders=12000-counts.get("inklet",0)-counts.get("fogmog",0)
+	var intruders=12000-counts.get("inklet",0)-counts.get("leaf_slime_s",0)
 	var odds=g.encounter_rates(normal)
 	check(intruders==0 and abs(counts.inklet-120*odds.inklet)<210,"combined local weights")
 	var weak_count=0
@@ -73,7 +73,7 @@ func _initialize():
 	var old=g.s.duplicate(true)
 	old.layout.erase("fringe")
 	check(g.restore(JSON.stringify(old)) and g.s.layout.fringe==m.fringe,"old layout rim reconstruction")
-	check(g.world.reserved_encounters.size()==6 and mapped.size()==32,"active roster")
+	check(g.world.reserved_encounters.size()==6 and mapped.size()==38,"active roster")
 	g.s.pos=1
 	g.fight("nibbit","weak")
 	g.s.enemy.id="thieving_hopper"
@@ -109,7 +109,7 @@ func _initialize():
 			check(g.settle(win) and not g.settle(win) and g.act("pass"),"settle once")
 		seen[index]=variants.size()
 		check(variants.size()>1 and g.s.visited.count(index)==1 and index not in g.s.claimed,"repeat battles")
-	check(g.s.cleared==240 and g.s.bosses==80,"repeat rewards")
+	check(g.s.cleared==240 and g.s.bosses==0,"repeat rewards")
 	check(g.ally_place(0)!="迷雾中" and g.ally_place(12)=="迷雾中","visited and remote names")
 	print("FOG_DONE fights=",keys.size()," variants=",seen," mapped=",mapped.size()," incursions=",intruders,"/12000 failures=",failures)
 	quit(1 if failures else 0)

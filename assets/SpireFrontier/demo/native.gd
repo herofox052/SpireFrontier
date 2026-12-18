@@ -111,7 +111,7 @@ func bar():
 		if not g.world.potions.has(s.bag[i]):continue
 		var x=405+slot*48
 		v.icon(s.bag[i],x,10,36)
-		hot(hit("药水",x,7,42,43,v.act.bind("use",i) if s.stage=="battle" or (s.stage=="map" and s.bag[i]=="blood_potion") else v.go.bind("bag"),g.describe(s.bag[i])),root.get_child(-2))
+		hot(hit("药水",x,7,42,43,v.act.bind("use",i) if s.stage=="battle" or (s.stage=="map" and s.bag[i].get_slice(":",0)=="blood_potion") else v.go.bind("bag"),g.describe(s.bag[i])),root.get_child(-2))
 		slot+=1
 		if slot>=4:break
 	caption(g.region().title+"   ·   "+g.region().nodes[s.pos][0],592,6,260,47,18)

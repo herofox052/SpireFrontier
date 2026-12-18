@@ -2,7 +2,7 @@ extends RefCounted
 
 # One trusted LAN peer. The host resolves expedition actions. Each player saves a separate camp.
 const PORT=28742
-const PROTOCOL="sf17-1"
+const PROTOCOL="sf18-1"
 var frame={}
 var inbox=[]
 var last_order=0

@@ -377,11 +377,16 @@ func icon(key,x,y,sz):
 		return
 	var is_card=g.is_card(key)
 	var is_potion=g.world.potions.has(key)
-	var t=0 if is_potion else g.grade(key)
+	var t=g.grade(key)
 	var file=""
 	if is_card:
 		if image(g.card_art(key),x,y,sz,sz):return
-	elif is_potion:file="potion_atlas.sprites/"+key
+	elif is_potion:
+		if t>0:
+			var glow=Halo.new()
+			glow.tier=t
+			put(glow,x-6,y-6,sz+12,sz+12)
+		file="potion_atlas.sprites/"+key.get_slice(":",0)
 	else:
 		var glow=Halo.new()
 		glow.tier=t
@@ -1008,41 +1013,69 @@ func fusion_page():
 	button("取消",791,650,162,54,go.bind(fusion_from),0,17)
 	button("消耗两张并升阶",975,650,343,54,act.bind("fuse",",".join(fusion)),1,18).disabled=fusion.size()!=3
 
+func inspect_power(index,quality=0):
+	chosen=index
+	tier=quality
+	render()
+
 func imprint():
 	var ids=g.world.monster_cards.keys()
-	var id=ids[clampi(page,0,ids.size()-1)]
-	var recipe=g.world.monster_cards[id].recipe
-	var key=id+":0"
-	var ready=g.can_learn(id)
+	var id=ids[chosen]
+	var data=g.world.monster_cards[id]
+	tier=clampi(tier,0,3 if data.has("element") else 0)
+	var key=id+":"+str(tier)
+	title("兽印台","")
 	var native=Native.new(self)
-	sheet_bg(231,85,979,620)
-	ink_title("兽印台",474,149,492,52,33)
-	ornament(720,215,608,true)
+	panel(78,184,373,535,"10212cf1","97714b")
+	var previous=begin_scroll("monster",88,198,350,504,ids.size()*59+6)
+	for i in ids.size():
+		var k=ids[i]+":0"
+		var def=g.world.monster_cards[ids[i]]
+		var y=4+59*i
+		var selected=i==chosen
+		var tone={"wind":"89e7ed","poison":"b6df72"}.get(def.get("element",""),GOLD)
+		var line=panel(4,y,319,53,"34474b" if selected else "1b313e",GOLD if selected else "425769",9)
+		image(g.card_art(k),10,y+6,63,41)
+		tx(def.name,84,y+2,143,47,19,GOLD if selected else IVORY)
+		tx(g.card(k).kind,224,y+3,62,45,15,tone,1)
+		if g.can_learn(ids[i]):tx("◆",286,y+3,31,44,15,TEAL,1)
+		var area=native.hit(def.name,4,y,319,53,inspect_power.bind(i))
+		area.mouse_filter=Control.MOUSE_FILTER_PASS
+		Motion.bind(area,line,1.02)
+	book=previous
+	for t in (4 if data.has("element") else 1):
+		button(g.TIERS[t],482+99*t,195,93,40,inspect_power.bind(chosen,t),3 if tier==t else 0,16)
 	var piece=native.card_face(book,key,g.fee_text(key))
-	piece.position=Vector2(492,421)
-	piece.scale=Vector2.ONE*.79
-	var inspect=Control.new()
-	inspect.tooltip_text=g.describe(key)
-	put(inspect,361,244,262,354)
-	inspect.mouse_entered.connect(func():piece.create_tween().tween_property(piece,"scale",Vector2.ONE*.86,.12))
-	inspect.mouse_exited.connect(func():piece.create_tween().tween_property(piece,"scale",Vector2.ONE*.79,.12))
-	ink_title("兽牙留痕",676,244,410,49,25)
-	tx("将两种兽牙嵌入书页，让兽魂重现咬合的瞬间。",691,301,380,64,18,INK,1,true)
-	var j=0
-	for mat in recipe:
-		var def=g.world.materials[mat]
-		var n=s[def.stock]
-		var y=375+65*j
-		material_icon(mat,705,y,54)
-		tx(def.name,770,y+4,184,43,20,INK)
-		tx("%d / %d"%[n,recipe[mat]],950,y+4,97,43,21,"225e4c" if n>=recipe[mat] else "8d3227",2)
-		j+=1
-	ornament(878,511,370,true)
-	button("学习「"+g.cname(key)+"」" if ready else "尚缺兽牙",706,533,345,55,act.bind("learn",id),3,20).disabled=not ready
-	var copies=(s.deck+s.stash).filter(func(k):return g.simple(k)==key).size()
-	tx("已拥有 %d 张"%copies if copies else "可在密林与兽骨荒野寻找这两种野兽",675,596,401,40,16,INK,1)
-	if ids.size()>1:pager(ids.size(),1,636,680)
-	if copies:button("查看仓库",635,698,170,43,go.bind("stash"),4,17)
+	piece.position=Vector2(675,462)
+	piece.scale=Vector2.ONE*.85
+	Motion.bind(native.hit(g.cname(key),540,264,270,389,func():pass,g.describe(key)),piece,1.055)
+	tx("普通牌由材料学习，升阶消耗两张同名同品质牌" if data.has("element") else "野兽的咬合之力",452,674,449,44,16,DIM,1)
+	panel(914,184,449,535,"10212cf1","97714b")
+	tx("学习材料",940,203,391,44,23,GOLD,1)
+	ornament(1138,259,316)
+	var row=0
+	for mat in data.recipe:
+		var info=g.world.materials[mat]
+		var count=s[info.stock]
+		var y=275+row*83
+		material_icon(mat,946,y+4,55)
+		tx(info.name,1014,y,218,33,19,IVORY)
+		tx("%d / %d"%[count,data.recipe[mat]],1221,y,109,33,18,TEAL if count>=data.recipe[mat] else RED,2)
+		tx(info.get("source","密林"),1014,y+30,315,35,15,DIM,0,true)
+		row+=1
+	var tips={"SfGust":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfDust":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfGale":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfImbue":"每层为每次伤害追加 1 点风伤。附伤不会触发自身。","SfBarrier":"防护持续到自己的下回合开始。"}
+	var copies=(s.stash+s.deck).filter(func(k):return g.simple(k)==key).size()
+	tx(tips.get(id,"已拥有 %d 张%s牌"%[copies,g.TIERS[tier]]),945,518,389,62,17,DIM,1,true)
+	button("学习普通版" if g.can_learn(id) else "材料不足",963,596,351,57,act.bind("learn",id),3,20).disabled=not g.can_learn(id)
+	button("查看仓库",963,662,165,40,go.bind("stash"),4,16)
+	var reference=""
+	for zone in ["stash","deck"]:
+		for idx in s[zone].size():
+			if g.simple(s[zone][idx])==key and g.promoted(key)!="":
+				reference=zone+"/"+str(idx)
+				break
+		if reference:break
+	button("卡牌升阶",1147,662,165,40,begin_fusion.bind(reference),4,16).disabled=reference==""
 
 func repair():
 	title("修复台","")
@@ -1152,7 +1185,7 @@ func workshop():
 			for i in 2:button("%d %s    换 1 精华"%[6-n,["石材","药草"][i]],510+i*386,557,347,64,act.bind("alchemy",i),3)
 		return
 	var list=[]
-	if b==2:
+	if b in [2,3]:
 		for t in 4:
 			button(g.TIERS[t],454+t*111,269,102,41,choose_tier.bind(t),3 if tier==t else 0).disabled=t>=n
 	if b==1:
@@ -1166,29 +1199,43 @@ func workshop():
 		for k in g.region().relics:
 			if g.choices(k).has(tier):list.append(k+":"+str(tier))
 	else:
-		list=g.region().potions.slice(0,n*2)
-		tx("酿药配方",460,264,899,46,18,TEAL)
-	pager(list.size(),6,1088,663)
-	stock_line(467,669,[[],[2+tier,1,tier*2],[tier+2,0,1+2*tier],[0,3 if n<4 else 2,0]][b])
-	for j in 6:
-		var i=page*6+j
-		if i>=list.size():break
+		for id in g.region().potions.slice(0,n*2):
+			list.append(id if tier==0 else id+":"+str(tier))
+	var previous=begin_scroll("craft",446,319,951,393,ceili(list.size()/2.)*129+10)
+	for i in list.size():
 		var k=list[i]
-		var x=454+j%2*460
-		var y=329+int(j/2)*107
-		var recipe=panel(x,y,449,98,"17303ee8","54747d")
-		icon(k,x+19,y+25,50)
+		var x=8+i%2*458
+		var y=6+int(i/2)*129
+		var blocked=g.make_block(k,b==3)
+		var cost=g.recipe_cost(k)
+		var recipe=panel(x,y,444,117,"17303eef","54747d" if blocked else "cfb57b",13)
+		icon(k,x+12,y+15,61)
 		var name_text=g.item_title(k)
+		tx(name_text,x+81,y+4,228,33,18,C[tier])
+		tx(g.compact_text(k),x+81,y+35,346,33,16,IVORY)
+		var label=blocked if blocked else ("升阶" if tier else "制作")
+		tx(label,x+242,y+5,187,30,14,TEAL if not blocked else DIM,2)
+		var detail=[name_text,g.describe(k)]
+		var prior=g.previous_item(k)
+		if prior:detail.append("消耗  "+g.item_title(prior))
+		var j=0
+		for mat in cost:
+			var material=g.world.materials[mat]
+			var n_owned=s[material.stock]
+			material_icon(mat,x+20+j*211,y+74,31)
+			var desc="%s  %d/%d"%[material.name,n_owned,cost[mat]]
+			tx(desc,x+57+j*211,y+72,173,34,15,TEAL if n_owned>=cost[mat] else RED)
+			detail.append(desc)
+			j+=1
 		var seller=g.Jobs.owner(k) if b==2 else ""
-		if seller!="":
-			tx(name_text,x+85,y+6,332,36,18,C[tier])
-			tx("向"+seller+"购买    ·    声望 10",x+85,y+41,343,46,16,TEAL)
-			if g.Jobs.present(s,seller):Motion.bind(Native.new(self).hit(seller,x,y,449,98,visit.bind(seller)),recipe,1.035)
-			continue
-		tx(name_text,x+85,y+6,279,36,18,C[tier])
-		tx(g.compact_text(k),x+85,y+41,342,50,15,IVORY,0,true)
-		var craft=Native.new(self).hit("制作 "+name_text,x,y,449,98,act.bind("forge" if b==2 else "brew",k),"制作  ·  "+name_text+"\n"+g.describe(k))
-		Motion.bind(craft,recipe,1.035)
+		if seller:detail.append(seller+"  ·  声望 10")
+		if cost.is_empty():tx("向"+seller+"购买",x+79,y+73,310,35,16,TEAL)
+		var cb=act.bind("forge" if b==2 else "brew",k)
+		if seller and blocked and g.Jobs.present(s,seller) and (cost.is_empty() or "声望" in blocked):cb=visit.bind(seller)
+		var craft=Native.new(self).hit(label+" "+name_text,x,y,444,117,cb,"\n".join(detail))
+		craft.mouse_filter=Control.MOUSE_FILTER_PASS
+		Motion.bind(craft,recipe,1.018)
+	book=previous
 	if list.is_empty():tx("没有匹配的物品",536,414,722,114,24,DIM,1)
 
 func change_hearth():

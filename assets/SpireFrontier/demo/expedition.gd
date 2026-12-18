@@ -52,7 +52,17 @@ func setup(sheet):
 	var wildlife=FileAccess.get_file_as_string("res://SpireFrontier/demo/wildlife.json")
 	world.wildlife=integers(JSON.parse_string(wildlife))
 	if not world.wildlife is Dictionary:return "密林怪物数据无法读取"
-	raw+=wildlife
+	var element_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/element_cards.json")
+	var elements=integers(JSON.parse_string(element_data))
+	if not elements is Dictionary:return "元素牌配置无法读取"
+	world.monster_cards.merge(elements)
+	raw+=wildlife+element_data
+	for id in world.craft.values:
+		var row=world.potions[id]
+		var values=world.craft.values[id]
+		if native_engine:row[2]=values[0]
+		for t in range(1,4):
+			world.potions[id+":"+str(t)]=[TIERS[t]+" · "+row[0],row[1],values[t]]
 	for id in world.wildlife:
 		var u=world.wildlife[id]
 		world.monsters[id]=[u.name,u.hp,u.moves.map(func(move):return move.get("damage",0))]
@@ -64,7 +74,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-17/" if native_engine else "preview-17/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-18/" if native_engine else "preview-18/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -93,13 +103,18 @@ func setup(sheet):
 	for k in cards:
 		for t in 4:
 			if not cards.has(cards[k].id+":"+str(t)): return "缺少稀有度 "+k
-	# The first learned cards have one tier and no upgrade yet. Their source
-	# and recipe travel with the mod, independent of user-maintained cards.csv.
+	# The same JSON is embedded in the native models. No edits to the player's CSV.
 	for id in world.monster_cards:
 		var def=world.monster_cards[id]
-		if cards.has(id+":0") or def.stats.size()!=STATS.size():return "怪物牌配置错误 "+id
-		cards[id+":0"]={"prices":[null,null],"id":id,"who":"怪物","name":def.name,"kind":"攻击","tier":0,
-			"fx":["无","无"],"tags":["无","无"],"v":[def.stats,def.stats.duplicate()]}
+		for t in (4 if def.has("element") else 1):
+			var stats=def.get("stats",[])
+			if def.has("element"):
+				stats=[def.cost,def.damage[t],def.hits,def.block[t],0,0,0,0,0,0,0,0,0,0,def.amount[t]]
+			var key=id+":"+str(t)
+			if cards.has(key) or stats.size()!=STATS.size():return "怪物牌配置错误 "+id
+			var tag="消耗" if def.get("exhaust",false) else "无"
+			cards[key]={"prices":[null,null],"id":id,"who":"怪物","name":def.name,"kind":def.get("kind","攻击"),"tier":t,
+				"fx":["无","无"],"tags":[tag,tag],"v":[stats,stats.duplicate()]}
 	for k in starter():
 		if not cards.has(simple(k)):return "缺少初始卡 "+k
 	rng.randomize()
@@ -302,7 +317,15 @@ func restore(text):
 	if s.has("layout"):
 		if not s.layout.has("fringe") and s.layout.has("cells") and s.layout.has("biomes"):
 			s.layout.fringe=Route.fringes(s.layout.cells,s.layout.biomes)
-		for n in s.layout.nodes:
+		# Keep charted positions. Migrate retired public boss sites without rerolling a live battle.
+		for idx in s.layout.nodes.size():
+			var n=s.layout.nodes[idx]
+			if n[3]=="boss":
+				var z=s.layout.biomes[idx] if s.layout.has("biomes") else -1
+				if z>=0:n[0]=region().generator.biomes[z].site
+				elif idx in [8,12]:
+					n[0]=region().generator.places[str(idx)][0]
+					n[3]=region().generator.places[str(idx)][1]
 			if n[3]=="rescue":
 				n[3]="plain"
 				n[0]="旧哨所"
@@ -542,16 +565,19 @@ func compact_text(k):
 func effect_text(k):
 	if material_id(k)!="":
 		var mat=world.materials[material_id(k)]
-		if material_id(k)=="wind":return "风系怪物掉落，可用于学习特定的传说或神话力量。"
-		if mat.has("source"):return mat.source+"掉落   ·   兽印台"
+		if material_id(k)=="byrd_egg":return "多尼斯异鸟掉落的藏品，可带回营地收藏。"
+		if mat.has("source"):return mat.source+"掉落"
 		return "材料    %d / %d"%[amount(k),mat.stack]
-	if native_engine and k=="blood_potion":return "回复 20% 生命上限"
+	if world.potions.has(k) and k.get_slice(":",0)=="blood_potion":return "回复 %d%% 生命上限"%world.potions[k][2]
 	if world.potions.has(k):return world.potions[k][1]+" +"+str(int(world.potions[k][2]))
 	if not is_card(k):return relic(k)[1]+" +"+str(relic_power(k))
 	var a=val(k)
 	var lines=[]
 	if card(k).id in ["WanderStrike","StrikeIronclad","StrikeSilent"]:return "造成 %d 点伤害。"%a[1]
 	if card(k).id in ["WanderDefend","DefendIronclad","DefendSilent"]:return "获得 %d 点格挡。"%a[3]
+	var def=world.monster_cards.get(card(k).id,{})
+	if def.has("element"):
+		return def.text.replace("{Damage}",str(a[1])).replace("{Block}",str(a[3])).replace("{Power}",str(a[14]))+(" 消耗。" if def.exhaust else "")
 	if card(k).id=="FeralBite":return "造成 %d 点伤害 %d 次。获得 %d 点格挡。对小啃兽、蛮兽造成 1.5 倍伤害。"%[a[1],a[2],a[3]]
 	if card(k).id=="CrushingSweep":return "对所有敌人造成 %d 点伤害。"%a[1]
 	if card(k).id=="WayfarerElixir":return "恢复 %d 点生命，获得 %d 点能量。"%[a[11],a[10]]
@@ -777,10 +803,19 @@ func move(to,who,shared=null):
 
 # Each entry is tied to the selected encounter, never the advertised pool.
 # The first two encounters are single-species. More entries may be added.
-func trophies(id):
-	for drop in region().get("trophies",{}).get(id,[]):
-		if rng.randi_range(1,100)<=drop.chance:
-			merge_material(s.floor,drop.material,drop.count,-1)
+func trophy_count(roll,boss):
+	var count=0
+	for chance in region().trophy_chances:
+		roll-=chance
+		if roll<=0:return count+int(boss)
+		count+=1
+	return 0
+
+func trophies(id,boss=false):
+	# One independent roll per unique listed material, including repeated monsters.
+	for material in region().get("trophies",{}).get(id,[]):
+		var count=trophy_count(rng.randi_range(1,100),boss)
+		if count>0:merge_material(s.floor,material,count,-1)
 
 func loot(kind,enemy_id=""):
 	s.stage="loot"
@@ -797,9 +832,9 @@ func loot(kind,enemy_id=""):
 		if rng.randi_range(1,100)<=map.cache_bonus_percent:
 			s.floor.append(relic_or_potion(kind) if rng.randi_range(1,4)==1 else random_item(map.potions))
 		return
-	trophies(enemy_id)
+	trophies(enemy_id,kind=="boss")
 	if kind in ["weak","normal"] and surge(s.pos)==0:
-		# A guaranteed species drop replaces the generic reward.
+		# A successful species drop replaces the generic reward.
 		if not s.floor.is_empty():return
 		var table=map.common_battle
 		if rng.randi_range(1,100)<=table.potion_percent:s.floor.append(random_item(map.potions))
@@ -1001,6 +1036,57 @@ func refuse(msg):
 	reason=msg
 	return false
 
+func recipe_cost(key):
+	var id=key.get_slice(":",0)
+	var cat="potion" if world.potions.has(key) else "relic"
+	var cost=world.craft[cat].get(id,{}).duplicate()
+	for mat in cost:cost[mat]*=1+grade(key)
+	return cost
+
+func previous_item(key):
+	var id=key.get_slice(":",0)
+	if grade(key)==0:return ""
+	if world.potions.has(key):return id if grade(key)==1 else id+":"+str(grade(key)-1)
+	var grades=choices(id)
+	return id+":"+str(grades[grades.find(grade(key))-1])
+
+func make_block(key,potion):
+	var id=key.get_slice(":",0)
+	var t=grade(key)
+	if potion:
+		if not world.potions.has(key) or not region().potions.has(id):return "配方不存在"
+		if t>=s.bench[3] or region().potions.find(id)>=2*s.bench[3]:return "酿药台等级不足"
+		if not t and not fits(key):return "随身药水已满"
+	else:
+		if not region().relics.has(id) or key!=id+":"+str(t) or t not in choices(id):return "配方不存在"
+		if t>=s.bench[2]:return "工坊等级不足"
+		var owner=Jobs.owner(key)
+		if owner!="" and (not Jobs.present(s,owner) or s.rep.get(owner,0)<10):return owner+"声望需达 10"
+		if (s.relics+s.vault).any(func(k):return k.get_slice(":",0)==id and grade(k)>=t):return "已拥有"
+	if recipe_cost(key).is_empty():return "仅限委托购买"
+	var prev=previous_item(key)
+	if prev!="":
+		var pool=s.potions+s.bottles if potion else s.relics+s.vault
+		if not prev in pool:return "需要"+TIERS[grade(prev)]+("药水" if potion else "遗物")
+	for mat in recipe_cost(key):
+		if s[world.materials[mat].stock]<recipe_cost(key)[mat]:return "材料不足"
+	return ""
+
+func make_item(key,potion):
+	var blocked=make_block(key,potion)
+	if blocked:return refuse(blocked)
+	var prev=previous_item(key)
+	if not pay_materials(recipe_cost(key)):return false
+	if prev!="":
+		for group in ([s.potions,s.bottles] if potion else [s.relics,s.vault]):
+			if prev in group:
+				group[group.find(prev)]=key
+				break
+	elif potion:s.potions.append(key)
+	else:equip(key)
+	s.news=("升阶成功  " if prev!="" else "制作完成  ")+item_title(key)
+	return true
+
 func can_learn(id):
 	if not world.monster_cards.has(id):return false
 	var costs=world.monster_cards[id].recipe
@@ -1012,7 +1098,7 @@ func craft(kind,arg):
 	var i=int(arg)
 	match kind:
 		"learn":
-			if not can_learn(arg):return refuse("兽牙不足")
+			if not can_learn(arg):return refuse("材料不足")
 			var recipe=world.monster_cards[arg].recipe
 			for mat in recipe:s[world.materials[mat].stock]-=recipe[mat]
 			s.stash.append(arg+":0")
@@ -1044,19 +1130,7 @@ func craft(kind,arg):
 			if t>=s.bench[1]:return refuse("刻印台等级不足")
 			if not pay(1+t,1,t):return false
 			s.deck[i]+="+"
-		"forge":
-			if Jobs.owner(arg)!="":return refuse("向"+Jobs.owner(arg)+"购买这件遗物")
-			var id=arg.get_slice(":",0)
-			var t=grade(arg)
-			if not region().relics.has(id) or not choices(id).has(t) or t>=s.bench[2]:return false
-			if (s.relics+s.vault).any(func(k):return k.get_slice(":",0)==id and grade(k)>=t):return refuse("已有同等或更高档遗物")
-			if not pay(t+2,0,1+t*2):return false
-			equip(arg)
-		"brew":
-			if not region().potions.has(arg) or region().potions.find(arg)>=2*s.bench[3]:return false
-			if not fits(arg):return refuse("随身药水已满")
-			if not pay(0,3 if s.bench[3]<4 else 2,0):return false
-			s.potions.append(arg)
+		"forge","brew":return make_item(arg,kind=="brew")
 		"alchemy":
 			var price=6-s.bench[4]
 			if not pay(price if i==0 else 0,price if i!=0 else 0,0):return false
@@ -1198,7 +1272,7 @@ func potion(i,who):
 	match p[1]:
 		"回复":
 			if h.hp>=maxhp():return refuse("生命已满")
-			if native_engine and s.bag[i]=="blood_potion":n=int(maxhp()/5)
+			if native_engine or grade(s.bag[i])>0:n=int(maxhp()*n/100.)
 			heal(h,n)
 		"格挡":guard(h,n)
 		"力量":h.str+=n
@@ -1337,9 +1411,16 @@ func poison_tick():
 	for side in sides():times+=power(side.my(),"触媒")
 	for j in times:
 		if s.enemy.poison<=0:break
-		s.enemy.hp-=s.enemy.poison
+		s.enemy.hp-=floori(s.enemy.poison*(1+power(my(),"剧毒掌控")*.01))
+		preview_bonus(my())
 		s.enemy.poison-=1
-func strike(h,d,hits,factor=1.):
+func preview_bonus(h):
+	var n=power(h,"风附魔")
+	if n<=0 or s.enemy.hp<=0:return
+	s.enemy.hp-=floori(n*(1+s.enemy.get("sway",0)*.15))
+	guard(h,power(h,"风鸣"),false)
+
+func strike(h,d,hits,factor=1.,element=""):
 	var e=s.enemy
 	var ratio=1.0
 	if e.vuln>0:
@@ -1348,13 +1429,21 @@ func strike(h,d,hits,factor=1.):
 	if e.weak and power(h,"跟踪"):ratio*=1.5
 	if power(h,"夹击"):ratio*=2
 	if power(h,"暗影"):ratio*=2
+	if element=="" and power(h,"剧毒掌控"):element="poison"
+	if element=="poison":ratio*=1+power(h,"剧毒掌控")*.01
+	if element=="wind":ratio*=1+e.get("sway",0)*.15
 	var amount=maxi(0,floori((d+h.str+h.temp)*ratio*factor))
 	for j in hits:
 		if e.hp<=0:break
 		var absorbed=mini(e.get("block",0),amount)
 		e.block=e.get("block",0)-absorbed
 		e.hp-=amount-absorbed
-		if amount>absorbed:e.poison+=power(h,"涂毒")+power(h,"调制")
+		if amount>absorbed:
+			e.poison+=power(h,"涂毒")+power(h,"调制")+int(element=="poison")
+			if element=="wind":
+				e.wind=e.get("wind",0)+1
+				guard(h,power(h,"风鸣"),false)
+			preview_bonus(h)
 	if together() and hits>0:guard(buddy.my(),power(buddy.my(),"鬼祟"),false)
 func exhaust(h,k):
 	h.spent.append(k)
@@ -1414,7 +1503,9 @@ func current_move():
 	if not world.wildlife.has(e.id):return {}
 	var animal=world.wildlife[e.id]
 	var rotation=animal.phase if e.has("phase_start") else animal.moves
-	return rotation[(e.turn-e.get("phase_start",1))%rotation.size()]
+	var idx=e.turn-e.get("phase_start",1)
+	if rotation[0].has("summon") and idx>0:return rotation[1+(idx-1)%(rotation.size()-1)]
+	return rotation[idx%rotation.size()]
 
 func intent():
 	var e=s.enemy
@@ -1422,6 +1513,7 @@ func intent():
 	if move:
 		if not move.get("damage",0):return 0
 		var hit=roundi((move.damage+e.str+e.temp)*danger(s.pos)/100.)
+		if move.get("element")=="poison":hit=floori(hit*(1+e.get("venom",0)*.1))
 		return maxi(0,floori(hit*.75) if e.weak>0 else hit)
 	var pattern=world.reserved_encounters[e.id].model[2] if world.reserved_encounters.has(e.id) else world.monsters[e.id][2]
 	var step=e.turn-1
@@ -1434,6 +1526,7 @@ func intent():
 func incoming():
 	var h=my()
 	var amount=float(intent())
+	if current_move().has("element") and power(h,"屏障"):return 0
 	if power(h,"巨像") and s.enemy.vuln:amount*=0.5
 	if power(h,"肉盾"):amount*=1.5
 	if together() and power(buddy.my(),"肉盾"):amount*=0.5
@@ -1530,6 +1623,13 @@ func resolve(h,c,k,a,fee):
 	var ally=buddy.my() if together() else null
 	if id not in ["CrimsonMantle","Inferno"]:lose(h,a[12])
 	match id:
+		"SfGust","SfDust":
+			e.sway=e.get("sway",0)+n
+			if id=="SfDust":draw=1
+		"SfImbue","SfMastery","SfGale","SfChime","SfSac":buff(h,c.name,n)
+		"SfBarrier":buff(h,"屏障",1)
+		"SfStep":draw=1
+		"SfCloud","SfCoat":poison=n
 		"Aggression":buff(h,"斗狠",n)
 		"AshenStrike":d+=h.spent.size()*n
 		"Barricade":buff(h,"壁垒",1)
@@ -1721,7 +1821,7 @@ func resolve(h,c,k,a,fee):
 	var live=e.hp>0
 	if c.kind=="攻击":
 		var bonus_hit=id=="FeralBite" and e.id in ["nibbit","mawler"]
-		strike(h,d,hits,1.5 if bonus_hit else 1.)
+		strike(h,d,hits,1.5 if bonus_hit else 1.,world.monster_cards.get(id,{}).get("element",""))
 	if blocks:guard(h,blocks)
 	h.str+=str_gain
 	h.dex+=dex
@@ -1822,6 +1922,9 @@ func new_turn():
 	for mark in h.mods.values():
 		mark.erase("free")
 		mark.erase("quick")
+	h.powers.erase("屏障")
+	s.enemy.sway=s.enemy.get("sway",0)+power(h,"逆风场")
+	s.enemy.poison+=power(h,"孢子囊")
 	h.done=false
 	h.injured=false
 	h.guarded=false
@@ -1830,7 +1933,7 @@ func new_turn():
 	h.tempdex=-h.get("wind",0)
 	h.wind=0
 	if h.get("poison",0)>0:
-		lose(h,h.poison,false)
+		lose(h,floori(h.poison*(1+s.enemy.get("venom",0)*.1)),false)
 		h.poison-=1
 		if h.hp<=0:return
 	h.attacks=0
@@ -1876,11 +1979,16 @@ func enemy_turn():
 		return
 	e.turn+=1
 	if move:
-		e.block=roundi(move.get("block",0)*danger(s.pos)/100.)
+		e.dex=e.get("dex",0)+move.get("dexterity",0)
+		if move.has("block"):e.block=maxi(0,roundi(move.block*danger(s.pos)/100.)+e.dex-e.get("wind",0))
+		if move.get("strength",0)>0 and world.wildlife[e.id].moves.any(func(a):return a.get("element")=="poison"):
+			e.venom=e.get("venom",0)+1
 		e.str+=move.get("strength",0)
 		var spec=world.wildlife[e.id]
 		if spec.has("phase") and not e.has("phase_start") and e.hp*100<=spec.threshold*e.max:
 			e.phase_start=e.turn
+	e.sway=maxi(0,e.get("sway",0)-1)
+	e.wind=0
 	e.weak=maxi(0,e.weak-1)
 	e.vuln=maxi(0,e.vuln-1)
 	e.temp=0
@@ -1905,7 +2013,7 @@ func engine_request(target=null):
 	var bottles=[]
 	for i in s.bag.size():
 		var k=s.bag[i]
-		if world.potions.has(k):bottles.append({"index":i,"id":k})
+		if world.potions.has(k):bottles.append({"index":i,"id":k.get_slice(":",0),"amount":world.potions[k][2]})
 	var relics=[]
 	for k in s.relics:
 		relics.append({"id":k.get_slice(":",0),"amount":relic_power(k)})

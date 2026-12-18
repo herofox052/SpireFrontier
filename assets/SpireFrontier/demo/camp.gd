@@ -130,7 +130,7 @@ func title(key):
 func detail(k):
 	if k in DOORS:return TASKS[DOORS[k]]
 	if k in BENCHES:return v.g.world.benches[BENCHES[k]][1]
-	if k=="imprint":return "用带回营地的兽牙，将怪物的力量凝成卡牌。"
+	if k=="imprint":return "以兽牙、元素核与怪物材料凝成卡牌。"
 	if k in v.g.Jobs.WORK and not v.g.Jobs.present(v.s,k):return k+"    ·    查看寻访任务"
 	if k==SMITH:
 		if v.resident!=SMITH:return "跟烬锤聊聊兽牙。"

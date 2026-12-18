@@ -14,6 +14,7 @@ internal sealed record CardSpec(string Id, int Tier, int[] Base, int[] Up)
     // keywords, X costs, triggers, piles and timing to the game's own class.
     private int Column(string variable) => variable switch
     {
+        "Essence" => 14,
         "Damage" => 1, "CalculationBase" when Id is "AshenStrike" or "PerfectedStrike" or
             "Bully" or "Murder" or "PreciseCut" => 1,
         "HitCount" or "Repeat" => 2, "Block" or "CrimsonMantlePower" => 3,
@@ -69,6 +70,7 @@ internal static class Loadout
         models[nameof(WanderDefend)] = ModelDb.Card<WanderDefend>();
         models[nameof(WayfarerElixir)] = ModelDb.Card<WayfarerElixir>();
         models[nameof(CrushingSweep)] = ModelDb.Card<CrushingSweep>();
+        foreach (var card in ElementCard.Catalog()) models[card.GetType().Name]=card;
         models[nameof(FeralBite)] = ModelDb.Card<FeralBite>();
         return models;
     }
@@ -123,6 +125,8 @@ internal static class Loadout
         {
             string key = item.GetProperty("id").GetString()!;
             var potion = ModelDb.AllPotions.First(p => p.Id.Entry.Equals(key, StringComparison.OrdinalIgnoreCase)).ToMutable();
+            if (item.TryGetProperty("amount",out var amount))
+                potion.DynamicVars.Single().Value.BaseValue=amount.GetInt32();
             player.AddPotionInternal(potion, silent: true);
             bottles.Add(potion, item.GetProperty("index").GetInt32());
         }

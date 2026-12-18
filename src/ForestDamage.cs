@@ -23,6 +23,8 @@ public sealed record DamageMark(ForestElement Element, bool IsAttack);
 public static class ForestDamage
 {
     private static readonly AsyncLocal<Creature?> Ticking = new();
+    private sealed record Bonus(Creature Source, Creature Target);
+    private static readonly AsyncLocal<Bonus?> Extra = new();
     private static readonly ConditionalWeakTable<DamageResult,DamageMark> Marks = new();
     public static DamageMark Read(DamageResult result) => Marks.TryGetValue(result,out var mark)
         ? mark : new(ForestElement.Physical, result.Props.HasFlag(ValueProp.Move));
@@ -38,43 +40,128 @@ public static class ForestDamage
     [HarmonyFinalizer, HarmonyPatch(typeof(PoisonPower), nameof(PoisonPower.Trigger))]
     private static void LeaveTick(Creature? __state) => Ticking.Value = __state;
 
-    [HarmonyPrefix, HarmonyPatch(typeof(Hook),nameof(Hook.AfterDamageReceived))]
-    private static void Tag(Creature target, DamageResult result, Creature? dealer, ValueProp props, CardModel? cardSource)
+    [HarmonyPrefix, HarmonyPatch(typeof(PoisonPower),nameof(PoisonPower.CalculateTotalDamageNextTurn))]
+    private static void BeginPreview(PoisonPower __instance,out Creature? __state)=>BeginTick(__instance,out __state);
+
+    [HarmonyFinalizer, HarmonyPatch(typeof(PoisonPower),nameof(PoisonPower.CalculateTotalDamageNextTurn))]
+    private static void LeavePreview(Creature? __state)=>LeaveTick(__state);
+
+    private static bool IsTick(Creature? target, Creature? dealer, ValueProp props, CardModel? card) =>
+        target!=null && dealer==null && card==null && ReferenceEquals(Ticking.Value,target) &&
+        props.HasFlag(ValueProp.Unblockable|ValueProp.Unpowered);
+
+    private static bool IsExtra(Creature? target, Creature? dealer, ValueProp props, CardModel? card) =>
+        Extra.Value is {} hit && hit.Source==dealer && hit.Target==target && card==null && props==ValueProp.Unpowered;
+
+    private static DamageMark Classify(Creature? target,Creature? dealer,ValueProp props,CardModel? card)
     {
-        if (EngineSession.Current is not {} session || !ReferenceEquals(target.CombatState?.RunState,session.State)) return;
-        if (dealer==null && cardSource==null && ReferenceEquals(Ticking.Value,result.OriginalTarget) &&
-            props.HasFlag(ValueProp.Unblockable | ValueProp.Unpowered))
+        if (IsTick(target,dealer,props,card)) return new(ForestElement.Poison,false);
+        if (IsExtra(target,dealer,props,card)) return new(ForestElement.Wind,false);
+        var attack=props.HasFlag(ValueProp.Move);
+        if (attack && card is ElementCard elemental) return new(elemental.Element,true);
+        if (attack && dealer?.Monster is ForestMonster m && card==null)
         {
-            Marks.AddOrUpdate(result,new(ForestElement.Poison,false));
-#if FRONTIER_TEST
-            Godot.GD.Print("SF_TEST POISON TICK "+Read(result));
-#endif
+            string type=m.Strike!="" ? m.Strike : m.Announced?.Element ?? "";
+            if (type!="") return new(type=="wind" ? ForestElement.Wind : ForestElement.Poison,true);
         }
-        else if (dealer?.Monster is ForestMonster m && props.HasFlag(ValueProp.Move) && cardSource==null && m.Strike!="")
-        {
-            var element=m.Strike=="wind" ? ForestElement.Wind : ForestElement.Poison;
-            Marks.AddOrUpdate(result,new(element,true));
-        }
+        if (dealer!=null && dealer!=target && dealer.GetPowerAmount<SfMasteryPower>()>0)
+            return new(ForestElement.Poison,attack);
+        return new(ForestElement.Physical,attack);
     }
 
-    [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.AfterDamageReceived))]
-    private static void OnHit(ref Task __result, PlayerChoiceContext choiceContext, DamageResult result, Creature? dealer)
+    // The same calculation also feeds the native attack and poison forecasts.
+    [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.ModifyDamage))]
+    private static void Modify(Creature? target,Creature? dealer,ValueProp props,CardModel? cardSource,
+        ModifyDamageHookType modifyDamageHookType,ref decimal __result)
     {
-        if (result.UnblockedDamage<=0 || !Marks.TryGetValue(result,out var mark) || !mark.IsAttack || dealer==null) return;
-        __result = Inflict(__result,choiceContext,mark.Element,result.Receiver,dealer);
+        if (__result<=0 || !modifyDamageHookType.HasFlag(ModifyDamageHookType.Multiplicative) ||
+            EngineSession.Current is not {} session || !ReferenceEquals((target??dealer)?.CombatState?.RunState,session.State)) return;
+        var element=Classify(target,dealer,props,cardSource).Element;
+        if (element==ForestElement.Physical) return;
+        if (target?.GetPowerAmount<SfBarrierPower>()>0) { __result=0; return; }
+        if (element==ForestElement.Wind) __result*=1m+.15m*(target?.GetPowerAmount<SfSway>()??0);
+        if (element==ForestElement.Poison && (dealer??target?.GetPower<PoisonPower>()?.Applier) is {} source)
+            __result*=1m+.01m*source.GetPowerAmount<SfMasteryPower>()+.1m*source.GetPowerAmount<SfConcentrate>();
     }
 
-    private static async Task Inflict(Task previous,PlayerChoiceContext context,ForestElement element,Creature target,Creature source)
+    // Custom units carry their new values in wildlife.json. Only the native
+    // enemy's own move gets the extra point here, never a player buff or setup.
+    [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.ModifyPowerAmountGiven))]
+    private static void NativeStrength(ICombatState combatState,Creature giver,Creature? target,PowerModel power,
+        decimal amount,ref decimal __result)
+    {
+        if (amount>0 && __result>0 && power is StrengthPower && target?.IsEnemy==true &&
+            giver.IsEnemy && giver.Monster is { IsPerformingMove:true } and not ForestMonster &&
+            EngineSession.Current is {} session && ReferenceEquals(combatState.RunState,session.State))
+            __result+=1;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.AfterPowerAmountChanged))]
+    private static void Venom(ref Task __result,PlayerChoiceContext choiceContext,PowerModel power,decimal amount)
+    {
+        if (amount>0 && power is StrengthPower && power.Owner.Monster is ForestMonster { Toxic:true } && EngineSession.Active)
+            __result=Concentrate(__result,choiceContext,power.Owner);
+    }
+    private static async Task Concentrate(Task previous,PlayerChoiceContext context,Creature owner)
     {
         await previous;
-        if (!target.IsAlive || !target.CanReceivePowers) return;
-        if (element==ForestElement.Poison)
-            await PowerCmd.Apply<PoisonPower>(context,target,1,source,null);
-        if (element!=ForestElement.Wind) return;
-        int before=target.GetPowerAmount<DexterityPower>();
-        await PowerCmd.Apply<DexterityPower>(context,target,-1,source,null);
-        int lost=before-target.GetPowerAmount<DexterityPower>();
-        if (lost>0) await PowerCmd.Apply<SfWindRecovery>(context,target,lost,source,null,true);
+        if (owner.IsAlive) await PowerCmd.Apply<SfConcentrate>(context,owner,1,owner,null);
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.BeforeCombatStart))]
+    private static void Pack(ref Task __result,ICombatState? combatState)
+    {
+        if (EngineSession.Active && combatState is CombatState { Encounter:SfMawlerPack } pack)
+            __result=PackStrength(__result,pack);
+    }
+    private static async Task PackStrength(Task previous,CombatState pack)
+    {
+        await previous;
+        foreach (var enemy in pack.Enemies)
+            await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(),enemy,1,enemy,null);
+    }
+
+    // AfterDamageGiven also runs on lethal hits. A fully absorbed hit has no rider.
+    [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.AfterDamageGiven))]
+    private static void OnHit(ref Task __result,PlayerChoiceContext choiceContext,Creature target,
+        DamageResult results,Creature? dealer,ValueProp props,CardModel? cardSource)
+    {
+        if (EngineSession.Current is not {} session || !ReferenceEquals(target.CombatState?.RunState,session.State)) return;
+        var mark=Classify(target,dealer,props,cardSource);
+        Marks.AddOrUpdate(results,mark);
+        bool tick=IsTick(target,dealer,props,cardSource);
+#if FRONTIER_TEST
+        if (tick) Godot.GD.Print("SF_TEST POISON TICK "+mark);
+#endif
+        var source=tick ? target.GetPower<PoisonPower>()?.Applier : dealer;
+        if (results.UnblockedDamage<=0 || source==null || source==results.Receiver) return;
+        int bonus=IsExtra(target,dealer,props,cardSource) ? 0 : source.GetPowerAmount<SfImbuePower>();
+        if (bonus>0 || mark.Element!=ForestElement.Physical)
+            __result=Inflict(__result,choiceContext,mark,results.Receiver,source,bonus);
+    }
+
+    private static async Task Inflict(Task previous,PlayerChoiceContext context,DamageMark mark,Creature target,Creature source,int bonus)
+    {
+        await previous;
+        if (source.IsAlive && mark.Element==ForestElement.Wind && source.GetPowerAmount<SfChimePower>() is >0 and var block)
+            await CreatureCmd.GainBlock(source,block,ValueProp.Unpowered,null);
+        if (!target.IsAlive) return;
+        if (mark.IsAttack && target.CanReceivePowers)
+        {
+            if (mark.Element==ForestElement.Poison) await PowerCmd.Apply<PoisonPower>(context,target,1,source,null);
+            if (mark.Element==ForestElement.Wind)
+            {
+                int before=target.GetPowerAmount<DexterityPower>();
+                await PowerCmd.Apply<DexterityPower>(context,target,-1,source,null);
+                int lost=before-target.GetPowerAmount<DexterityPower>();
+                if (lost>0) await PowerCmd.Apply<SfWindRecovery>(context,target,lost,source,null,true);
+            }
+        }
+        if (bonus<=0 || !target.IsAlive || !source.IsAlive) return;
+        var old=Extra.Value;
+        Extra.Value=new(source,target);
+        try { await CreatureCmd.Damage(context,target,bonus,ValueProp.Unpowered,source,null,null); }
+        finally { Extra.Value=old; }
     }
 }
 

@@ -25,7 +25,7 @@ func _initialize():
 		check(g.act("launch"),"start")
 		var m=g.region()
 		check(m.nodes.size()==397 and m.nodes[0].slice(1,3)==[720,405],"central start")
-		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==8,"special nodes")
+		check(m.nodes.filter(func(n):return n[3]=="exit").size()==9 and m.nodes.filter(func(n):return n[3]=="boss").size()==6,"special nodes")
 		check(m.nodes.filter(func(n):return n[3]=="echo").size()==6,"six echoes")
 		check(m.camp.size()==3 and g.objective()==m.camp[0] and not g.objective() in g.s.charted,"hidden mission marker "+str(seed_value))
 		for site in m.camp:
@@ -41,7 +41,7 @@ func _initialize():
 			if kind=="boss" and m.biomes[i]>=0:
 				var z=m.biomes[i]
 				var area=m.generator.biomes[z]
-				check(m.nodes[i][0]==area.site and g.encounter_pool(i)[0].ids==area.boss and area.boss==[["vantom","kin_priest","ceremonial_beast","grove_warden","sylph_crown","scorpion_regent"][z]],"biome boss")
+				check(m.nodes[i][0]==area.site and g.encounter_pool(i)[0].ids==area.boss and area.boss==[["vantom","ceremonial_beast","kin_priest","grove_warden","sylph_crown","scorpion_regent"][z]],"biome boss")
 				sites.append(z)
 			check(g.base_danger(i)==clampi(100+10*(r-1),100,200) and g.danger(i)<=200,"bounded gradient")
 			if kind in g.BATTLES:

@@ -16,14 +16,15 @@ using MegaCrit.Sts2.Core.ValueProps;
 namespace SpireFrontier;
 
 internal sealed record WildMove(string Name, int Damage = 0, string Element = "", int Hits = 1,
-    int Block = 0, int Strength = 0)
+    int Block = 0, int Strength = 0, int Dexterity = 0, int Summon = 0)
 {
     internal AbstractIntent[] Intents()
     {
         List<AbstractIntent> list = [];
         if (Damage > 0) list.Add(Hits == 1 ? new SingleAttackIntent(Damage) : new MultiAttackIntent(Damage, Hits));
         if (Block > 0) list.Add(new DefendIntent());
-        if (Strength > 0) list.Add(new BuffIntent());
+        if (Strength > 0 || Dexterity > 0) list.Add(new BuffIntent());
+        if (Summon > 0) list.Add(new SummonIntent());
         return list.ToArray();
     }
 }
@@ -46,7 +47,7 @@ public abstract class ForestEncounter<T>(RoomType type) : CustomEncounterModel(t
 {
     private static T Unit => ModelDb.Monster<T>();
     public override bool IsValidForAct(ActModel act) => false;
-    public override IEnumerable<MonsterModel> AllPossibleMonsters => [Unit];
+    public override IEnumerable<MonsterModel> AllPossibleMonsters => Unit is SfGroveWarden ? [Unit,ModelDb.Monster<SfOakWalker>()] : [Unit];
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() => [(Unit.ToMutable(), null)];
     public List<(string,string)> Localization => new EncounterLoc(Unit.Spec.Name, "倒在了密林深处。");
 }
@@ -55,6 +56,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
 {
     internal string Key => key;
     internal WildSpec Spec => WildSpec.For(Key);
+    internal bool Toxic => Moves.Any(m => m.Element=="poison");
     internal string Strike { get; private set; } = "";
     internal int MotionSerial { get; private set; }
     internal string Motion { get; private set; } = "";
@@ -90,7 +92,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
             {
                 var branch = new ConditionalBranchState("PHASE_"+i);
                 branch.AddState(rotations[boundary], () => Creature.CurrentHp*100 <= Spec.Threshold*Creature.MaxHp);
-                branch.AddState(rotations[(i+1)%boundary], () => true);
+                branch.AddState(rotations[i+1==boundary && Spec.Moves[0].Summon>0 ? 1 : (i+1)%boundary], () => true);
                 states.Add(branch);
                 rotations[i].FollowUpState = branch;
             }
@@ -114,6 +116,10 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         }
         else await CreatureCmd.TriggerAnim(Creature, "Cast", .32f);
         if (!Creature.IsAlive) return;
+        for (int i=0; i<move.Summon; i++)
+            await CreatureCmd.Add<SfOakWalker>(CombatState!,i==0 ? "LeftTree" : "RightTree");
+        if (move.Dexterity>0) await PowerCmd.Apply<DexterityPower>(new ThrowingPlayerChoiceContext(),
+            Creature,move.Dexterity,Creature,null);
         if (move.Block>0) await CreatureCmd.GainBlock(Creature, move.Block, ValueProp.Move, null);
         if (move.Strength>0) await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(),
             Creature, move.Strength, Creature, null);

@@ -29,12 +29,15 @@ func _initialize():
 		check(e.max-e.hp==(4 if id=="breeze_wisp" else 6),"species bonus")
 		g.award()
 		if id!="breeze_wisp":
-			check(g.s.floor==[g.stack(id+"_tooth",1)] and not g.s.offers.size(),"trophy")
+			for trial in 30:
+				if not g.s.floor.is_empty() and g.material_id(g.s.floor[0])==id+"_tooth":break
+				g.loot("normal",id)
+			check(g.material_id(g.s.floor[0])==id+"_tooth" and g.amount(g.s.floor[0]) in [1,2,3,4] and not g.s.offers.size(),"trophy")
 			check(g.act("take",0) and g.act("pass") and g.act("abandon") and g.s[id+"_tooth"]==0,"lost on defeat")
 	g.s=home.duplicate(true)
 	var potions=0
 	for i in 3000:
-		g.loot(["weak","normal"][i%2],"bramble_bear")
+		g.loot(["weak","normal"][i%2])
 		var k=g.s.floor[0]
 		if g.world.potions.has(k):potions+=1
 		check(g.s.floor.size()==1 and g.s.offers.is_empty() and (g.world.potions.has(k) or g.material_id(k) in ["stone","herb","essence","ore","energy"]),"ordinary")
@@ -42,7 +45,7 @@ func _initialize():
 	g.s.layout.surges[0]=45
 	var hits=0
 	for i in 300:
-		g.loot("normal","bramble_bear")
+		g.loot("normal")
 		check(g.s.offers.is_empty(),"no wild cards")
 		if g.material_id(g.s.floor[0])=="essence":hits+=1
 	check(hits>145 and hits<242,"powerful foes")

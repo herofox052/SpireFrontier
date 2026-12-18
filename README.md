@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-双人可分路的搜打撤原型，当前为 v0.17.0。两人可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+双人可分路的搜打撤原型，当前为 v0.18.0。两人可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -44,7 +44,7 @@
 - tests/wildlife.gd 检查 14 种敌人的 63 个招式、阶段切换、逐段破防及强敌预览。tests/forest_ui.gd 仅在测试局揭开整图，使用和 tests/field_ui.gd 相同的参数。测试构建的 wildtourimg0 在原生战斗中逐个加载并截图，wildcheck0、wildcheck10 检查逐段结算，wildboost0 验证双倍生命、格挡、伤害和敏捷恢复。host10wild 和 guest10wild 搭配，双方加 reverse 可互换增援方向。
 - pack_view.gd 按随身物品顺序显示战利品与容量。expedition.gd 的 volume、occupied、fits 统一校验单件、批量、奖励和换牌的空间消耗。行囊和地面均以 mat/材料ID/数量 表示一叠。merge_material 优先填入未满的堆叠，再使用空余容量。单件支持部分收取。读档时移除旧格位和预先生成的遭遇，保留已开始的战斗和所有物品。
 - world.json 的 materials 以稳定 ID 定义名称、图标 art、每叠上限 stack、营地库存字段 stock、搜刮概率 chance 和数量范围 amount。为兼容旧存档，石材、药草和精华继续对应 metal、herb、dust。新材料应使用独立的库存字段并提供图标。地图的 cache_bonus_percent 单独控制额外物品。工坊的升级费用见 expedition.gd 的 bench_cost，导师价格与声望门槛见 jobs.gd。
-- maps.overgrowth.common_battle 定义普通掉落。trophies 以战斗实际抽到的遭遇 ID 为键，逐项判定 chance 和 count。当前两种遭遇只有一种目标，混编和召唤物尚未按每只个体计算。专属材料不设置搜刮 chance，因此不会随机出现在缓存里。材料的 stock 随撤离、存档、读档和客机结算同步。
+- maps.overgrowth.common_battle 定义普通奖励。trophies 按遭遇 ID 配置去重的材料列表。trophy_chances 按数量 0 至 4 设置权重，首领每项额外加一。材料中的 stock 是存档字段，不能和角色属性重名。
 - world.json 的 monster_cards 以原版引擎注册的类名为键，stats 沿用 CSV 十五项数值的顺序，recipe 按材料 ID 扣除。新增怪物牌需注册 CustomCardModel 和 Loadout.Models，并补充预览逻辑。撕咬的伤害加成由 FeralBite.ModifyDamageMultiplicative 按当前卡牌实例和目标类型判定。新牌暂时独立于用户 CSV。
 - tests/beast.gd 覆盖普通掉落、强敌精华、配方缺料、撤离失败、专属材料、力量回响和重复到访。EngineProbe 用 toothimg11 驱动原版战斗与学习界面，host11tooth 和 guest11tooth 覆盖同点增援并各自取得牙齿。
 - expedition.gd 处理规则、卡牌实例、掉落与结算。data/cards.csv 以 ID 和品质为复合主键。修改数值无需重新编译，游戏内重启前将表同步到 mods/SpireFrontier。不要用构建产物覆盖正在编辑的设计表。
@@ -53,7 +53,7 @@
 - Wayfarer.cs 定义两张独立的 BaseLib 卡牌，禁止加入原版卡池。打击、防御使用独立 CSV ID，绑定到游戏本身的打击、防御模型。地图强度通过整百分数传入原版引擎，只有当前远征的敌人参与缩放。
 - 卡牌标识由基础 ID、冒号与品质序号构成。可选的 ~i 表示初始赠牌，~数字表示剩余耐久，@数字标记出发时的快照下标，末尾 + 表示升级。归火由每张实例单独判定，~i 默认附带归火，后附的归火写在品质和耐久之间，例如 PommelStrike:0!hearth~4@2+。使用 simple、plain、uses、has_keyword 读取标识。
 - 工作台或事件可在本地权威结算中调用 grant_keyword(zone, index, HEARTH)。zone 可为 deck、stash 或 bag，返回 true 时才扣费和保存。重复附加返回 false。联机时由房主结算，未开放无成本的客户端命令。tests/hearth.gd 验证同名牌、换牌、背包、疲劳、升级和私人仓库。测试驱动 hearth13img 还会核验原版关键字、提示和阵亡回执。
-- world.json 的 reward_weights 按精华、药水、遗物顺序设置。mythic_per_10000 控制每个卡牌候选的神话几率。generator.biomes 定义群落专属候选。pools.boss 是两处公共首领节点共用的池。同一列表中重复 ID 表示权重。sight 指定可见圈数。普通区域按 pools 抽取。art 目录只包含本项目的原创插画。
+- world.json 的 reward_weights 按精华、药水、遗物顺序设置。mythic_per_10000 控制每个卡牌候选的神话几率。generator.biomes 定义群落专属候选。首领只由各群落的 boss 池产生。同一列表中重复 ID 表示权重。sight 指定可见圈数。普通区域按 pools 抽取。art 目录只包含本项目的原创插画。
 
 ## 测试与协作
 
@@ -91,10 +91,16 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - jobs.gd 的 INVITES 记录寻访任务、节点类型和交付材料。invite 和 clue 是个人进度。任务簿复用地图已有地点。力量回响独立提供三选一奖励。
 - expedition.gd 的 fuse 使用区域和下标区分每张实体牌，主牌查表换档，材料牌按下标倒序移除。原版战斗与营地按同一套品质数据绘制神话牌。
-- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf17-1 需要两端同步升级。
+- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf18-1 需要两端同步升级。
 
 ## 0.17.0 密林遭遇与事件
 
 - generator.weak_bias.center 按圈数索引，edge 按相邻六格中非同群落的格数索引。普通战斗取两者的最大值作为改抽本地弱敌的百分比。fringe 在生成布局时计算，旧布局读档时补算。encounter_pool 同时驱动进场抽取与预览，encounter_rates 合并重复权重。
 - 旧存档的 surges 仍保存原始抽样值，surge 统一折半。远征与原版引擎两端分别限制 200%。reserved_encounters 按原版章节保留本次移出的六类编组，仅用于续接尚未结束的旧战斗。
 - tests/EngineProbe.cs 的 vantom17img 从墨灵沼泽实际首领的相邻点进入原版战斗，校验生命与回合、胜利回执。wildboost0 验证上限处的倍率和风属性。story17finalimg 在原版引擎内验证两个事件按钮、灰色禁用、地图返回和暂停菜单略过。房主和客机统一使用 sf17-1。
+
+## 0.18.0 元素力量
+
+- [密林配方](docs/elemental-crafting.md)列出 14 张元素怪物牌、专属掉落及升阶费用。element_cards.json 既作为游戏资源又嵌入程序集，修改后要重新打包。ElementCard、EssencePowers 与 ForestDamage 处理原版战斗。增援者只发送操作，由先进入战斗的一端结算。
+- world.json 下 craft.relic、craft.potion 为基础费用，craft.values 按四种品质记录药效。药水普通版沿用旧 ID，其余带品质后缀。Loadout 仅在创建的本局药水副本上设置数值。
+- tests/essence.gd 枚举全部 100 个概率区间，检查 2 万次首领材料抽取、配方原子扣费、品质、存档和装备。EngineProbe 的 essence0tourimg 从冠鹿庭开始依次验证敌群、元素伤害与状态。host18outfitelement 和 guest18outfitelement 验证双人混编增援。当前协议 sf18-1。

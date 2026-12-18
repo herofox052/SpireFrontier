@@ -63,10 +63,10 @@
           "cache"
         ],
         [
-          "密林部落",
+          "旧兽径",
           835,
           113,
-          "boss"
+          "normal"
         ],
         [
           "月影苔地",
@@ -87,10 +87,10 @@
           "plain"
         ],
         [
-          "仪式场地",
+          "残破营帐",
           1030,
           483,
-          "boss"
+          "cache"
         ],
         [
           "北侧绳梯",
@@ -194,17 +194,12 @@
         "normal": [
           "fogmog",
           "mawler",
-          "snapping_jaxfruit",
-          "vine_shambler"
+          "crawlers"
         ],
         "elite": [
-          "byrdonis",
-          "phrog_parasite"
+          "mawler_pair"
         ],
-        "boss": [
-          "kin_priest",
-          "ceremonial_beast"
-        ]
+        "boss": []
       },
       "drops": {
         "weak": [
@@ -301,12 +296,12 @@
             "plain"
           ],
           "8": [
-            "密林部落",
-            "boss"
+            "旧兽径",
+            "normal"
           ],
           "12": [
-            "仪式场地",
-            "boss"
+            "残破营帐",
+            "cache"
           ],
           "13": [
             "北侧绳梯",
@@ -334,12 +329,12 @@
           {
             "name": "墨灵沼泽",
             "weak": [
-              "inklet"
+              "leaf_slime_s"
             ],
             "normal": [
               "inklet",
               "inklet",
-              "fogmog"
+              "leaf_slime_s"
             ],
             "elite": [
               "bygone_effigy"
@@ -360,20 +355,20 @@
           {
             "name": "蔓生林地",
             "weak": [
-              "leaf_slime_s"
+              "flyconid"
             ],
             "normal": [
+              "fogmog",
               "vine_shambler",
-              "snapping_jaxfruit",
-              "flyconid"
+              "snapping_jaxfruit"
             ],
             "elite": [
               "phrog_parasite"
             ],
             "boss": [
-              "kin_priest"
+              "ceremonial_beast"
             ],
-            "site": "古藤祭坛",
+            "site": "仪式场地",
             "color": "34824c",
             "names": [
               "花冠",
@@ -386,22 +381,18 @@
           {
             "name": "兽骨荒野",
             "weak": [
-              "nibbit",
-              "shrinker_beetle",
-              "fuzzy_wurm_crawler"
+              "nibbit"
             ],
             "normal": [
-              "mawler",
-              "crawlers"
+              "nibbit_pair"
             ],
             "elite": [
-              "byrdonis",
-              "phrog_parasite"
+              "byrdonis"
             ],
             "boss": [
-              "ceremonial_beast"
+              "kin_priest"
             ],
-            "site": "兽骨祭场",
+            "site": "古藤祭坛",
             "color": "b45223",
             "names": [
               "齿岩",
@@ -419,7 +410,9 @@
             "normal": [
               "breeze_wisp",
               "oak_walker",
-              "bramble_bear"
+              "bramble_bear",
+              "wisp_oak",
+              "wisp_bear"
             ],
             "elite": [
               "blight_oak"
@@ -445,7 +438,8 @@
             "normal": [
               "breeze_wisp",
               "air_elemental",
-              "gale_sentinel"
+              "gale_sentinel",
+              "twin_air"
             ],
             "elite": [
               "cyclone_engine"
@@ -471,7 +465,8 @@
             "normal": [
               "viper",
               "widow",
-              "bog_toad"
+              "bog_toad",
+              "marsh_trio"
             ],
             "elite": [
               "husk_centipede"
@@ -491,8 +486,24 @@
           }
         ],
         "weak_bias": {
-          "center": [84, 84, 70, 56, 42, 28, 14],
-          "edge": [0, 20, 40, 60, 75, 80, 80]
+          "center": [
+            84,
+            84,
+            70,
+            56,
+            42,
+            28,
+            14
+          ],
+          "edge": [
+            0,
+            20,
+            40,
+            60,
+            75,
+            80,
+            80
+          ]
         },
         "weights": {
           "weak": 7,
@@ -655,28 +666,147 @@
         ]
       },
       "trophies": {
-        "breeze_wisp": [{"material":"wind", "chance":18, "count":1}],
-        "blight_oak": [{"material":"wind", "chance":50, "count":1}],
-        "grove_warden": [{"material":"wind", "chance":100, "count":1}],
-        "air_elemental": [{"material":"wind", "chance":25, "count":1}],
-        "gale_sentinel": [{"material":"wind", "chance":30, "count":1}],
-        "cyclone_engine": [{"material":"wind", "chance":70, "count":1}],
-        "sylph_crown": [{"material":"wind", "chance":100, "count":2}],
+        "breeze_wisp": [
+          "wind",
+          "spirit"
+        ],
+        "blight_oak": [
+          "wind"
+        ],
+        "grove_warden": [
+          "wind",
+          "branch"
+        ],
+        "air_elemental": [
+          "wind"
+        ],
+        "gale_sentinel": [
+          "wind",
+          "parts"
+        ],
+        "cyclone_engine": [
+          "wind",
+          "parts"
+        ],
+        "sylph_crown": [
+          "wind",
+          "spirit"
+        ],
         "nibbit": [
-          {
-            "material": "nibbit_tooth",
-            "count": 1,
-            "chance": 100
-          }
+          "nibbit_tooth"
         ],
         "mawler": [
-          {
-            "material": "mawler_tooth",
-            "count": 1,
-            "chance": 100
-          }
+          "mawler_tooth",
+          "bone"
+        ],
+        "shrinker_beetle": [
+          "beetle_shell"
+        ],
+        "crawlers": [
+          "beetle_shell",
+          "insect_tissue"
+        ],
+        "fuzzy_wurm_crawler": [
+          "insect_tissue"
+        ],
+        "fogmog": [
+          "fungus"
+        ],
+        "snapping_jaxfruit": [
+          "sap",
+          "fungus"
+        ],
+        "flyconid": [
+          "fungus"
+        ],
+        "vine_shambler": [
+          "vine"
+        ],
+        "byrdonis": [
+          "byrd_egg",
+          "bone"
+        ],
+        "phrog_parasite": [
+          "parasite"
+        ],
+        "inklet": [
+          "ink"
+        ],
+        "bygone_effigy": [
+          "shale"
+        ],
+        "leaf_slime_s": [
+          "slime"
+        ],
+        "oak_walker": [
+          "branch"
+        ],
+        "bramble_bear": [
+          "branch"
+        ],
+        "viper": [
+          "fang",
+          "venom"
+        ],
+        "widow": [
+          "fang"
+        ],
+        "bog_toad": [
+          "spores",
+          "venom"
+        ],
+        "husk_centipede": [
+          "spores"
+        ],
+        "scorpion_regent": [
+          "venom"
+        ],
+        "ruby_raiders": [
+          "weapon"
+        ],
+        "kin_priest": [
+          "token"
+        ],
+        "ceremonial_beast": [
+          "rite"
+        ],
+        "vantom": [
+          "ink",
+          "skin"
+        ],
+        "mawler_pair": [
+          "mawler_tooth",
+          "bone"
+        ],
+        "nibbit_pair": [
+          "nibbit_tooth"
+        ],
+        "wisp_oak": [
+          "wind",
+          "spirit",
+          "branch"
+        ],
+        "wisp_bear": [
+          "wind",
+          "spirit",
+          "branch"
+        ],
+        "twin_air": [
+          "wind"
+        ],
+        "marsh_trio": [
+          "fang",
+          "venom",
+          "spores"
         ]
-      }
+      },
+      "trophy_chances": [
+        30,
+        30,
+        25,
+        10,
+        5
+      ]
     }
   },
   "monsters": {
@@ -800,7 +930,7 @@
       ]
     ],
     "flyconid": [
-      "飞蝇菌子与史莱姆",
+      "飞蝇菌子",
       44,
       [
         9,
@@ -843,6 +973,60 @@
         12,
         0,
         26
+      ]
+    ],
+    "mawler_pair": [
+      "强化蛮兽 ×2",
+      94,
+      [
+        10,
+        13,
+        15
+      ]
+    ],
+    "nibbit_pair": [
+      "小啃兽 ×2",
+      50,
+      [
+        10,
+        13,
+        15
+      ]
+    ],
+    "wisp_oak": [
+      "风精灵与树人",
+      76,
+      [
+        10,
+        13,
+        15
+      ]
+    ],
+    "wisp_bear": [
+      "风精灵与熊怪",
+      80,
+      [
+        10,
+        13,
+        15
+      ]
+    ],
+    "twin_air": [
+      "风元素 ×2",
+      74,
+      [
+        10,
+        13,
+        15
+      ]
+    ],
+    "marsh_trio": [
+      "尖牙蛇、蛤蟆与黑寡妇",
+      110,
+      [
+        10,
+        13,
+        15
       ]
     ]
   },
@@ -961,13 +1145,41 @@
     ]
   },
   "npc": {
-    "达弗": ["带回的石头正合适。门阶可以再高一些。","先古之民",0],
-    "诺奴佩普": ["你听见水面下的歌声了吗？","先古之民",0],
-    "欧洛巴斯": ["你的脚步声，比上次近了一点。","先古之民",0],
-    "佩尔": ["来，把这些花放在火光照得到的地方。","先古之民",0],
-    "坦克斯": ["准备好下一段路了吗？","先古之民",0],
-    "特兹卡塔拉": ["余烬还未冷却。","先古之民",0],
-    "瓦库": ["再往前走一步。让我看清你。","先古之民",0],
+    "达弗": [
+      "带回的石头正合适。门阶可以再高一些。",
+      "先古之民",
+      0
+    ],
+    "诺奴佩普": [
+      "你听见水面下的歌声了吗？",
+      "先古之民",
+      0
+    ],
+    "欧洛巴斯": [
+      "你的脚步声，比上次近了一点。",
+      "先古之民",
+      0
+    ],
+    "佩尔": [
+      "来，把这些花放在火光照得到的地方。",
+      "先古之民",
+      0
+    ],
+    "坦克斯": [
+      "准备好下一段路了吗？",
+      "先古之民",
+      0
+    ],
+    "特兹卡塔拉": [
+      "余烬还未冷却。",
+      "先古之民",
+      0
+    ],
+    "瓦库": [
+      "再往前走一步。让我看清你。",
+      "先古之民",
+      0
+    ],
     "捏奥": [
       "发现了无名的你。迷失在密林时，我会保住你出发前的牌组。",
       "保留初始牌组",
@@ -1035,11 +1247,11 @@
     ],
     [
       "遗物工坊",
-      "按图鉴制作指定遗物"
+      "用密林材料制作遗物，或给已有遗物升阶"
     ],
     [
       "酿药台",
-      "酿制随身药剂"
+      "酿制药水，或用同种材料提升药水品质"
     ],
     [
       "炼金釜",
@@ -1060,11 +1272,17 @@
     "ceremonial_beast": "CeremonialBeastBoss",
     "inklet": "InkletsNormal",
     "leaf_slime_s": "SlimesWeak",
-    "flyconid": "FlyconidNormal",
+    "flyconid": "SfFlyconidSolo",
     "crawlers": "OvergrowthCrawlers",
     "bygone_effigy": "BygoneEffigyElite",
     "phrog_parasite": "PhrogParasiteElite",
-    "vantom": "VantomBoss"
+    "vantom": "VantomBoss",
+    "mawler_pair": "SfMawlerPack",
+    "nibbit_pair": "SfNibbitPair",
+    "wisp_oak": "SfWispOak",
+    "wisp_bear": "SfWispBear",
+    "twin_air": "SfTwinAir",
+    "marsh_trio": "SfMarshTrio"
   },
   "reserved_encounters": {
     "thieving_hopper": {
@@ -1181,13 +1399,33 @@
       ]
     },
     "ore": {
-      "name": "矿物", "stack": 10, "stock": "ore", "art": "ore.png", "chance": 65, "amount": [1, 4]
+      "name": "矿物",
+      "stack": 10,
+      "stock": "ore",
+      "art": "ore.png",
+      "chance": 65,
+      "amount": [
+        1,
+        4
+      ]
     },
     "energy": {
-      "name": "能量", "stack": 8, "stock": "energy", "art": "energy.png", "chance": 50, "amount": [1, 3]
+      "name": "能量",
+      "stack": 8,
+      "stock": "energy",
+      "art": "energy.png",
+      "chance": 50,
+      "amount": [
+        1,
+        3
+      ]
     },
     "wind": {
-      "name": "风元素核", "stack": 3, "stock": "wind", "art": "wind.png", "source": "风系怪物"
+      "name": "风元素核",
+      "stack": 3,
+      "stock": "wind",
+      "art": "wind.png",
+      "source": "风系怪物"
     },
     "nibbit_tooth": {
       "name": "小啃兽的牙",
@@ -1202,6 +1440,153 @@
       "stock": "mawler_tooth",
       "art": "mawler_tooth.svg",
       "source": "蛮兽"
+    },
+    "beetle_shell": {
+      "name": "甲虫壳",
+      "stock": "loot_beetle_shell",
+      "stack": 5,
+      "art": "essences/beetle_shell.svg",
+      "source": "缩小甲虫"
+    },
+    "insect_tissue": {
+      "name": "昆虫组织",
+      "stock": "loot_insect_tissue",
+      "stack": 5,
+      "art": "essences/insect_tissue.svg",
+      "source": "毛绒伏地虫"
+    },
+    "fungus": {
+      "name": "真菌组织",
+      "stock": "loot_fungus",
+      "stack": 5,
+      "art": "essences/fungus.svg",
+      "source": "雾菇、利齿之眼、飞蝇菌子"
+    },
+    "bone": {
+      "name": "兽骨",
+      "stock": "loot_bone",
+      "stack": 5,
+      "art": "essences/bone.svg",
+      "source": "蛮兽、多尼斯异鸟"
+    },
+    "sap": {
+      "name": "变异营养液",
+      "stock": "loot_sap",
+      "stack": 5,
+      "art": "essences/sap.svg",
+      "source": "闪光贾克斯果"
+    },
+    "vine": {
+      "name": "藤条",
+      "stock": "loot_vine",
+      "stack": 5,
+      "art": "essences/vine.svg",
+      "source": "藤蔓蹒跚者"
+    },
+    "byrd_egg": {
+      "name": "多尼斯异鸟蛋（藏品）",
+      "stock": "loot_byrd_egg",
+      "stack": 1,
+      "art": "essences/byrd_egg.svg",
+      "source": "多尼斯异鸟"
+    },
+    "parasite": {
+      "name": "未知寄生虫",
+      "stock": "loot_parasite",
+      "stack": 5,
+      "art": "essences/parasite.svg",
+      "source": "异蛙寄生虫、扭动虫"
+    },
+    "ink": {
+      "name": "活性墨汁",
+      "stock": "loot_ink",
+      "stack": 5,
+      "art": "essences/ink.svg",
+      "source": "墨宝、墨影幻灵"
+    },
+    "shale": {
+      "name": "开裂的石块",
+      "stock": "loot_shale",
+      "stack": 5,
+      "art": "essences/shale.svg",
+      "source": "旧日雕像"
+    },
+    "slime": {
+      "name": "粘液组织",
+      "stock": "loot_slime",
+      "stack": 5,
+      "art": "essences/slime.svg",
+      "source": "树叶与树枝史莱姆"
+    },
+    "spirit": {
+      "name": "精灵精魄",
+      "stock": "loot_spirit",
+      "stack": 5,
+      "art": "essences/spirit.svg",
+      "source": "风精灵、风精灵王"
+    },
+    "branch": {
+      "name": "树枝",
+      "stock": "loot_branch",
+      "stack": 5,
+      "art": "essences/branch.svg",
+      "source": "树人、熊怪、丛林守护者"
+    },
+    "parts": {
+      "name": "构造体零件",
+      "stock": "loot_parts",
+      "stack": 5,
+      "art": "essences/parts.svg",
+      "source": "强风构造体、台风发生器"
+    },
+    "fang": {
+      "name": "毒牙",
+      "stock": "loot_fang",
+      "stack": 5,
+      "art": "essences/fang.svg",
+      "source": "尖牙蛇、黑寡妇"
+    },
+    "venom": {
+      "name": "毒液",
+      "stock": "loot_venom",
+      "stack": 5,
+      "art": "essences/venom.svg",
+      "source": "尖牙蛇、蛤蟆、王蝎"
+    },
+    "spores": {
+      "name": "剧毒孢子",
+      "stock": "loot_spores",
+      "stack": 5,
+      "art": "essences/spores.svg",
+      "source": "蛤蟆、被寄生的蜈蚣"
+    },
+    "weapon": {
+      "name": "损坏的武器",
+      "stock": "loot_weapon",
+      "stack": 5,
+      "art": "essences/weapon.svg",
+      "source": "红宝石劫掠者"
+    },
+    "token": {
+      "name": "同族信物",
+      "stock": "loot_token",
+      "stack": 5,
+      "art": "essences/token.svg",
+      "source": "同族神官、同族信徒"
+    },
+    "rite": {
+      "name": "仪式用品",
+      "stock": "loot_rite",
+      "stack": 5,
+      "art": "essences/rite.svg",
+      "source": "仪式兽"
+    },
+    "skin": {
+      "name": "光滑皮层",
+      "stock": "loot_skin",
+      "stack": 5,
+      "art": "essences/skin.svg",
+      "source": "墨影幻灵"
     }
   },
   "monster_cards": {
@@ -1229,6 +1614,102 @@
         "nibbit_tooth": 1,
         "mawler_tooth": 1
       }
+    }
+  },
+  "craft": {
+    "relic": {
+      "anchor": {
+        "beetle_shell": 2,
+        "parts": 1
+      },
+      "vajra": {
+        "bone": 1,
+        "weapon": 2
+      },
+      "oddly_smooth_stone": {
+        "shale": 1,
+        "slime": 2
+      },
+      "bag_of_preparation": {
+        "vine": 2,
+        "insect_tissue": 2
+      },
+      "blood_vial": {
+        "sap": 1,
+        "parasite": 1
+      },
+      "lantern": {
+        "spirit": 1,
+        "rite": 1
+      },
+      "bag_of_marbles": {
+        "shale": 1,
+        "ink": 1
+      }
+    },
+    "potion": {
+      "blood_potion": {
+        "sap": 1,
+        "herb": 2
+      },
+      "block_potion": {
+        "beetle_shell": 1,
+        "herb": 1
+      },
+      "energy_potion": {
+        "spirit": 1,
+        "energy": 1
+      },
+      "fire_potion": {
+        "parts": 1,
+        "ore": 1
+      },
+      "poison_potion": {
+        "venom": 1,
+        "fungus": 1
+      },
+      "strength_potion": {
+        "bone": 1,
+        "insect_tissue": 1
+      }
+    },
+    "values": {
+      "blood_potion": [
+        20,
+        25,
+        30,
+        40
+      ],
+      "block_potion": [
+        12,
+        16,
+        21,
+        27
+      ],
+      "energy_potion": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "fire_potion": [
+        20,
+        28,
+        36,
+        48
+      ],
+      "poison_potion": [
+        6,
+        9,
+        12,
+        16
+      ],
+      "strength_potion": [
+        2,
+        3,
+        4,
+        5
+      ]
     }
   }
 }

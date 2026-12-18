@@ -91,6 +91,6 @@ func _initialize():
 	check(g.s.bottles.size()==1 and g.s.vault==["vajra:1"] and g.s.invite=="瓦库","remote reserve")
 	check(g.act("move",1) and g.engine_request().relics.size()==3 and g.engine_request().potions.size()==1 and not g.act("wear",0),"only equipped")
 	g.loot("boss","sylph_crown")
-	check(g.s.floor.has("mat/wind/2"),"core drop")
+	check(g.s.floor.any(func(k):return g.material_id(k)=="wind" and g.amount(k) in [1,2,3,4,5]),"core drop")
 	print("PROGRESSION_DONE invitations=",g.Jobs.INVITES.size()," failures=",failures)
 	quit(int(failures>0))

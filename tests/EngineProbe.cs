@@ -36,6 +36,12 @@ internal static class EngineProbe
     private static void FixturePool(string encounter)
     {
         var region=G.Call("region").AsGodotDictionary();
+        // Exercise tooth extraction deterministically. Distribution is tested separately.
+        if(Tag.Contains("tooth"))
+        {
+            var chances=region["trophy_chances"].AsGodotArray();
+            for(int i=0;i<chances.Count;i++)chances[i]=i==1?100:0;
+        }
         region["pools"].AsGodotDictionary()["weak"]=new Godot.Collections.Array {encounter};
         var biomes=region["generator"].AsGodotDictionary()["biomes"].AsGodotArray();
         foreach(var area in biomes)
@@ -65,6 +71,7 @@ internal static class EngineProbe
             Act("launch");
             FixturePool(Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
             if (Tag.Contains("tooth"))FixturePool("mawler");
+            if (Tag.Contains("element"))FixturePool("wisp_bear");
             if(Tag.Contains("raiders"))
             {
                 var other=Net.Get("remote").AsGodotObject().Get("s").AsGodotDictionary();
@@ -85,7 +92,8 @@ internal static class EngineProbe
         else
         {
             var deck=Data["deck"].AsGodotArray();
-            if(!Reverse) for(int i=0;i<deck.Count;i++) deck[i]="PommelStrike:0+";
+            if(!Reverse) for(int i=0;i<deck.Count;i++) deck[i]=Tag.Contains("element")?"SfGust:0":"PommelStrike:0+";
+            if(Tag.Contains("element")) Data["potions"]=new Godot.Collections.Array {"blood_potion","poison_potion:2"};
             Net.Call("join","127.0.0.1","99417742",38873);
             await Until(() => Live,"join");
             Net.Call("prepare");
@@ -188,6 +196,13 @@ internal static class EngineProbe
             await Until(()=>Frame["pick"].AsGodotArray().Count==0 && Frame["hand"].AsGodotArray().Count==4,"discard");
             GD.Print("SF_TEST DISCARD PASS");
         }
+        else if (Tag.Contains("element"))
+        {
+            if(Frame["foes"].AsGodotArray().Count!=2)throw new Exception("mixed team size");
+            await Until(()=>Frame["energy"].AsInt32()==2 && Frame["hand"].AsGodotArray().Count==4 &&
+                Frame["foes"].AsGodotArray()[0].AsGodotDictionary()["hp"].AsInt32()<=hp-3,"three wind hits",220);
+            GD.Print("SF_TEST MIXED ALLY GUST PASS");
+        }
         else await Until(()=>Frame["energy"].AsInt32()==2 && Frame["hand"].AsGodotArray().Count==6,"ally action");
         await Delay(.6);
         if(Frame["foes"].AsGodotArray()[0].AsGodotDictionary()["hp"].AsInt32()>=hp)throw new Exception("damage");
@@ -196,6 +211,11 @@ internal static class EngineProbe
         else Net.Call("send_order","potion",1,id);
         await Until(()=>Frame["potions"].AsGodotArray().Count==1,"drink");
         await Delay(.6);
+        if(Tag.Contains("element"))
+        {
+            await Until(()=>Frame["foes"].AsGodotArray()[0].AsGodotDictionary()["powers"].AsString().Contains("12"),"upgraded poison potion");
+            GD.Print("SF_TEST ALLY ALCHEMY PASS");
+        }
         GD.Print("SF_TEST POTION PASS");
         await Until(()=>Frame["team"].AsGodotArray()[0].AsGodotDictionary()["done"].AsBool(),"leader done");
         if(Tag.Contains("show")) await Click(1320,633);
@@ -276,6 +296,23 @@ internal static class EngineProbe
         GD.Print($"SF_TEST screenshot {name} {View.GetViewport().GetTexture().GetImage().SavePng("user://"+name+".png")}");
     }
 
+    private static readonly string[] Packs={"grove_warden","marsh_trio","twin_air","wisp_oak","wisp_bear","mawler_pair","nibbit_pair","flyconid","gale_sentinel","cyclone_engine","snapping_jaxfruit"};
+    private static void StartEssences()
+    {
+        G.Call("fresh");
+        Data["potions"]=new Godot.Collections.Array {"block_potion:2","fire_potion:3","poison_potion:1"};
+        Act("launch");
+        FixturePool(Packs[Round]);
+        var cards=Data["deck"].AsGodotArray();
+        cards.Clear();
+        var ids=Round switch {
+            0=>new[]{"SfImbue:2","SfGust:3","SfBarrier:1","SfMastery:3","WanderStrike:1"},
+            1=>new[]{"SfFangs:0","SfCoat:1","SfCloud:2","SfSac:3","SfStep:1"},
+            _=>new[]{"SfSickle:3","SfTempest:2","SfDust:3","SfGale:1","SfChime:3"} };
+        foreach(var key in ids) cards.Add(key);
+        Act("move",1);
+    }
+
     internal static async void Start(CanvasLayer view)
     {
         var arg = OS.GetCmdlineArgs().FirstOrDefault(s => s.StartsWith("--sf-check="));
@@ -290,6 +327,44 @@ internal static class EngineProbe
             G.Call("fresh");
             view.Call("open_game");
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if(Tag.StartsWith("essence"))
+            {
+                Round=int.Parse(new string(Tag.Where(char.IsDigit).ToArray()));
+                if (Tag.Contains("img") && Round==0)
+                {
+                    var defs=G.Get("world").AsGodotDictionary();
+                    foreach(var mat in defs["materials"].AsGodotDictionary().Values)
+                        Data[mat.AsGodotDictionary()["stock"].AsString()]=20;
+                    Data["bench"]=new Godot.Collections.Array {4,4,4,4,4};
+                    foreach(var key in defs["monster_cards"].AsGodotDictionary().Keys)
+                        for(int tier=0;tier<(key.AsString()=="FeralBite"?1:4);tier++)
+                        {
+                            var tag=key.AsString()+":"+tier;
+                            var text=G.Call("describe",tag).AsString();
+                            if(text.Length<3 || text.Contains('{') || !ResourceLoader.Exists(G.Call("card_art",tag).AsString()))
+                                throw new Exception("native preview "+tag+" "+text);
+                            if (tier==3) GD.Print($"SF_TEST DESC {tag} {text.Replace("\n"," ")}");
+                        }
+                    view.Call("go","imprint");
+                    view.Call("inspect_power",1,3);
+                    await Capture("essence18book");
+                    await Click(1130,596);
+                    await Delay(.5);
+                    if (!Data["stash"].AsGodotArray().Any(k=>k.AsString()=="SfGust:0")) throw new Exception("learn click");
+                    view.Call("open_work",2);
+                    await Capture("essence18forge");
+                    view.Call("open_work",3);
+                    await Capture("essence18brew");
+                    await Click(660,396);
+                    await Delay(.4);
+                    if(Data["potions"].AsGodotArray().Count!=3)throw new Exception("brew click");
+                    view.Call("go","stores");
+                    await Capture("essence18stores");
+                    view.Call("go","");
+                }
+                StartEssences();
+                return;
+            }
             if(Tag.StartsWith("inventory"))
             {
                 var crew=Data["crew"].AsGodotArray();
@@ -841,7 +916,7 @@ internal static class EngineProbe
         {
             var queue=RunManager.Instance.ActionQueueSynchronizer;
             var pc=session.Player.PlayerCombatState!;
-            if(session.Scale!=2m || target.MaxHp!=56) throw new Exception("surge HP");
+            if(session.Scale!=2m || target.MaxHp!=62) throw new Exception("surge HP");
             for(int turn=1;turn<=2;turn++)
             {
                 queue.RequestEnqueue(new EndPlayerTurnAction(session.Player,pc.TurnNumber));
@@ -896,7 +971,7 @@ internal static class EngineProbe
                 if(actor.Announced!=phase[0])throw new Exception("phase switch");
             }
         }
-        await CreatureCmd.Kill(target,force:true);
+        await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
         await CombatManager.Instance.CheckWinCondition();
     }
     private static void Move()
@@ -931,6 +1006,109 @@ internal static class EngineProbe
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
+            if(Tag.StartsWith("essence"))
+            {
+                var hero=player.Creature;
+                var target=state.HittableEnemies.First();
+                var ctx=new MegaCrit.Sts2.Core.GameActions.Multiplayer.ThrowingPlayerChoiceContext();
+                var count=new[]{1,3,2,2,2,2,2,1,1,1,2}[Round];
+                GD.Print($"SF_TEST PACK {Packs[Round]} {string.Join(",",state.HittableEnemies.Select(c=>c.Name+" "+c.MaxHp))}");
+                if (state.HittableEnemies.Count!=count || player.Potions.First()!.DynamicVars.Single().Value.BaseValue!=21)
+                    throw new Exception("formation or upgraded potion");
+                await PlayerCmd.GainEnergy(15,player);
+                async Task Use<T>(bool aimed=false) where T:CardModel
+                {
+                    var next=hand.Single(c=>c is T);
+                    queue.RequestEnqueue(new PlayCardAction(next,aimed?target:null));
+                    await Until(()=>!hand.Contains(next),next.Title);
+                    await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                    await Delay(.25);
+                }
+                async Task End()
+                {
+                    var turn=pc.TurnNumber;
+                    queue.RequestEnqueue(new EndPlayerTurnAction(player,turn));
+                    await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","forest turn",300);
+                    await Delay(.32);
+                }
+                if(Round==0)
+                {
+                    await Delay(1.6);
+                    await Capture("essence18hand");
+                    await Use<SfImbue>();
+                    await Use<SfGust>(true);
+                    await Delay(.75);
+                    GD.Print($"SF_TEST GUST hp={target.CurrentHp} sway={target.GetPowerAmount<SfSway>()} imbue={hero.GetPowerAmount<SfImbuePower>()} dex={target.GetPowerAmount<DexterityPower>()}");
+                    if (target.GetPowerAmount<SfSway>()!=4 || hero.GetPowerAmount<SfImbuePower>()!=3 ||
+                        target.GetPowerAmount<DexterityPower>()!=-3 || target.MaxHp-target.CurrentHp!=30) throw new Exception("wind x3");
+                    await Use<SfMastery>();
+                    await Use<WanderStrike>(true);
+                    if (target.CurrentHp!=51) throw new Exception("physical to poison (+45%) plus one wind rider");
+                    await Use<SfBarrier>();
+                    if (target.GetPowerAmount<PoisonPower>()!=1 || hero.GetPowerAmount<SfMasteryPower>()!=45 ||
+                        hero.GetPowerAmount<SfBarrierPower>()!=1) throw new Exception("mastery and barrier");
+                    var hp=hero.CurrentHp;
+                    await PowerCmd.Apply<PoisonPower>(ctx,hero,6,target,null);
+                    await hero.GetPower<PoisonPower>()!.Trigger();
+                    if (hero.CurrentHp!=hp || hero.GetPowerAmount<PoisonPower>()!=5) throw new Exception("protected poison tick");
+                    await PowerCmd.Remove(hero.GetPower<PoisonPower>());
+                    await CreatureCmd.Damage(ctx,hero,20,ValueProp.Unpowered,target,null,null);
+                    if(hero.CurrentHp!=hp-2)throw new Exception("barrier must not stop physical damage");
+                    await Capture("essence18powers");
+                    await End();
+                    if (target.GetPowerAmount<SfSway>()!=3 || hero.GetPowerAmount<SfBarrierPower>()!=0 ||
+                        state.Enemies.Count(c=>c.Monster is SfOakWalker)!=2) throw new Exception("summons, decay, barrier expiry");
+                    var trees=state.Enemies.Where(c=>c.Monster is SfOakWalker).ToArray();
+                    if (Math.Abs(NCombatRoom.Instance!.GetCreatureNode(trees[0])!.GlobalPosition.X-
+                                 NCombatRoom.Instance.GetCreatureNode(trees[1])!.GlobalPosition.X)<150)
+                        throw new Exception("overlapping tree slots");
+                    await Delay(1.1);
+                    await Capture("essence18trees");
+                }
+                if (Round==1)
+                {
+                    await Delay(1.8);
+                    await Capture("essence18marsh");
+                    await Use<SfSac>();
+                    await Use<SfFangs>(true);
+                    await Use<SfCoat>(true);
+                    await Use<SfCloud>();
+                    await Use<SfStep>();
+                    if (hero.GetPowerAmount<SfSacPower>()!=4 || target.GetPowerAmount<PoisonPower>()!=10)
+                        throw new Exception("poison deck");
+                    await End();
+                    var widow=state.Enemies.Single(c=>c.Monster is SfWidow);
+                    await PowerCmd.Apply<StrengthPower>(ctx,widow,3,widow,null);
+                    if (widow.GetPowerAmount<SfConcentrate>()!=1) throw new Exception("venom strength stacks");
+                }
+                if (Round==2)
+                {
+                    await Use<SfChime>();
+                    await Use<SfGale>();
+                    await Use<SfDust>(true);
+                    await Use<SfSickle>(true);
+                    await Use<SfTempest>();
+                    if (hero.GetPowerAmount<SfChimePower>()!=4 || hero.Block<20) throw new Exception("wind powers");
+                    await End();
+                    if (state.Enemies.Any(c=>c.GetPowerAmount<SfSway>()<2)) throw new Exception("gale");
+                }
+                if(Round==5 && state.Enemies.Any(c=>c.GetPowerAmount<StrengthPower>()!=1))throw new Exception("mawler strength");
+                if(Round==10)
+                {
+                    await End();
+                    var fruit=state.Enemies.Single(c=>c.Monster?.GetType().Name=="SnappingJaxfruit");
+                    if(fruit.GetPowerAmount<StrengthPower>()!=3)throw new Exception("native strength");
+                }
+                if(Round is 8 or 9)
+                {
+                    await End();
+                    if(target.GetPowerAmount<DexterityPower>()!=2)throw new Exception("dexterity");
+                }
+                GD.Print("SF_TEST ELEMENT PASS "+Packs[Round]);
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if(Tag.StartsWith("vantom"))
             {
                 var target=state.HittableEnemies.Single();
@@ -1230,6 +1408,17 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if(Tag.StartsWith("essence"))
+            {
+                if (Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("formation settlement");
+                if (Tag.Contains("tour") && ++Round<Packs.Length)
+                {
+                    await Delay(.7);
+                    StartEssences();
+                }
+                else {GD.Print("SF_TEST ESSENCE PASS");view.GetTree().Quit();}
+                return;
+            }
             if(Tag.StartsWith("vantom"))
             {
                 if(Stage!="loot" || Data["bosses"].AsInt32()!=1 || result["win"]?.GetValue<bool>()!=true)
@@ -1325,7 +1514,7 @@ internal static class EngineProbe
                 if (Round<4)
                 {
                     string expected=Round%2==0?"mat/nibbit_tooth/1":"mat/mawler_tooth/1";
-                    if(floor.Count!=1 || floor[0].AsString()!=expected) throw new Exception("wrong tooth");
+                    if(floor.Count<1 || floor[0].AsString()!=expected) throw new Exception("wrong tooth");
                     GD.Print($"SF_TEST TOOTH {expected}");
                     if(Tag.Contains("img") && Round==1)
                         GD.Print($"SF_TEST tooth art {view.GetViewport().GetTexture().GetImage().SavePng("user://toothdrop.png")}");
@@ -1347,7 +1536,7 @@ internal static class EngineProbe
                         await Delay(.7);
                         if(view.Get("tab").AsString()!="imprint") throw new Exception("imprint hotspot");
                         GD.Print($"SF_TEST imprint {view.GetViewport().GetTexture().GetImage().SavePng("user://imprint.png")}");
-                        await Click(856,542);
+                        await Click(1130,596);
                         await Delay(.55);
                     }
                     else view.Call("act","learn","FeralBite");

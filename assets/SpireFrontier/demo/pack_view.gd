@@ -87,7 +87,7 @@ func section(zone,list,y,height,columns,minimum):
 		var mat=g.material_id(k)
 		var i=items.size()
 		items.append({"key":k,"zone":zone,"idx":j})
-		var tone="65857f" if mat else "687e94" if g.world.potions.has(k) else v.C[g.grade(k)]
+		var tone="65857f" if mat else "687e94" if g.world.potions.has(k) and g.grade(k)==0 else v.C[g.grade(k)]
 		var tile=v.panel(x,top,74,74,"192e3be8",tone,13)
 		tile.pivot_offset=Vector2(37,37)
 		tiles.append(tile)
@@ -153,12 +153,12 @@ func inspect(i):
 		var text=g.describe(k)
 		if mat:
 			var tips={"stone":"升级设施、修复卡牌","herb":"酿制药水、升级药房","ore":"升级各类营地设施","essence":"学习力量、锻造遗物","energy":"学习力量、升级设施","wind":"风系敌人掉落，部分传说与神话卡的学习材料"}
-			text=tips.get(mat,g.world.materials[mat].get("source","密林")+"掉落   ·   兽印台")
+			text=tips.get(mat,g.describe(k))
 			text+="\n每格最多 %d 份"%g.world.materials[mat].stack
 		v.tx(text,40,327,358,80,18,v.IVORY,1,true)
 	var hint=""
 	if relics:hint="装备中" if item.zone=="relics" else "收藏中"
-	elif item.zone=="bag" and potion:hint="点击使用" if s.stage=="battle" or k=="blood_potion" else "战斗中使用"
+	elif item.zone=="bag" and potion:hint="点击使用" if s.stage=="battle" or k.get_slice(":",0)=="blood_potion" else "战斗中使用"
 	elif item.zone=="bag" and g.is_card(k) and s.stage=="map":hint="点击加入牌组"
 	if hint:native.caption(hint,42,395,356,34,15,v.DIM)
 	v.book=old
@@ -178,7 +178,7 @@ func interact(i):
 		v.act({"relics":"stow","vault":"wear","potions":"bottle_out","bottles":"bottle_in"}[item.zone],item.idx)
 		return
 	if item.zone=="bag":
-		if g.world.potions.has(item.key) and (s.stage=="battle" or item.key=="blood_potion"):
+		if g.world.potions.has(item.key) and (s.stage=="battle" or item.key.get_slice(":",0)=="blood_potion"):
 			v.act("use",item.idx)
 			return
 		if s.stage=="map" and g.is_card(item.key):
