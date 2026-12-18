@@ -34,10 +34,12 @@ func _initialize():
 			g.my().hp=40
 			var def=g.region().events[event].choices[option] if option<2 else {}
 			check(g.act("event",option) and not g.act("event",option),"one choice")
-			check(g.my().hp==40+def.get("hp",0) and not def.has("steps") and not g.s.has("steps"),"choice costs")
+			check(g.my().hp==mini(g.maxhp(),40+def.get("hp",0)) and not def.has("steps") and not g.s.has("steps"),"choice costs")
 			if def.has("mentor"):
 				check(g.s.stage=="loot" and g.s.offers[0].size()==3 and g.s.offers[0].all(func(k):return g.card(k).who==def.mentor),"memory lesson")
 				check(g.act("pass"),"leave after memory")
+			if def.has("relic"):
+				check(g.s.stage=="loot" and g.s.floor==[def.relic] and g.act("pass"),"story relic")
 			if def.has("material"):
 				check(g.s.stage=="loot" and g.s.floor==[g.stack(def.material,def.count)] and g.act("pass"),"story reward")
 			check(g.act("move",0) and g.act("move",14) and g.s.stage=="map","no repeat event")

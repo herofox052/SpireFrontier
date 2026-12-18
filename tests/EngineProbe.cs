@@ -102,12 +102,21 @@ internal static class EngineProbe
                 }
                 else if(client.Client.Poll(0,SelectMode.SelectRead))return new Dict {["error"]="disconnected"};
                 return new Dict {["state"]="connected",["chunks"]=chunks};
-            case "send":client!.GetStream().Write(data);break;
+            case "send":
+                try { client!.GetStream().Write(data); }
+                catch (System.IO.IOException) { return new Dict {["error"]="disconnected"}; }
+                break;
             case "close":GD.Print($"SF_TEST CLOSE {port}");client?.Dispose();listen?.Stop();client=null;listen=null;break;
         }
         return new Dict {["name"]="雨夜守灯人"+port,["token"]="test-invitation"+port};
     }
 
+    private static bool WornOnce(string key)
+    {
+        int tier = key.Split(':')[1][0]-'0';
+        int[] remaining = [34,19,11,4];
+        return key.Contains($"~{remaining[tier]}@");
+    }
     private static async Task QuadStart()
     {
         Net.Set("transport",Callable.From<string,string,byte[],Dict>(Bridge));
@@ -127,6 +136,13 @@ internal static class EngineProbe
             if(Tag.Contains("img")){View.Call("go","net");await Capture("party20");View.Call("go","");}
             Act("launch");
             FixturePool("sylph_crown");
+            if (Tag.Contains("fire"))
+                foreach(var member in Net.Call("members").AsGodotDictionary().Values)
+                {
+                    var bag=member.AsGodotObject().Get("s").AsGodotDictionary()["bag"].AsGodotArray();
+                    bag.Add("mat/stone/10");
+                    bag.Add("vajra:1");
+                }
         }
         else
         {
@@ -177,7 +193,8 @@ internal static class EngineProbe
         GD.Print($"SF_TEST QUAD PLAY slot={Peer}");
         RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(me.Player!,pc.TurnNumber));
         await Until(()=>Stage=="loot" && EngineSession.Current==null,"settle team",950);
-        if(Data["pos"].AsInt32()!=1 || Data["deck"].AsGodotArray().Any(k=>!k.AsString().Contains("~5@")))throw new Exception("wear");
+        if(!Data["seen"].AsGodotArray().Any(k=>k.AsString()=="sylph_crown"))throw new Exception("missing ally sighting");
+        if(Data["pos"].AsInt32()!=1 || Data["deck"].AsGodotArray().Any(k=>!WornOnce(k.AsString())))throw new Exception("wear");
         await Extract();
     }
     private static async Task QuadLeader(EngineSession s,CombatState state,MegaCrit.Sts2.Core.Entities.Players.Player player)
@@ -577,7 +594,7 @@ internal static class EngineProbe
         }
         await Until(()=>Stage=="loot" && EngineSession.Current==null && !View.Get("inside_engine").AsBool(),"ally loot",450);
         if(Data.ContainsKey("steps") || Data["pos"].AsInt32()!=1) throw new Exception("move");
-        if(Data["deck"].AsGodotArray().Any(k=>!k.AsString().Contains("~5@")))throw new Exception("wear");
+        if(Data["deck"].AsGodotArray().Any(k=>!WornOnce(k.AsString())))throw new Exception("wear");
         if(Data["bag"].AsGodotArray().Count!=1)throw new Exception("potion count");
         if (Tag.Contains("tooth"))
         {
@@ -600,6 +617,21 @@ internal static class EngineProbe
         }
         else await Send("pass",0,"map");
         await Send("move",0,"map");
+        if(Tag.Contains("fire"))
+        {
+            await Send("move",4,"map");
+            var bag=Data["bag"].AsGodotArray();
+            await Send("field_wear",bag.IndexOf("vajra:1"),"map");
+            if(!Data["relics"].AsGodotArray().Contains("vajra:1")) throw new Exception("field wear");
+            await Send("field_stow",1,"map");
+            View.Call("act","fire_repair","deck/0");
+            await Until(()=>Net.Get("pending").AsInt64()==0 && Data["fire"].AsInt32()==1,"fire repair",350);
+            if(G.Call("carried","stone").AsInt32()!=9-Peer*3 ||
+                Data["deck"].AsGodotArray()[0].AsString()!=$"SfGust:{Peer}@0" ||
+                !Data["bag"].AsGodotArray().Contains("vajra:1")) throw new Exception("field settlement");
+            GD.Print($"SF_TEST CAMPFIRE PASS seat={Peer} cost={1+Peer*3}");
+            await Send("move",0,"map");
+        }
         await Send("exit",0,"report");
         await Send("camp",0,"camp");
         await Until(()=>!Net.Get("running").AsBool() && Live,"extract",300);
@@ -1322,14 +1354,14 @@ internal static class EngineProbe
         {
             var queue=RunManager.Instance.ActionQueueSynchronizer;
             var pc=session.Player.PlayerCombatState!;
-            if(session.Scale!=2m || target.MaxHp!=62) throw new Exception("surge HP");
+            if(session.Scale!=2m || target.MaxHp!=78) throw new Exception("surge HP");
             for(int turn=1;turn<=2;turn++)
             {
                 queue.RequestEnqueue(new EndPlayerTurnAction(session.Player,pc.TurnNumber));
                 await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","wind duration");
                 int dex=hero.GetPowerAmount<DexterityPower>();
                 GD.Print($"SF_TEST BOOST turn={pc.TurnNumber} hp={hero.CurrentHp} dex={dex} guard={target.Block}");
-                if(hero.CurrentHp!=54 || dex!=turn-2 || (turn==2 && target.Block!=10))
+                if(hero.CurrentHp!=50 || dex!=turn-2 || (turn==2 && target.Block!=10))
                     throw new Exception("surge damage or wind duration");
             }
         }
@@ -1339,7 +1371,7 @@ internal static class EngineProbe
             var pc=session.Player.PlayerCombatState!;
             var first=actor.Announced!;
             int initial=hero.GetPowerAmount<DexterityPower>();
-            foreach(var block in new[]{6,4,0})
+            foreach(var block in new[]{8,4,0})
             {
                 hero.LoseBlockInternal(hero.Block);
                 hero.GainBlockInternal(block);
@@ -1347,9 +1379,9 @@ internal static class EngineProbe
                 int old=toxin ? hero.GetPowerAmount<PoisonPower>() : hero.GetPowerAmount<SfWindRecovery>();
                 await actor.NextMove.PerformMove([hero]);
                 int count=toxin ? hero.GetPowerAmount<PoisonPower>() : hero.GetPowerAmount<SfWindRecovery>();
-                int expected=block==6?0:block==4?1:2;
+                int expected=block==8?0:block==4?1:2;
                 GD.Print($"SF_TEST HITS {first.Element} block={block} loss={before-hero.CurrentHp} stacks={count-old} dex={hero.GetPowerAmount<DexterityPower>()}");
-                if(count-old!=expected || before-hero.CurrentHp!=6-block)throw new Exception("elemental hit count");
+                if(count-old!=expected || before-hero.CurrentHp!=8-block)throw new Exception("elemental hit count");
                 if(!toxin && hero.GetPowerAmount<DexterityPower>()!=initial-count)throw new Exception("wind dex");
             }
             if(toxin)
@@ -1369,6 +1401,9 @@ internal static class EngineProbe
             await actor.PerformMove();
             actor.RollMove([hero]);
             if(actor.Announced!=actor.Spec.Moves[1])throw new Exception("first transition");
+            if(actor.Key=="cyclone_engine" && (actor.Announced.Name!="气旋炮" || target.Block<16 ||
+                target.GetPowerAmount<DexterityPower>()!=2 || target.GetPowerAmount<StrengthPower>()!=2))
+                throw new Exception($"combined cyclone {target.Block}");
             if(actor.Spec.Phase is { } phase)
             {
                 target.SetCurrentHpInternal(5);
@@ -2065,6 +2100,8 @@ internal static class EngineProbe
             if (Tag.StartsWith("wild"))
             {
                 if (result["win"]?.GetValue<bool>()!=true) throw new Exception("wild encounter did not settle");
+                if(result["observed"]?.AsArray().Any(x=>x?.GetValue<string>()==Wild[Round])!=true)
+                    throw new Exception("Missing encounter sighting");
                 GD.Print($"SF_TEST WILD PASS {Wild[Round]}");
                 if (Tag.Contains("tour") && ++Round<Wild.Length)
                 {

@@ -110,6 +110,7 @@ internal sealed partial class EngineSession
 #endif
         foreach(var seat in _seats.Values.ToArray())
             if(State?.Players.Count<=MaxReinforcements)seat.Admit(manager,firstFx,firstHit);
+        RecordSightings(manager);
         AdmitStoryActors(manager);
     }
     private void RemoveSupportHooks()
@@ -380,6 +381,7 @@ internal sealed partial class EngineSession
             finally { _starting=false; }
         }
 
+        internal readonly HashSet<string> Seen=new();
         internal JsonObject AllyResult(bool victory)
         {
             var p = Support!;
@@ -388,7 +390,7 @@ internal sealed partial class EngineSession
             foreach (var (bottle,index) in _allyBottles)
                 if (!p.Potions.Contains(bottle)) used.Add(index);
             return new JsonObject { ["key"]=_key, ["win"]=win, ["hp"]=win ? p.Creature.CurrentHp : 0,
-                ["growth"]=Math.Max(0,p.Creature.MaxHp-_allyMax), ["used"]=used, ["hunt"]=_allyHunt };
+                ["growth"]=Math.Max(0,p.Creature.MaxHp-_allyMax), ["used"]=used, ["observed"]=JsonSerializer.SerializeToNode(Seen), ["hunt"]=_allyHunt };
         }
 
         internal void Detach()

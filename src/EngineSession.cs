@@ -115,6 +115,7 @@ internal sealed partial class EngineSession
             await run.EnterMapCoordDebug(State.Map.StartingMapPoint.coord, encounter.RoomType,
                 model: encounter.ToMutable(), showTransition: false);
             _entered=true;
+            RecordSightings(CombatManager.Instance);
 #if FRONTIER_TEST
             if (!IsReplica) EngineProbe.Entered(this);
 #endif
@@ -123,6 +124,21 @@ internal sealed partial class EngineSession
         {
             GD.PrintErr($"[SpireFrontier] Battle entry: {ex}");
             QueueReturn(new JsonObject { ["error"] = "战斗加载失败，已保留开战前状态。" + ex.Message });
+        }
+    }
+
+    private readonly HashSet<string> _seen = new();
+
+    private void RecordSightings(CombatManager manager)
+    {
+        if (IsReplica || manager.DebugOnlyGetState() is not {} fight || !ReferenceEquals(fight.RunState,State)) return;
+        foreach (var enemy in fight.Enemies)
+        {
+            if (!enemy.IsAlive || enemy.Monster is not {} monster) continue;
+            var key = monster is ForestMonster wild ? wild.Key : monster.Id.Entry.ToLowerInvariant();
+            _seen.Add(key);
+            foreach (var seat in _seats.Values)
+                if (seat.Support != null && !seat.Offline) seat.Seen.Add(key);
         }
     }
 
@@ -153,7 +169,7 @@ internal sealed partial class EngineSession
             if (!Player.Potions.Any(p => ReferenceEquals(p, bottle))) used.Add(index);
         var report = new JsonObject {
             ["key"] = _key, ["win"] = win, ["hp"] = win ? Player.Creature.CurrentHp : 0,
-            ["growth"] = Math.Max(0, Player.Creature.MaxHp - _max), ["used"] = used, ["hunt"] = _extraCards
+            ["observed"] = JsonSerializer.SerializeToNode(_seen), ["growth"] = Math.Max(0, Player.Creature.MaxHp - _max), ["used"] = used, ["hunt"] = _extraCards
         };
         var results=new JsonObject();
         foreach(var (id,seat) in _seats)

@@ -40,17 +40,17 @@ func _initialize():
 				check(e.block==(step.block+e.get("dex",0) if step.has("block") else 0) and e.str-base==step.get("strength",0),"buff "+id)
 				check(g.my().hp==g.maxhp() and g.my().tempdex==0 and g.my().poison==0,"full block")
 	for id in ["breeze_wisp","widow"]:
-		for block in [6,4,0]:
+		for block in [8,4,0]:
 			g.s=original.duplicate(true)
 			g.fight(id,"normal")
 			var h=g.my()
 			h.block=block
 			g.defend()
-			var expected={6:0,4:1,0:2}[block]
-			check(h.wind+h.poison==expected and g.maxhp()-h.hp==6-block,"per hit "+id)
+			var expected={8:0,4:1,0:2}[block]
+			check(h.wind+h.poison==expected and g.maxhp()-h.hp==8-block,"per hit "+id)
 			g.new_turn()
 			if id=="widow":
-				check(h.poison==maxi(0,expected-1) and h.hp==g.maxhp()-6+block-expected,"toxin tick")
+				check(h.poison==maxi(0,expected-1) and h.hp==g.maxhp()-8+block-expected,"toxin tick")
 			else:
 				check(h.tempdex==-expected,"temporary wind")
 				g.new_turn()
@@ -59,7 +59,7 @@ func _initialize():
 	g.fight("oak_walker","normal")
 	g.enemy_turn()
 	g.strike(g.my(),5,2)
-	check(g.s.enemy.hp==43 and g.s.enemy.block==0,"enemy block decay")
+	check(g.s.enemy.hp==54 and g.s.enemy.block==0,"enemy block decay")
 	g.s=original.duplicate(true)
 	g.native_engine=true
 	# Search for an actual surge instead of assuming any one seed contains one.

@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf20-3"
+const PROTOCOL="sf21-1"
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
 var peers={}
@@ -299,6 +299,9 @@ func receive_state(d):
 			incoming_state.lv+=1
 	else:
 		for key in game.stock_keys()+["xp","wins","stash","lv"]:incoming_state[key]=old[key]
+	# The guest keeps a personal bestiary. Never reveal a teammate's sightings.
+	for id in old.get("seen",[]):
+		if id not in incoming_state.seen:incoming_state.seen.append(id)
 	incoming_state.bench=old.bench
 	incoming_state.bottles=old.bottles
 	incoming_state.rep=old.rep
@@ -620,8 +623,11 @@ func decode(d,src=0):
 			return
 		publish()
 		return
-	if d.t!="act" or not d.get("op") in ["play","choose","field_add","field_store","swap","reward","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
-	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>6 or (d.a!="" and not d.a.is_valid_int()):return
+	if d.t!="act" or not d.get("op") in ["play","choose","field_add","field_store","field_wear","field_stow","fire_repair","swap","reward","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
+	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>8:return
+	if d.op=="fire_repair":
+		if d.a.count("/")!=1 or d.a.get_slice("/",0) not in ["deck","bag"] or not d.a.get_slice("/",1).is_valid_int():return
+	elif d.a!="" and not d.a.is_valid_int():return
 	if d.get("seq")!=person.s.serial:
 		publish()
 		send_obj({"t":"error","msg":"队伍状态刚更新，请重新选择"},src)

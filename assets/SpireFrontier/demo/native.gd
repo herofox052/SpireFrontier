@@ -136,6 +136,7 @@ func event_effect(choice):
 	var hp=choice.get("hp",0)
 	if hp>0:lines.append("回复 [color=#95e697]%d[/color] 点生命"%hp)
 	if hp<0:lines.append("失去 [color=#ff9287]%d[/color] 点生命"%-hp)
+	if choice.has("relic"):lines.append("获得遗物 [color=#efc851]"+g.item_title(choice.relic)+"[/color]")
 	if choice.has("material"):lines.append("获得 [color=#efc851]%d[/color] 份%s"%[choice.count,g.world.materials[choice.material].name])
 	if choice.has("mentor"):
 		var mentor="铁甲战士" if choice.mentor=="战士" else "静默猎手" if choice.mentor=="猎人" else choice.mentor
@@ -271,6 +272,8 @@ func creature(layer,id,x,y,high,partner=false):
 				if data.find_animation(track):
 					anim.set_animation(track,true,0)
 					break
+
+	return visual
 
 func health(x,y,name,hp,total,block,status):
 	var widget=scene("combat/health_bar")

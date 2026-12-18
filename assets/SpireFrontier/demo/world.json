@@ -504,17 +504,17 @@
           ]
         },
         "weights": {
-          "weak": 7,
-          "normal": 18,
-          "elite": 5,
-          "cache": 22,
-          "event": 12,
-          "plain": 31,
+          "weak": 6,
+          "normal": 13,
+          "elite": 4,
+          "cache": 26,
+          "event": 10,
+          "plain": 36,
           "rest": 5
         },
         "cluster_size": [
-          12,
-          16
+          20,
+          25
         ],
         "woods": [
           "野荷",
@@ -543,7 +543,16 @@
             "name": "林间残影",
             "event": 5
           }
-        ]
+        ],
+        "biome_weights": {
+          "weak": 14,
+          "normal": 26,
+          "elite": 6,
+          "cache": 18,
+          "event": 9,
+          "plain": 22,
+          "rest": 5
+        }
       },
       "reward_weights": [
         65,
@@ -561,12 +570,12 @@
           "choices": [
             {
               "label": "饮下泉水",
-              "hp": 9
+              "hp": 26
             },
             {
               "label": "采一把药草",
               "material": "herb",
-              "count": 4
+              "count": 9
             }
           ]
         },
@@ -577,30 +586,30 @@
           "choices": [
             {
               "label": "取出结晶",
-              "hp": -4,
+              "hp": -6,
               "material": "essence",
-              "count": 2
+              "count": 5
             },
             {
               "label": "拣起碎石",
               "material": "stone",
-              "count": 3
+              "count": 10
             }
           ]
         },
         {
           "name": "风过吊桥",
           "portrait": "slippery_bridge",
-          "text": "桥头的石缝里渗出清泉。\n桥下的旧背篓里，似乎还装着什么。",
+          "text": "吊桥的另一端垂着一只背篓，绳索已经磨断了大半。\n崖壁下传来清脆的泉水声。",
           "choices": [
             {
               "label": "掬水解渴",
-              "hp": 4
+              "hp": 18
             },
             {
               "label": "翻找背篓",
-              "material": "herb",
-              "count": 5
+              "material": "ore",
+              "count": 9
             }
           ]
         },
@@ -611,12 +620,12 @@
           "choices": [
             {
               "label": "烤火歇脚",
-              "hp": 6
+              "hp": 22
             },
             {
               "label": "收集内芯",
               "material": "essence",
-              "count": 1
+              "count": 4
             }
           ]
         },
@@ -631,7 +640,7 @@
             },
             {
               "label": "静坐调息",
-              "hp": 5
+              "hp": 18
             }
           ]
         },
@@ -647,7 +656,125 @@
             {
               "label": "采集足迹旁的药草",
               "material": "herb",
-              "count": 2
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "沉船的钟声",
+          "portrait": "sunken_treasury",
+          "text": "断桅下响起一声钟鸣。船锚没入淤泥，缠在上面的锁链仍在向下收紧。",
+          "choices": [
+            {
+              "label": "潜入船舱",
+              "hp": -8,
+              "relic": "anchor:1"
+            },
+            {
+              "label": "撬开货箱",
+              "material": "ore",
+              "count": 10
+            }
+          ]
+        },
+        {
+          "name": "风中一盏灯",
+          "portrait": "lost_wisp",
+          "text": "一团蓝火在枯枝间来回徘徊。你伸出手，它便停在一盏空灯的灯芯上。",
+          "choices": [
+            {
+              "label": "用血点灯",
+              "hp": -10,
+              "relic": "lantern:2"
+            },
+            {
+              "label": "送它归林",
+              "material": "energy",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "name": "旧军械库",
+          "portrait": "shrine_of_the_warlord",
+          "text": "铁门只开了一道缝。石座上斜放着一柄金刚杵，刃口的血迹还未凝固。",
+          "choices": [
+            {
+              "label": "挤过铁门",
+              "hp": -12,
+              "relic": "vajra:1"
+            },
+            {
+              "label": "拆下门闩",
+              "material": "weapon",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "水磨石窟",
+          "portrait": "waterfall_of_obvious_secrets",
+          "text": "瀑布后，石盘把碎石磨成珠子。你只有片刻工夫，水位已经涨过了脚踝。",
+          "choices": [
+            {
+              "label": "探入石盘",
+              "hp": -7,
+              "relic": "oddly_smooth_stone:1"
+            },
+            {
+              "label": "捞起石珠",
+              "hp": 0,
+              "relic": "bag_of_marbles:0"
+            }
+          ]
+        },
+        {
+          "name": "荆棘行囊",
+          "portrait": "relic_trader",
+          "text": "一只旅行背包在高处晃动。它的搭扣勾住了荆棘，包底正往下滴着红色的液体。",
+          "choices": [
+            {
+              "label": "攀上荆棘",
+              "hp": -9,
+              "relic": "bag_of_preparation:1"
+            },
+            {
+              "label": "接住红露",
+              "hp": 0,
+              "relic": "blood_vial:0"
+            }
+          ]
+        },
+        {
+          "name": "琥珀之心",
+          "portrait": "sapphire_seed",
+          "text": "半透明的树脂里封着一枚种子。你的掌心刚贴上树干，胸口的伤便开始收拢。",
+          "choices": [
+            {
+              "label": "倚树休息",
+              "hp": 29
+            },
+            {
+              "label": "取下琥珀",
+              "material": "essence",
+              "count": 5
+            }
+          ]
+        },
+        {
+          "name": "蜂鸣风车",
+          "portrait": "tinker_time",
+          "text": "废弃的风车又转了起来。每当叶片掠过，蓝色的火花就在齿轮间跳动。",
+          "choices": [
+            {
+              "label": "拆下转轴",
+              "material": "parts",
+              "count": 5
+            },
+            {
+              "label": "收拢风息",
+              "material": "wind",
+              "count": 3
             }
           ]
         }
@@ -992,7 +1119,7 @@
     ],
     "wisp_oak": [
       "风精灵与树人",
-      76,
+      95,
       [
         10,
         13,
@@ -1001,7 +1128,7 @@
     ],
     "wisp_bear": [
       "风精灵与熊怪",
-      80,
+      100,
       [
         10,
         13,
@@ -1010,7 +1137,7 @@
     ],
     "twin_air": [
       "风元素 ×2",
-      74,
+      92,
       [
         10,
         13,
@@ -1019,7 +1146,7 @@
     ],
     "marsh_trio": [
       "尖牙蛇、蛤蟆与黑寡妇",
-      110,
+      137,
       [
         10,
         13,
@@ -1055,7 +1182,7 @@
         1,
         2,
         3,
-        null
+        4
       ]
     ],
     "bag_of_preparation": [
@@ -1064,8 +1191,8 @@
       [
         1,
         2,
-        null,
-        null
+        3,
+        4
       ]
     ],
     "blood_vial": [
@@ -1083,9 +1210,9 @@
       "生命上限",
       [
         7,
-        null,
-        null,
-        null
+        11,
+        16,
+        22
       ]
     ],
     "lantern": [
@@ -1648,6 +1775,10 @@
       "bag_of_marbles": {
         "shale": 1,
         "ink": 1
+      },
+      "strawberry": {
+        "sap": 2,
+        "fungus": 1
       }
     },
     "potion": {
@@ -1714,5 +1845,83 @@
         5
       ]
     }
+  },
+  "scouts": {
+    "ruby_raiders": [
+      "axe_ruby_raider",
+      "assassin_ruby_raider",
+      "brute_ruby_raider",
+      "crossbow_ruby_raider",
+      "tracker_ruby_raider"
+    ],
+    "leaf_slime_s": [
+      "leaf_slime_s",
+      "twig_slime_s",
+      "leaf_slime_m",
+      "twig_slime_m"
+    ],
+    "snapping_jaxfruit": [
+      "snapping_jaxfruit",
+      "flyconid"
+    ],
+    "kin_priest": [
+      "kin_priest",
+      "kin_follower"
+    ],
+    "crawlers": [
+      "shrinker_beetle",
+      "fuzzy_wurm_crawler"
+    ],
+    "nibbit_pair": [
+      "nibbit"
+    ],
+    "mawler_pair": [
+      "mawler"
+    ],
+    "wisp_oak": [
+      "breeze_wisp",
+      "oak_walker"
+    ],
+    "wisp_bear": [
+      "breeze_wisp",
+      "bramble_bear"
+    ],
+    "twin_air": [
+      "air_elemental"
+    ],
+    "marsh_trio": [
+      "viper",
+      "bog_toad",
+      "widow"
+    ],
+    "grove_warden": [
+      "grove_warden",
+      "oak_walker"
+    ],
+    "fogmog": [
+      "fogmog",
+      "eye_with_teeth"
+    ],
+    "phrog_parasite": [
+      "phrog_parasite",
+      "wriggler"
+    ]
+  },
+  "scout_names": {
+    "axe_ruby_raider": "持斧劫掠者",
+    "assassin_ruby_raider": "刺客劫掠者",
+    "brute_ruby_raider": "重装劫掠者",
+    "crossbow_ruby_raider": "弩手劫掠者",
+    "tracker_ruby_raider": "追踪劫掠者",
+    "kin_priest": "同族祭司",
+    "kin_follower": "同族随从",
+    "inklet": "墨宝",
+    "snapping_jaxfruit": "贾克斯果",
+    "leaf_slime_s": "小叶史莱姆",
+    "twig_slime_s": "小枝史莱姆",
+    "twig_slime_m": "树枝史莱姆",
+    "leaf_slime_m": "树叶史莱姆",
+    "eye_with_teeth": "齿眼",
+    "wriggler": "蠕虫"
   }
 }

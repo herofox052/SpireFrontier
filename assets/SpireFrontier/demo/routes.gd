@@ -156,6 +156,9 @@ static func generate(config,seed_value):
 	var kinds=[]
 	for kind in config.weights:
 		for count in config.weights[kind]:kinds.append(kind)
+	var local_kinds=[]
+	for kind in config.get("biome_weights",config.weights):
+		for count in config.get("biome_weights",config.weights)[kind]:local_kinds.append(kind)
 	var suffix={"weak":"小径","normal":"谷","cache":"藏窟","rest":"营火","elite":"禁地","event":"岔路","plain":"空地"}
 	var sequence={}
 	for i in 1+3*radius*(radius+1):
@@ -177,7 +180,8 @@ static func generate(config,seed_value):
 		if config.places.has(str(i)):
 			info=config.places[str(i)].duplicate()
 		else:
-			var kind=kinds[rng.randi_range(0,kinds.size()-1)]
+			var weights=kinds if zone<0 else local_kinds
+			var kind=weights[rng.randi_range(0,weights.size()-1)]
 			if kind=="elite" and r<4:kind="normal"
 			var names=config.woods if zone<0 else config.biomes[zone].names
 			var key=names[rng.randi_range(0,names.size()-1)]+suffix[kind]

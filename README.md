@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-支持一至四人分路的搜打撤原型，当前为 v0.20.2。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+支持一至四人分路的搜打撤原型，当前为 v0.21.0。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -39,7 +39,7 @@
 - src/Loadout.cs 绑定卡牌费用、动态变量、稀有度和升级、克隆，登记每瓶药水在随身列表的索引。共斗时由 src/Reinforcement.cs 在先进入者的战斗中逐席添加增援玩家，增援者通过 Steam 发送指令，详情见[增援实现](docs/reinforcement.md)。房主按战斗编号验收结果，各自的卡组、背包和生命独立。改动原版模型或变量名后要在游戏中复测。
 - native.gd 将原版地图组件绑定到网状路线。普通事件和力量回响从本机游戏载入 events/default_event_layout 与 events/event_option_button，按 world.json 的 portrait 指定插画，为每个事件提供两个选项。文本、消耗、奖励和联机校验都由远征管理，不进入爬塔的多人投票流程。
 - view.gd 管理营地、背包、操作与存档，camp.gd 在五幅场景中绑定建筑、人物、营火和圣所。camp_layout.gd 使用 1672 × 941 原画坐标记录物件轮廓、人物落脚点和事件视图的取景。hotspot.gd 控制物件高亮，camp_light.gdshader 与 shrine_light.gdshader 控制火光和水面反光。八个席位可以从本地 portraits 目录单独读取 PNG，文件名见试玩说明。atlas.gd 根据 routes.gd 的视野和自己的到访记录绘制可见节点与路径，悬停时显示与抽取共用的遭遇池。mist.gdshader 读取游戏本地的云雾纹理。平移和缩放写入本机存档，队友同步和移动都不改变视角。motion.gd 负责贴图按钮、粒子和动效，rarity.gd 绘制遗物光效。旧的独立预览和旧档中尚未结束的简化战斗沿用预览适配器。预览和游戏内的联机协议指纹互斥。
-- routes.gd 生成共 397 个网状地点。种子决定林区边缘与疏密，cells 记录视野使用的逻辑坐标，surges 记录各点的额外强度。world.json 中 generator.places 以节点编号字符串为键指定少量固定地点。generator.weights 定义其余节点的权重，plain 留空，event 从地图 events 中抽取普通事件，echo 对应 generator.echoes 指定的角色事件，cache 生成材料。generator.biomes 每项带有配色、地名词根和弱敌、普通、精英、首领四类怪物池。cluster_size 给出每个连片群落的规模范围，biomes 数组中的 -1 代表普通密林。没有 generator 的地图沿用静态 nodes 和 edges。当前路线存在 s.layout，联机由房主同步，读档不会重建。
+- routes.gd 生成共 397 个网状地点。种子决定林区边缘与疏密，cells 记录视野使用的逻辑坐标，surges 记录各点的额外强度。world.json 中 generator.places 以节点编号字符串为键指定少量固定地点。generator.weights 和 generator.biome_weights 分别定义普通密林和群落的节点权重，plain 留空，event 从地图 events 中抽取普通事件，echo 对应 generator.echoes 指定的角色事件，cache 生成材料。generator.biomes 每项带有配色、地名词根和弱敌、普通、精英、首领四类怪物池。cluster_size 给出每个连片群落的规模范围，biomes 数组中的 -1 代表普通密林。没有 generator 的地图沿用静态 nodes 和 edges。当前路线存在 s.layout，联机由房主同步，读档不会重建。
 - wildlife.json 是 14 种原创敌人的数据源。moves 顺序循环，生命不高于 threshold 对应百分比时，下次选招转入 phase 并循环。每招可以有 damage、hits、element、block、strength。修改后需要重建 DLL 和 PCK，联机各方都要更新。ForestLineup.cs 注册怪物与遭遇，ForestMonster.cs 创建原版状态机并控制意图和动作，ForestDamage.cs 标注原版中毒伤害、结算属性及临时敏捷。wild_actor.gd 的 BOX 为每个角色定义待机、出招、受击三张画面的像素范围。
 - tests/wildlife.gd 检查 14 种敌人的 63 个招式、阶段切换、逐段破防及强敌预览。tests/forest_ui.gd 仅在测试局揭开整图，使用和 tests/field_ui.gd 相同的参数。测试构建的 wildtourimg0 在原生战斗中逐个加载并截图，wildcheck0、wildcheck10 检查逐段结算，wildboost0 验证双倍生命、格挡、伤害和敏捷恢复。host10wild 和 guest10wild 搭配，双方加 reverse 可互换增援方向。
 - pack_view.gd 按随身物品顺序显示战利品与容量。expedition.gd 的 volume、occupied、fits 统一校验单件、批量、奖励和换牌的空间消耗。行囊和地面均以 mat/材料ID/数量 表示一叠。merge_material 优先填入未满的堆叠，再使用空余容量。单件支持部分收取。读档时移除旧格位和预先生成的遭遇，保留已开始的战斗和所有物品。
@@ -91,7 +91,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - jobs.gd 的 INVITES 记录寻访任务、节点类型和交付材料。invite 和 clue 是个人进度。任务簿复用地图已有地点。力量回响独立提供三选一奖励。
 - expedition.gd 的 fuse 使用区域和下标区分每张实体牌，主牌查表换档，材料牌按下标倒序移除。原版战斗与营地按同一套品质数据绘制神话牌。
-- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf20-3 需要所有端同步升级。
+- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf21-1 需要所有端同步升级。
 
 ## 0.17.0 密林遭遇与事件
 
@@ -103,7 +103,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - [密林配方](docs/elemental-crafting.md)列出 14 张元素怪物牌、专属掉落及升阶费用。element_cards.json 既作为游戏资源又嵌入程序集，修改后要重新打包。ElementCard、EssencePowers 与 ForestDamage 处理原版战斗。增援者只发送操作，由先进入战斗的一端结算。
 - world.json 下 craft.relic、craft.potion 为基础费用，craft.values 按四种品质记录药效。药水普通版沿用旧 ID，其余带品质后缀。Loadout 仅在创建的本局药水副本上设置数值。
-- tests/essence.gd 枚举全部 100 个概率区间，检查 2 万次首领材料抽取、配方原子扣费、品质、存档和装备。EngineProbe 的 essence0tourimg 从冠鹿庭开始依次验证敌群、元素伤害与状态。host18outfitelement 和 guest18outfitelement 验证双人混编增援。当前协议 sf20-3。
+- tests/essence.gd 枚举全部 100 个概率区间，检查 2 万次首领材料抽取、配方原子扣费、品质、存档和装备。EngineProbe 的 essence0tourimg 从冠鹿庭开始依次验证敌群、元素伤害与状态。host18outfitelement 和 guest18outfitelement 验证双人混编增援。当前协议 sf21-1。
 
 ## 0.19.0 双人远征
 
@@ -121,7 +121,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - 90 张战士牌与 91 张猎人牌按各自原版品质定标。基础与白卡对应普通，蓝卡对应稀有，金卡对应传说，先古对应神话。普通打击、防御的职业版与游荡者各自独立。
 - src/TierEffects.cs 仅对远征登记的卡牌生效。愤怒、全身撞击读取段数，全身撞击还把伤害列加到每段格挡伤害上。好勇斗狠和破灭读取特效值作为张数，破灭填 0 时沿用原版一张。倾泻、萎靡沿用原版 X 费结算。巨像读取特效值的百分数，0 保留原版 50%，叠加时采用较高的减伤。绯红披风读取失血列。
-- 测试包中 audit21tiers5 检查全部品质和升级值。tierplay21 检查双段、减伤、取回和回合失血。tierplay21top 检查翻牌、X 费和施毒。正式包不包含测试代码。联机协议 sf20-3 会携带特殊牌面参数和巨像、绯红披风的状态值。
+- 测试包中 audit21tiers5 检查全部品质和升级值。tierplay21 检查双段、减伤、取回和回合失血。tierplay21top 检查翻牌、X 费和施毒。正式包不包含测试代码。联机协议 sf21-1 会携带特殊牌面参数和巨像、绯红披风的状态值。
 
 ## 0.20.2 固定品质的职业牌
 
@@ -134,3 +134,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 旧存档载入时，其他品质的副本逐张转回原版品质，保留张数、升级、耐久和归火。如果转换后超过地图的高品质卡携带上限，出发前可在营地调整牌组。恶魔护盾仍受联机专属牌的学习限制。联机时所有人都要更新完整模组。
 
 - 职业牌 685 行，游荡者起始牌 16 行。expedition.gd 的 ORIGINAL_ONLY 控制品质校验、存档转换及升阶。tests/original_only.gd 检查旧副本、学习、奖励与升阶。战斗中生成的临时牌在增援端按原版品质显示。
+
+## 0.21.0 远征与营火
+
+玩法与数值见 [试玩说明](PLAYTEST.md)。tests/campfire.gd 检查不同品质的耐久、跨堆扣费、离开与读档、换装和撤离。tests/atlas_ui.gd 检查材料对照、遗物升阶、营火修理、区块画面与未发现敌人遮蔽。联机协议 sf21-1 的火堆修复参数包含区域与下标，服务端重新计算材料、位置、次数及卡牌状态。会话临时角色的图鉴按席位结算，接收方合并本地已有记录。

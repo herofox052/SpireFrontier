@@ -69,7 +69,7 @@ func _initialize():
 		check(sites==[0,1,2,3,4,5],"one boss per biome")
 
 		neutral+=m.biomes.count(-1)
-		check(m.biomes[0]==-1 and m.biomes.count(-1)>300,"ordinary forest majority")
+		check(m.biomes[0]==-1 and m.biomes.count(-1)>=247,"ordinary forest majority")
 		for i in m.nodes.size():
 			var kind=m.nodes[i][3]
 			totals[kind]=totals.get(kind,0)+1
@@ -85,7 +85,7 @@ func _initialize():
 			check("weak" in kinds and "normal" in kinds and "elite" in kinds and kinds.count("boss")==1,"each patch has all four tiers")
 		for cluster in clusters.values():
 			sizes.append(cluster.size())
-			check(cluster.size()>=12 and cluster.size()<=16,"bounded patch")
+			check(cluster.size()>=20 and cluster.size()<=25,"bounded patch")
 			var todo=[cluster.keys()[0]]
 			while todo.size():
 				var cell=todo.pop_back()
@@ -127,7 +127,7 @@ func _initialize():
 	check(absf(float(surging)/eligible-.05)<.01 and extent.max()>extent.min(),"irregular maps and rare surges")
 	var count=397.*hashes.size()
 	var battles=totals.weak+totals.normal+totals.elite+totals.boss
-	check(battles/count<.34 and totals.plain/count>.24 and totals.event/count>.09 and totals.cache/count>.19,"node mix")
+	check(battles/count<.34 and totals.plain/count>.24 and totals.event/count>.078 and totals.event/count<.11 and totals.cache/count>.19,"node mix")
 	print("MIX neutral=",neutral/count," patches=",sizes.min(),"-",sizes.max()," battles=",battles/count," events=",totals.event/count," plain=",totals.plain/count," cache=",totals.cache/count)
 	check(hashes.size()==512,"different topology")
 	var before=g.s.layout.duplicate(true)

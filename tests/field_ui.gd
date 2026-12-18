@@ -85,9 +85,9 @@ func test():
 	click(Vector2(123,252))
 	await process_frame
 	verify(ui.s.deck.size()==17 and ui.s.stash.size()==1,"direct camp store")
-	ui.go("stash")
+	verify(ui.book.has_node("Scroll_compare_stash") and ui.book.has_node("Scroll_compare_deck"),"two independent lists")
 	await create_timer(.32).timeout
-	click(Vector2(123,252))
+	click(Vector2(820,282))
 	await process_frame
 	verify(ui.s.deck.size()==18 and ui.s.stash.size()==0,"direct camp add")
 	ui.go("")
@@ -230,15 +230,15 @@ func test():
 	atlas.select(-1)
 	ui.go("field_deck")
 	await create_timer(.35).timeout
-	click(Vector2(332,302))
+	click(Vector2(122,286))
 	await process_frame
 	verify(ui.s.deck.size()==17,"field store click")
 	await create_timer(.2).timeout
-	click(Vector2(1166,296))
+	click(Vector2(881,385))
 	await process_frame
 	verify(ui.swap_from==2,"select swap")
 	await create_timer(.2).timeout
-	click(Vector2(332,305))
+	click(Vector2(122,286))
 	await process_frame
 	verify(ui.s.deck[0]=="PommelStrike:0+" and ui.g.restriction()=="","swap respects caps")
 	ui.go("")

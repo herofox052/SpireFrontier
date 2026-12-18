@@ -1,9 +1,10 @@
 extends Control
 # One drawable map surface keeps the overview cheap even with hundreds of nodes.
-const LEGEND={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"休息","elite":"精英","cache":"搜刮","plain":"空地","echo":"力量回响","event":"事件","boss":"首领"}
+const LEGEND={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"营火","elite":"精英","cache":"搜刮","plain":"空地","echo":"力量回响","event":"事件","boss":"首领"}
 const SYMBOL={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","echo":"unknown","event":"unknown","plain":"node_background","cache":"chest","boss":"chest_boss"}
-func zone_id(i):return m.biomes[i] if m.has("biomes") else -1
-func zone_color(i):return m.generator.biomes[zone_id(i)].color if zone_id(i)>=0 else "634938"
+func zone_id(i):return 6 if i in m.get("camp",[]) else m.biomes[i] if m.has("biomes") else -1
+func zone_name(z):return "强盗营地" if z==6 else m.generator.biomes[z].name if z>=0 else m.title
+func zone_color(i):return "a83622" if zone_id(i)==6 else m.generator.biomes[zone_id(i)].color if zone_id(i)>=0 else "634938"
 const MID=Vector2(720,330)
 var v
 var g
@@ -44,6 +45,49 @@ static func pigment():
 	wash=ImageTexture.create_from_image(image)
 	return wash
 
+var paintings=[]
+func landscape():
+	var layer=Control.new()
+	layer.clip_contents=true
+	layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	v.put(layer,0,60,1440,660)
+	var art=v.texture("res://SpireFrontier/demo/art/biomes.png")
+	if not art:return
+	for z in 7:
+		var bounds=Rect2()
+		var revealed=[]
+		var active=false
+		for i in m.nodes.size():
+			if zone_id(i)!=z:continue
+			if bounds.size==Vector2.ZERO:bounds=Rect2(coords[i],Vector2.ONE)
+			else:bounds=bounds.expand(coords[i])
+			if known.has(i):
+				revealed.append(i)
+				if lit.has(i):active=true
+		if revealed.is_empty():continue
+		var span=bounds.size+Vector2(218,161)
+		var w=maxf(span.x,span.y*1.13)
+		var h=maxf(span.y,span.x*.69)
+		var origin=bounds.get_center()-Vector2(w,h)*.5
+		var points=PackedVector2Array()
+		for i in revealed:points.append(coords[i]-origin)
+		points.resize(32)
+		var sheet=TextureRect.new()
+		sheet.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		sheet.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		sheet.stretch_mode=TextureRect.STRETCH_SCALE
+		sheet.texture=art
+		var mat=ShaderMaterial.new()
+		mat.shader=preload("res://SpireFrontier/demo/biome_ink.gdshader")
+		mat.set_shader_parameter("tile",Vector2(z%4,int(z/4)))
+		mat.set_shader_parameter("spots",points)
+		mat.set_shader_parameter("count",mini(32,revealed.size()))
+		mat.set_shader_parameter("opacity",.46 if active else .32)
+		mat.set_shader_parameter("span",Vector2(w,h))
+		sheet.material=mat
+		layer.add_child(sheet)
+		paintings.append([sheet,origin,Vector2(w,h),z,bounds.get_center(),revealed])
+
 func attach(view,inspect):
 	v=view
 	g=v.g
@@ -70,6 +114,7 @@ func attach(view,inspect):
 	veil.material=fog
 	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	v.put(veil,0,60,1440,660)
+	landscape()
 	for type in SYMBOL:icons[type]=v.texture(v.MAP+SYMBOL[type]+".tres")
 	v.put(self,0,60,1440,660)
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -82,6 +127,9 @@ func attach(view,inspect):
 	sync_fog()
 
 func sync_fog():
+	for patch in paintings:
+		patch[0].position=MID+(patch[1]-v.camera)*v.zoom
+		patch[0].size=patch[2]*v.zoom
 	fog.set_shader_parameter("camera",v.camera)
 	fog.set_shader_parameter("zoom",v.zoom)
 
@@ -89,7 +137,9 @@ func controls():
 	v.panel(-1,720,1442,92,"0d1d27ee","493f36",0)
 	summary=v.tx("",54,734,852,37,19,v.GOLD)
 	hint=v.tx("",55,770,941,28,15,v.IVORY)
-	v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17).disabled=preview
+	if g.fires_left() and not preview:
+		v.button("调整牌组   ·   营火修理 ×%d"%g.fires_left(),965,746,254,41,v.go.bind("field_deck"),1,17)
+	else:v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17).disabled=preview
 	if preview:v.button("返回事件" if v.s.stage=="event" else "返回战斗",1235,746,144,41,v.go.bind(""),1,17)
 	elif m.nodes[g.s.pos][3]=="exit" and g.s.visited.size()>1:v.button("安全撤离",1235,746,144,41,v.act.bind("exit"),1,17)
 	else:v.button("行囊",1235,746,144,41,v.go.bind("bag"),0,17)
@@ -113,38 +163,43 @@ func frame(all):
 	select(-1)
 	queue_redraw()
 func scout_pool(i):
-	var groups=g.encounter_pool(i)
-	if groups.is_empty():return
-	var local=groups[0]
-	var rates=g.encounter_rates(groups)
-	var ids=rates.keys()
-	ids.sort_custom(func(a,b):return rates[a]>rates[b])
-	var w=484
-	var x=908 if screen(i).x<720 else 48
-	var height=108+46*ids.size()
-	scout=v.panel(x,139,w,height,"0c202cfb","ac895c",14)
+	var ids=g.scout_ids(i)
+	if ids.is_empty():return
+	var cols=mini(3,ids.size())
+	var w=maxi(322,cols*154+32)
+	var x=1392-w if screen(i).x<720 else 48
+	var height=88+142*ceili(ids.size()/float(cols))
+	scout=v.panel(x,132,w,height,"0b1c28fa","b99a68",14)
 	scout.pivot_offset=Vector2(0 if x<720 else w,0)
-	scout.scale=Vector2.ONE*.86
 	scout.clip_contents=true
 	scout.z_index=20
 	var previous=v.book
 	v.book=scout
 	var kind=m.nodes[i][3]
-	var title="首领池" if kind=="boss" else local.name+"  ·  怪物池"
-	v.panel(20,15,44,44,"ecd6ad","ab8756",22)
-	v.image(v.MAP+SYMBOL[kind]+".tres",23,18,38,38)
-	v.tx(title,76,11,270,34,22,v.GOLD)
-	if g.surge(i)>0:v.tx("强敌出没",312,11,148,34,18,"ff9775",2)
-	v.tx(LEGEND[kind],76,43,230,29,16,v.DIM)
+	v.panel(19,17,42,42,"ecd6ad","ab8756",21)
+	v.image(v.MAP+SYMBOL[kind]+".tres",22,20,36,36)
+	v.tx("可能出现的敌人",74,12,223,44,20,v.GOLD)
+	if g.surge(i)>0:v.tx("强敌出没",w-110,14,94,40,16,"ff9775",1)
+	var native=v.Native.new(v)
+	var width=float(w-30)/cols
 	for j in ids.size():
-		var k=ids[j]
-		var y=84+j*46
-		var rate=rates[k]
-		v.panel(17,y,450,41,"183543","294654",6)
-		v.tx(g.world.monsters[k][0],29,y,213,40,17,v.IVORY)
-		v.panel(248,y+16,130,9,"0a1c26","0a1c26",4)
-		v.panel(248,y+16,1.3*rate,9,"e7bc68","e7bc68",4)
-		v.tx(("%.1f"%rate).trim_suffix(".0")+"%",380,y,74,40,17,v.GOLD,2)
+		var id=ids[j]
+		var y=70+int(j/cols)*142
+		var cx=15+(j%cols+.5)*width
+		var frame=v.panel(cx-width*.5+4,y,width-8,134,"162d38","354c53",10)
+		frame.clip_contents=true
+		if id not in g.s.seen:
+			v.image(v.MAP+"unknown.tres",cx-32,y+19,64,64)
+			v.tx("未知",cx-width*.5,y+96,width,31,16,v.DIM,1)
+			continue
+		var a=native.creature(frame,id,width*.5-4,90,80)
+		if a and not g.world.wildlife.has(id):
+			var box=a.get_node_or_null("Bounds")
+			if box and box is Control:
+				a.scale=Vector2.ONE*minf(83./maxf(1.,box.size.y),(width-27)/maxf(1.,box.size.x))
+				a.position=Vector2(width*.5-4,51)-box.get_rect().get_center()*a.scale
+		var label=g.world.scout_names[id] if g.world.scout_names.has(id) else g.world.monsters[id][0]
+		v.tx(label,cx-width*.5,y+96,width,31,15,v.IVORY,1)
 	v.book=previous
 	v.Motion.appear(scout,0.,5)
 func select(i):
@@ -166,7 +221,7 @@ func select(i):
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND if i in near else Control.CURSOR_DRAG
 	var j=i if i>=0 else g.s.pos
 	var n=m.nodes[j]
-	var label=m.generator.biomes[zone_id(j)].name if zone_id(j)>=0 else m.title
+	var label=zone_name(zone_id(j))
 	var line=label+"   ·   "+n[0]+"     "+LEGEND[n[3]]
 	var combat=n[3] in g.BATTLES
 	if combat:
@@ -255,35 +310,23 @@ func _draw():
 		if not rect.has_point(p):continue
 		visible_ids.append(i)
 		if zone_id(i)<0:continue
-		var tint=Color(zone_color(i),.43 if lit.has(i) else .32)
+		var tint=Color(zone_color(i),.19 if lit.has(i) else .14)
 		var spread=Vector2(181,124)*z
 		draw_texture_rect(pigment(),Rect2(p-spread,2.*spread),false,tint)
-		if lit.has(i) and z>.64 and i%3==0:
-			var mark=p+Vector2(51,-25)*z
-			tint.a=.72
-			match m.biomes[i]:
-				0:
-					draw_circle(mark,8*z,tint)
-					draw_circle(mark+Vector2(11,-9)*z,3*z,tint)
-					draw_circle(mark+Vector2(-7,10)*z,2*z,tint)
-				1:
-					draw_colored_polygon(PackedVector2Array([mark+Vector2(-8,9)*z,mark+Vector2(-6,-5)*z,mark+Vector2(12,-11)*z,mark+Vector2(6,4)*z]),tint)
-					draw_line(mark-Vector2(12,-13)*z,mark+Vector2(6,-6)*z,tint,2)
-				2:
-					for j in 3:
-						draw_line(mark+Vector2(j*5,-9)*z,mark+Vector2(j*5-8,9)*z,tint,2.4*z,true)
-				3:
-					for j in 5:
-						var d=Vector2.from_angle(j*TAU/5.)*z
-						draw_colored_polygon(PackedVector2Array([mark,mark+d.rotated(.5)*7,mark+d*14,mark+d.rotated(-.5)*7]),tint)
-				4:
-					for j in 3:
-						var start=mark+Vector2(-11,j*7-6)*z
-						draw_line(start,start+Vector2(15,0)*z,tint,2*z,true)
-						draw_arc(start+Vector2(15,-3)*z,3*z,-PI,PI*.5,10,tint,2*z,true)
-				5:
-					for j in [Vector2(-7,-7),Vector2(7,-5),Vector2(0,7)]:
-						draw_arc(mark+j*z,5*z,0,TAU,14,tint,2*z,true)
+	for patch in paintings:
+		var z_id=patch[3]
+		var center=MID+(patch[4]-v.camera)*z
+		if patch[5].size()<3 or not patch[5].any(func(i):return positions[i].distance_to(center)<178*z):continue
+		var best=center
+		var space=-1.
+		for step in 12:
+			var p=center+Vector2(75*z,52*z)*Vector2.from_angle(step*TAU/12.)
+			var gap=INF
+			for i in patch[5]:gap=minf(gap,minf(positions[i].distance_to(p),(positions[i]+Vector2(0,32*z)).distance_to(p)))
+			if gap>space:
+				space=gap
+				best=p
+		if space>47 and z>.5:stamp(zone_name(z_id),best,clampi(roundi(21*z),15,25),"f1d691")
 	var wave=sin(Time.get_ticks_msec()*.004)
 	for edge in m.edges:
 		if not known.has(edge[0]) or not known.has(edge[1]):continue

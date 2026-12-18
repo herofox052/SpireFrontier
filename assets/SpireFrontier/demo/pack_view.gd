@@ -23,12 +23,15 @@ func attach(view):
 	native=Native.new(v)
 	base=s.stage=="camp"
 	relics=v.tab=="relics"
-	stores=base and v.tab=="stores"
-	var tabs=["bag","relics","stores"] if base else ["bag","relics"]
+	stores=v.tab=="stores"
+	var tabs=["bag","relics","stores"]
 	native.caption("远征行囊" if not base else "出发整备",87,76,242,60,27,v.GOLD)
 	for j in tabs.size():
 		var key=tabs[j]
-		v.button(["背包","遗物","营地物资"][j],462+j*177,84,166,44,v.go.bind(key),1 if key==v.tab else 0,17)
+		v.button(["背包","遗物","营地物资" if base else "材料对照"][j],462+j*177,84,166,44,v.go.bind(key),1 if key==v.tab else 0,17)
+	if stores and not base:
+		materials()
+		return
 	v.panel(83,165,802,522,"0c1c29ed","7b7057",17)
 	v.panel(915,165,438,522,"0e202bf2","867151",17)
 	if stores:
@@ -39,7 +42,7 @@ func attach(view):
 			goods.append(g.stack(id,n))
 		section("stock",goods,250,402,8,0)
 	else:
-		var total=g.RELIC_LIMIT if relics else g.capacity()
+		var total=g.relic_limit() if relics else g.capacity()
 		var used=s.relics.size() if relics else g.occupied()
 		var top="已装备" if relics else "随身药水" if base else "随身物品"
 		v.tx(top,128,188,209,46,21,v.GOLD)
@@ -47,14 +50,14 @@ func attach(view):
 		v.panel(128,239,704,5,"253b46","253b46",2)
 		if used:v.panel(128,239,maxf(3,704.*minf(1.,float(used)/total)),5,"ebbe78" if relics else "69cfbe","6da3a5",2)
 		var list=s.relics if relics else g.contents()
-		var extra=base
-		section("relics" if relics else "potions" if base else "bag",list,265,157 if extra else 397,8,g.RELIC_LIMIT if relics else 0)
+		var extra=base or relics
+		section("relics" if relics else "potions" if base else "bag",list,252 if relics else 265,172 if relics else 157 if extra else 397,5 if relics and not base else 8,g.relic_limit() if relics else 0)
 		if extra:
 			v.ornament(483,427,694)
-			v.tx("遗物收藏" if relics else "药水储备",128,442,260,39,19,v.GOLD)
-			var stock=s.vault if relics else s.bottles
+			v.tx(("遗物收藏" if base else "背包遗物") if relics else "药水储备",128,442,260,39,19,v.GOLD)
+			var stock=s.bag.filter(g.is_relic) if not base else s.vault if relics else s.bottles
 			v.tx("%d 件"%stock.size(),650,442,182,39,17,v.DIM,2)
-			section("vault" if relics else "bottles",stock,492,166,8,0)
+			section("spares" if not base else "vault" if relics else "bottles",stock,492,166,8,0)
 	display=Control.new()
 	display.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	v.put(display,915,165,438,515)
@@ -67,7 +70,7 @@ func attach(view):
 	if s.stage=="loot":v.button("返回奖励",612,704,216,43,v.go.bind(""),1,17)
 	elif not base:v.button("返回战斗" if s.stage=="battle" else "继续探索",612,704,216,43,v.go.bind(""),1,17)
 	else:
-		var hint="悬停查看物资用途" if stores else "点击遗物装备或卸下" if relics else "点击药水放入储备或随身携带"
+		var hint="悬停查看物资用途" if stores else "点击装备或卸下   ·   右键固定升阶预览" if relics else "点击药水放入储备或随身携带"
 		native.caption(hint,173,702,552,43,16,v.DIM)
 
 func section(zone,list,y,height,columns,minimum):
@@ -75,10 +78,11 @@ func section(zone,list,y,height,columns,minimum):
 	if not count:
 		native.caption("暂无物品",233,y+31,486,42,17,v.DIM)
 		return
-	var saved=v.begin_scroll(zone,117,y,743,height,ceili(count/float(columns))*86+7)
+	var wide=columns==5
+	var saved=v.begin_scroll(zone,117,y,743,height,ceili(count/float(columns))*(82 if wide else 86)+7)
 	for j in count:
-		var x=11+90*(j%columns)
-		var top=5+86*int(j/columns)
+		var x=35+143*(j%columns) if wide else 11+90*(j%columns)
+		var top=5+(82 if wide else 86)*int(j/columns)
 		if j>=list.size():
 			v.panel(x,top,74,74,"132330","655a49",14)
 			native.caption("◇",x,top,74,74,30,"837057")
@@ -86,7 +90,16 @@ func section(zone,list,y,height,columns,minimum):
 		var k=list[j]
 		var mat=g.material_id(k)
 		var i=items.size()
-		items.append({"key":k,"zone":zone,"idx":j})
+		var idx=j
+		if zone=="spares":
+			var which=j
+			for b in s.bag.size():
+				if not g.is_relic(s.bag[b]):continue
+				if which==0:
+					idx=b
+					break
+				which-=1
+		items.append({"key":k,"zone":zone,"idx":idx})
 		var tone="65857f" if mat else "687e94" if g.world.potions.has(k) and g.grade(k)==0 else v.C[g.grade(k)]
 		var tile=v.panel(x,top,74,74,"192e3be8",tone,13)
 		tile.pivot_offset=Vector2(37,37)
@@ -157,12 +170,26 @@ func inspect(i):
 			text+="\n每格最多 %d 份"%g.world.materials[mat].stack
 		v.tx(text,40,327,358,80,18,v.IVORY,1,true)
 	var hint=""
-	if relics:hint="装备中" if item.zone=="relics" else "收藏中"
+	if relics and base:
+		var next=g.next_relic(k)
+		if next:
+			var cost=g.recipe_cost(next)
+			var parts=[]
+			for id in cost:parts.append(g.world.materials[id].name+" ×"+str(cost[id]))
+			var block=g.make_block(next,false)
+			native.caption("升至"+g.TIERS[g.grade(next)]+"   ·   "+g.compact_text(next),10,378,418,31,16,v.C[g.grade(next)])
+			native.caption("    ".join(parts),10,410,418,31,15,v.IVORY)
+			var forge=v.button(block if block else "升阶",112,452,214,39,v.act.bind("forge",next),1,16)
+			forge.disabled=block!=""
+		else:hint="已达最高品质"
+	elif relics and s.stage in ["map","loot"]:
+		hint="点击卸入背包" if item.zone=="relics" else "点击替换同名遗物" if g.equipped_index(k)>=0 else "点击装备"
+	elif item.zone=="bag" and g.is_relic(k):hint="点击装备" if s.stage in ["map","loot"] else "战斗结束后可装备"
 	elif item.zone=="bag" and potion:hint="点击使用" if s.stage=="battle" or k.get_slice(":",0)=="blood_potion" else "战斗中使用"
 	elif item.zone=="bag" and g.is_card(k) and s.stage=="map":hint="点击加入牌组"
 	if hint:native.caption(hint,42,395,356,34,15,v.DIM)
 	v.book=old
-	discard.visible=item.zone in ["bag","potions"] and "@" not in k
+	discard.visible=item.zone in ["bag","potions"] and not g.protected_item(k)
 	discard.tooltip_text="返还 1 药草" if base else "放回奖励列表" if s.stage=="loot" else "丢弃整叠" if mat else "丢弃"
 
 func context(event,i):
@@ -176,6 +203,9 @@ func interact(i):
 	var item=items[i]
 	if base and not stores:
 		v.act({"relics":"stow","vault":"wear","potions":"bottle_out","bottles":"bottle_in"}[item.zone],item.idx)
+		return
+	if not base and s.stage in ["map","loot"] and g.is_relic(item.key):
+		v.act("field_stow" if item.zone=="relics" else "field_wear",item.idx)
 		return
 	if item.zone=="bag":
 		if g.world.potions.has(item.key) and (s.stage=="battle" or item.key.get_slice(":",0)=="blood_potion"):
@@ -193,3 +223,28 @@ func drop():
 		discard.text="确认丢弃"
 		return
 	v.act("unbrew" if base else "unpack" if s.stage=="loot" else "drop",items[active].idx)
+
+func materials():
+	v.panel(81,155,1278,533,"0c1c29ee","827354",17)
+	var ids=g.world.materials.keys()
+	var stock_order=ids.duplicate()
+	ids.sort_custom(func(a,b):return g.carried(a)>g.carried(b) if g.carried(a)!=g.carried(b) else stock_order.find(a)<stock_order.find(b))
+	for j in 2:
+		var x=115+j*624
+		v.tx("材料",x+24,166,220,46,19,v.IVORY)
+		v.tx("营地库存",x+290,166,132,46,17,v.GOLD,1)
+		v.tx("随身",x+431,166,115,46,17,v.TEAL,1)
+	var root=v.begin_scroll("materials",103,216,1239,446,ceili(ids.size()/2.)*58+5)
+	for i in ids.size():
+		var id=ids[i]
+		var mat=g.world.materials[id]
+		var x=9+i%2*624
+		var y=2+int(i/2)*58
+		var n=g.carried(id)
+		v.panel(x,y,576,53,"193b42" if n else "142935","366564" if n else "253e49",8)
+		v.material_icon(id,x+13,y+5,42)
+		v.tx(mat.name,x+68,y+2,220,48,17,v.IVORY)
+		v.tx(str(s[mat.stock]),x+293,y+2,132,48,18,v.GOLD,1)
+		v.tx(str(n),x+434,y+2,115,48,18,v.TEAL if n else v.DIM,1)
+	v.book=root
+	v.button("返回奖励" if s.stage=="loot" else "返回战斗" if s.stage=="battle" else "继续探索",617,706,206,43,v.go.bind(""),1,17)
