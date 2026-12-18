@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-支持一至四人分路的搜打撤原型，当前为 v0.22.0。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+支持一至四人分路的搜打撤原型，当前为 v0.23.0。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -38,7 +38,7 @@
 - src/EngineSession.cs 将本机牌组和装备装入临时单人 RunState，加载原版 NRun、NCombatRoom 和 CombatManager。CombatWon 记录胜利，CombatEnded 或失败事件提交一次结果，延迟至本帧结束后清理并返回远征。退出重试使用快照。src/Isolation.cs 的 Harmony 补丁只在这个临时局内生效，用来隔离爬塔存档、教程、战后奖励和结局。
 - src/Loadout.cs 绑定卡牌费用、动态变量、稀有度和升级、克隆，登记每瓶药水在随身列表的索引。共斗时由 src/Reinforcement.cs 在先进入者的战斗中逐席添加增援玩家，增援者通过 Steam 发送指令，详情见[增援实现](docs/reinforcement.md)。房主按战斗编号验收结果，各自的卡组、背包和生命独立。改动原版模型或变量名后要在游戏中复测。
 - native.gd 将原版地图组件绑定到网状路线。普通事件和力量回响从本机游戏载入 events/default_event_layout 与 events/event_option_button，按 world.json 的 portrait 指定插画，为每个事件提供两个选项。文本、消耗、奖励和联机校验都由远征管理，不进入爬塔的多人投票流程。
-- view.gd 管理营地、背包、操作与存档，camp.gd 在五幅场景中绑定建筑、人物、营火和圣所。camp_layout.gd 使用 1672 × 941 原画坐标记录物件轮廓、人物落脚点和事件视图的取景。hotspot.gd 控制物件高亮，camp_light.gdshader 与 shrine_light.gdshader 控制火光和水面反光。八个席位可以从本地 portraits 目录单独读取 PNG，文件名见试玩说明。atlas.gd 根据 routes.gd 的视野和自己的到访记录绘制可见节点与路径，悬停时显示与抽取共用的遭遇池。mist.gdshader 读取游戏本地的云雾纹理。平移和缩放写入本机存档，队友同步和移动都不改变视角。motion.gd 负责贴图按钮、粒子和动效，rarity.gd 绘制遗物光效。旧的独立预览和旧档中尚未结束的简化战斗沿用预览适配器。预览和游戏内的联机协议指纹互斥。
+- view.gd 管理营地、背包、操作与存档，camp.gd 在五幅场景中绑定建筑、人物、营火和圣所。camp_layout.gd 使用 1672 × 941 原画坐标记录物件轮廓、人物位置和先古之民的席位。hotspot.gd 控制物件高亮，camp_light.gdshader 与 shrine_light.gdshader 控制火光和水面反光。八个席位可以从本地 portraits 目录单独读取 PNG，文件名见试玩说明。atlas.gd 根据 routes.gd 的视野和自己的到访记录绘制可见节点与路径，悬停时显示与抽取共用的遭遇池。mist.gdshader 读取游戏本地的云雾纹理。平移和缩放写入本机存档，队友同步和移动都不改变视角。motion.gd 负责贴图按钮、粒子和动效，rarity.gd 绘制遗物光效。旧的独立预览和旧档中尚未结束的简化战斗沿用预览适配器。预览和游戏内的联机协议指纹互斥。
 - routes.gd 生成共 397 个网状地点。种子决定林区边缘与疏密，cells 记录视野使用的逻辑坐标，surges 记录各点的额外强度。world.json 中 generator.places 以节点编号字符串为键指定少量固定地点。generator.weights 和 generator.biome_weights 分别定义普通密林和群落的节点权重，plain 留空，event 从地图 events 中抽取普通事件，echo 对应 generator.echoes 指定的角色事件，cache 生成材料。generator.biomes 每项带有配色、地名词根和弱敌、普通、精英、首领四类怪物池。cluster_size 给出每个连片群落的规模范围，biomes 数组中的 -1 代表普通密林。没有 generator 的地图沿用静态 nodes 和 edges。当前路线存在 s.layout，联机由房主同步，读档不会重建。
 - wildlife.json 是 14 种原创敌人的数据源。moves 顺序循环，生命不高于 threshold 对应百分比时，下次选招转入 phase 并循环。每招可以有 damage、hits、element、block、strength。修改后需要重建 DLL 和 PCK，联机各方都要更新。ForestLineup.cs 注册怪物与遭遇，ForestMonster.cs 创建原版状态机并控制意图和动作，ForestDamage.cs 标注原版中毒伤害、结算属性及临时敏捷。wild_actor.gd 的 BOX 为每个角色定义待机、出招、受击三张画面的像素范围。
 - tests/wildlife.gd 检查 14 种敌人的 63 个招式、阶段切换、逐段破防及强敌预览。tests/forest_ui.gd 仅在测试局揭开整图，使用和 tests/field_ui.gd 相同的参数。测试构建的 wildtourimg0 在原生战斗中逐个加载并截图，wildcheck0、wildcheck10 检查逐段结算，wildboost0 验证双倍生命、格挡、伤害和敏捷恢复。host10wild 和 guest10wild 搭配，双方加 reverse 可互换增援方向。
@@ -144,3 +144,10 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 新档从捏奥的委托开始。出战牌组仍为 18 张，额外 6 组普通打击和防御存入仓库。tests/intro.gd 使用模拟存档回调和真实鼠标事件，检查接取、升阶、跳过、读档、重看、返回营地、短按取消、备份失败和长按重开。游戏内备份文件为 camp-before-reset.json。
 
 tests/duplicates.gd 检查同名遗物的升阶、联机准备、换装、撤离和阵亡。每件遗物占一个栏位，原版战斗按 ID 汇总数值。EngineProbe 的 way 测试验证叠加格挡、升级后的神话秘药与猛击。协议 sf22-1 要求所有玩家更新到同一版。
+
+## 0.23.0 初潮
+
+- 首次打开尚未接受委托的模组档案时，prologue.gd 启动单人临时战斗。FirstTide.cs 使用原版死亡拦截和治疗流程。首条生命 35 点，复生时当前生命和上限都为 9,999。归潮按玩家生命上限与当前格挡之和造成一次攻击。
+- first_tide 只标记已抵达圣所的剧情进度。正常接取任务后沿用既有升阶教学。重温不改动角色档案。旧档与存档中的人物标识保持不变。
+- 圣所席位和对话大图读取 art/ancients 中由玩家提供的八张 PNG。文件名与本机自定义目录的约定相同。联机不传输图片。
+- tests/prologue.gd 检查重试、过期结果、读档、重温和清档。tests/field_ui.gd 检查所有席位与对话大图。EngineProbe 中以 tide 开头的测试通过原版动作队列出牌，后缀 img 截图，retry 检查提前阵亡，quitreplay 检查中途退出与重温。

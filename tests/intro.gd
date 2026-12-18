@@ -49,7 +49,7 @@ func test():
 	make_ui()
 	await show_page("neow")
 	check(ui.s.quest=="offered" and ui.tutorial.step==0,"new game")
-	click(1020,524)
+	click(1161,666)
 	await show_page("intro")
 	check(ui.s.quest=="search" and ui.tutorial.step==1,"accepted")
 	var pending=saved

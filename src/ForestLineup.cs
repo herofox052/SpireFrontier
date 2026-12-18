@@ -10,6 +10,7 @@ internal static class ForestLineup
 {
     internal static EncounterModel? Resolve(string? name) => name switch
     {
+        nameof(SfFirstTideFight) => ModelDb.Encounter<SfFirstTideFight>(),
         nameof(SfBreezeWispFight) => ModelDb.Encounter<SfBreezeWispFight>(),
         nameof(SfOakWalkerFight) => ModelDb.Encounter<SfOakWalkerFight>(),
         nameof(SfBrambleBearFight) => ModelDb.Encounter<SfBrambleBearFight>(),

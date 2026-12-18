@@ -90,18 +90,6 @@ const HALL=[
 	["达弗",241,706,363,255,"d682ef"],
 	["佩尔",1442,762,326,213,"fda97c"]
 ]
-# The host provides an event scene for each seat. Center its thumbnail
-# on the available subject in 1920 x 1080 UI space.
-const PREVIEWS={
-	"neow":[951,452,1392],
-	"darv":[910,507,1667],
-	"nonupeipe":[942,495,1490],
-	"orobas":[1057,386,1309],
-	"pael":[990,535,1681],
-	"tanx":[904,536,1740],
-	"tezcatara":[937,543,1510],
-	"vakuu":[894,503,1654]
-}
 # Hero index, x, y of native rig origin, scale, flip, footprint width,
 # projected vertical head and foot offsets.
 const SEATS=[

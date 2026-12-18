@@ -150,19 +150,25 @@ func test():
 	ui.s.crew.append_array(ui.g.Jobs.INVITES.keys().filter(func(k):return k not in ui.s.crew))
 	ui.change_zone(3)
 	verify(ui.tex_cache.get(path) is ImageTexture,"standalone local portrait")
-	verify(ui.camp_ui.local_portrait("darv")==null,"per-seat native fallback")
+	verify(ui.camp_ui.ancient_art("darv").resource_path.ends_with("ancients/darv.png"),"per-seat bundled fallback")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(ui.portrait_dir)
 	ui.portrait_dir=home
 	ui.render()
+	await snap("ancients-all")
+	for npc in ui.Camp.ANCIENTS:
+		var texture=ui.camp_ui.portraits[npc].texture
+		verify(texture.resource_path=="res://SpireFrontier/demo/art/ancients/"+ui.Camp.ANCIENTS[npc]+".png","assigned portrait "+npc)
 	for item in [[280,355,"欧洛巴斯"],[1084,375,"瓦库"],[1399,489,"坦克斯"],[480,493,"特兹卡塔拉"],[867,509,"捏奥"],[1122,591,"诺奴佩普"],[229,621,"达弗"],[1420,708,"佩尔"]]:
 		await camp_click(item[0],item[1])
 		verify(ui.resident==item[2],"shrine "+item[2])
+		var avatar=ui.book.find_child("Portrait_"+ui.Camp.ANCIENTS[item[2]],true,false)
+		verify(avatar and avatar.texture==ui.camp_ui.portraits[item[2]].texture,"speaker "+item[2])
 		click(Vector2(1153,628))
 		await process_frame
 		verify(ui.resident=="","shrine back")
 	await camp_click(681,372)
-	verify(ui.resident=="" and ui.camp_ui.crests.size()==8,"eight residents and clear stairway")
+	verify(ui.resident=="" and ui.camp_ui.portraits.size()==8,"eight residents and clear stairway")
 	await camp_click(840,612)
 	verify(ui.tab=="crew","pool ledger")
 	ui.go("")

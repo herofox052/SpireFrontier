@@ -163,14 +163,6 @@ func draw():
 	if replay:example()
 	else:
 		match step:
-			0:
-				dim()
-				var stage=Control.new()
-				stage.mouse_filter=Control.MOUSE_FILTER_IGNORE
-				stage.clip_contents=true
-				v.put(stage,0,0,1440,810)
-				v.Camp.new(v).event_view(stage,"neow",Vector2.ZERO,.75)
-				note(1020,424,"捏奥的委托   ·   寻找铁甲战士","「游荡者，我听见密林里传来铠甲的响声。\n他被困在强盗营地。\n去吧，帮他杀出重围，带他回来。」","接取任务",accept)
 			1:
 				dim(Rect2(34,740,288,56))
 				note(577,479,"出发前的准备","已接取「寻找铁甲战士」。\n仓库里还有六张打击和六张防御。\n点开「整备牌组」，试着把一张打击升到稀有。")

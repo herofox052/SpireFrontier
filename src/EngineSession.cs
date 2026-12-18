@@ -32,6 +32,8 @@ internal sealed partial class EngineSession
     private readonly string _input;
     private string _key = "";
     private string _encounterName="";
+    internal bool IsPrologue => _encounterName==nameof(SfFirstTideFight);
+    internal bool Counterstroke;
     private int _max;
     private int PartySize=1;
     private bool _won;
@@ -162,6 +164,12 @@ internal sealed partial class EngineSession
     {
         if (_leaving || Player == null) return;
         if (IsReplica) { QueueReturn(new JsonObject()); return; }
+        if (IsPrologue)
+        {
+            // This intentional defeat is never a field receipt.
+            QueueReturn(new JsonObject { ["key"]=_key, ["awakened"]=Counterstroke && Player.Creature.IsDead });
+            return;
+        }
         bool victory = win;
         win &= Player.Creature.CurrentHp > 0;
         var used = new JsonArray();
@@ -206,6 +214,13 @@ internal sealed partial class EngineSession
             if (_switched)
             {
                 await game.ToSignal(game.GetTree().CreateTimer(0.45), SceneTreeTimer.SignalName.Timeout);
+                if (IsPrologue && result["awakened"]?.GetValue<bool>()==true)
+                {
+                    _overlay.Call("tide_fallen");
+                    while (GodotObject.IsInstanceValid(_overlay) && _overlay.IsInsideTree() &&
+                           _overlay.Call("tide_speaking").AsBool())
+                        await game.ToSignal(game.GetTree(),SceneTree.SignalName.ProcessFrame);
+                }
                 await game.ReturnToMainMenu();
             }
             else

@@ -705,8 +705,23 @@ internal static class EngineProbe
             view.Set("demo_test",true);
             await Delay(1.5);
             if (NModalContainer.Instance?.OpenModal != null) NModalContainer.Instance.Clear();
-            G.Call("fresh");
+            G.Call("fresh",Tag.StartsWith("tide") && !Tag.Contains("replay"));
             view.Call("open_game");
+            if(Tag.StartsWith("tide"))
+            {
+                if(Tag.Contains("replay"))
+                {
+                    Data["wins"]=4;
+                    Data["lv"]=9;
+                    Data["quest"]="done";
+                    Data["crew"].AsGodotArray().Add("铁甲战士");
+                    Data["deck"].AsGodotArray()[2]="PommelStrike:2+";
+                    view.Call("go","help");
+                    Key=Json.Stringify(Data);
+                    view.Get("tide").AsGodotObject().Call("review");
+                }
+                return;
+            }
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
             if(Tag.StartsWith("rank"))
             {
@@ -1130,7 +1145,7 @@ internal static class EngineProbe
                 GD.Print($"SF_TEST names {View.GetViewport().GetTexture().GetImage().SavePng("user://named.png")}");
                 view.Call("toggle_marks");
                 var ancients=new[]{"捏奥","达弗","诺奴佩普","欧洛巴斯","佩尔","坦克斯","特兹卡塔拉","瓦库"};
-                if(View.Get("camp_ui").AsGodotObject().Get("crests").AsGodotDictionary().Count!=ancients.Length)
+                if(View.Get("camp_ui").AsGodotObject().Get("portraits").AsGodotDictionary().Count!=ancients.Length)
                     throw new Exception("shrine count");
                 for (int j=0; j<ancients.Length; ++j)
                 {
@@ -1447,6 +1462,57 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if (Tag.StartsWith("tide"))
+            {
+                var tide=View.Get("tide").AsGodotObject();
+                var target=state.HittableEnemies.Single();
+                if(target.Monster is not SfFirstTide || target.CurrentHp!=35 || player.Creature.CurrentHp!=60)
+                    throw new Exception("wrong opening party");
+                await Capture("tide-start");
+                if((Tag.Contains("retry") || Tag.Contains("quit")) && Round++==0)
+                {
+                    if(Tag.Contains("quit"))await NGame.Instance!.ReturnToMainMenu();
+                    else await CreatureCmd.Kill(player.Creature,true);
+                    return;
+                }
+                for(int turn=0;turn<8;turn++)
+                {
+                    var n=pc.TurnNumber;
+                    while(pc.Energy>0)
+                    {
+                        var next=hand.FirstOrDefault(c=>c is CrushingSweep or WanderStrike);
+                        if(next==null)break;
+                        bool lethal=target.CurrentHp<=(next is CrushingSweep ? 7 : 6);
+                        GD.Print($"SF_TEST TIDE round={n} hp={target.CurrentHp} playing {next.Title}");
+                        queue.RequestEnqueue(new PlayCardAction(next,next is WanderStrike?target:null));
+                        if(lethal)
+                        {
+                            await Until(()=>target.CurrentHp==9999,"resurrection");
+                            if(target.MaxHp!=9999 || session.Counterstroke)throw new Exception("resurrection hp");
+                            GD.Print($"SF_TEST RISE {target.CurrentHp}/{target.MaxHp}");
+                            await Delay(.9);
+                            if(target.Monster.NextMove.Id!="UNDERTOW_MOVE")throw new Exception("old intent after revival");
+                            await Capture("tide-rise");
+                            await Until(()=>tide.Get("page").AsInt32()==0,"struck down");
+                            if(!player.Creature.IsDead || !session.Counterstroke)throw new Exception("target survived");
+                            await Delay(.5);
+                            await Capture("tide-defeat");
+                            await Click(1160,668);
+                            await Until(()=>tide.Get("page").AsInt32()==1,"promise");
+                            await Capture("tide-vow");
+                            await Click(1160,668);
+                            return;
+                        }
+                        await Until(()=>!hand.Contains(next),"strike");
+                        await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                        await Delay(.25);
+                    }
+                    queue.RequestEnqueue(new EndPlayerTurnAction(player,n));
+                    await Until(()=>pc.TurnNumber>n && queue.CombatState.ToString()=="PlayPhase","next draw");
+                    await Delay(.42);
+                }
+                throw new Exception("prologue too long");
+            }
             var card = hand.First();
             GD.Print($"SF_TEST turn {pc.TurnNumber} hand {hand.Count} {card.Id} {card.Rarity} " +
                 string.Join(",", card.DynamicVars.Select(x => $"{x.Key}={x.Value.BaseValue}")) + $" block {player.Creature.Block}");
@@ -1930,6 +1996,40 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if(Tag.StartsWith("tide"))
+            {
+                var tide=view.Get("tide").AsGodotObject();
+                if(Round==1 && ((Tag.Contains("retry") && result["awakened"]?.GetValue<bool>()==false) ||
+                    (Tag.Contains("quit") && result["retry"]?.GetValue<bool>()==true)))
+                {
+                    if(tide.Get("mode").AsString()!="retry" || Data.ContainsKey("first_tide"))throw new Exception("early defeat");
+                    GD.Print(Tag.Contains("quit") ? "SF_TEST QUIT SAFE" : "SF_TEST EARLY LOSS SAFE");
+                    await Delay(.7);
+                    tide.Call("retry");
+                    return;
+                }
+                if(result["awakened"]?.GetValue<bool>()!=true || Stage!="camp" || tide.Get("mode").AsString()!="hall" ||
+                    Data["deck"].AsGodotArray().Count!=18 || Data["stash"].AsGodotArray().Count!=12 ||
+                    Data["wins"].AsInt32()!=(Tag.Contains("replay") ? 4 : 0) || Data["xp"].AsInt32()!=0 || Data["potions"].AsGodotArray().Count!=2)
+                    throw new Exception("story settlement");
+                await Delay(.7);
+                await Capture("tide-shrine");
+                await Click(1160,667);
+                await Delay(.65);
+                if(Tag.Contains("replay"))
+                {
+                    if(view.Get("tab").AsString()!="help" || Json.Stringify(Data)!=Key)
+                        throw new Exception("replay modified save");
+                    GD.Print("SF_TEST REPLAY PASS");
+                    view.GetTree().Quit();
+                    return;
+                }
+                if(Data["quest"].AsString()!="search" || view.Get("tutorial").AsGodotObject().Get("step").AsInt32()!=1)
+                    throw new Exception("story did not reach tutorial");
+                GD.Print("SF_TEST TIDE PASS");
+                view.GetTree().Quit();
+                return;
+            }
             if(Tag.StartsWith("tierplay"))
             {
                 if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("tier settlement");

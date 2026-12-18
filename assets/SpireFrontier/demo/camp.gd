@@ -21,11 +21,10 @@ var hint
 var message=""
 var names={}
 var sparks={}
-var crests={}
+var portraits={}
 var focus=""
 var shade
 var watcher_native=false
-var soft_edge
 
 class SpiritButton extends BaseButton:
 	func _has_point(p):
@@ -187,13 +186,6 @@ func bind_name(key,button,p,painted=false):
 	button.set_meta("camp_key",key)
 	var width=clampf(39+title(key).length()*24,144.,340.)
 	var title_pos=clampf(p.x-width*.5,2.,1670-width)
-	if key in ANCIENTS:
-		var id=ANCIENTS[key]
-		var source="res://images/ui/run_history/"+id+".png"
-		var crest=Motion.sprite(stage,v.texture(source),Vector2(p.x-13*key.length(),p.y),Vector2.ONE*35)
-		crest.z_index=11
-		crests[key]=crest
-		title_pos+=24
 	var text=native.caption(title(key),title_pos,p.y-22,width,45,23,"ffe2a4",6)
 	text.z_index=11
 	names[key]=text
@@ -213,7 +205,6 @@ func refresh_names():
 	for key in names:
 		var on=(v.camp_names or focus==key or v.resident==key) and not v.g.Jobs.present(v.s,v.resident)
 		names[key].visible=on
-		if key in crests:crests[key].visible=on
 		if key in sparks:sparks[key].visible=not on and not v.g.Jobs.present(v.s,v.resident)
 
 func over(k):
@@ -296,20 +287,20 @@ func local_portrait(id):
 	v.tex_cache[path]=tex
 	return tex
 
+func ancient_art(id):
+	var override=local_portrait(id)
+	if override:return override
+	return v.texture("res://SpireFrontier/demo/art/ancients/"+id+".png")
+
 func spirit(entry):
 	var k=entry[0]
 	var id=ANCIENTS[k]
 	var x=entry[1]
 	var foot=entry[2]
 	var bounds=Vector2(entry[3],entry[4])
-	var portrait=local_portrait(id)
-	var standee=portrait!=null
-	var size=bounds
-	if standee:
-		size=portrait.get_size()
-		size*=minf(bounds.x/size.x,bounds.y/size.y)
-	else:
-		size.y=minf(bounds.y,1110.*bounds.x/Layout.PREVIEWS[id][2])
+	var portrait=ancient_art(id)
+	var size=portrait.get_size()
+	size*=minf(bounds.x/size.x,bounds.y/size.y)
 	var glow=ColorRect.new()
 	glow.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	glow.material=ShaderMaterial.new()
@@ -321,67 +312,15 @@ func spirit(entry):
 	var actor=Node2D.new()
 	stage.add_child(actor)
 	actor.position=Vector2(x,foot)
-	var lift=0. if standee else 1.
-	var model
-	if standee:
-		model=Motion.sprite(actor,portrait,Vector2(0,-size.y*.5-lift),size)
-		model.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	else:
-		model=host_preview(actor,id,size,lift)
-	if id=="orobas":
-		var drift=model.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-		var rest=model.position.y
-		drift.tween_property(model,"position:y",rest-5.,1.64+x*.0004)
-		drift.tween_property(model,"position:y",rest,1.64+x*.0004)
-		drift.custom_step(x*.002)
-	if k not in v.s.crew:actor.modulate=Color("737e9a90")
-	actor_hit(k,actor,x,foot,maxf(size.x,bounds.x*.66),size.y+lift)
+	var model=Motion.sprite(actor,portrait,Vector2(0,-size.y*.5),size)
+	model.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	portraits[k]=model
+	actor.name="Ancient_"+id
+	if k not in v.s.crew:actor.modulate=Color("b8bbd9cc")
+	actor_hit(k,actor,x,foot,maxf(size.x,bounds.x*.66),size.y)
 
-# Present a compact version of the host's own event view when the
-# player has not provided a separate portrait. All clipping is UI-only.
-func vignette():
-	if soft_edge:return soft_edge
-	var fade=Gradient.new()
-	fade.colors=PackedColorArray([Color.WHITE,Color.WHITE,Color(1.,1.,1.,.63),Color(1.,1.,1.,0.)])
-	fade.offsets=PackedFloat32Array([0.,.47,.72,1.])
-	var edge=GradientTexture2D.new()
-	edge.gradient=fade
-	edge.width=192
-	edge.height=160
-	edge.fill=GradientTexture2D.FILL_RADIAL
-	edge.fill_from=Vector2(.5,.5)
-	edge.fill_to=Vector2(1.,.5)
-	soft_edge=edge
-	return soft_edge
-
-func host_preview(actor,id,size,lift):
-	var mask=Motion.sprite(actor,vignette(),Vector2(0,-size.y*.5-lift),size)
-	mask.stretch_mode=TextureRect.STRETCH_SCALE
-	mask.clip_children=CanvasItem.CLIP_CHILDREN_ONLY
-	var anchor=Layout.PREVIEWS[id]
-	var zoom=size.x/anchor[2]
-	var at=size*.5-Vector2(anchor[0],anchor[1])*zoom
-	event_view(mask,id,at,zoom,true)
-	return mask
-
-func event_view(parent,id,at,zoom,compact=false):
-	if id=="vakuu":
-		var icon=Motion.sprite(parent,v.texture("res://images/ancients/vakuu_angry.png"),at+Vector2(960,540)*zoom,Vector2(1920,1080)*zoom)
-		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		if compact:icon.self_modulate=Color(1.68,1.62,1.57)
-		return
-	var scene=native.scene("events/background_scenes/"+id)
-	if not scene:return
-	if compact:
-		if id=="darv":scene.modulate=Color(1.28,1.25,1.24)
-		var figure_only=id=="neow" and scene.has_node("SpineSprite")
-		for layer in scene.get_children():
-			if (layer is TextureRect and not figure_only) or layer.is_class("SpineSprite"):continue
-			layer.free()
-	native.place(parent,scene,at.x,at.y,1920,1080,zoom)
-
-# Stage portraits reuse the camp's existing actors, the installed ancient
-# event views, and the same craftsperson paintings as the outdoor scene.
+# Use the same art in the hall and the close-up. Portrait overrides only
+# affect the local presentation, never the resident's saved identity.
 func portrait(k,speech):
 	var plate=v.panel(88,98,748,414,"102029f4","93774f",15)
 	plate.name="Speaker"
@@ -390,9 +329,10 @@ func portrait(k,speech):
 	frame.clip_contents=true
 	v.put(frame,92,102,740,406)
 	if k in ANCIENTS:
-		var local=local_portrait(ANCIENTS[k])
-		if local:Motion.sprite(frame,local,Vector2(370,202),Vector2(680,394))
-		else:event_view(frame,ANCIENTS[k],Vector2(0,-5),740./1920.)
+		var local=ancient_art(ANCIENTS[k])
+		var model=Motion.sprite(frame,local,Vector2(370,202),Vector2(680,394))
+		model.name="Portrait_"+ANCIENTS[k]
+		model.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	elif k in HEROES:
 		var base=Motion.sprite(frame,v.texture(path(2)),Vector2(370,203),Vector2(740,406))
 		base.modulate=Color("8b8680")

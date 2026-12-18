@@ -39,6 +39,7 @@ var camp_ui
 var camp_names=false
 var label_switch
 const Native=preload("res://SpireFrontier/demo/native.gd")
+var tide=preload("res://SpireFrontier/demo/prologue.gd").new(self)
 var tutorial=preload("res://SpireFrontier/demo/tutorial.gd").new(self)
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const Link=preload("res://SpireFrontier/demo/link.gd")
@@ -166,6 +167,7 @@ func open_game():
 	opened=true
 	launcher.hide()
 	tutorial.resume()
+	tide.resume()
 	if tutorial.step<0 and invitation!="" and s.get("stage")=="camp":tab="net"
 	render()
 func close_game():
@@ -189,9 +191,11 @@ func begin_card(index,piece):
 	drag_piece=piece
 func _input(event):
 	if inside_engine:return
-	if opened and tutorial.step>=0 and event is InputEventKey and event.pressed:
+	if opened and (tutorial.step>=0 or tide.mode!="") and event is InputEventKey and event.pressed:
 		if not event.echo:
-			if event.keycode==KEY_ESCAPE:tutorial.cancel()
+			if event.keycode==KEY_ESCAPE:
+				if tide.mode!="":tide.cancel()
+				else:tutorial.cancel()
 			elif event.keycode==KEY_F8:close_game()
 		get_viewport().set_input_as_handled()
 		return
@@ -237,6 +241,7 @@ func _process(_delta):
 	if not opened:
 		if embedded and can_open.is_valid():launcher.visible=can_open.call()
 		return
+	if tide.mode!="":return
 	net.tick()
 	if replica!="":
 		pump_replica()
@@ -290,12 +295,15 @@ func panel(x,y,w,h,fill="102532ed",border="415663",radius=10):
 	p.add_theme_stylebox_override("panel",box(fill,border,radius))
 	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	return put(p,x,y,w,h)
+# Display names are independent of legacy save, quest and co-op identifiers.
+func display_name_of(value):
+	return str(value).replace("捏奥","涅奥").replace("特兹卡塔拉","特兹塔卡拉")
 func tx(message,x,y,w,h,px=20,ink=IVORY,align=0,wrap=false):
 	var n=Label.new()
 	n.add_theme_font_override("font",font)
 	n.add_theme_font_size_override("font_size",px)
 	n.add_theme_color_override("font_color",Color(ink))
-	n.text=str(message)
+	n.text=display_name_of(message)
 	n.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	n.horizontal_alignment=align
 	n.clip_text=true
@@ -304,7 +312,7 @@ func tx(message,x,y,w,h,px=20,ink=IVORY,align=0,wrap=false):
 	return put(n,x,y,w,h)
 func button(message,x,y,w,h,cb,kind=0,px=18):
 	var n=Button.new()
-	n.text=message
+	n.text=display_name_of(message)
 	n.focus_mode=Control.FOCUS_NONE
 	n.clip_text=true
 	n.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
@@ -556,6 +564,10 @@ func render():
 		Native.new(self).support_view()
 		refreshing=false
 		return
+	if tide.mode!="":
+		tide.draw()
+		refreshing=false
+		return
 	if g.in_engine():
 		engine_page()
 		refreshing=false
@@ -712,6 +724,7 @@ func reset_profile():
 	invitation=""
 	camera_ready=false
 	tutorial.resume()
+	tide.resume()
 	render()
 
 func reset_control():
@@ -898,7 +911,7 @@ func title(name,detail):
 func steam_invited(friend_name):
 	invitation=friend_name
 	launcher.text="远征邀请   F8"
-	if not opened or inside_engine or net.live or net.hosting or net.guest:return
+	if not opened or inside_engine or tide.mode!="" or net.live or net.hosting or net.guest:return
 	if s.get("stage")=="camp" and tab in ["","net"]:go("net")
 	else:
 		notice="收到 Steam 好友邀请，回营后可加入。"
@@ -1496,7 +1509,10 @@ func report():
 
 func guide():
 	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是游荡者，战士与猎人的牌可以自由混搭。")
-	if s.stage=="camp":button("重看升阶教学",1109,113,207,46,tutorial.review,3,18)
+	if s.stage=="camp":
+		button("重看升阶教学",1109,113,207,46,tutorial.review,3,18)
+		if g.native_engine and not (net.live or net.hosting or net.guest or net.running):
+			button("重温序章",902,113,187,46,tide.review,3,18)
 	var help=[
 	["准备","在任务簿寻访新居民。完成委托提升声望，向导师学习卡牌。同名同品质的三张牌可以升阶。"],
 	["探索","周围两圈为当前视野，见过的地点和道路会留在地图上。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色的回响可领悟角色卡牌。"],
@@ -1678,11 +1694,20 @@ func begin_native():
 	req.slot=net.me
 	launch_engine.call(JSON.stringify(req))
 
+func tide_fallen():
+	tide.line(0)
+
+func tide_speaking():
+	return tide.page>=0
+
 func engine_return(payload):
 	inside_engine=false
 	assisting.clear()
 	if is_instance_valid(squad_note):squad_note.queue_free()
 	var response=g.integers(JSON.parse_string(payload))
+	if tide.mode=="duel":
+		tide.result(response)
+		return
 	start_error=response.get("error","")
 	if start_error=="" and not response.get("retry",false):
 		if not net.engine_result(response):

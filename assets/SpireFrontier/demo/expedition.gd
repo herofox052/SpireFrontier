@@ -2202,12 +2202,21 @@ func enemy_turn():
 func in_engine():
 	return native_engine and s.get("stage")=="battle" and s.has("battle_key")
 
-func engine_request(target=null):
-	var battle=target if target else s
+func tide_request(key):
+	# A replay uses the starting deck and no camp bonuses, even from a late save.
+	return {"key":key,"encounter":"SfFirstTideFight","percent":100,"hp":60,"max":60,
+		"deck":engine_cards(starter()),"relics":[],"potions":[],"crew":{}}
+
+func engine_cards(deck):
 	var loadout=[]
-	for k in s.deck:
+	for k in deck:
 		var c=card(k)
 		loadout.append({"id":c.id,"hearth":has_keyword(k,HEARTH),"broken":uses(k)==0,"tier":grade(k),"plus":k.ends_with("+"),"base":c.v[0],"up":c.v[1]})
+	return loadout
+
+func engine_request(target=null):
+	var battle=target if target else s
+	var loadout=engine_cards(s.deck)
 	var bottles=[]
 	for i in s.bag.size():
 		var k=s.bag[i]
