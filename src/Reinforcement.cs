@@ -68,6 +68,7 @@ internal sealed partial class EngineSession
         var targets=combat.Players.Select(p=>p.Creature).Where(p=>p.IsAlive).ToArray();
         string label = ForestDamage.IntentElement(c) switch
         {
+            "doom"=>"灾厄 ", "dark+doom"=>"暗·厄 ", "wind+doom"=>"风·厄 ", "wind+doom+dark"=>"风·厄·暗 ",
             "water" => "水攻 ", "dark" => "暗攻 ", "wind" => "风攻 ", "poison" => "毒攻 ", _ => "攻击 "
         };
         return string.Join(" · ",c.Monster!.NextMove.Intents.Select(i=>i is AttackIntent a ?

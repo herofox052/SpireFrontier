@@ -232,12 +232,12 @@ static func generate(config,seed_value):
 		var pump=false
 		for i in nodes.size():
 			if biomes[i]<0 and nodes[i][3]=="elite":
-				nodes[i][0]="废油泵房"
+				nodes[i][0]=config.get("outer_elite","废油泵房")
 				pump=true
 		if not pump:
 			for i in nodes.size():
 				if biomes[i]<0 and rings[i]>=4 and nodes[i][3]=="normal" and not config.places.has(str(i)):
-					nodes[i][0]="废油泵房"
+					nodes[i][0]=config.get("outer_elite","废油泵房")
 					nodes[i][3]="elite"
 					break
 	# A few visible sites carry the memory of a specific mentor. Preserve the

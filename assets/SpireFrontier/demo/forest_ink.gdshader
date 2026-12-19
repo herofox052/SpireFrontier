@@ -1,6 +1,10 @@
 shader_type canvas_item;
 uniform float impact=0.;
+// Atlas rectangles for a few long spears and robes share empty corners.
+uniform vec4 omit;
 void fragment() {
+	vec2 at=UV*vec2(textureSize(TEXTURE,0));
+	if (at.x>omit.x && at.x<omit.z && at.y>omit.y && at.y<omit.w) discard;
 	vec4 pixel=texture(TEXTURE,UV);
 	float l=dot(pixel.rgb, vec3(.28,.58,.14));
 	// Keep small painted details from sparkling at gameplay scale. Compress

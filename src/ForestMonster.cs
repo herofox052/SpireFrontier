@@ -16,7 +16,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 namespace SpireFrontier;
 
 internal sealed record WildMove(string Name, int Damage = 0, string Element = "", int Hits = 1,
-    int Block = 0, int Strength = 0, int Dexterity = 0, int Summon = 0)
+    int Block = 0, int Strength = 0, int Dexterity = 0, int Summon = 0, string Effect = "")
 {
     internal AbstractIntent[] Intents()
     {
@@ -25,6 +25,17 @@ internal sealed record WildMove(string Name, int Damage = 0, string Element = ""
         if (Block > 0) list.Add(new DefendIntent());
         if (Strength > 0 || Dexterity > 0) list.Add(new BuffIntent());
         if (Summon > 0) list.Add(new SummonIntent());
+        switch (Effect)
+        {
+            case "call" or "watch" or "court" or "walkers" or "plant" or "toad" or "serpent" or "bones" or "ferry" or "beasts":
+                list.Add(new SummonIntent()); break;
+            case "armor" or "cover" or "rib": list.Add(new DefendIntent()); break;
+            case "infection" or "curse": list.Add(new DebuffIntent()); break;
+            case "mend" or "pulse": list.Add(new HealIntent()); break;
+            case "royal" or "bless": list.Add(new DefendIntent()); list.Add(new BuffIntent()); break;
+            case "agility" or "surge" or "empower" or "build": list.Add(new BuffIntent()); break;
+            case "idle": list.Add(new UnknownIntent()); break;
+        }
         return list.ToArray();
     }
 }
@@ -83,6 +94,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var rotations = Moves.Select((m,i) => new MoveState(MoveId(i), _ => Act(m), m.Intents())).ToArray();
+        if (this is WasteMonster waste) return waste.Rotation(rotations);
         var states = new List<MonsterState>(rotations);
         int boundary = Spec.Moves.Length;
         int start = Spec.Moves[0].Summon > 0 ? 1 : 0;
@@ -132,6 +144,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         }
         else await CreatureCmd.TriggerAnim(Creature, "Cast", .32f);
         if (!Creature.IsAlive) return;
+        if (this is WasteMonster waste) await waste.Resolve(move);
         for (int i=0; i<move.Summon; i++)
         {
             if (Key=="jade_jiao")
@@ -188,7 +201,9 @@ internal static class ForestPresentation
         var fx=new ShaderMaterial { Shader=ResourceLoader.Load<Shader>(ForestMonster.ArtRoot+"element.gdshader") };
         fx.SetShaderParameter("toxin",tag=="poison");
         fx.SetShaderParameter("water",tag=="water");
-        fx.SetShaderParameter("shadow",tag=="dark");
+        fx.SetShaderParameter("shadow",tag.Contains("dark"));
+        fx.SetShaderParameter("doom",tag.Contains("doom"));
+        fx.SetShaderParameter("gale",tag.Contains("wind"));
         icon.Material=fx;
     }
 }

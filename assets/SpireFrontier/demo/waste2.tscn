@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[node name="Wastes" type="Control"]
+mouse_filter = 2
+
+[node name="Seat0" type="Marker2D" parent="."]
+position = Vector2(1170, 695)
+
+[node name="Seat1" type="Marker2D" parent="."]
+position = Vector2(1540, 710)

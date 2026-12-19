@@ -58,7 +58,9 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
             if (!passive) return;
             int t=++_turns;
             bool due=id switch {
-                "gate_gauge" or "moon_sail"=>t==2,
+                "gate_gauge" or "moon_sail" or "passage" or "rib_fork"=>t==2,
+                "ossuary" or "cyst_censer"=>t%2==0,
+                "wolf_mantle" or "soul_dial" or "black_prism"=>t%3==0,
                 "eddy_compass"=>t==3,
                 "night_veil" or "sluice_gate"=>t%2==0,
                 "lotus_bowl" or "lure_lamp" or "red_chain"=>t%3==0,
@@ -85,6 +87,35 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
             }
             switch(id)
             {
+                case "last_bell":await PowerCmd.Apply<DoomPower>(ctx,foes,n,self,null);break;
+                case "ossuary":await CreatureCmd.GainBlock(self,n*foes.Length,ValueProp.Unpowered,null);break;
+                case "kings_pistol":await Hit(foes.MinBy(c=>c.CurrentHp)!,n,ForestElement.Doom);break;
+                case "raven_pin":await PowerCmd.Apply<SfBlind>(ctx,foes,n,self,null);break;
+                case "black_prism":await Sweep(n,ForestElement.Dark);break;
+                case "eclipse_drive":
+                    await PowerCmd.Apply<SfDarkSurge>(ctx,self,n,self,null);
+                    await Sweep(8,ForestElement.Dark);break;
+                case "cyst_censer":await PowerCmd.Apply<PoisonPower>(ctx,foes,n,self,null);break;
+                case "beak_mask":await PowerCmd.Apply<ArtifactPower>(ctx,self,n,self,null);break;
+                case "thorn_beads":
+                    await PowerCmd.Apply<SfImmuneWeakness>(ctx,foes,n,self,null);
+                    await PowerCmd.Apply<PoisonPower>(ctx,foes,5,self,null);break;
+                case "stone_fist":await PowerCmd.Apply<VigorPower>(ctx,self,n,self,null);break;
+                case "rib_fork":await Sweep(n,ForestElement.Doom);break;
+                case "titan_pulse":
+                    if(self.GetPower<DoomPower>() is {} doom)await PowerCmd.Remove(doom);
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
+                case "passage":await CardPileCmd.Draw(ctx,n,player);await PlayerCmd.GainEnergy(1,player);break;
+                case "soul_dial":await PowerCmd.Apply<SfSway>(ctx,foes,n,self,null);break;
+                case "grave_anchor":await Sweep(n,ForestElement.Wind|ForestElement.Doom);break;
+                case "antler_call":await PowerCmd.Apply<VigorPower>(ctx,self,n*foes.Length,self,null);break;
+                case "wolf_mantle":
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);
+                    await PowerCmd.Apply<DexterityPower>(ctx,self,1,self,null);break;
+                case "night_snare":
+                    var prey=foes.MaxBy(c=>c.CurrentHp)!;
+                    await Hit(prey,n,ForestElement.Dark);
+                    if(prey.IsAlive)await PowerCmd.Apply<WeakPower>(ctx,prey,2,self,null);break;
                 case "gate_gauge":await Sweep(n,ForestElement.Water);break;
                 case "sluice_gate":
                 case "shell_buckler":await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;

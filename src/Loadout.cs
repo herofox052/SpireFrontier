@@ -139,7 +139,8 @@ internal static class Loadout
             // Scale the reward, never the turn, skill count or guard threshold.
             foreach (var (name,variable) in relic.DynamicVars)
             {
-                if ((key=="pendulum" && name=="Turns") || (key=="tuning_fork" && name=="Cards") ||
+                if ((key=="letter_opener" && name=="Cards") || (key is "red_skull" or "meat_on_the_bone" && name=="HpThreshold") ||
+                    (key=="pendulum" && name=="Turns") || (key=="tuning_fork" && name=="Cards") ||
                     (key=="parrying_shield" && name=="Block")) continue;
                 variable.BaseValue = amount;
             }
@@ -157,7 +158,8 @@ internal static class Loadout
                 if (key is "gamblers_brew" or "fortifier" or "ashwater")
                     HarborPotion.Register(potion, amount.GetInt32());
                 else
-                    foreach (var (_,variable) in potion.DynamicVars) variable.BaseValue=amount.GetInt32();
+                    foreach (var (name,variable) in potion.DynamicVars)
+                        if(key!="cure_all" || name=="Cards") variable.BaseValue=amount.GetInt32();
             }
             player.AddPotionInternal(potion, silent: true);
             bottles.Add(potion, item.GetProperty("index").GetInt32());

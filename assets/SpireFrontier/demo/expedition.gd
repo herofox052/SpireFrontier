@@ -73,15 +73,16 @@ func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
 	world = integers(JSON.parse_string(raw))
 	if not world is Dictionary: return "地图配置无法读取"
-	var harbor_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/harbor.json")
-	var harbor=integers(JSON.parse_string(harbor_data))
-	if not harbor is Dictionary:return "暗港配置无法读取"
-	for key in harbor:
-		if key=="craft":
-			for type in harbor.craft:world.craft[type].merge(harbor.craft[type])
-		elif world.has(key):world[key].merge(harbor[key])
-		else:world[key]=harbor[key]
-	raw+=harbor_data
+	for region_file in ["harbor","waste"]:
+		var region_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/"+region_file+".json")
+		var pack=integers(JSON.parse_string(region_data))
+		if not pack is Dictionary:return "远征配置无法读取 "+region_file
+		for key in pack:
+			if key=="craft":
+				for type in pack.craft:world.craft[type].merge(pack.craft[type])
+			elif world.has(key):world[key].merge(pack[key])
+			else:world[key]=pack[key]
+		raw+=region_data
 	var wildlife=FileAccess.get_file_as_string("res://SpireFrontier/demo/wildlife.json")
 	world.wildlife=integers(JSON.parse_string(wildlife))
 	if not world.wildlife is Dictionary:return "密林怪物数据无法读取"
@@ -1124,7 +1125,7 @@ func trophy_count(roll,boss):
 func trophies(id,boss=false):
 	# One independent roll per unique listed material, including repeated monsters.
 	for material in region().get("trophies",{}).get(id,[]):
-		var count=trophy_count(rng.randi_range(1,100),boss)
+		var count=trophy_count(rng.randi_range(1,100),boss)*int(region().get("trophy_multiplier",{}).get(material,1))
 		if count>0:merge_material(s.floor,material,count,-1)
 
 func cache_tier(roll):
@@ -1203,7 +1204,9 @@ func resolve_event(i):
 		offer("normal",choice.mentor)
 		s.stage="loot"
 	if choice.has("relic") or choice.has("local_relic"):
-		s.floor=[local_drop(choice.local_relic) if choice.has("local_relic") else choice.relic+":"+str(relic_tier())]
+		if choice.get("original_only",false):
+			s.floor=[random_item(world.local_pools[choice.local_relic])+":"+str(relic_tier())]
+		else:s.floor=[local_drop(choice.local_relic) if choice.has("local_relic") else choice.relic+":"+str(relic_tier())]
 		s.offers=[]
 		s.stage="loot"
 	if choice.has("material"):

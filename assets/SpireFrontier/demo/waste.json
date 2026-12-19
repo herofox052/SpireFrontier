@@ -1,0 +1,2210 @@
+{
+  "maps": {
+    "wastes": {
+      "title": "腐败荒原",
+      "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
+      "back": "res://SpireFrontier/demo/art/waste_field.png",
+      "min": 15,
+      "max": 20,
+      "limit": [
+        20,
+        4,
+        2,
+        1
+      ],
+      "nodes": [],
+      "edges": [],
+      "pools": {
+        "weak": [
+          "rot_pair"
+        ],
+        "normal": [
+          "curse_tree",
+          "bone_warrior",
+          "cursed_pair",
+          "shield_line"
+        ],
+        "elite": [
+          "chaos_caller"
+        ],
+        "boss": []
+      },
+      "drops": {
+        "weak": [
+          74,
+          24,
+          2,
+          0
+        ],
+        "normal": [
+          60,
+          37,
+          3,
+          0
+        ],
+        "elite": [
+          50,
+          40,
+          10,
+          0
+        ],
+        "boss": [
+          0,
+          0,
+          99,
+          1
+        ],
+        "cache": [
+          64,
+          30,
+          6,
+          0
+        ]
+      },
+      "npc": [
+        "铁甲战士",
+        "静默猎手",
+        "储君",
+        "亡灵契约师",
+        "愚者",
+        "观者",
+        "故障机器人",
+        "药师·芦苇",
+        "巡林人·萨因"
+      ],
+      "pool": [
+        "战士",
+        "猎人",
+        "游荡者"
+      ],
+      "relics": [
+        "centennial_puzzle",
+        "hand_drill",
+        "cloak_clasp",
+        "funerary_mask",
+        "red_skull",
+        "tingsha",
+        "twisted_funnel",
+        "meat_on_the_bone",
+        "charons_ashes",
+        "akabeko",
+        "letter_opener",
+        "sling_of_courage",
+        "last_bell",
+        "ossuary",
+        "kings_pistol",
+        "raven_pin",
+        "black_prism",
+        "eclipse_drive",
+        "cyst_censer",
+        "beak_mask",
+        "thorn_beads",
+        "stone_fist",
+        "rib_fork",
+        "titan_pulse",
+        "passage",
+        "soul_dial",
+        "grave_anchor",
+        "antler_call",
+        "wolf_mantle",
+        "night_snare"
+      ],
+      "potions": [
+        "weak_potion",
+        "vulnerable_potion",
+        "dexterity_potion",
+        "potion_of_doom",
+        "heart_of_iron",
+        "powdered_demise",
+        "flex_potion",
+        "speed_potion",
+        "pot_of_ghouls",
+        "distilled_chaos",
+        "precision_potion",
+        "cure_all"
+      ],
+      "generator": {
+        "raiders": false,
+        "places": {
+          "0": [
+            "荒原隘口",
+            "exit"
+          ],
+          "1": [
+            "白骨坡",
+            "weak"
+          ],
+          "2": [
+            "无主木箱",
+            "cache"
+          ],
+          "3": [
+            "灰烬栈道",
+            "normal"
+          ],
+          "4": [
+            "背风营火",
+            "rest"
+          ],
+          "5": [
+            "斑驳路碑",
+            "plain"
+          ],
+          "8": [
+            "断剑谷",
+            "normal"
+          ],
+          "12": [
+            "倒塌营房",
+            "cache"
+          ],
+          "13": [
+            "旧日驿站",
+            "exit"
+          ],
+          "16": [
+            "深埋的行囊",
+            "cache"
+          ],
+          "36": [
+            "远方石门",
+            "exit"
+          ],
+          "14": [
+            "褪色的旗帜",
+            "event"
+          ],
+          "15": [
+            "消失的车辙",
+            "plain"
+          ]
+        },
+        "radius": 11,
+        "biomes": [
+          {
+            "name": "亡者诡城",
+            "weak": [
+              "night_watch"
+            ],
+            "normal": [
+              "bone_lancer",
+              "bone_archer"
+            ],
+            "elite": [
+              "gun_squad"
+            ],
+            "boss": [
+              "bone_king"
+            ],
+            "site": "死王谒见厅",
+            "elite_site": "火药街",
+            "cache_site": "暗哨地窖",
+            "color": "52796d",
+            "landmarks": [
+              "城门",
+              "宵禁钟楼",
+              "石棺广场"
+            ],
+            "names": [
+              "城门",
+              "宵禁钟楼",
+              "石棺广场",
+              "火药街",
+              "暗哨地窖"
+            ]
+          },
+          {
+            "name": "暗元素圣所",
+            "weak": [
+              "dark_fae"
+            ],
+            "normal": [
+              "waste_elemental",
+              "raven_guard",
+              "fae_trio",
+              "shadow_pair",
+              "dusk_trinity"
+            ],
+            "elite": [
+              "dusk_king"
+            ],
+            "boss": [
+              "night_machine"
+            ],
+            "site": "永夜机房",
+            "elite_site": "紫晶王庭",
+            "cache_site": "碎晶回廊",
+            "color": "764799",
+            "landmarks": [
+              "黑曜石阶",
+              "星蚀穹顶",
+              "禁声廊"
+            ],
+            "names": [
+              "黑曜石阶",
+              "星蚀穹顶",
+              "禁声廊",
+              "紫晶王庭",
+              "碎晶回廊"
+            ]
+          },
+          {
+            "name": "瘟疫修道院",
+            "weak": [
+              "walker_trio",
+              "toad_pair"
+            ],
+            "normal": [
+              "sick_pitcher",
+              "toad_trio",
+              "plague_choir"
+            ],
+            "elite": [
+              "schism_bloom"
+            ],
+            "boss": [
+              "plague_bishop"
+            ],
+            "site": "最后的弥撒",
+            "elite_site": "异花温室",
+            "cache_site": "染疫药圃",
+            "color": "8b963b",
+            "landmarks": [
+              "病房",
+              "圣水池",
+              "忏悔室"
+            ],
+            "names": [
+              "病房",
+              "圣水池",
+              "忏悔室",
+              "异花温室",
+              "染疫药圃"
+            ]
+          },
+          {
+            "name": "巨人安息之所",
+            "weak": [
+              "grub_pair"
+            ],
+            "normal": [
+              "giant_hand",
+              "doom_vulture",
+              "hand_grubs",
+              "carrion_flock",
+              "carrion_hand"
+            ],
+            "elite": [
+              "giant_skull"
+            ],
+            "boss": [
+              "giant_heart"
+            ],
+            "site": "肋骨深处",
+            "elite_site": "腐蚀颅腔",
+            "cache_site": "锁骨断垣",
+            "color": "b36649",
+            "landmarks": [
+              "指骨峡",
+              "巨人足迹",
+              "脊柱山脊"
+            ],
+            "names": [
+              "指骨峡",
+              "巨人足迹",
+              "脊柱山脊",
+              "腐蚀颅腔",
+              "锁骨断垣"
+            ]
+          },
+          {
+            "name": "幽魂渡口",
+            "weak": [
+              "boat_wisp"
+            ],
+            "normal": [
+              "giant_shade",
+              "under_soldier",
+              "shade_pair",
+              "soldier_pair",
+              "last_patrol"
+            ],
+            "elite": [
+              "ghost_skiff"
+            ],
+            "boss": [
+              "death_envoy"
+            ],
+            "site": "无声彼岸",
+            "elite_site": "离魂古渡",
+            "cache_site": "船夫遗物",
+            "color": "3e8291",
+            "landmarks": [
+              "冥河湾",
+              "灯火滩",
+              "送葬桥"
+            ],
+            "names": [
+              "冥河湾",
+              "灯火滩",
+              "送葬桥",
+              "离魂古渡",
+              "船夫遗物"
+            ]
+          },
+          {
+            "name": "黑森林",
+            "weak": [
+              "hare_trio",
+              "wolf_pair"
+            ],
+            "normal": [
+              "hare_pack",
+              "wolf_pack",
+              "tainted_bear"
+            ],
+            "elite": [
+              "black_golem"
+            ],
+            "boss": [
+              "dark_beacon"
+            ],
+            "site": "无月林心",
+            "elite_site": "漆黑哨岗",
+            "cache_site": "兽穴",
+            "color": "59467f",
+            "landmarks": [
+              "迷路林",
+              "棘丛",
+              "断角草地"
+            ],
+            "names": [
+              "迷路林",
+              "棘丛",
+              "断角草地",
+              "漆黑哨岗",
+              "兽穴"
+            ]
+          }
+        ],
+        "weak_bias": {
+          "center": [
+            84,
+            84,
+            70,
+            56,
+            42,
+            28,
+            14
+          ],
+          "edge": [
+            0,
+            20,
+            40,
+            60,
+            75,
+            80,
+            80
+          ]
+        },
+        "weights": {
+          "weak": 6,
+          "normal": 13,
+          "elite": 4,
+          "cache": 26,
+          "event": 10,
+          "plain": 36,
+          "rest": 5
+        },
+        "cluster_size": [
+          20,
+          25
+        ],
+        "woods": [
+          "寂静",
+          "失魂",
+          "群鸦",
+          "白骨",
+          "枯枝",
+          "黄沙",
+          "锈蚀",
+          "灰烬"
+        ],
+        "surge": {
+          "chance": 5,
+          "min": 40,
+          "max": 75
+        },
+        "echo_count": 6,
+        "echoes": [
+          {
+            "name": "断剑余温",
+            "event": 4
+          },
+          {
+            "name": "鸦羽之下",
+            "event": 5
+          }
+        ],
+        "biome_weights": {
+          "weak": 14,
+          "normal": 26,
+          "elite": 6,
+          "cache": 18,
+          "event": 9,
+          "plain": 22,
+          "rest": 5
+        },
+        "exits": [
+          "烽台",
+          "裂谷",
+          "石门"
+        ],
+        "suffix": {
+          "weak": "浅谷",
+          "normal": "荒丘",
+          "cache": "遗冢",
+          "rest": "营火",
+          "elite": "禁区",
+          "event": "残垣",
+          "plain": "旷野"
+        },
+        "outer_elite": "混沌祭圈"
+      },
+      "reward_weights": [
+        65,
+        20,
+        15
+      ],
+      "mythic_per_10000": 10,
+      "sight": 2,
+      "blueprint_percent": {
+        "cache": 5,
+        "elite": 8,
+        "boss": 15
+      },
+      "basic_cache": {
+        "stone": [
+          100,
+          1,
+          2
+        ],
+        "herb": [
+          60,
+          1,
+          2
+        ],
+        "essence": [
+          22,
+          1,
+          1
+        ],
+        "ore": [
+          40,
+          1,
+          2
+        ],
+        "energy": [
+          25,
+          1,
+          1
+        ]
+      },
+      "cache_materials": {
+        "亡者诡城": [
+          "rot_bone",
+          "rot_powder",
+          "rot_lantern"
+        ],
+        "暗元素圣所": [
+          "dark_core",
+          "spirit",
+          "charged_beak"
+        ],
+        "瘟疫修道院": [
+          "venom",
+          "spores",
+          "infected_seed"
+        ],
+        "巨人安息之所": [
+          "titan_remains",
+          "insect_tissue",
+          "charged_beak"
+        ],
+        "幽魂渡口": [
+          "ghost_soul",
+          "obol",
+          "pale_sail"
+        ],
+        "黑森林": [
+          "bone",
+          "bear_hide",
+          "wolf_tooth"
+        ]
+      },
+      "cache_special_percent": 40,
+      "cache_relic_percent": 10,
+      "cache_relic_per_mille": [
+        750,
+        235,
+        10,
+        5
+      ],
+      "events": [
+        {
+          "name": "白骨泉",
+          "portrait": "wellspring",
+          "text": "盐碱地里，有一眼清泉从兽骨的裂缝中流出。",
+          "choices": [
+            {
+              "label": "掬水而饮",
+              "hp": 24
+            },
+            {
+              "label": "采集药草",
+              "material": "herb",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "流沙中的工坊",
+          "portrait": "sunken_statue",
+          "text": "断墙后还亮着一炉炭火，工匠的影子却凝在墙上。",
+          "choices": [
+            {
+              "label": "回收矿物",
+              "material": "ore",
+              "count": 8
+            },
+            {
+              "label": "取走炉火",
+              "material": "energy",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "未完的拼图",
+          "portrait": "slippery_bridge",
+          "text": "亡者仍紧握着最后一枚积木。",
+          "choices": [
+            {
+              "label": "伸手补全",
+              "hp": -8,
+              "relic": "centennial_puzzle"
+            },
+            {
+              "label": "让他安眠"
+            }
+          ]
+        },
+        {
+          "name": "荒丘遗冢",
+          "portrait": "unrest_site",
+          "text": "墓碑下露出一截风化的手柄，缠满荆棘。",
+          "choices": [
+            {
+              "label": "拔出手钻",
+              "hp": -8,
+              "relic": "hand_drill"
+            },
+            {
+              "label": "留下工具",
+              "material": "stone",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "断剑余温",
+          "portrait": "grave_of_the_forgotten",
+          "text": "铁甲战士的身影闪过盾墙，手中的断刃仍然灼热。",
+          "choices": [
+            {
+              "label": "领悟剑招",
+              "mentor": "战士"
+            },
+            {
+              "label": "调息",
+              "hp": 18
+            }
+          ]
+        },
+        {
+          "name": "鸦羽之下",
+          "portrait": "dense_vegetation",
+          "text": "静默猎手正从远处走来。你眨了一下眼，匕首已贴上咽喉。",
+          "choices": [
+            {
+              "label": "追随残影",
+              "mentor": "猎人"
+            },
+            {
+              "label": "采集药草",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "最后一更",
+          "biome": "亡者诡城",
+          "painting": 0,
+          "atlas": "waste",
+          "portrait": "sunken_statue",
+          "text": "守夜人已经死去，城门仍在等一个人敲响宵禁钟。",
+          "choices": [
+            {
+              "label": "拉动带刺的钟绳",
+              "hp": -8,
+              "local_relic": "亡者诡城",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "日蚀之刻",
+          "biome": "暗元素圣所",
+          "painting": 1,
+          "atlas": "waste",
+          "portrait": "sunken_statue",
+          "text": "紫晶匣的影子先于匣盖打开，露出深处的祭品。",
+          "choices": [
+            {
+              "label": "把手探入影子",
+              "hp": -8,
+              "local_relic": "暗元素圣所",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "最后的圣餐",
+          "biome": "瘟疫修道院",
+          "painting": 2,
+          "atlas": "waste",
+          "portrait": "sunken_statue",
+          "text": "铜盘之上，只有一件未被菌丝吞没的供物。",
+          "choices": [
+            {
+              "label": "拂开毒蕊",
+              "hp": -8,
+              "local_relic": "瘟疫修道院",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "掌纹里的供奉",
+          "biome": "巨人安息之所",
+          "painting": 3,
+          "atlas": "waste",
+          "portrait": "sunken_statue",
+          "text": "你沿着巨人的掌纹走到尽头，那里有一座小得可怜的祭坛。",
+          "choices": [
+            {
+              "label": "撬开合拢的指节",
+              "hp": -8,
+              "local_relic": "巨人安息之所",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "无人认领",
+          "biome": "幽魂渡口",
+          "painting": 4,
+          "atlas": "waste",
+          "portrait": "sunken_statue",
+          "text": "船夫指向渡船上的行囊，伸出一只没有掌纹的手。",
+          "choices": [
+            {
+              "label": "以血作渡资",
+              "hp": -8,
+              "local_relic": "幽魂渡口",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "失灵的猎场",
+          "biome": "黑森林",
+          "painting": 5,
+          "atlas": "waste",
+          "portrait": "sunken_statue",
+          "text": "暗紫色的光从林间一扫而过，捕兽夹中闪过一点金色。",
+          "choices": [
+            {
+              "label": "伸手掰开铁齿",
+              "hp": -8,
+              "local_relic": "黑森林",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        }
+      ],
+      "common_battle": {
+        "potion_percent": 40,
+        "materials": [
+          "stone",
+          "herb",
+          "ore",
+          "energy",
+          "essence"
+        ]
+      },
+      "trophies": {
+        "rot_skeleton": [
+          "rot_bone"
+        ],
+        "curse_tree": [
+          "hex_branch"
+        ],
+        "bone_warrior": [
+          "rot_bone"
+        ],
+        "chaos_caller": [
+          "rot_staff"
+        ],
+        "night_watch": [
+          "rot_lantern"
+        ],
+        "bone_lancer": [
+          "rot_bone"
+        ],
+        "bone_archer": [
+          "rot_bone"
+        ],
+        "bone_gunner": [
+          "rot_bone",
+          "rot_powder"
+        ],
+        "bone_king": [
+          "rot_bone",
+          "rot_crown"
+        ],
+        "dark_fae": [
+          "dark_core",
+          "spirit"
+        ],
+        "waste_elemental": [
+          "dark_core"
+        ],
+        "raven_guard": [
+          "dark_core",
+          "charged_beak"
+        ],
+        "dusk_king": [
+          "dark_core",
+          "spirit"
+        ],
+        "night_machine": [
+          "dark_core",
+          "dark_furnace"
+        ],
+        "walker": [
+          "venom"
+        ],
+        "plague_toad": [
+          "spores"
+        ],
+        "sick_pitcher": [
+          "infected_seed"
+        ],
+        "schism_bloom": [
+          "serpent_seed"
+        ],
+        "plague_bishop": [
+          "plague_source"
+        ],
+        "grave_grub": [
+          "insect_tissue"
+        ],
+        "giant_hand": [
+          "titan_remains"
+        ],
+        "doom_vulture": [
+          "dark_core",
+          "charged_beak"
+        ],
+        "giant_skull": [
+          "dark_core",
+          "titan_remains"
+        ],
+        "giant_heart": [
+          "dark_core",
+          "titan_remains",
+          "heart_tissue"
+        ],
+        "boat_wisp": [
+          "ghost_soul",
+          "obol"
+        ],
+        "giant_shade": [
+          "essence",
+          "dark_core"
+        ],
+        "under_soldier": [
+          "ghost_soul",
+          "obol"
+        ],
+        "ghost_skiff": [
+          "pale_sail"
+        ],
+        "death_envoy": [
+          "scythe_piece"
+        ],
+        "mutant_hare": [
+          "bone"
+        ],
+        "shade_wolf": [
+          "wolf_tooth"
+        ],
+        "tainted_bear": [
+          "bear_hide",
+          "bone"
+        ],
+        "black_golem": [
+          "dark_core",
+          "parts"
+        ],
+        "dark_beacon": [
+          "parts",
+          "signal_core"
+        ],
+        "gun_captain": [
+          "rot_bone",
+          "rot_powder"
+        ],
+        "rot_pair": [
+          "rot_bone"
+        ],
+        "cursed_pair": [
+          "hex_branch",
+          "rot_bone"
+        ],
+        "shield_line": [
+          "rot_bone",
+          "hex_branch"
+        ],
+        "gun_squad": [
+          "rot_bone",
+          "rot_powder"
+        ],
+        "fae_trio": [
+          "dark_core",
+          "spirit"
+        ],
+        "shadow_pair": [
+          "dark_core"
+        ],
+        "dusk_trinity": [
+          "dark_core",
+          "spirit",
+          "charged_beak"
+        ],
+        "walker_trio": [
+          "venom"
+        ],
+        "toad_pair": [
+          "spores"
+        ],
+        "toad_trio": [
+          "spores"
+        ],
+        "plague_choir": [
+          "venom",
+          "spores",
+          "infected_seed"
+        ],
+        "grub_pair": [
+          "insect_tissue"
+        ],
+        "hand_grubs": [
+          "titan_remains",
+          "insect_tissue"
+        ],
+        "carrion_flock": [
+          "dark_core",
+          "charged_beak",
+          "insect_tissue"
+        ],
+        "carrion_hand": [
+          "dark_core",
+          "charged_beak",
+          "titan_remains"
+        ],
+        "shade_pair": [
+          "essence",
+          "dark_core"
+        ],
+        "soldier_pair": [
+          "ghost_soul",
+          "obol"
+        ],
+        "last_patrol": [
+          "ghost_soul",
+          "obol",
+          "essence",
+          "dark_core"
+        ],
+        "hare_trio": [
+          "bone"
+        ],
+        "hare_pack": [
+          "bone"
+        ],
+        "wolf_pair": [
+          "wolf_tooth"
+        ],
+        "wolf_pack": [
+          "wolf_tooth"
+        ]
+      },
+      "trophy_chances": [
+        30,
+        30,
+        25,
+        10,
+        5
+      ],
+      "potion_pools": {
+        "": [
+          "weak_potion",
+          "vulnerable_potion",
+          "dexterity_potion"
+        ],
+        "亡者诡城": [
+          "potion_of_doom",
+          "heart_of_iron",
+          "precision_potion"
+        ],
+        "暗元素圣所": [
+          "distilled_chaos",
+          "precision_potion",
+          "speed_potion"
+        ],
+        "瘟疫修道院": [
+          "powdered_demise",
+          "weak_potion",
+          "cure_all"
+        ],
+        "巨人安息之所": [
+          "flex_potion",
+          "potion_of_doom",
+          "heart_of_iron"
+        ],
+        "幽魂渡口": [
+          "pot_of_ghouls",
+          "potion_of_doom",
+          "speed_potion"
+        ],
+        "黑森林": [
+          "dexterity_potion",
+          "flex_potion",
+          "vulnerable_potion"
+        ]
+      },
+      "relic_pools": {
+        "": [
+          "centennial_puzzle",
+          "hand_drill",
+          "cloak_clasp"
+        ],
+        "亡者诡城": [
+          "funerary_mask",
+          "red_skull",
+          "hand_drill"
+        ],
+        "暗元素圣所": [
+          "tingsha",
+          "letter_opener",
+          "centennial_puzzle"
+        ],
+        "瘟疫修道院": [
+          "twisted_funnel",
+          "meat_on_the_bone",
+          "cloak_clasp"
+        ],
+        "巨人安息之所": [
+          "meat_on_the_bone",
+          "akabeko",
+          "red_skull"
+        ],
+        "幽魂渡口": [
+          "charons_ashes",
+          "funerary_mask",
+          "tingsha"
+        ],
+        "黑森林": [
+          "sling_of_courage",
+          "cloak_clasp",
+          "akabeko"
+        ]
+      },
+      "trophy_multiplier": {
+        "essence": 4
+      }
+    }
+  },
+  "monsters": {
+    "rot_pair": [
+      "腐朽骷髅双人组",
+      32,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "cursed_pair": [
+      "枯骨林",
+      100,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "shield_line": [
+      "盾卫队",
+      112,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "gun_squad": [
+      "腐朽骷髅神射手小队",
+      104,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "fae_trio": [
+      "暗精灵小队",
+      54,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "shadow_pair": [
+      "双生暗元素",
+      68,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "dusk_trinity": [
+      "圣所守军",
+      90,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "walker_trio": [
+      "行尸群",
+      33,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "toad_pair": [
+      "瘟疫蟾蜍双生",
+      30,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "toad_trio": [
+      "蛙群",
+      45,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "plague_choir": [
+      "染疫唱诗班",
+      64,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "grub_pair": [
+      "食腐虫群",
+      32,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "hand_grubs": [
+      "腐食者",
+      75,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "carrion_flock": [
+      "食腐鸟群",
+      68,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "carrion_hand": [
+      "巨掌栖巢",
+      69,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "shade_pair": [
+      "双重怨魂",
+      62,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "soldier_pair": [
+      "冥界哨兵",
+      60,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "last_patrol": [
+      "冥河巡队",
+      77,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "hare_trio": [
+      "变异野兔群",
+      27,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "hare_pack": [
+      "变异野兔大群",
+      45,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "wolf_pair": [
+      "双狼",
+      32,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "wolf_pack": [
+      "暗影狼群",
+      64,
+      [
+        5,
+        8,
+        7
+      ]
+    ]
+  },
+  "native_encounters": {
+    "rot_pair": "SfRotPairFight",
+    "cursed_pair": "SfCursedPairFight",
+    "shield_line": "SfShieldLineFight",
+    "gun_squad": "SfGunSquadFight",
+    "fae_trio": "SfFaeTrioFight",
+    "shadow_pair": "SfShadowPairFight",
+    "dusk_trinity": "SfDuskTrinityFight",
+    "walker_trio": "SfWalkerTrioFight",
+    "toad_pair": "SfToadPairFight",
+    "toad_trio": "SfToadTrioFight",
+    "plague_choir": "SfPlagueChoirFight",
+    "grub_pair": "SfGrubPairFight",
+    "hand_grubs": "SfHandGrubsFight",
+    "carrion_flock": "SfCarrionFlockFight",
+    "carrion_hand": "SfCarrionHandFight",
+    "shade_pair": "SfShadePairFight",
+    "soldier_pair": "SfSoldierPairFight",
+    "last_patrol": "SfLastPatrolFight",
+    "hare_trio": "SfHareTrioFight",
+    "hare_pack": "SfHarePackFight",
+    "wolf_pair": "SfWolfPairFight",
+    "wolf_pack": "SfWolfPackFight"
+  },
+  "materials": {
+    "rot_bone": {
+      "name": "腐朽骨头",
+      "art": "waste/rot_bone.tres",
+      "stock": "loot_rot_bone",
+      "stack": 5,
+      "source": "腐朽骷髅、腐朽骷髅战士、腐朽骷髅枪兵、腐朽骷髅弓箭手、腐朽骷髅神射手、腐朽骷髅王"
+    },
+    "hex_branch": {
+      "name": "诅咒树枝",
+      "art": "waste/hex_branch.tres",
+      "stock": "loot_hex_branch",
+      "stack": 5,
+      "source": "灾厄树人"
+    },
+    "rot_staff": {
+      "name": "腐朽的召唤权杖",
+      "art": "waste/rot_staff.tres",
+      "stock": "loot_rot_staff",
+      "stack": 5,
+      "source": "混沌召唤师"
+    },
+    "rot_lantern": {
+      "name": "腐朽的提灯",
+      "art": "waste/rot_lantern.tres",
+      "stock": "loot_rot_lantern",
+      "stack": 5,
+      "source": "腐朽骷髅守夜人"
+    },
+    "rot_powder": {
+      "name": "腐朽的火药",
+      "art": "waste/rot_powder.tres",
+      "stock": "loot_rot_powder",
+      "stack": 5,
+      "source": "腐朽骷髅神射手"
+    },
+    "rot_crown": {
+      "name": "腐朽的王冠",
+      "art": "waste/rot_crown.tres",
+      "stock": "loot_rot_crown",
+      "stack": 5,
+      "source": "腐朽骷髅王"
+    },
+    "charged_beak": {
+      "name": "充满暗能量的喙",
+      "art": "waste/charged_beak.tres",
+      "stock": "loot_charged_beak",
+      "stack": 5,
+      "source": "暗元素圣所护卫、灾厄秃鹫"
+    },
+    "dark_furnace": {
+      "name": "暗能量动力炉",
+      "art": "waste/dark_furnace.tres",
+      "stock": "loot_dark_furnace",
+      "stack": 5,
+      "source": "暗能量屠杀机器"
+    },
+    "infected_seed": {
+      "name": "染疫种子",
+      "art": "waste/infected_seed.tres",
+      "stock": "loot_infected_seed",
+      "stack": 5,
+      "source": "变异猪笼草"
+    },
+    "serpent_seed": {
+      "name": "蛇花种子",
+      "art": "waste/serpent_seed.tres",
+      "stock": "loot_serpent_seed",
+      "stack": 5,
+      "source": "异化蛇花"
+    },
+    "plague_source": {
+      "name": "瘟疫之源",
+      "art": "waste/plague_source.tres",
+      "stock": "loot_plague_source",
+      "stack": 5,
+      "source": "瘟疫主教"
+    },
+    "titan_remains": {
+      "name": "巨人残骸",
+      "art": "waste/titan_remains.tres",
+      "stock": "loot_titan_remains",
+      "stack": 5,
+      "source": "巨人之手、被暗能量腐蚀的巨人头骨、复苏的巨人之心"
+    },
+    "heart_tissue": {
+      "name": "巨人心脏组织",
+      "art": "waste/heart_tissue.tres",
+      "stock": "loot_heart_tissue",
+      "stack": 5,
+      "source": "复苏的巨人之心"
+    },
+    "ghost_soul": {
+      "name": "幽魂精魄",
+      "art": "waste/ghost_soul.tres",
+      "stock": "loot_ghost_soul",
+      "stack": 5,
+      "source": "摆渡灵、冥界的士兵"
+    },
+    "obol": {
+      "name": "冥币",
+      "art": "waste/obol.tres",
+      "stock": "loot_obol",
+      "stack": 5,
+      "source": "摆渡灵、冥界的士兵"
+    },
+    "pale_sail": {
+      "name": "散发幽光的船帆",
+      "art": "waste/pale_sail.tres",
+      "stock": "loot_pale_sail",
+      "stack": 5,
+      "source": "摆渡船"
+    },
+    "scythe_piece": {
+      "name": "死神之镰的碎片",
+      "art": "waste/scythe_piece.tres",
+      "stock": "loot_scythe_piece",
+      "stack": 5,
+      "source": "死神的传话人"
+    },
+    "wolf_tooth": {
+      "name": "暗影魔狼的牙",
+      "art": "waste/wolf_tooth.tres",
+      "stock": "loot_wolf_tooth",
+      "stack": 5,
+      "source": "暗影魔狼"
+    },
+    "bear_hide": {
+      "name": "熊皮",
+      "art": "waste/bear_hide.tres",
+      "stock": "loot_bear_hide",
+      "stack": 5,
+      "source": "被暗能量腐蚀的巨熊"
+    },
+    "signal_core": {
+      "name": "信标核心",
+      "art": "waste/signal_core.tres",
+      "stock": "loot_signal_core",
+      "stack": 5,
+      "source": "充满暗能量的信标"
+    }
+  },
+  "scouts": {
+    "rot_skeleton": [
+      "rot_skeleton"
+    ],
+    "curse_tree": [
+      "curse_tree"
+    ],
+    "bone_warrior": [
+      "bone_warrior"
+    ],
+    "chaos_caller": [
+      "chaos_caller",
+      "rot_skeleton",
+      "rot_skeleton"
+    ],
+    "night_watch": [
+      "night_watch"
+    ],
+    "bone_lancer": [
+      "bone_lancer"
+    ],
+    "bone_archer": [
+      "bone_archer"
+    ],
+    "bone_sentry": [
+      "bone_sentry"
+    ],
+    "bone_gunner": [
+      "bone_gunner"
+    ],
+    "gun_captain": [
+      "gun_captain"
+    ],
+    "bone_king": [
+      "bone_king",
+      "bone_sentry",
+      "bone_sentry"
+    ],
+    "dark_fae": [
+      "dark_fae"
+    ],
+    "raven_guard": [
+      "raven_guard"
+    ],
+    "dusk_king": [
+      "dusk_king"
+    ],
+    "night_machine": [
+      "night_machine",
+      "slay_module",
+      "ward_module",
+      "charge_module",
+      "slay_module"
+    ],
+    "ward_module": [
+      "ward_module"
+    ],
+    "charge_module": [
+      "charge_module"
+    ],
+    "slay_module": [
+      "slay_module"
+    ],
+    "walker": [
+      "walker"
+    ],
+    "plague_toad": [
+      "plague_toad"
+    ],
+    "sick_pitcher": [
+      "sick_pitcher"
+    ],
+    "schism_bloom": [
+      "schism_bloom"
+    ],
+    "plague_bishop": [
+      "plague_bishop"
+    ],
+    "grave_grub": [
+      "grave_grub"
+    ],
+    "giant_hand": [
+      "giant_hand"
+    ],
+    "doom_vulture": [
+      "doom_vulture"
+    ],
+    "giant_skull": [
+      "giant_skull"
+    ],
+    "giant_heart": [
+      "giant_heart"
+    ],
+    "boat_wisp": [
+      "boat_wisp"
+    ],
+    "giant_shade": [
+      "giant_shade"
+    ],
+    "under_soldier": [
+      "under_soldier"
+    ],
+    "ghost_skiff": [
+      "ghost_skiff",
+      "boat_wisp",
+      "boat_wisp",
+      "boat_wisp"
+    ],
+    "death_envoy": [
+      "death_envoy"
+    ],
+    "mutant_hare": [
+      "mutant_hare"
+    ],
+    "shade_wolf": [
+      "shade_wolf"
+    ],
+    "tainted_bear": [
+      "tainted_bear"
+    ],
+    "black_golem": [
+      "black_golem"
+    ],
+    "dark_beacon": [
+      "dark_beacon",
+      "building_golem"
+    ],
+    "building_golem": [
+      "building_golem"
+    ],
+    "waste_elemental": [
+      "waste_elemental"
+    ],
+    "rot_pair": [
+      "rot_skeleton",
+      "rot_skeleton"
+    ],
+    "cursed_pair": [
+      "curse_tree",
+      "curse_tree",
+      "rot_skeleton",
+      "rot_skeleton"
+    ],
+    "shield_line": [
+      "rot_skeleton",
+      "bone_warrior",
+      "bone_warrior",
+      "curse_tree"
+    ],
+    "gun_squad": [
+      "gun_captain",
+      "bone_gunner",
+      "bone_gunner",
+      "bone_gunner"
+    ],
+    "fae_trio": [
+      "dark_fae",
+      "dark_fae",
+      "dark_fae"
+    ],
+    "shadow_pair": [
+      "waste_elemental",
+      "waste_elemental"
+    ],
+    "dusk_trinity": [
+      "dark_fae",
+      "waste_elemental",
+      "raven_guard"
+    ],
+    "walker_trio": [
+      "walker",
+      "walker",
+      "walker"
+    ],
+    "toad_pair": [
+      "plague_toad",
+      "plague_toad"
+    ],
+    "toad_trio": [
+      "plague_toad",
+      "plague_toad",
+      "plague_toad"
+    ],
+    "plague_choir": [
+      "walker",
+      "plague_toad",
+      "sick_pitcher"
+    ],
+    "grub_pair": [
+      "grave_grub",
+      "grave_grub"
+    ],
+    "hand_grubs": [
+      "giant_hand",
+      "grave_grub",
+      "grave_grub"
+    ],
+    "carrion_flock": [
+      "doom_vulture",
+      "doom_vulture",
+      "grave_grub"
+    ],
+    "carrion_hand": [
+      "doom_vulture",
+      "giant_hand"
+    ],
+    "shade_pair": [
+      "giant_shade",
+      "giant_shade"
+    ],
+    "soldier_pair": [
+      "under_soldier",
+      "under_soldier"
+    ],
+    "last_patrol": [
+      "under_soldier",
+      "giant_shade",
+      "boat_wisp"
+    ],
+    "hare_trio": [
+      "mutant_hare",
+      "mutant_hare",
+      "mutant_hare"
+    ],
+    "hare_pack": [
+      "mutant_hare",
+      "mutant_hare",
+      "mutant_hare",
+      "mutant_hare",
+      "mutant_hare"
+    ],
+    "wolf_pair": [
+      "shade_wolf",
+      "shade_wolf"
+    ],
+    "wolf_pack": [
+      "shade_wolf",
+      "shade_wolf",
+      "shade_wolf",
+      "shade_wolf"
+    ]
+  },
+  "scout_names": {
+    "rot_skeleton": "腐朽骷髅",
+    "curse_tree": "灾厄树人",
+    "bone_warrior": "腐朽骷髅战士",
+    "chaos_caller": "混沌召唤师",
+    "night_watch": "腐朽骷髅守夜人",
+    "bone_lancer": "腐朽骷髅枪兵",
+    "bone_archer": "腐朽骷髅弓箭手",
+    "bone_sentry": "腐朽骷髅近卫",
+    "bone_gunner": "腐朽骷髅神射手",
+    "gun_captain": "腐朽骷髅神射手队长",
+    "bone_king": "腐朽骷髅王",
+    "dark_fae": "暗精灵",
+    "raven_guard": "暗元素圣所护卫",
+    "dusk_king": "暗精灵王",
+    "night_machine": "暗能量屠杀机器",
+    "ward_module": "抵御器",
+    "charge_module": "充能器",
+    "slay_module": "屠杀器",
+    "walker": "行尸",
+    "plague_toad": "瘟疫蟾蜍",
+    "sick_pitcher": "变异猪笼草",
+    "schism_bloom": "异化蛇花",
+    "plague_bishop": "瘟疫主教",
+    "grave_grub": "食腐虫",
+    "giant_hand": "巨人之手",
+    "doom_vulture": "灾厄秃鹫",
+    "giant_skull": "被暗能量腐蚀的巨人头骨",
+    "giant_heart": "复苏的巨人之心",
+    "boat_wisp": "摆渡灵",
+    "giant_shade": "巨人的怨魂",
+    "under_soldier": "冥界的士兵",
+    "ghost_skiff": "摆渡船",
+    "death_envoy": "死神的传话人",
+    "mutant_hare": "变异野兔",
+    "shade_wolf": "暗影魔狼",
+    "tainted_bear": "被暗能量腐蚀的巨熊",
+    "black_golem": "黑暗构造体",
+    "dark_beacon": "充满暗能量的信标",
+    "building_golem": "行将构成的黑暗构造体",
+    "waste_elemental": "暗元素"
+  },
+  "craft": {
+    "relic": {
+      "last_bell": {
+        "rot_lantern": 1,
+        "rot_bone": 1
+      },
+      "ossuary": {
+        "rot_bone": 1,
+        "parts": 1
+      },
+      "kings_pistol": {
+        "rot_powder": 1,
+        "weapon": 1
+      },
+      "raven_pin": {
+        "charged_beak": 1,
+        "spirit": 1
+      },
+      "black_prism": {
+        "dark_core": 1,
+        "charged_beak": 1
+      },
+      "eclipse_drive": {
+        "dark_furnace": 1,
+        "parts": 1
+      },
+      "cyst_censer": {
+        "infected_seed": 1,
+        "venom": 1
+      },
+      "beak_mask": {
+        "charged_beak": 1,
+        "herb": 1
+      },
+      "thorn_beads": {
+        "serpent_seed": 1,
+        "spores": 1
+      },
+      "stone_fist": {
+        "titan_remains": 1,
+        "bone": 1
+      },
+      "rib_fork": {
+        "titan_remains": 1,
+        "rot_bone": 1
+      },
+      "titan_pulse": {
+        "heart_tissue": 1,
+        "titan_remains": 1
+      },
+      "passage": {
+        "obol": 1,
+        "ghost_soul": 1
+      },
+      "soul_dial": {
+        "ghost_soul": 1,
+        "wind": 1
+      },
+      "grave_anchor": {
+        "scythe_piece": 1,
+        "pale_sail": 1
+      },
+      "antler_call": {
+        "bone": 1,
+        "wolf_tooth": 1
+      },
+      "wolf_mantle": {
+        "bear_hide": 1,
+        "wolf_tooth": 1
+      },
+      "night_snare": {
+        "parts": 1,
+        "wolf_tooth": 1
+      },
+      "centennial_puzzle": {
+        "hex_branch": 1,
+        "rot_bone": 1
+      },
+      "hand_drill": {
+        "parts": 1,
+        "rot_powder": 1
+      },
+      "cloak_clasp": {
+        "bear_hide": 1,
+        "rot_lantern": 1
+      },
+      "funerary_mask": {
+        "ghost_soul": 1,
+        "rot_bone": 1
+      },
+      "red_skull": {
+        "rot_bone": 1,
+        "heart_tissue": 1
+      },
+      "tingsha": {
+        "obol": 1,
+        "charged_beak": 1
+      },
+      "twisted_funnel": {
+        "infected_seed": 1,
+        "venom": 1
+      },
+      "meat_on_the_bone": {
+        "titan_remains": 1,
+        "bear_hide": 1
+      },
+      "charons_ashes": {
+        "ghost_soul": 1,
+        "obol": 1
+      },
+      "akabeko": {
+        "bone": 1,
+        "bear_hide": 1
+      },
+      "letter_opener": {
+        "charged_beak": 1,
+        "wolf_tooth": 1
+      },
+      "sling_of_courage": {
+        "wolf_tooth": 1,
+        "bear_hide": 1
+      }
+    },
+    "potion": {
+      "weak_potion": {
+        "insect_tissue": 1,
+        "spores": 1
+      },
+      "vulnerable_potion": {
+        "rot_bone": 1,
+        "venom": 1
+      },
+      "dexterity_potion": {
+        "wolf_tooth": 1,
+        "herb": 1
+      },
+      "potion_of_doom": {
+        "rot_staff": 1,
+        "rot_bone": 1
+      },
+      "heart_of_iron": {
+        "titan_remains": 1,
+        "parts": 1
+      },
+      "powdered_demise": {
+        "serpent_seed": 1,
+        "infected_seed": 1
+      },
+      "flex_potion": {
+        "heart_tissue": 1,
+        "bone": 1
+      },
+      "speed_potion": {
+        "charged_beak": 1,
+        "spirit": 1
+      },
+      "pot_of_ghouls": {
+        "ghost_soul": 1,
+        "essence": 1
+      },
+      "distilled_chaos": {
+        "dark_core": 1,
+        "hex_branch": 1
+      },
+      "precision_potion": {
+        "rot_powder": 1,
+        "charged_beak": 1
+      },
+      "cure_all": {
+        "plague_source": 1,
+        "herb": 1
+      }
+    },
+    "catalysts": {
+      "last_bell": "rot_crown",
+      "ossuary": "rot_staff",
+      "kings_pistol": "rot_crown",
+      "raven_pin": "dark_core",
+      "black_prism": "dark_furnace",
+      "eclipse_drive": "dark_core",
+      "cyst_censer": "plague_source",
+      "beak_mask": "serpent_seed",
+      "thorn_beads": "plague_source",
+      "stone_fist": "heart_tissue",
+      "rib_fork": "dark_core",
+      "titan_pulse": "rot_staff",
+      "passage": "pale_sail",
+      "soul_dial": "scythe_piece",
+      "grave_anchor": "obol",
+      "antler_call": "signal_core",
+      "wolf_mantle": "dark_core",
+      "night_snare": "signal_core",
+      "centennial_puzzle": "rot_staff",
+      "hand_drill": "rot_crown",
+      "cloak_clasp": "signal_core",
+      "funerary_mask": "obol",
+      "red_skull": "rot_crown",
+      "tingsha": "dark_furnace",
+      "twisted_funnel": "plague_source",
+      "meat_on_the_bone": "heart_tissue",
+      "charons_ashes": "scythe_piece",
+      "akabeko": "heart_tissue",
+      "letter_opener": "dark_core",
+      "sling_of_courage": "signal_core"
+    },
+    "values": {
+      "weak_potion": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "vulnerable_potion": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "dexterity_potion": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "potion_of_doom": [
+        33,
+        44,
+        58,
+        76
+      ],
+      "heart_of_iron": [
+        7,
+        10,
+        14,
+        19
+      ],
+      "powdered_demise": [
+        9,
+        13,
+        18,
+        24
+      ],
+      "flex_potion": [
+        5,
+        8,
+        11,
+        15
+      ],
+      "speed_potion": [
+        5,
+        8,
+        11,
+        15
+      ],
+      "pot_of_ghouls": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "distilled_chaos": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "precision_potion": [
+        21,
+        30,
+        42,
+        56
+      ],
+      "cure_all": [
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  },
+  "relics": {
+    "centennial_puzzle": [
+      "百年积木",
+      "首次失去生命时抽{n}张牌。",
+      [
+        3,
+        4,
+        5,
+        6
+      ]
+    ],
+    "hand_drill": [
+      "手钻",
+      "击破格挡时给予{n}层易伤。",
+      [
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    "cloak_clasp": [
+      "斗篷扣",
+      "回合结束时每张手牌提供{n}点格挡。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "funerary_mask": [
+      "葬礼面具",
+      "开战时将{n}张灵魂加入抽牌堆。",
+      [
+        3,
+        4,
+        5,
+        6
+      ]
+    ],
+    "red_skull": [
+      "红头骨",
+      "生命不高于一半时获得{n}点力量。",
+      [
+        3,
+        5,
+        7,
+        10
+      ]
+    ],
+    "tingsha": [
+      "铜钹",
+      "回合内每弃一张牌，对随机敌人造成{n}点伤害。",
+      [
+        3,
+        5,
+        7,
+        10
+      ]
+    ],
+    "twisted_funnel": [
+      "扭曲漏斗",
+      "战斗开始时给予所有敌人{n}层中毒。",
+      [
+        4,
+        6,
+        9,
+        13
+      ]
+    ],
+    "meat_on_the_bone": [
+      "带骨肉",
+      "战斗结束时生命不高于一半则回复{n}点生命。",
+      [
+        12,
+        16,
+        21,
+        27
+      ]
+    ],
+    "charons_ashes": [
+      "卡戎之灰",
+      "每消耗一张牌，对全体敌人造成{n}点伤害。",
+      [
+        3,
+        4,
+        6,
+        9
+      ]
+    ],
+    "akabeko": [
+      "赤牛",
+      "战斗开始时获得{n}点活力。",
+      [
+        8,
+        12,
+        17,
+        24
+      ]
+    ],
+    "letter_opener": [
+      "开信刀",
+      "每回合每打出3张技能牌，对全体敌人造成{n}点伤害。",
+      [
+        5,
+        8,
+        11,
+        15
+      ]
+    ],
+    "sling_of_courage": [
+      "勇气投石索",
+      "精英战斗开始时获得{n}点力量。",
+      [
+        2,
+        3,
+        4,
+        6
+      ]
+    ]
+  },
+  "potions": {
+    "weak_potion": [
+      "虚弱药水",
+      "给予{n}层虚弱。",
+      3
+    ],
+    "vulnerable_potion": [
+      "易伤药水",
+      "给予{n}层易伤。",
+      3
+    ],
+    "dexterity_potion": [
+      "敏捷药水",
+      "获得{n}点敏捷。",
+      2
+    ],
+    "potion_of_doom": [
+      "灾厄药水",
+      "给予{n}层灾厄。",
+      33
+    ],
+    "heart_of_iron": [
+      "铁心药水",
+      "获得{n}层覆甲。",
+      7
+    ],
+    "powdered_demise": [
+      "消亡粉末",
+      "使敌人在其回合结束时失去{n}点生命。",
+      9
+    ],
+    "flex_potion": [
+      "肌肉药水",
+      "本回合获得{n}点力量。",
+      5
+    ],
+    "speed_potion": [
+      "速度药水",
+      "本回合获得{n}点敏捷。",
+      5
+    ],
+    "pot_of_ghouls": [
+      "尸鬼瓮",
+      "将{n}张灵魂加入手牌。",
+      2
+    ],
+    "distilled_chaos": [
+      "精炼混沌",
+      "打出抽牌堆顶部{n}张牌。",
+      3
+    ],
+    "precision_potion": [
+      "精密药水",
+      "获得{n}点瞄准。",
+      21
+    ],
+    "cure_all": [
+      "痊愈药水",
+      "获得1点能量，抽{n}张牌。",
+      2
+    ]
+  },
+  "harbor_text": {
+    "centennial_puzzle": "首次失去生命时抽{n}张牌。",
+    "hand_drill": "击破格挡时给予{n}层易伤。",
+    "cloak_clasp": "回合结束时每张手牌提供{n}点格挡。",
+    "funerary_mask": "开战时将{n}张灵魂加入抽牌堆。",
+    "red_skull": "生命不高于一半时获得{n}点力量。",
+    "tingsha": "回合内每弃一张牌，对随机敌人造成{n}点伤害。",
+    "twisted_funnel": "战斗开始时给予所有敌人{n}层中毒。",
+    "meat_on_the_bone": "战斗结束时生命不高于一半则回复{n}点生命。",
+    "charons_ashes": "每消耗一张牌，对全体敌人造成{n}点伤害。",
+    "akabeko": "战斗开始时获得{n}点活力。",
+    "letter_opener": "每回合每打出3张技能牌，对全体敌人造成{n}点伤害。",
+    "sling_of_courage": "精英战斗开始时获得{n}点力量。",
+    "weak_potion": "给予{n}层虚弱。",
+    "vulnerable_potion": "给予{n}层易伤。",
+    "dexterity_potion": "获得{n}点敏捷。",
+    "potion_of_doom": "给予{n}层灾厄。",
+    "heart_of_iron": "获得{n}层覆甲。",
+    "powdered_demise": "使敌人在其回合结束时失去{n}点生命。",
+    "flex_potion": "本回合获得{n}点力量。",
+    "speed_potion": "本回合获得{n}点敏捷。",
+    "pot_of_ghouls": "将{n}张灵魂加入手牌。",
+    "distilled_chaos": "打出抽牌堆顶部{n}张牌。",
+    "precision_potion": "获得{n}点瞄准。",
+    "cure_all": "获得1点能量，抽{n}张牌。"
+  },
+  "potion_extra": {}
+}

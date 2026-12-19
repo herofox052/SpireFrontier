@@ -14,7 +14,8 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SpireFrontier;
 
-public enum ForestElement { Physical, Wind, Poison, Water, Dark }
+[Flags]
+public enum ForestElement { Physical=0, Wind=1, Poison=2, Water=4, Dark=8, Doom=16 }
 public sealed record DamageMark(ForestElement Element, bool IsAttack);
 
 // Attach provenance to the native result. Only the explicit attack branch can
@@ -94,6 +95,9 @@ public static class ForestDamage
         {
             string type=dealer.Monster is ForestMonster {Strike.Length:>0} m ? m.Strike : IntentElement(dealer);
             if (type!="") return new(type switch {
+                "doom"=>ForestElement.Doom, "dark+doom"=>ForestElement.Dark | ForestElement.Doom,
+                "wind+doom"=>ForestElement.Wind | ForestElement.Doom,
+                "wind+doom+dark"=>ForestElement.Wind | ForestElement.Dark | ForestElement.Doom,
                 "water"=>ForestElement.Water, "dark"=>ForestElement.Dark, "wind"=>ForestElement.Wind,
                 "poison"=>ForestElement.Poison, _=>ForestElement.Physical },true);
         }
@@ -111,7 +115,10 @@ public static class ForestDamage
             EngineSession.Current is not {} session || !ReferenceEquals((target??dealer)?.CombatState?.RunState,session.State)) return;
         var element=Classify(target,dealer,props,cardSource).Element;
         if (element!=ForestElement.Physical && target?.GetPowerAmount<SfBarrierPower>()>0) { __result=0; return; }
-        if (element==ForestElement.Wind) __result*=1m+.15m*(target?.GetPowerAmount<SfSway>()??0);
+        if (target?.Monster is WasteMonster {Protected:true}) { __result=0; return; }
+        if (element.HasFlag(ForestElement.Dark)) __result*=1m+.1m*(dealer?.GetPowerAmount<SfDarkSurge>()??0);
+        if (element==ForestElement.Poison) __result*=1m+.2m*(target?.GetPowerAmount<SfImmuneWeakness>()??0);
+        if (element.HasFlag(ForestElement.Wind)) __result*=1m+.15m*(target?.GetPowerAmount<SfSway>()??0);
         if (element==ForestElement.Poison && (dealer??target?.GetPower<PoisonPower>()?.Applier) is {} source)
             __result*=1m+.01m*source.GetPowerAmount<SfMasteryPower>()+.1m*source.GetPowerAmount<SfConcentrate>();
         // Relic bursts and poison ticks are not AttackCommands. Only a real
@@ -202,22 +209,28 @@ public static class ForestDamage
         var source=tick ? target.GetPower<PoisonPower>()?.Applier : dealer;
         if (results.UnblockedDamage<=0 || source==null || source==results.Receiver) return;
         int bonus=IsExtra(target,dealer,props,cardSource) ? 0 : source.GetPowerAmount<SfImbuePower>();
-        if (bonus>0 || mark.Element!=ForestElement.Physical)
-            __result=Inflict(__result,choiceContext,mark,results.Receiver,source,bonus);
+        if (bonus>0 || mark.Element!=ForestElement.Physical || target.HasPower<SfMalleable>())
+            __result=Inflict(__result,choiceContext,mark,results.Receiver,source,bonus,results.UnblockedDamage);
     }
 
-    private static async Task Inflict(Task previous,PlayerChoiceContext context,DamageMark mark,Creature target,Creature source,int bonus)
+    private static async Task Inflict(Task previous,PlayerChoiceContext context,DamageMark mark,Creature target,Creature source,int bonus,int unblocked)
     {
         await previous;
-        if (source.IsAlive && mark.Element==ForestElement.Wind && source.GetPowerAmount<SfChimePower>() is >0 and var block)
+        if (source.IsAlive && mark.Element.HasFlag(ForestElement.Wind) && source.GetPowerAmount<SfChimePower>() is >0 and var block)
             await CreatureCmd.GainBlock(source,block,ValueProp.Unpowered,null);
         if (!target.IsAlive) return;
         if (mark.IsAttack && target.CanReceivePowers)
         {
+            if(mark.Element.HasFlag(ForestElement.Doom)) await PowerCmd.Apply<DoomPower>(context,target,unblocked,source,null);
+            if(target.GetPower<SfMalleable>() is {} skin)
+            {
+                await CreatureCmd.GainBlock(target,skin.Amount,ValueProp.Unpowered,null);
+                await PowerCmd.Apply<SfMalleable>(context,target,1,target,null);
+            }
             if (mark.Element==ForestElement.Water) await PowerCmd.Apply<SfWet>(context,target,1,source,null);
-            if (mark.Element==ForestElement.Dark) await PowerCmd.Apply<SfBlind>(context,target,1,source,null);
+            if (mark.Element.HasFlag(ForestElement.Dark)) await PowerCmd.Apply<SfBlind>(context,target,1,source,null);
             if (mark.Element==ForestElement.Poison) await PowerCmd.Apply<PoisonPower>(context,target,1,source,null);
-            if (mark.Element==ForestElement.Wind)
+            if (mark.Element.HasFlag(ForestElement.Wind))
             {
                 int before=target.GetPowerAmount<DexterityPower>();
                 await PowerCmd.Apply<DexterityPower>(context,target,-1,source,null);

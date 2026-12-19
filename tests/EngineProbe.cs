@@ -714,6 +714,35 @@ internal static class EngineProbe
         GD.Print($"SF_TEST screenshot {name} {View.GetViewport().GetTexture().GetImage().SavePng("user://"+name+".png")}");
     }
 
+    private static readonly string[] WastePacks={"giant_heart","night_machine","plague_bishop","dark_beacon","death_envoy","bone_king",
+        "gun_squad","ghost_skiff","chaos_caller","night_watch","schism_bloom","dusk_king","giant_shade","tainted_bear","black_golem","giant_skull"};
+    private static void StartWaste()
+    {
+        G.Call("fresh");
+        Data["map"]="wastes";
+        Act("launch");
+        FixturePool(WastePacks[Round]);
+        Data["relics"]=new Godot.Collections.Array();
+        var region=G.Call("region").AsGodotDictionary();
+        if(Round==13)
+        {
+            Data["relics"]=new Godot.Collections.Array(region["relics"].AsGodotArray().Take(12).Select(id=>(Variant)(id.AsString()+":0")));
+            Data["bag"]=region["potions"].AsGodotArray().Duplicate();
+        }
+        if(Round>=14)
+        {
+            var active=G.Get("world").AsGodotDictionary()["active"].AsGodotDictionary();
+            var bag=new Godot.Collections.Array();
+            foreach(var (id,spec) in active)
+            {
+                var row=spec.AsGodotDictionary();
+                if(row.ContainsKey("waste") && row["passive"].AsBool()==(Round==15))bag.Add(id.AsString()+":0");
+            }
+            Data["relics"]=bag;
+        }
+        Act("move",1);
+    }
+
     private static readonly string[] HarborPacks={"ocean_spirit","jade_jiao","jiao_school","abyss_crew","phantasmal_gardeners_elite","spinner_pair","deep_kraken","vortex_engine"};
     private static void StartHarbor()
     {
@@ -795,6 +824,13 @@ internal static class EngineProbe
                 return;
             }
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if(Tag.StartsWith("waste"))
+            {
+                Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
+                Engine.TimeScale=4.0;
+                StartWaste();
+                return;
+            }
             if(Tag.StartsWith("harbor"))
             {
                 Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
@@ -1672,6 +1708,155 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag.StartsWith("waste"))
+            {
+                var hero=player.Creature;
+                var ctx=new ThrowingPlayerChoiceContext();
+                var key=WastePacks[Round];
+                var target=state.HittableEnemies.First(c=>c.Monster is WasteMonster w && w.Key==(key=="gun_squad"?"gun_captain":key));
+                var unit=(WasteMonster)target.Monster!;
+                void Check(bool ok,string msg)
+                {
+                    if(!ok)throw new Exception(key+" "+msg+" / "+string.Join(",",state.Enemies.Select(c=>c.Name+"="+c.CurrentHp)));
+                }
+                async Task Next()
+                {
+                    int prev=pc.TurnNumber;
+                    queue.RequestEnqueue(new EndPlayerTurnAction(player,prev));
+                    await Until(()=>pc.TurnNumber>prev && queue.CombatState.ToString()=="PlayPhase",key+" turn",400);
+                }
+                GD.Print("SF_TEST WASTE START "+key+" "+unit.Announced?.Name);
+                Check(session.IsWastes,"map");
+                if(Round==0)
+                {
+                    var models=G.Get("world").AsGodotDictionary()["native_encounters"].AsGodotDictionary();
+                    foreach(var id in G.Call("region").AsGodotDictionary()["trophies"].AsGodotDictionary().Keys)
+                        Check(ForestLineup.Resolve(models[id].AsString())!=null,id.AsString());
+                    await Next();
+                    Check(state.Enemies.Count==4 && unit.Protected,"protected");
+                    int hp=target.CurrentHp;
+                    await ForestDamage.RelicHit(ctx,hero,target,8,ForestElement.Physical);
+                    await PowerCmd.Apply<WeakPower>(ctx,target,2,hero,null);
+                    Check(hp==target.CurrentHp && target.HasPower<WeakPower>(),"shield");
+                    await PowerCmd.Apply<DoomPower>(ctx,target,hp,hero,null);
+                    Check(target.HasPower<DoomPower>() && DoomPower.GetDoomedCreatures([target]).Count==0,"delay execution");
+                    await PowerCmd.Remove(target.GetPower<DoomPower>()!);
+                    var guards=state.Enemies.Where(c=>c!=target).ToArray();
+                    for(int i=0;i<3;i++)
+                    {
+                        Check(guards[i].HasPower<MinionPower>(),"minion");
+                        await CreatureCmd.Kill(guards[i],force:true);
+                        Check(unit.Protected==(i<2),"ward count");
+                    }
+                    await ForestDamage.RelicHit(ctx,hero,target,7,ForestElement.Physical);
+                    Check(hp-target.CurrentHp==7,"unshielded");
+                }
+                if(Round==1)
+                {
+                    Check(state.Enemies.Count==5,"parts");
+                    await Next();
+                    Check(state.Enemies.All(c=>c.HasPower<SfDarkSurge>()),"surge");
+                    Check(state.Enemies.Where(c=>c.Monster is SfSlayModule).All(c=>((WasteMonster)c.Monster!).Announced?.Hits==3),"triple");
+                    await Next();Check(unit.Announced?.Effect=="mend","repair");
+                }
+                if(Round==2)
+                {
+                    await Next();await Next();await Next();await Next();
+                    Check(state.Enemies.Count==7 && unit.Announced?.Effect=="empower","caps");
+                    await CreatureCmd.Damage(ctx,target,target.CurrentHp-5,ValueProp.Unblockable|ValueProp.Unpowered,hero,null,null);
+                    Check(unit.Announced?.Effect=="serpent","phase switch");
+                    await Next();
+                    Check(state.Enemies.Any(c=>c.Monster is SfSchismBloom && c.HasPower<SfMalleable>()) && unit.Announced?.Effect=="bless","flower");
+                }
+                if(Round==3)
+                {
+                    var build=state.Enemies.Single(c=>c.Monster is SfBuildingGolem);
+                    int hp=build.CurrentHp;
+                    await ForestDamage.RelicHit(ctx,hero,build,8,ForestElement.Physical);
+                    await PowerCmd.Apply<WeakPower>(ctx,build,2,hero,null);
+                    Check(hp==build.CurrentHp && !build.HasPower<WeakPower>(),"assembly immunity");
+                    await Next();
+                    Check(state.Enemies.Count==4,"two rabbits");
+                    await Next();await Next();await Next();
+                    Check(state.Enemies.Count==5 && !build.HasPower<SfAssembly>() && ((WasteMonster)build.Monster!).Announced?.Damage==10,"built and wolf");
+                    await PowerCmd.Apply<WeakPower>(ctx,build,2,hero,null);
+                    Check(build.HasPower<WeakPower>(),"assembly complete");
+                    for(int i=0;i<3;i++)
+                    {
+                        await CreatureCmd.GainBlock(hero,100,ValueProp.Unpowered,null);
+                        await Next();
+                    }
+                    Check(state.Enemies.Count==6 && state.Enemies.Any(c=>c.Monster is SfTaintedBear),"bear wave");
+                }
+                if(Round==4)
+                {
+                    await Next();
+                    Check(state.Enemies.Count==5,"escort");
+                    await CreatureCmd.Kill(state.Enemies.First(c=>c.Monster is SfBoatWisp),force:true);
+                    Check(unit.Announced?.Effect=="ferry","interrupt");
+                    await Next();Check(state.Enemies.Count==5,"replacement");
+                }
+                if(Round==5)
+                {
+                    await Next();
+                    foreach(var guard in state.Enemies.Where(c=>c!=target).ToArray())
+                    {
+                        Check(guard.HasPower<MinionPower>() && guard.HasPower<StrengthPower>() && guard.HasPower<DexterityPower>(),"court buffs");
+                        await CreatureCmd.Kill(guard,force:true);
+                    }
+                    Check(unit.Announced?.Damage>0,"king attack");
+                }
+                if(Round==6)
+                {
+                    await CreatureCmd.Kill(target,force:true);
+                    Check(state.Enemies.Count==3 && state.Enemies.All(c=>c.GetPowerAmount<StrengthPower>()==3),"captain");
+                }
+                if(Round==7)Check(state.Enemies.Count==4 && hero.HasPower<WeakPower>() && hero.HasPower<FrailPower>(),"skiff");
+                if(Round==8)
+                {
+                    await Next();Check(state.Enemies.Count==4 && state.Enemies.Count(c=>c.HasPower<MinionPower>())==3,"caller");
+                }
+                if(Round==9)
+                {
+                    await Next();await Next();await Next();await Next();
+                    Check(state.Enemies.Count==4 && state.Enemies.All(c=>!c.HasPower<MinionPower>()) && hero.HasPower<DoomPower>(),"watch");
+                }
+                if(Round==10)
+                {
+                    Check(target.GetPowerAmount<SfMalleable>()==3,"malleable");
+                    await ForestDamage.RelicHit(ctx,hero,target,6,ForestElement.Physical);
+                    Check(target.Block==3 && target.GetPowerAmount<SfMalleable>()==4,"reactive block");
+                }
+                if(Round==11)
+                {
+                    await Next();Check(state.Enemies.Count==3 && state.Enemies.All(c=>!c.HasPower<MinionPower>()),"independent");
+                }
+                if(Round==12)
+                {
+                    int hp=hero.CurrentHp;
+                    await CreatureCmd.GainBlock(hero,4,ValueProp.Unpowered,null);
+                    await DamageCmd.Attack(3).FromMonster(unit).WithHitCount(3).WithNoAttackerAnim().Execute(null);
+                    Check(hp-hero.CurrentHp==5 && hero.GetPowerAmount<DoomPower>()==5 &&
+                        hero.GetPowerAmount<SfBlind>()==2 && hero.GetPowerAmount<DexterityPower>()==-2,"triple tags");
+                }
+                if(Round==13)Check(player.Potions.Count()==12 && player.Relics.Count()==12,"inventory");
+                if(Round==14)
+                {
+                    for(int i=0;i<6;i++)
+                    {
+                        Check(session.ClickRelic(i),"click "+i);
+                        await Until(()=>session.GearLocked(i),"item");
+                        await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                    }
+                    Check(hero.HasPower<SfDarkSurge>() && hero.Block>0 && target.HasPower<SfImmuneWeakness>(),"effects");
+                }
+                if(Round==15)Check(hero.HasPower<VigorPower>() && hero.HasPower<ArtifactPower>() && target.HasPower<DoomPower>(),"passive");
+                GD.Print("SF_TEST WASTE PASS "+key);
+                if(Round is 2 or 3)await CreatureCmd.Kill(target,force:true);
+                else await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if(Tag.StartsWith("harbor"))
             {
                 var hero=player.Creature;
@@ -2474,6 +2659,17 @@ internal static class EngineProbe
                 if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("tier settlement");
                 GD.Print("SF_TEST TIER SETTLED");
                 view.GetTree().Quit();
+                return;
+            }
+            if(Tag.StartsWith("waste"))
+            {
+                if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("waste settlement");
+                if(Tag.Contains("tour") && ++Round<WastePacks.Length)
+                {
+                    await Delay(.7);
+                    StartWaste();
+                }
+                else {GD.Print("SF_TEST WASTE TOUR PASS");view.GetTree().Quit();}
                 return;
             }
             if(Tag.StartsWith("harbor"))

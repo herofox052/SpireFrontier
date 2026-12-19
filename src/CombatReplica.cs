@@ -293,6 +293,8 @@ internal sealed partial class EngineSession
             _moveKeys[id]=keyName;
             monster.SetMoveImmediate(move,true);
         }
+        if(unit.Monster is SfBuildingGolem && !unit.HasPower<SfAssembly>())
+            unit.GetCreatureNode()?.Visuals.Body.Call("complete_golem");
         SyncForm(id,unit);
     }
 

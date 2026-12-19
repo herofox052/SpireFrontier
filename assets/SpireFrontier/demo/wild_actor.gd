@@ -32,6 +32,11 @@ var ratio=1.
 var art:Sprite2D
 var shadow:Sprite2D
 var anchor=Vector2.ZERO
+const OVERLAP={
+	"chaos_caller":Vector3(280,314,1270),"bone_sentry":Vector3(267,282,1250),
+	"bone_king":Vector3(300,332,960),"plague_bishop":Vector3(288,314,945),
+	"under_soldier":Vector3(260,293,873)
+}
 var motions=0
 var frames=[]
 
@@ -59,6 +64,8 @@ func configure(id,span):
 	shadow.scale=Vector2(px*1.21,px*.23)/ao.get_size()
 	shadow.position.y=-px*.012
 	add_child(shadow)
+	if id=="night_machine":add_to_group("sf_dark_machine")
+	if id in ["charge_module","ward_module","slay_module"]:add_to_group("sf_dark_module")
 	var sheet=load(ROOT+"art/wildlife/"+data.sheet+".png")
 	for rect in boxes:
 		var sub=AtlasTexture.new()
@@ -76,10 +83,30 @@ func configure(id,span):
 	art.position=anchor
 	queue_redraw()
 
+func complete_golem():
+	if key!="building_golem":return
+	key="black_golem"
+	var finished=models[key]
+	frames.clear()
+	for box in finished.boxes:
+		var frame=AtlasTexture.new()
+		frame.atlas=load(ROOT+"art/wildlife/"+finished.sheet+".png")
+		frame.region=Rect2(box[0],box[1],box[2],box[3])
+		frame.filter_clip=true
+		frames.append(frame)
+	pose=-1
+	change(0)
+
 func change(index):
 	if pose==index:return
 	pose=index
 	art.texture=frames[index]
+	if key in OVERLAP:
+		var cut=OVERLAP[key]
+		var omit=Vector4.ZERO
+		if index==0:omit=Vector4(cut.x,0.,cut.y,cut.z)
+		if index==1:omit=Vector4(cut.x,cut.z,cut.y,1500.)
+		art.material.set_shader_parameter("omit",omit)
 	art.offset=Vector2(0,-art.texture.get_height()*.5+3)
 	if kind=="float":art.offset.y=(art.texture.get_height()-frames[0].get_height())*.5+art.offset.y
 
@@ -129,6 +156,7 @@ func _process(dt):
 		change(1 if t>=windup and r<.79 else 0)
 		if r>=1.:event=""
 	elif event=="Cast":
+		if models[key].sheet.begins_with("waste"):change(1 if t>.09 and t<.41 else 0)
 		turn=-.045*sin(PI*clampf(t/.52,0.,1.))
 		flash=.38*sin(PI*clampf(t/.52,0.,1.))
 		if t>=.52:event=""
@@ -144,6 +172,20 @@ func _process(dt):
 
 func _draw():
 	if not art:return
+	if key=="night_machine" and event!="Dead":
+		for other in get_tree().get_nodes_in_group("sf_dark_module"):
+			if other.event=="Dead" or not other.art:continue
+			var a=art.position-Vector2(0,px*.46)
+			var b=to_local(other.to_global(other.art.position-Vector2(0,other.px*.46)))
+			if a.distance_to(b)<px*.8:continue
+			var wire=PackedVector2Array()
+			for i in range(2,15):
+				var u=float(i)/16.
+				wire.append(a.lerp(b,u)+Vector2(0.,sin(PI*u)*29.))
+			draw_polyline(wire,Color("291834"),7.,true)
+			draw_polyline(wire,Color("9750c1"),2.4,true)
+			draw_circle(wire[int(phase*7.)%wire.size()],3.5,Color("e2aaff"))
+
 	var flying=kind=="float"
 	if flying and event!="Dead":
 		for i in 3:
@@ -152,7 +194,7 @@ func _draw():
 			draw_circle(pt,1.9,Color(.64,1.,.93,.7*sin(PI*time)),true,-1.,true)
 	if event=="":return
 	var t=clampf((elapsed-.085)/.36,0.,1.)
-	var tone=Color("548bff") if element=="water" else Color("c276ff") if element=="dark" else Color("65e7fa") if element=="wind" else Color("c1ff52") if element=="poison" else Color("ffdb92")
+	var tone=Color("ff506a") if "doom" in element else Color("548bff") if element=="water" else Color("c276ff") if element=="dark" else Color("65e7fa") if element=="wind" else Color("c1ff52") if element=="poison" else Color("ffdb92")
 	if event=="Attack" and t>0. and t<1.:
 		var src=Vector2(-.28,-.48)*px
 		if element in ["wind","water"]:
@@ -162,7 +204,7 @@ func _draw():
 					var u=a/17.
 					trace.append(src+Vector2(-2.1*t-.35*sin(PI*u)-.1*j,-.42+.78*u-.1*j)*px)
 				draw_polyline(trace,Color(tone,sin(PI*t)*(.83-.21*j)),maxf(1.,px*.022-j),true)
-		elif element in ["poison","dark"]:
+		elif element in ["poison","dark"] or "doom" in element:
 			for j in 7:
 				var center=src+Vector2(-(1.65+.2*sin(j*1.7))*t,-(.6+.085*j)*t+.97*t*t)*px
 				var radius=px*(.019+.006*(j%3))

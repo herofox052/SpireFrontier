@@ -12,11 +12,11 @@ func _initialize():
 	g.native_engine=true
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","setup")
 	g.rng.seed=52349
-	check(g.world.active.size()==36 and g.world.local_pools.size()==12,"twelve sets")
+	check(g.world.active.size()==54 and g.world.local_pools.size()==18,"eighteen sets")
 	for zone in g.world.local_pools:
 		var pool=g.world.local_pools[zone]
 		var harbor=g.world.active[pool[0]].get("harbor",false)
-		var region=g.world.maps.underdocks if harbor else g.region()
+		var region=g.world.maps.underdocks if harbor else g.world.maps.wastes if g.world.active[pool[0]].get("waste",false) else g.region()
 		check(pool.size()==3 and region.events.filter(func(e):return e.get("biome","")==zone and (not harbor or e.choices[0].has("relic"))).size()==(3 if harbor else 1),zone)
 		for id in pool:
 			for t in 4:

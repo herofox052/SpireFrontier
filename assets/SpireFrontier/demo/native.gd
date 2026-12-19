@@ -204,8 +204,9 @@ func event_page(entering):
 	var art=layout.get_node("Portrait")
 	if event.has("painting"):
 		var scene_art=AtlasTexture.new()
-		scene_art.atlas=v.texture("res://SpireFrontier/demo/art/harbor_biomes.png")
-		scene_art.region=Rect2((event.painting%3)*512,int(event.painting/3)*512,512,512)
+		scene_art.atlas=v.texture("res://SpireFrontier/demo/art/"+event.get("atlas","harbor")+"_biomes.png")
+		var tile=scene_art.atlas.get_size()/Vector2(3,2)
+		scene_art.region=Rect2(Vector2(event.painting%3,int(event.painting/3))*tile,tile)
 		scene_art.filter_clip=true
 		art.texture=scene_art
 	else:art.texture=v.texture("res://images/events/"+event.portrait+".png")
@@ -259,7 +260,7 @@ func map_view(preview=false):
 	return true
 
 func backdrop(layer):
-	if s.map=="underdocks":
+	if s.map in ["underdocks","wastes"]:
 		var panel=TextureRect.new()
 		panel.texture=v.texture(g.region().back)
 		panel.expand_mode=TextureRect.EXPAND_IGNORE_SIZE

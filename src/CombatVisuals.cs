@@ -145,7 +145,7 @@ internal sealed partial class EngineSession
                     case "anim":
                         if(a[1].GetString() is not {Length:>0 and <=80} trigger)break;
                         var actor=Actor();
-                        if(actor.Entity.Monster is ForestMonster wild)wild.ReplayElement=a[2].GetString() switch {"wind"=>"wind","poison"=>"poison","water"=>"water","dark"=>"dark",_=>""};
+                        if(actor.Entity.Monster is ForestMonster wild)wild.ReplayElement=a[2].GetString() switch {"wind"=>"wind","poison"=>"poison","water"=>"water","dark"=>"dark","doom" or "dark+doom" or "wind+doom" or "wind+doom+dark"=>a[2].GetString()!,_=>""};
                         actor.SetAnimationTrigger(trigger);
                         break;
                     case "beam":Actor().GetSpecialNode<NKinPriestBeamVfx>("Visuals/Beam")?.Fire();break;
