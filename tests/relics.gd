@@ -12,10 +12,12 @@ func _initialize():
 	g.native_engine=true
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","setup")
 	g.rng.seed=52349
-	check(g.world.active.size()==18 and g.world.local_pools.size()==6,"six sets")
+	check(g.world.active.size()==36 and g.world.local_pools.size()==12,"twelve sets")
 	for zone in g.world.local_pools:
 		var pool=g.world.local_pools[zone]
-		check(pool.size()==3 and g.region().events.filter(func(e):return e.get("biome","")==zone).size()==1,zone)
+		var harbor=g.world.active[pool[0]].get("harbor",false)
+		var region=g.world.maps.underdocks if harbor else g.region()
+		check(pool.size()==3 and region.events.filter(func(e):return e.get("biome","")==zone and (not harbor or e.choices[0].has("relic"))).size()==(3 if harbor else 1),zone)
 		for id in pool:
 			for t in 4:
 				var k=id+":"+str(t)
@@ -50,7 +52,7 @@ func _initialize():
 	for t in 4:check(abs(grades[t]-g.RELIC_RATES[t]*100)<180,"rates")
 	check(abs(3500-elite)<200 and abs(7500-boss)<200 and abs(events+local-3300)<200 and abs(local-1500)<200,"drop odds")
 	print("GRADES ",grades," ELITE ",elite," BOSS ",boss," STORIES ",events," LOCAL ",local)
-	for z in g.world.local_pools:
+	for z in g.region().cache_materials:
 		var ids=[]
 		for i in g.region().nodes.size():
 			if g.locale_at(i)==z:ids.append(i)

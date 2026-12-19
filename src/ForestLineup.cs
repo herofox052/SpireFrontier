@@ -32,7 +32,7 @@ internal static class ForestLineup
         nameof(SfWispBear) => ModelDb.Encounter<SfWispBear>(),
         nameof(SfTwinAir) => ModelDb.Encounter<SfTwinAir>(),
         nameof(SfMarshTrio) => ModelDb.Encounter<SfMarshTrio>(),
-        _ => null
+        _ => HarborLineup.Resolve(name)
     };
 }
 
@@ -96,7 +96,7 @@ public abstract class Formation(string name, RoomType type=RoomType.Monster) : C
     public override IEnumerable<MonsterModel> AllPossibleMonsters => Seats.Distinct();
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() =>
         Seats.Select(m=>(m.ToMutable(),(string?)null)).ToArray();
-    public List<(string,string)> Localization => new EncounterLoc(name,"倒在了密林深处。");
+    public List<(string,string)> Localization => new EncounterLoc(name,"倒在了远征途中。");
 }
 public sealed class SfFlyconidSolo() : Formation("飞蝇菌子")
 {

@@ -50,6 +50,7 @@ func chains():
 				check(not g.act("story_done",k) and old==g.s,"atomic")
 				stock()
 			if row.has("proof"):
+				check(g.act("region",row.get("map","overgrowth")),"destination")
 				if row.has("card_req"):
 					check(g.act("add",g.s.stash.find("Breakthrough:1")),"equip card")
 				if row.has("potion"):g.s.potions=["fire_potion"]
@@ -96,7 +97,7 @@ func chains():
 		g.act("launch")
 		for k in C.PEOPLE:
 			var row=C.story(g,k)
-			if row.has("proof"):check(C.target(g,k)>0,"available "+str(seed_value))
+			if row.has("proof"):check((C.target(g,k)>0)==(row.get("map","overgrowth")==g.s.map),"available "+str(seed_value))
 		back()
 
 func boards():

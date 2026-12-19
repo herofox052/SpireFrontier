@@ -136,8 +136,13 @@ internal static class Loadout
         foreach (var (key, amount) in bonuses)
         {
             var relic = ModelDb.AllRelics.First(r => r.Id.Entry.Equals(key, StringComparison.OrdinalIgnoreCase)).ToMutable();
-            var variable = relic.DynamicVars.SingleOrDefault().Value;
-            if (variable != null) variable.BaseValue = amount;
+            // Scale the reward, never the turn, skill count or guard threshold.
+            foreach (var (name,variable) in relic.DynamicVars)
+            {
+                if ((key=="pendulum" && name=="Turns") || (key=="tuning_fork" && name=="Cards") ||
+                    (key=="parrying_shield" && name=="Block")) continue;
+                variable.BaseValue = amount;
+            }
             player.AddRelicInternal(relic, silent: true);
         }
         var list = request.GetProperty("potions");
@@ -148,7 +153,12 @@ internal static class Loadout
             string key = item.GetProperty("id").GetString()!;
             var potion = ModelDb.AllPotions.First(p => p.Id.Entry.Equals(key, StringComparison.OrdinalIgnoreCase)).ToMutable();
             if (item.TryGetProperty("amount",out var amount))
-                potion.DynamicVars.Single().Value.BaseValue=amount.GetInt32();
+            {
+                if (key is "gamblers_brew" or "fortifier" or "ashwater")
+                    HarborPotion.Register(potion, amount.GetInt32());
+                else
+                    foreach (var (_,variable) in potion.DynamicVars) variable.BaseValue=amount.GetInt32();
+            }
             player.AddPotionInternal(potion, silent: true);
             bottles.Add(potion, item.GetProperty("index").GetInt32());
         }

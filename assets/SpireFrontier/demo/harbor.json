@@ -1,0 +1,2622 @@
+{
+  "maps": {
+    "underdocks": {
+      "title": "暗港",
+      "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
+      "back": "res://images/rooms/underdocks/underdocks_00.png",
+      "min": 15,
+      "max": 20,
+      "limit": [
+        20,
+        4,
+        2,
+        1
+      ],
+      "nodes": [],
+      "edges": [],
+      "pools": {
+        "weak": [
+          "sludge_spinner_weak"
+        ],
+        "normal": [
+          "two_tailed_rats_normal",
+          "two_tailed_rats_normal",
+          "two_tailed_rats_normal",
+          "two_tailed_rats_normal",
+          "two_tailed_rats_normal",
+          "two_tailed_rats_normal",
+          "two_tailed_rats_normal",
+          "two_tailed_rats_normal",
+          "two_tailed_rats_normal",
+          "two_tailed_rats_normal",
+          "gremlin_merc_normal",
+          "gremlin_merc_normal",
+          "gremlin_merc_normal",
+          "gremlin_merc_normal",
+          "gremlin_merc_normal",
+          "gremlin_merc_normal",
+          "gremlin_merc_normal",
+          "gremlin_merc_normal",
+          "gremlin_merc_normal",
+          "gremlin_merc_normal"
+        ],
+        "elite": [
+          "spinner_pair"
+        ],
+        "boss": []
+      },
+      "drops": {
+        "weak": [
+          74,
+          24,
+          2,
+          0
+        ],
+        "normal": [
+          60,
+          37,
+          3,
+          0
+        ],
+        "elite": [
+          50,
+          40,
+          10,
+          0
+        ],
+        "boss": [
+          0,
+          0,
+          99,
+          1
+        ],
+        "cache": [
+          64,
+          30,
+          6,
+          0
+        ]
+      },
+      "npc": [
+        "铁甲战士",
+        "静默猎手",
+        "储君",
+        "亡灵契约师",
+        "愚者",
+        "观者",
+        "故障机器人",
+        "药师·芦苇",
+        "巡林人·萨因"
+      ],
+      "pool": [
+        "战士",
+        "猎人",
+        "游荡者"
+      ],
+      "relics": [
+        "pendulum",
+        "orichalcum",
+        "gremlin_horn",
+        "horn_cleat",
+        "miniature_cannon",
+        "tungsten_rod",
+        "captains_wheel",
+        "mercury_hourglass",
+        "tuning_fork",
+        "bronze_scales",
+        "ripple_basin",
+        "parrying_shield",
+        "gate_gauge",
+        "sluice_gate",
+        "steam_gun",
+        "drowned_bell",
+        "moon_sail",
+        "wake_lantern",
+        "reef_crown",
+        "shell_buckler",
+        "bone_dirk",
+        "jiao_charm",
+        "lotus_bowl",
+        "tide_fork",
+        "night_veil",
+        "lure_lamp",
+        "ink_flask",
+        "eddy_compass",
+        "red_chain",
+        "rotor_heart"
+      ],
+      "potions": [
+        "swift_potion",
+        "gamblers_brew",
+        "shackling_potion",
+        "explosive_ampoule",
+        "fortifier",
+        "ship_in_a_bottle",
+        "ashwater",
+        "fysh_oil",
+        "ghost_in_a_jar",
+        "liquid_bronze",
+        "regen_potion",
+        "potion_of_binding"
+      ],
+      "generator": {
+        "raiders": false,
+        "places": {
+          "0": [
+            "旧渡口",
+            "exit"
+          ],
+          "1": [
+            "排油沟",
+            "weak"
+          ],
+          "2": [
+            "旧货吊篮",
+            "cache"
+          ],
+          "3": [
+            "私货栈桥",
+            "normal"
+          ],
+          "4": [
+            "避风营火",
+            "rest"
+          ],
+          "5": [
+            "无灯哨塔",
+            "plain"
+          ],
+          "8": [
+            "旧粮仓",
+            "normal"
+          ],
+          "12": [
+            "退潮货柜",
+            "cache"
+          ],
+          "13": [
+            "外港渡船",
+            "exit"
+          ],
+          "16": [
+            "封死的暗渠",
+            "cache"
+          ],
+          "36": [
+            "外海浮标",
+            "exit"
+          ],
+          "14": [
+            "漂流瓶",
+            "event"
+          ],
+          "15": [
+            "断轨尽头",
+            "plain"
+          ]
+        },
+        "radius": 11,
+        "biomes": [
+          {
+            "name": "断瀑船闸",
+            "weak": [
+              "toadpoles_weak"
+            ],
+            "normal": [
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "sewer_clam_normal",
+              "punch_construct_normal",
+              "punch_construct_normal",
+              "punch_construct_normal",
+              "punch_construct_normal",
+              "punch_construct_normal",
+              "punch_construct_normal",
+              "punch_construct_normal",
+              "punch_construct_normal",
+              "punch_construct_normal"
+            ],
+            "elite": [
+              "terror_eel_elite"
+            ],
+            "boss": [
+              "waterfall_giant_boss"
+            ],
+            "site": "天落总闸",
+            "elite_site": "回流竖井",
+            "cache_site": "检修工具柜",
+            "color": "28749b",
+            "names": [
+              "浅水",
+              "格栅",
+              "锻压",
+              "沉砂",
+              "闸门"
+            ],
+            "landmarks": [
+              "浅水格栅",
+              "沉砂池",
+              "锻压车间"
+            ]
+          },
+          {
+            "name": "雾葬船坞",
+            "weak": [
+              "corpse_slugs_weak"
+            ],
+            "normal": [
+              "corpse_slugs_normal",
+              "corpse_slugs_normal",
+              "corpse_slugs_normal",
+              "corpse_slugs_normal",
+              "corpse_slugs_normal",
+              "corpse_slugs_normal",
+              "haunted_ship_normal",
+              "haunted_ship_normal",
+              "haunted_ship_normal",
+              "haunted_ship_normal",
+              "haunted_ship_normal",
+              "haunted_ship_normal",
+              "haunted_ship_normal",
+              "haunted_ship_normal",
+              "living_fog_normal",
+              "living_fog_normal",
+              "living_fog_normal",
+              "living_fog_normal",
+              "living_fog_normal",
+              "living_fog_normal"
+            ],
+            "elite": [
+              "phantasmal_gardeners_elite"
+            ],
+            "boss": [
+              "soul_fysh_boss"
+            ],
+            "site": "沉钟航道",
+            "elite_site": "溺灯花园",
+            "cache_site": "船长的暗格",
+            "color": "785680",
+            "names": [
+              "腐帆",
+              "断桅",
+              "雾笛",
+              "压舱",
+              "溺灯"
+            ],
+            "landmarks": [
+              "腐帆浅滩",
+              "压舱墓穴",
+              "断桅泊位",
+              "雾笛塔下"
+            ]
+          },
+          {
+            "name": "白骨礁庭",
+            "weak": [
+              "seapunk_weak"
+            ],
+            "normal": [
+              "fossil_stalker_normal",
+              "fossil_stalker_normal",
+              "fossil_stalker_normal",
+              "fossil_stalker_normal",
+              "fossil_stalker_normal",
+              "fossil_stalker_normal",
+              "fossil_stalker_normal",
+              "fossil_stalker_normal",
+              "seapunk_normal",
+              "seapunk_normal",
+              "seapunk_normal",
+              "seapunk_normal",
+              "seapunk_normal",
+              "seapunk_normal",
+              "cultists_normal",
+              "cultists_normal",
+              "cultists_normal",
+              "cultists_normal",
+              "cultists_normal",
+              "cultists_normal"
+            ],
+            "elite": [
+              "skulking_colony_elite"
+            ],
+            "boss": [
+              "lagavulin_matriarch_boss"
+            ],
+            "site": "眠壳王庭",
+            "elite_site": "倒刺珊瑚廊",
+            "cache_site": "退潮石龛",
+            "color": "b56650",
+            "names": [
+              "碎贝",
+              "盐白",
+              "潮祷",
+              "脊骨",
+              "珊瑚"
+            ],
+            "landmarks": [
+              "碎贝湾",
+              "脊骨岩隙",
+              "盐白阶梯",
+              "潮祷坛"
+            ]
+          },
+          {
+            "name": "水元素圣所",
+            "weak": [
+              "tide_sprite",
+              "jiao_duo"
+            ],
+            "normal": [
+              "tide_elemental",
+              "twin_tide",
+              "jiao_school"
+            ],
+            "elite": [
+              "jade_jiao"
+            ],
+            "boss": [
+              "ocean_spirit"
+            ],
+            "site": "万流泉眼",
+            "elite_site": "蛟龙潭",
+            "cache_site": "祭水石匣",
+            "color": "008d99",
+            "names": [
+              "白沫",
+              "双泉",
+              "龙鳞",
+              "水镜",
+              "碧玉"
+            ],
+            "landmarks": [
+              "净泉庭",
+              "青玉廊",
+              "幼蛟池"
+            ]
+          },
+          {
+            "name": "无光深渊",
+            "weak": [
+              "lure_fish"
+            ],
+            "normal": [
+              "gloom_elemental",
+              "twin_gloom",
+              "umbra_orca"
+            ],
+            "elite": [
+              "abyss_mussel"
+            ],
+            "boss": [
+              "deep_kraken"
+            ],
+            "site": "无星海沟",
+            "elite_site": "锁珠岩",
+            "cache_site": "沉底渔篓",
+            "color": "463788",
+            "names": [
+              "孤灯",
+              "沉鲸",
+              "枯骨",
+              "冷泉",
+              "黑沙"
+            ],
+            "landmarks": [
+              "悬灯岩",
+              "沉鲸坡",
+              "冷泉口"
+            ]
+          },
+          {
+            "name": "漩涡中心的遗迹",
+            "weak": [
+              "sailor_pair"
+            ],
+            "normal": [
+              "cutlass_octopus",
+              "lost_diver",
+              "wreck_crew",
+              "abyss_crew",
+              "diver_pair"
+            ],
+            "elite": [
+              "vortex_guard"
+            ],
+            "boss": [
+              "vortex_engine"
+            ],
+            "site": "潮心机房",
+            "elite_site": "守印环礁",
+            "cache_site": "锈蚀保险柜",
+            "color": "26655f",
+            "names": [
+              "断链",
+              "铜轮",
+              "激湍",
+              "迷航",
+              "深潜"
+            ],
+            "landmarks": [
+              "漂流甲板",
+              "破舷梯",
+              "倒转舵室"
+            ]
+          }
+        ],
+        "weak_bias": {
+          "center": [
+            84,
+            84,
+            70,
+            56,
+            42,
+            28,
+            14
+          ],
+          "edge": [
+            0,
+            20,
+            40,
+            60,
+            75,
+            80,
+            80
+          ]
+        },
+        "weights": {
+          "weak": 6,
+          "normal": 13,
+          "elite": 4,
+          "cache": 26,
+          "event": 10,
+          "plain": 36,
+          "rest": 5
+        },
+        "cluster_size": [
+          20,
+          25
+        ],
+        "woods": [
+          "油渍",
+          "木桩",
+          "盐雾",
+          "水手",
+          "锚链",
+          "旧船",
+          "白帆",
+          "退潮"
+        ],
+        "surge": {
+          "chance": 5,
+          "min": 40,
+          "max": 75
+        },
+        "echo_count": 6,
+        "echoes": [
+          {
+            "name": "剑痕缆桩",
+            "event": 4
+          },
+          {
+            "name": "羽痕浮标",
+            "event": 5
+          }
+        ],
+        "biome_weights": {
+          "weak": 14,
+          "normal": 26,
+          "elite": 6,
+          "cache": 18,
+          "event": 9,
+          "plain": 22,
+          "rest": 5
+        },
+        "exits": [
+          "浮桥",
+          "盐船",
+          "浮标"
+        ],
+        "suffix": {
+          "weak": "浅滩",
+          "normal": "暗渠",
+          "cache": "货舱",
+          "rest": "营火",
+          "elite": "禁区",
+          "event": "岔口",
+          "plain": "栈道"
+        }
+      },
+      "reward_weights": [
+        65,
+        20,
+        15
+      ],
+      "mythic_per_10000": 10,
+      "sight": 2,
+      "blueprint_percent": {
+        "cache": 5,
+        "elite": 8,
+        "boss": 15
+      },
+      "basic_cache": {
+        "stone": [
+          100,
+          1,
+          2
+        ],
+        "herb": [
+          60,
+          1,
+          2
+        ],
+        "essence": [
+          22,
+          1,
+          1
+        ],
+        "ore": [
+          40,
+          1,
+          2
+        ],
+        "energy": [
+          25,
+          1,
+          1
+        ]
+      },
+      "cache_materials": {
+        "断瀑船闸": [
+          "tadpole_spine",
+          "clam_shell",
+          "piston"
+        ],
+        "雾葬船坞": [
+          "sail_mucus",
+          "keel",
+          "fog_dew"
+        ],
+        "白骨礁庭": [
+          "kelp",
+          "mask_shard",
+          "fossil_claw"
+        ],
+        "水元素圣所": [
+          "water_core",
+          "jiao_scale",
+          "jiao_meat"
+        ],
+        "无光深渊": [
+          "lumen",
+          "dark_core",
+          "orca_tooth"
+        ],
+        "漩涡中心的遗迹": [
+          "broken_hook",
+          "sucker",
+          "gills"
+        ]
+      },
+      "cache_special_percent": 40,
+      "cache_relic_percent": 10,
+      "cache_relic_per_mille": [
+        750,
+        235,
+        10,
+        5
+      ],
+      "events": [
+        {
+          "name": "淡水舱",
+          "portrait": "wellspring",
+          "text": "一只封蜡的水桶搁在干燥的甲板上。桶边晾着刚捞起的药草。",
+          "choices": [
+            {
+              "label": "饮下泉水",
+              "hp": 26
+            },
+            {
+              "label": "采一把药草",
+              "material": "herb",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "盐蚀石像",
+          "portrait": "sunken_statue",
+          "text": "石像眼中的结晶还在发热。脚下的碎石也许更好拿。",
+          "choices": [
+            {
+              "label": "取出结晶",
+              "hp": -6,
+              "material": "essence",
+              "count": 5
+            },
+            {
+              "label": "拣起碎石",
+              "material": "stone",
+              "count": 10
+            }
+          ]
+        },
+        {
+          "name": "潮线遗物",
+          "portrait": "slippery_bridge",
+          "text": "水兵的遗物挂在岸边，你得踩着碎贝才能够到它。",
+          "choices": [
+            {
+              "label": "涉水拾取",
+              "hp": -8,
+              "relic": "pendulum"
+            },
+            {
+              "label": "绕道离开"
+            }
+          ]
+        },
+        {
+          "name": "搁浅的货船",
+          "portrait": "unrest_site",
+          "text": "半艘货船搁在沙洲上。潮水快要漫过货舱了。",
+          "choices": [
+            {
+              "label": "抢救货物",
+              "material": "ore",
+              "count": 7
+            },
+            {
+              "label": "拆下灯盏",
+              "material": "energy",
+              "count": 5
+            }
+          ]
+        },
+        {
+          "name": "剑痕缆桩",
+          "portrait": "grave_of_the_forgotten",
+          "text": "你握拳抵住木桩上的缺口。铁甲战士的剑锋又一次劈开扑来的浪。",
+          "choices": [
+            {
+              "label": "领悟剑招",
+              "mentor": "战士"
+            },
+            {
+              "label": "静坐调息",
+              "hp": 18
+            }
+          ]
+        },
+        {
+          "name": "羽痕浮标",
+          "portrait": "dense_vegetation",
+          "text": "浮标上刻着一枚黑羽。静默猎手轻盈地落在缆绳上，朝你抛出一把匕首。",
+          "choices": [
+            {
+              "label": "追随残影",
+              "mentor": "猎人"
+            },
+            {
+              "label": "采下帆边药草",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "指针越过红线",
+          "biome": "断瀑船闸",
+          "portrait": "sunken_statue",
+          "text": "一根指针在剧烈颤动。每当水轮咬紧一齿，红线便往上爬一格。",
+          "choices": [
+            {
+              "label": "徒手卸下压表",
+              "hp": -8,
+              "relic": "gate_gauge"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 0
+        },
+        {
+          "name": "逆流的铁门",
+          "biome": "断瀑船闸",
+          "portrait": "sunken_statue",
+          "text": "河水沿墙倒流，露出一块被冲得雪亮的铜板。闸门只在换潮时张开。",
+          "choices": [
+            {
+              "label": "挤进闸缝",
+              "hp": -8,
+              "relic": "sluice_gate"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 0
+        },
+        {
+          "name": "烫手的船货",
+          "biome": "断瀑船闸",
+          "portrait": "sunken_statue",
+          "text": "木箱里传来一阵嘶鸣。箱盖下卡着炮口，蒸汽已把锁扣烧红。",
+          "choices": [
+            {
+              "label": "掀开货箱",
+              "hp": -8,
+              "relic": "steam_gun"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 0
+        },
+        {
+          "name": "溺者的钟舌",
+          "biome": "雾葬船坞",
+          "portrait": "sunken_statue",
+          "text": "水下又响了一声钟。你摸到钟舌上的锁链，另一头缠着一只冰冷的手。",
+          "choices": [
+            {
+              "label": "掰开冰冷的手",
+              "hp": -8,
+              "relic": "drowned_bell"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 1
+        },
+        {
+          "name": "不落的月亮",
+          "biome": "雾葬船坞",
+          "portrait": "sunken_statue",
+          "text": "甲板上挂着一弯月牙。那是船帆最后一角，仍在风中朝着海面猛烈挣扎。",
+          "choices": [
+            {
+              "label": "爬上断桅",
+              "hp": -8,
+              "relic": "moon_sail"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 1
+        },
+        {
+          "name": "末班渡船",
+          "biome": "雾葬船坞",
+          "portrait": "sunken_statue",
+          "text": "无人掌舵的渡船在你脚边停下。青灯下的票箱里，整齐地码着染血的船票。",
+          "choices": [
+            {
+              "label": "付清船钱",
+              "hp": -8,
+              "relic": "wake_lantern"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 1
+        },
+        {
+          "name": "加冕礼",
+          "biome": "白骨礁庭",
+          "portrait": "sunken_statue",
+          "text": "盐壳下的鲜红珊瑚像一顶小冠。刚靠近，细刺便向你的手指探来。",
+          "choices": [
+            {
+              "label": "摘取棘冠",
+              "hp": -8,
+              "relic": "reef_crown"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 2
+        },
+        {
+          "name": "空心的蚌床",
+          "biome": "白骨礁庭",
+          "portrait": "sunken_statue",
+          "text": "退潮后，白色的蚌床还在呼吸。有一片甲壳恰好能套进前臂。",
+          "choices": [
+            {
+              "label": "撬开蚌床",
+              "hp": -8,
+              "relic": "shell_buckler"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 2
+        },
+        {
+          "name": "白骨的誓言",
+          "biome": "白骨礁庭",
+          "portrait": "sunken_statue",
+          "text": "守誓人的骨指攥着一柄短匕。石碑上刻着两只交叠的手，掌心各有一道血痕。",
+          "choices": [
+            {
+              "label": "握住骨指",
+              "hp": -8,
+              "relic": "bone_dirk"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 2
+        },
+        {
+          "name": "龙潭赠珠",
+          "biome": "水元素圣所",
+          "portrait": "sunken_statue",
+          "text": "一枚玉佩落在潭底。你每下潜一尺，颈间的水压就重一分。",
+          "choices": [
+            {
+              "label": "潜到潭底",
+              "hp": -8,
+              "relic": "jiao_charm"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 3
+        },
+        {
+          "name": "莲池倒影",
+          "biome": "水元素圣所",
+          "portrait": "sunken_statue",
+          "text": "池底的倒影捧起一只莲盏。它将盏沿抵在唇边，等你先喝。",
+          "choices": [
+            {
+              "label": "饮下第一口",
+              "hp": -8,
+              "relic": "lotus_bowl"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 3
+        },
+        {
+          "name": "分水阶",
+          "biome": "水元素圣所",
+          "portrait": "sunken_statue",
+          "text": "三股急流在石阶下交汇。一根沉重的长戟将它们钉在原地。",
+          "choices": [
+            {
+              "label": "逆流拔戟",
+              "hp": -8,
+              "relic": "tide_fork"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 3
+        },
+        {
+          "name": "黑鲸的葬礼",
+          "biome": "无光深渊",
+          "portrait": "sunken_statue",
+          "text": "巨鲸的眼眶被一层薄纱遮住。无数小鱼咬着纱边，在那里守灵。",
+          "choices": [
+            {
+              "label": "穿过鱼群",
+              "hp": -8,
+              "relic": "night_veil"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 4
+        },
+        {
+          "name": "最后一点光",
+          "biome": "无光深渊",
+          "portrait": "sunken_statue",
+          "text": "灯须连着一张看不清边界的嘴。光点忽明忽暗，仿佛在呼吸。",
+          "choices": [
+            {
+              "label": "割断灯须",
+              "hp": -8,
+              "relic": "lure_lamp"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 4
+        },
+        {
+          "name": "不干的墨迹",
+          "biome": "无光深渊",
+          "portrait": "sunken_statue",
+          "text": "半张航图正在自己填满。每一行新字都清清楚楚地写着你的名字。",
+          "choices": [
+            {
+              "label": "伸手按住瓶口",
+              "hp": -8,
+              "relic": "ink_flask"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 4
+        },
+        {
+          "name": "指北针向下",
+          "biome": "漩涡中心的遗迹",
+          "portrait": "sunken_statue",
+          "text": "指针笔直地指向脚下。锈蚀的平台下方，另一个罗盘正指向你。",
+          "choices": [
+            {
+              "label": "钻入平台下方",
+              "hp": -8,
+              "relic": "eddy_compass"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 5
+        },
+        {
+          "name": "绞盘上的红锚",
+          "biome": "漩涡中心的遗迹",
+          "portrait": "sunken_statue",
+          "text": "锚链一直绷到漩涡中心。你听见绞盘每转三圈，就会有一瞬短促的停顿。",
+          "choices": [
+            {
+              "label": "卡住绞盘",
+              "hp": -8,
+              "relic": "red_chain"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 5
+        },
+        {
+          "name": "停机之前",
+          "biome": "漩涡中心的遗迹",
+          "portrait": "sunken_statue",
+          "text": "两道颜色不同的水流咬合在齿轮间。机心每转过一圈，脚下的砖就少一块。",
+          "choices": [
+            {
+              "label": "拆出机心",
+              "hp": -8,
+              "relic": "rotor_heart"
+            },
+            {
+              "label": "安全离开"
+            }
+          ],
+          "painting": 5
+        },
+        {
+          "name": "破裂的铸模",
+          "portrait": "sunken_statue",
+          "text": "一块尚未冷却的合金卡在模具中。再等一会，它就会和铸模粘在一起。",
+          "choices": [
+            {
+              "label": "趁热敲出合金",
+              "hp": -8,
+              "relic": "orichalcum"
+            },
+            {
+              "label": "安全离开"
+            }
+          ]
+        },
+        {
+          "name": "一笔坏账",
+          "portrait": "sunken_statue",
+          "text": "地精把一只号角压在账本上。最后一页写着一笔旧债，债主的名字正是你。",
+          "choices": [
+            {
+              "label": "以血销账",
+              "hp": -8,
+              "relic": "gremlin_horn"
+            },
+            {
+              "label": "安全离开"
+            }
+          ]
+        },
+        {
+          "name": "卡死的水轮",
+          "biome": "断瀑船闸",
+          "painting": 0,
+          "portrait": "sunken_statue",
+          "text": "半只货箱被水轮咬住，浪花溅上滚烫的闸杆。里面是一件船闸工匠的旧藏。",
+          "choices": [
+            {
+              "label": "松开制动闸",
+              "hp": -8,
+              "local_relic": "断瀑船闸"
+            },
+            {
+              "label": "安全离开"
+            }
+          ]
+        },
+        {
+          "name": "无人敲响的钟",
+          "biome": "雾葬船坞",
+          "painting": 1,
+          "portrait": "sunken_statue",
+          "text": "沉船深处传来钟声。铜链缠在钟舌上，远端系着船长的沉箱。",
+          "choices": [
+            {
+              "label": "潜入船腹解链",
+              "hp": -8,
+              "local_relic": "雾葬船坞"
+            },
+            {
+              "label": "安全离开"
+            }
+          ]
+        },
+        {
+          "name": "盐下的供桌",
+          "biome": "白骨礁庭",
+          "painting": 2,
+          "portrait": "sunken_statue",
+          "text": "白盐下埋着一件供物。活珊瑚环绕石桌，棘刺正向上生长。",
+          "choices": [
+            {
+              "label": "伸手越过珊瑚",
+              "hp": -8,
+              "local_relic": "白骨礁庭"
+            },
+            {
+              "label": "安全离开"
+            }
+          ]
+        }
+      ],
+      "common_battle": {
+        "potion_percent": 40,
+        "materials": [
+          "stone",
+          "herb",
+          "ore",
+          "energy",
+          "essence"
+        ]
+      },
+      "trophies": {
+        "sludge_spinner_weak": [
+          "pitch"
+        ],
+        "two_tailed_rats_normal": [
+          "rat_tendon"
+        ],
+        "gremlin_merc_normal": [
+          "merc_whistle"
+        ],
+        "toadpoles_weak": [
+          "tadpole_spine"
+        ],
+        "sewer_clam_normal": [
+          "clam_shell"
+        ],
+        "punch_construct_normal": [
+          "piston"
+        ],
+        "terror_eel_elite": [
+          "eel_resonator"
+        ],
+        "waterfall_giant_boss": [
+          "pressure_core"
+        ],
+        "corpse_slugs_weak": [
+          "sail_mucus"
+        ],
+        "corpse_slugs_normal": [
+          "sail_mucus"
+        ],
+        "haunted_ship_normal": [
+          "keel"
+        ],
+        "living_fog_normal": [
+          "fog_dew"
+        ],
+        "phantasmal_gardeners_elite": [
+          "ghost_barbel"
+        ],
+        "soul_fysh_boss": [
+          "echo_stone"
+        ],
+        "seapunk_weak": [
+          "kelp"
+        ],
+        "fossil_stalker_normal": [
+          "fossil_claw"
+        ],
+        "seapunk_normal": [
+          "kelp",
+          "mask_shard"
+        ],
+        "cultists_normal": [
+          "mask_shard"
+        ],
+        "skulking_colony_elite": [
+          "coral_marrow"
+        ],
+        "lagavulin_matriarch_boss": [
+          "mother_plate"
+        ],
+        "tide_sprite": [
+          "water_core"
+        ],
+        "tide_elemental": [
+          "water_core"
+        ],
+        "jiao_pup": [
+          "jiao_scale",
+          "jiao_meat"
+        ],
+        "jade_jiao": [
+          "jiao_scale",
+          "jiao_meat"
+        ],
+        "ocean_spirit": [
+          "water_core",
+          "sea_soul"
+        ],
+        "lure_fish": [
+          "lumen"
+        ],
+        "gloom_elemental": [
+          "dark_core"
+        ],
+        "umbra_orca": [
+          "orca_tooth"
+        ],
+        "abyss_mussel": [
+          "pearl"
+        ],
+        "deep_kraken": [
+          "tentacle",
+          "dark_core"
+        ],
+        "drowned_sailor": [
+          "broken_hook"
+        ],
+        "cutlass_octopus": [
+          "sucker"
+        ],
+        "lost_diver": [
+          "gills"
+        ],
+        "vortex_guard": [
+          "vortex_badge"
+        ],
+        "vortex_engine": [
+          "water_core",
+          "parts",
+          "dynamo"
+        ],
+        "spinner_pair": [
+          "pitch"
+        ],
+        "jiao_duo": [
+          "jiao_scale",
+          "jiao_meat"
+        ],
+        "jiao_school": [
+          "jiao_scale",
+          "jiao_meat"
+        ],
+        "twin_tide": [
+          "water_core"
+        ],
+        "twin_gloom": [
+          "dark_core"
+        ],
+        "sailor_pair": [
+          "broken_hook"
+        ],
+        "wreck_crew": [
+          "broken_hook",
+          "sucker"
+        ],
+        "abyss_crew": [
+          "broken_hook",
+          "sucker",
+          "gills"
+        ],
+        "diver_pair": [
+          "gills"
+        ]
+      },
+      "trophy_chances": [
+        30,
+        30,
+        25,
+        10,
+        5
+      ],
+      "potion_pools": {
+        "": [
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "gamblers_brew",
+          "gamblers_brew",
+          "gamblers_brew",
+          "gamblers_brew",
+          "gamblers_brew",
+          "gamblers_brew",
+          "gamblers_brew",
+          "shackling_potion",
+          "shackling_potion"
+        ],
+        "断瀑船闸": [
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "fortifier",
+          "fortifier",
+          "fortifier",
+          "fortifier",
+          "fortifier",
+          "fortifier",
+          "fortifier",
+          "ship_in_a_bottle",
+          "ship_in_a_bottle"
+        ],
+        "雾葬船坞": [
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "fysh_oil",
+          "fysh_oil",
+          "fysh_oil",
+          "fysh_oil",
+          "fysh_oil",
+          "fysh_oil",
+          "fysh_oil",
+          "ghost_in_a_jar",
+          "ghost_in_a_jar",
+          "ghost_in_a_jar"
+        ],
+        "白骨礁庭": [
+          "liquid_bronze",
+          "liquid_bronze",
+          "liquid_bronze",
+          "liquid_bronze",
+          "liquid_bronze",
+          "liquid_bronze",
+          "liquid_bronze",
+          "liquid_bronze",
+          "regen_potion",
+          "regen_potion",
+          "regen_potion",
+          "regen_potion",
+          "regen_potion",
+          "regen_potion",
+          "potion_of_binding",
+          "potion_of_binding",
+          "potion_of_binding",
+          "potion_of_binding",
+          "potion_of_binding",
+          "potion_of_binding"
+        ],
+        "水元素圣所": [
+          "ship_in_a_bottle",
+          "ship_in_a_bottle",
+          "ship_in_a_bottle",
+          "ship_in_a_bottle",
+          "fortifier",
+          "fortifier",
+          "fortifier",
+          "fortifier",
+          "regen_potion",
+          "regen_potion"
+        ],
+        "无光深渊": [
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "ashwater",
+          "fysh_oil",
+          "fysh_oil",
+          "fysh_oil",
+          "fysh_oil",
+          "ghost_in_a_jar",
+          "ghost_in_a_jar"
+        ],
+        "漩涡中心的遗迹": [
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "swift_potion",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "explosive_ampoule",
+          "potion_of_binding",
+          "potion_of_binding"
+        ]
+      },
+      "relic_pools": {
+        "": [
+          "pendulum",
+          "orichalcum",
+          "gremlin_horn"
+        ],
+        "断瀑船闸": [
+          "horn_cleat",
+          "miniature_cannon",
+          "tungsten_rod"
+        ],
+        "雾葬船坞": [
+          "captains_wheel",
+          "mercury_hourglass",
+          "tuning_fork"
+        ],
+        "白骨礁庭": [
+          "bronze_scales",
+          "ripple_basin",
+          "parrying_shield"
+        ]
+      }
+    }
+  },
+  "monsters": {
+    "sludge_spinner_weak": [
+      "淤泥旋螺",
+      39,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "two_tailed_rats_normal": [
+      "双尾鼠",
+      21,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "gremlin_merc_normal": [
+      "穿着一件大衣的两只地精",
+      80,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "toadpoles_weak": [
+      "蟾蜍蝌蚪",
+      25,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "sewer_clam_normal": [
+      "下水道蚌",
+      56,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "punch_construct_normal": [
+      "拳击构装体",
+      55,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "terror_eel_elite": [
+      "骇鳗",
+      140,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "waterfall_giant_boss": [
+      "瀑布巨兽",
+      240,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "corpse_slugs_weak": [
+      "一些噬尸蛞蝓",
+      27,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "corpse_slugs_normal": [
+      "许多噬尸蛞蝓",
+      27,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "haunted_ship_normal": [
+      "幽灵船",
+      63,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "living_fog_normal": [
+      "邪恶气体",
+      87,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "phantasmal_gardeners_elite": [
+      "花园幽灵鳗",
+      31,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "soul_fysh_boss": [
+      "灵魂异鱼",
+      211,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "seapunk_weak": [
+      "海洋混混",
+      46,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "fossil_stalker_normal": [
+      "化石追踪者",
+      53,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "seapunk_normal": [
+      "暗港野生动物",
+      87,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "cultists_normal": [
+      "邪教徒们",
+      94,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "skulking_colony_elite": [
+      "鬼祟珊瑚群",
+      75,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "lagavulin_matriarch_boss": [
+      "乐加维林族母",
+      222,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "spinner_pair": [
+      "双螺守泵",
+      78,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "jiao_duo": [
+      "幼蛟双生",
+      28,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "jiao_school": [
+      "幼蛟群",
+      56,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "twin_tide": [
+      "双生水元素",
+      74,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "twin_gloom": [
+      "双生暗元素",
+      68,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "sailor_pair": [
+      "沉舟水手",
+      38,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "wreck_crew": [
+      "夺船恶客",
+      71,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "abyss_crew": [
+      "迷航船员",
+      90,
+      [
+        5,
+        8,
+        7
+      ]
+    ],
+    "diver_pair": [
+      "失联潜队",
+      76,
+      [
+        5,
+        8,
+        7
+      ]
+    ]
+  },
+  "native_encounters": {
+    "sludge_spinner_weak": "SludgeSpinnerWeak",
+    "two_tailed_rats_normal": "TwoTailedRatsNormal",
+    "gremlin_merc_normal": "GremlinMercNormal",
+    "toadpoles_weak": "ToadpolesWeak",
+    "sewer_clam_normal": "SewerClamNormal",
+    "punch_construct_normal": "PunchConstructNormal",
+    "terror_eel_elite": "TerrorEelElite",
+    "waterfall_giant_boss": "WaterfallGiantBoss",
+    "corpse_slugs_weak": "CorpseSlugsWeak",
+    "corpse_slugs_normal": "CorpseSlugsNormal",
+    "haunted_ship_normal": "HauntedShipNormal",
+    "living_fog_normal": "LivingFogNormal",
+    "phantasmal_gardeners_elite": "PhantasmalGardenersElite",
+    "soul_fysh_boss": "SoulFyshBoss",
+    "seapunk_weak": "SeapunkWeak",
+    "fossil_stalker_normal": "FossilStalkerNormal",
+    "seapunk_normal": "SeapunkNormal",
+    "cultists_normal": "CultistsNormal",
+    "skulking_colony_elite": "SkulkingColonyElite",
+    "lagavulin_matriarch_boss": "LagavulinMatriarchBoss",
+    "spinner_pair": "SfSpinnerPair",
+    "jiao_duo": "SfJiaoDuo",
+    "jiao_school": "SfJiaoSchool",
+    "twin_tide": "SfTwinTide",
+    "twin_gloom": "SfTwinGloom",
+    "sailor_pair": "SfSailorPair",
+    "wreck_crew": "SfWreckCrew",
+    "abyss_crew": "SfAbyssCrew",
+    "diver_pair": "SfDiverPair"
+  },
+  "materials": {
+    "pitch": {
+      "name": "黑油囊",
+      "stock": "loot_pitch",
+      "art": "harbor/pitch.tres",
+      "stack": 5,
+      "source": "淤泥旋螺"
+    },
+    "rat_tendon": {
+      "name": "鼠尾筋",
+      "stock": "loot_rat_tendon",
+      "art": "harbor/rat_tendon.tres",
+      "stack": 5,
+      "source": "双尾鼠"
+    },
+    "merc_whistle": {
+      "name": "佣兵铜哨",
+      "stock": "loot_merc_whistle",
+      "art": "harbor/merc_whistle.tres",
+      "stack": 5,
+      "source": "地精佣兵、胖地精、卑鄙地精"
+    },
+    "tadpole_spine": {
+      "name": "蝌蚪背刺",
+      "stock": "loot_tadpole_spine",
+      "art": "harbor/tadpole_spine.tres",
+      "stack": 5,
+      "source": "蟾蜍蝌蚪"
+    },
+    "clam_shell": {
+      "name": "蚌壳",
+      "stock": "loot_clam_shell",
+      "art": "harbor/clam_shell.tres",
+      "stack": 5,
+      "source": "下水道蚌"
+    },
+    "piston": {
+      "name": "冲拳活塞",
+      "stock": "loot_piston",
+      "art": "harbor/piston.tres",
+      "stack": 5,
+      "source": "拳击构装体"
+    },
+    "eel_resonator": {
+      "name": "骇鳗鸣腔",
+      "stock": "loot_eel_resonator",
+      "art": "harbor/eel_resonator.tres",
+      "stack": 5,
+      "source": "骇鳗"
+    },
+    "pressure_core": {
+      "name": "冲压核心",
+      "stock": "loot_pressure_core",
+      "art": "harbor/pressure_core.tres",
+      "stack": 5,
+      "source": "瀑布巨兽"
+    },
+    "sail_mucus": {
+      "name": "蚀帆黏液",
+      "stock": "loot_sail_mucus",
+      "art": "harbor/sail_mucus.tres",
+      "stack": 5,
+      "source": "噬尸蛞蝓"
+    },
+    "keel": {
+      "name": "幽灵船龙骨",
+      "stock": "loot_keel",
+      "art": "harbor/keel.tres",
+      "stack": 5,
+      "source": "幽灵船"
+    },
+    "fog_dew": {
+      "name": "活雾凝露",
+      "stock": "loot_fog_dew",
+      "art": "harbor/fog_dew.tres",
+      "stack": 5,
+      "source": "活雾"
+    },
+    "ghost_barbel": {
+      "name": "幽鳗灯须",
+      "stock": "loot_ghost_barbel",
+      "art": "harbor/ghost_barbel.tres",
+      "stack": 5,
+      "source": "花园幽灵鳗"
+    },
+    "echo_stone": {
+      "name": "回声耳石",
+      "stock": "loot_echo_stone",
+      "art": "harbor/echo_stone.tres",
+      "stack": 5,
+      "source": "灵魂异鱼"
+    },
+    "kelp": {
+      "name": "海草",
+      "stock": "loot_kelp",
+      "art": "harbor/kelp.tres",
+      "stack": 5,
+      "source": "海洋混混"
+    },
+    "mask_shard": {
+      "name": "钙化面具残片",
+      "stock": "loot_mask_shard",
+      "art": "harbor/mask_shard.tres",
+      "stack": 5,
+      "source": "钙化邪教徒、潮湿邪教徒"
+    },
+    "fossil_claw": {
+      "name": "化石钩爪",
+      "stock": "loot_fossil_claw",
+      "art": "harbor/fossil_claw.tres",
+      "stack": 5,
+      "source": "化石追踪者"
+    },
+    "coral_marrow": {
+      "name": "珊瑚髓枝",
+      "stock": "loot_coral_marrow",
+      "art": "harbor/coral_marrow.tres",
+      "stack": 5,
+      "source": "鬼祟珊瑚群"
+    },
+    "mother_plate": {
+      "name": "族母眠甲",
+      "stock": "loot_mother_plate",
+      "art": "harbor/mother_plate.tres",
+      "stack": 5,
+      "source": "乐加维林族母"
+    },
+    "water_core": {
+      "name": "水元素核",
+      "stock": "loot_water_core",
+      "art": "harbor/water_core.tres",
+      "stack": 5,
+      "source": "水精灵、水元素、海洋之灵、漩涡生成装置"
+    },
+    "jiao_scale": {
+      "name": "蛟龙鳞",
+      "stock": "loot_jiao_scale",
+      "art": "harbor/jiao_scale.tres",
+      "stack": 5,
+      "source": "蛟龙幼体、蛟龙"
+    },
+    "jiao_meat": {
+      "name": "蛟龙肉",
+      "stock": "loot_jiao_meat",
+      "art": "harbor/jiao_meat.tres",
+      "stack": 5,
+      "source": "蛟龙幼体、蛟龙"
+    },
+    "sea_soul": {
+      "name": "海之精魄",
+      "stock": "loot_sea_soul",
+      "art": "harbor/sea_soul.tres",
+      "stack": 5,
+      "source": "海洋之灵"
+    },
+    "lumen": {
+      "name": "发光物质",
+      "stock": "loot_lumen",
+      "art": "harbor/lumen.tres",
+      "stack": 5,
+      "source": "灯笼鱼"
+    },
+    "dark_core": {
+      "name": "暗元素核",
+      "stock": "loot_dark_core",
+      "art": "harbor/dark_core.tres",
+      "stack": 5,
+      "source": "暗元素、克拉肯"
+    },
+    "orca_tooth": {
+      "name": "虎鲸牙",
+      "stock": "loot_orca_tooth",
+      "art": "harbor/orca_tooth.tres",
+      "stack": 5,
+      "source": "蕴含暗能量的虎鲸"
+    },
+    "pearl": {
+      "name": "珍珠",
+      "stock": "loot_pearl",
+      "art": "harbor/pearl.tres",
+      "stack": 5,
+      "source": "巨型贻贝"
+    },
+    "tentacle": {
+      "name": "克拉肯触须",
+      "stock": "loot_tentacle",
+      "art": "harbor/tentacle.tres",
+      "stack": 5,
+      "source": "克拉肯"
+    },
+    "broken_hook": {
+      "name": "破损的手钩",
+      "stock": "loot_broken_hook",
+      "art": "harbor/broken_hook.tres",
+      "stack": 5,
+      "source": "溺亡水手"
+    },
+    "sucker": {
+      "name": "章鱼吸盘",
+      "stock": "loot_sucker",
+      "art": "harbor/sucker.tres",
+      "stack": 5,
+      "source": "杀手章鱼"
+    },
+    "gills": {
+      "name": "不可名状的鳃",
+      "stock": "loot_gills",
+      "art": "harbor/gills.tres",
+      "stack": 5,
+      "source": "迷航的深潜者"
+    },
+    "vortex_badge": {
+      "name": "漩涡护卫纹章",
+      "stock": "loot_vortex_badge",
+      "art": "harbor/vortex_badge.tres",
+      "stack": 5,
+      "source": "漩涡护卫"
+    },
+    "dynamo": {
+      "name": "动力发生装置",
+      "stock": "loot_dynamo",
+      "art": "harbor/dynamo.tres",
+      "stack": 5,
+      "source": "漩涡生成装置"
+    }
+  },
+  "scouts": {
+    "sludge_spinner_weak": [
+      "sludge_spinner"
+    ],
+    "two_tailed_rats_normal": [
+      "two_tailed_rat"
+    ],
+    "gremlin_merc_normal": [
+      "gremlin_merc",
+      "fat_gremlin",
+      "sneaky_gremlin"
+    ],
+    "toadpoles_weak": [
+      "toadpole"
+    ],
+    "sewer_clam_normal": [
+      "sewer_clam"
+    ],
+    "punch_construct_normal": [
+      "punch_construct"
+    ],
+    "terror_eel_elite": [
+      "terror_eel"
+    ],
+    "waterfall_giant_boss": [
+      "waterfall_giant"
+    ],
+    "corpse_slugs_weak": [
+      "corpse_slug"
+    ],
+    "corpse_slugs_normal": [
+      "corpse_slug"
+    ],
+    "haunted_ship_normal": [
+      "haunted_ship"
+    ],
+    "living_fog_normal": [
+      "living_fog",
+      "gas_bomb"
+    ],
+    "phantasmal_gardeners_elite": [
+      "phantasmal_gardener"
+    ],
+    "soul_fysh_boss": [
+      "soul_fysh"
+    ],
+    "seapunk_weak": [
+      "seapunk"
+    ],
+    "fossil_stalker_normal": [
+      "fossil_stalker"
+    ],
+    "seapunk_normal": [
+      "seapunk",
+      "calcified_cultist"
+    ],
+    "cultists_normal": [
+      "calcified_cultist",
+      "damp_cultist"
+    ],
+    "skulking_colony_elite": [
+      "skulking_colony"
+    ],
+    "lagavulin_matriarch_boss": [
+      "lagavulin_matriarch"
+    ],
+    "tide_sprite": [
+      "tide_sprite"
+    ],
+    "tide_elemental": [
+      "tide_elemental"
+    ],
+    "jiao_pup": [
+      "jiao_pup"
+    ],
+    "jade_jiao": [
+      "jade_jiao"
+    ],
+    "ocean_spirit": [
+      "ocean_spirit"
+    ],
+    "lure_fish": [
+      "lure_fish"
+    ],
+    "gloom_elemental": [
+      "gloom_elemental"
+    ],
+    "umbra_orca": [
+      "umbra_orca"
+    ],
+    "abyss_mussel": [
+      "abyss_mussel"
+    ],
+    "deep_kraken": [
+      "deep_kraken"
+    ],
+    "drowned_sailor": [
+      "drowned_sailor"
+    ],
+    "cutlass_octopus": [
+      "cutlass_octopus"
+    ],
+    "lost_diver": [
+      "lost_diver"
+    ],
+    "vortex_guard": [
+      "vortex_guard"
+    ],
+    "vortex_engine": [
+      "vortex_engine"
+    ],
+    "spinner_pair": [
+      "sludge_spinner",
+      "sludge_spinner"
+    ],
+    "jiao_duo": [
+      "jiao_pup",
+      "jiao_pup"
+    ],
+    "jiao_school": [
+      "jiao_pup",
+      "jiao_pup",
+      "jiao_pup",
+      "jiao_pup"
+    ],
+    "twin_tide": [
+      "tide_elemental",
+      "tide_elemental"
+    ],
+    "twin_gloom": [
+      "gloom_elemental",
+      "gloom_elemental"
+    ],
+    "sailor_pair": [
+      "drowned_sailor",
+      "drowned_sailor"
+    ],
+    "wreck_crew": [
+      "drowned_sailor",
+      "drowned_sailor",
+      "cutlass_octopus"
+    ],
+    "abyss_crew": [
+      "drowned_sailor",
+      "cutlass_octopus",
+      "lost_diver"
+    ],
+    "diver_pair": [
+      "lost_diver",
+      "lost_diver"
+    ]
+  },
+  "scout_names": {
+    "sludge_spinner": "淤泥旋螺",
+    "two_tailed_rat": "双尾鼠",
+    "gremlin_merc": "地精佣兵",
+    "fat_gremlin": "胖地精",
+    "sneaky_gremlin": "卑鄙地精",
+    "toadpole": "蟾蜍蝌蚪",
+    "sewer_clam": "下水道蚌",
+    "punch_construct": "拳击构装体",
+    "terror_eel": "骇鳗",
+    "waterfall_giant": "瀑布巨兽",
+    "corpse_slug": "噬尸蛞蝓",
+    "haunted_ship": "幽灵船",
+    "living_fog": "活雾",
+    "gas_bomb": "气态炸弹",
+    "phantasmal_gardener": "花园幽灵鳗",
+    "soul_fysh": "灵魂异鱼",
+    "seapunk": "海洋混混",
+    "calcified_cultist": "钙化邪教徒",
+    "damp_cultist": "潮湿邪教徒",
+    "fossil_stalker": "化石追踪者",
+    "skulking_colony": "鬼祟珊瑚群",
+    "lagavulin_matriarch": "乐加维林族母",
+    "tide_sprite": "水精灵",
+    "tide_elemental": "水元素",
+    "jiao_pup": "蛟龙幼体",
+    "jade_jiao": "蛟龙",
+    "ocean_spirit": "海洋之灵",
+    "lure_fish": "灯笼鱼",
+    "gloom_elemental": "暗元素",
+    "umbra_orca": "蕴含暗能量的虎鲸",
+    "abyss_mussel": "巨型贻贝",
+    "deep_kraken": "克拉肯",
+    "drowned_sailor": "溺亡水手",
+    "cutlass_octopus": "杀手章鱼",
+    "lost_diver": "迷航的深潜者",
+    "vortex_guard": "漩涡护卫",
+    "vortex_engine": "漩涡生成装置"
+  },
+  "craft": {
+    "relic": {
+      "pendulum": {
+        "rat_tendon": 1,
+        "piston": 1
+      },
+      "orichalcum": {
+        "clam_shell": 1,
+        "jiao_scale": 1
+      },
+      "gremlin_horn": {
+        "merc_whistle": 1,
+        "orca_tooth": 1
+      },
+      "horn_cleat": {
+        "keel": 1,
+        "broken_hook": 1
+      },
+      "miniature_cannon": {
+        "piston": 1,
+        "pitch": 1
+      },
+      "tungsten_rod": {
+        "mother_plate": 1,
+        "jiao_scale": 1
+      },
+      "captains_wheel": {
+        "keel": 1,
+        "sucker": 1
+      },
+      "mercury_hourglass": {
+        "fog_dew": 1,
+        "lumen": 1
+      },
+      "tuning_fork": {
+        "eel_resonator": 1,
+        "pearl": 1
+      },
+      "bronze_scales": {
+        "tadpole_spine": 1,
+        "jiao_scale": 1
+      },
+      "ripple_basin": {
+        "clam_shell": 1,
+        "water_core": 1
+      },
+      "parrying_shield": {
+        "fossil_claw": 1,
+        "jiao_scale": 1
+      },
+      "gate_gauge": {
+        "piston": 1,
+        "lumen": 1
+      },
+      "sluice_gate": {
+        "clam_shell": 1,
+        "piston": 1
+      },
+      "steam_gun": {
+        "pressure_core": 1,
+        "broken_hook": 1
+      },
+      "drowned_bell": {
+        "eel_resonator": 1,
+        "dark_core": 1
+      },
+      "moon_sail": {
+        "sail_mucus": 1,
+        "gills": 1
+      },
+      "wake_lantern": {
+        "ghost_barbel": 1,
+        "lumen": 1
+      },
+      "reef_crown": {
+        "coral_marrow": 1,
+        "tadpole_spine": 1
+      },
+      "shell_buckler": {
+        "clam_shell": 1,
+        "pearl": 1
+      },
+      "bone_dirk": {
+        "fossil_claw": 1,
+        "orca_tooth": 1
+      },
+      "jiao_charm": {
+        "jiao_scale": 1,
+        "pearl": 1
+      },
+      "lotus_bowl": {
+        "kelp": 1,
+        "water_core": 1
+      },
+      "tide_fork": {
+        "fossil_claw": 1,
+        "water_core": 1
+      },
+      "night_veil": {
+        "gills": 1,
+        "fog_dew": 1
+      },
+      "lure_lamp": {
+        "lumen": 1,
+        "ghost_barbel": 1
+      },
+      "ink_flask": {
+        "tentacle": 1,
+        "pitch": 1
+      },
+      "eddy_compass": {
+        "vortex_badge": 1,
+        "merc_whistle": 1
+      },
+      "red_chain": {
+        "broken_hook": 1,
+        "rat_tendon": 1
+      },
+      "rotor_heart": {
+        "dynamo": 1,
+        "parts": 1
+      }
+    },
+    "potion": {
+      "swift_potion": {
+        "rat_tendon": 1,
+        "lumen": 1
+      },
+      "gamblers_brew": {
+        "merc_whistle": 1,
+        "fog_dew": 1
+      },
+      "shackling_potion": {
+        "sail_mucus": 1,
+        "sucker": 1
+      },
+      "explosive_ampoule": {
+        "pitch": 1,
+        "dynamo": 1
+      },
+      "fortifier": {
+        "clam_shell": 1,
+        "jiao_scale": 1
+      },
+      "ship_in_a_bottle": {
+        "keel": 1,
+        "water_core": 1
+      },
+      "ashwater": {
+        "sail_mucus": 1,
+        "dark_core": 1
+      },
+      "fysh_oil": {
+        "echo_stone": 1,
+        "jiao_meat": 1
+      },
+      "ghost_in_a_jar": {
+        "fog_dew": 1,
+        "gills": 1
+      },
+      "liquid_bronze": {
+        "tadpole_spine": 1,
+        "orca_tooth": 1
+      },
+      "regen_potion": {
+        "kelp": 1,
+        "jiao_meat": 1
+      },
+      "potion_of_binding": {
+        "mask_shard": 1,
+        "tentacle": 1
+      }
+    },
+    "catalysts": {
+      "pendulum": "echo_stone",
+      "orichalcum": "mother_plate",
+      "gremlin_horn": "eel_resonator",
+      "horn_cleat": "vortex_badge",
+      "miniature_cannon": "dynamo",
+      "tungsten_rod": "pressure_core",
+      "captains_wheel": "vortex_badge",
+      "mercury_hourglass": "dark_core",
+      "tuning_fork": "echo_stone",
+      "bronze_scales": "coral_marrow",
+      "ripple_basin": "sea_soul",
+      "parrying_shield": "mother_plate",
+      "gate_gauge": "pressure_core",
+      "sluice_gate": "vortex_badge",
+      "steam_gun": "dynamo",
+      "drowned_bell": "echo_stone",
+      "moon_sail": "ghost_barbel",
+      "wake_lantern": "dark_core",
+      "reef_crown": "orca_tooth",
+      "shell_buckler": "mother_plate",
+      "bone_dirk": "mask_shard",
+      "jiao_charm": "sea_soul",
+      "lotus_bowl": "sea_soul",
+      "tide_fork": "vortex_badge",
+      "night_veil": "dark_core",
+      "lure_lamp": "pearl",
+      "ink_flask": "dark_core",
+      "eddy_compass": "dynamo",
+      "red_chain": "vortex_badge",
+      "rotor_heart": "pressure_core"
+    },
+    "values": {
+      "swift_potion": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "shackling_potion": [
+        7,
+        10,
+        14,
+        18
+      ],
+      "explosive_ampoule": [
+        10,
+        15,
+        21,
+        28
+      ],
+      "ship_in_a_bottle": [
+        10,
+        14,
+        19,
+        25
+      ],
+      "fysh_oil": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ghost_in_a_jar": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "liquid_bronze": [
+        3,
+        5,
+        7,
+        10
+      ],
+      "regen_potion": [
+        5,
+        7,
+        9,
+        12
+      ],
+      "potion_of_binding": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "gamblers_brew": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fortifier": [
+        0,
+        4,
+        8,
+        12
+      ],
+      "ashwater": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "relics": {
+    "pendulum": [
+      "摆动球",
+      "每 3 回合额外抽 {n} 张牌。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "orichalcum": [
+      "奥利哈钢",
+      "回合结束时若没有格挡，获得 {n} 点格挡。",
+      [
+        6,
+        9,
+        13,
+        18
+      ]
+    ],
+    "gremlin_horn": [
+      "地精之角",
+      "每击败一名敌人，获得 {n} 点能量并抽 {n} 张牌。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "horn_cleat": [
+      "船夹板",
+      "第 2 回合开始时获得 {n} 点格挡。",
+      [
+        14,
+        19,
+        25,
+        32
+      ]
+    ],
+    "miniature_cannon": [
+      "微型大炮",
+      "升级过的攻击牌额外造成 {n} 点伤害。",
+      [
+        3,
+        4,
+        6,
+        8
+      ]
+    ],
+    "tungsten_rod": [
+      "钨合金棍",
+      "每次失去生命时少失去 {n} 点，最低为 0。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "captains_wheel": [
+      "舵盘",
+      "第 3 回合开始时获得 {n} 点格挡。",
+      [
+        18,
+        24,
+        31,
+        40
+      ]
+    ],
+    "mercury_hourglass": [
+      "水银沙漏",
+      "回合开始时对所有敌人造成 {n} 点伤害。",
+      [
+        3,
+        4,
+        6,
+        8
+      ]
+    ],
+    "tuning_fork": [
+      "音叉",
+      "每打出 10 张技能牌，获得 {n} 点格挡。",
+      [
+        7,
+        10,
+        14,
+        19
+      ]
+    ],
+    "bronze_scales": [
+      "铜质鳞片",
+      "战斗开始时获得 {n} 层荆棘。",
+      [
+        3,
+        5,
+        7,
+        10
+      ]
+    ],
+    "ripple_basin": [
+      "波纹水盆",
+      "本回合若未打出攻击牌，回合结束获得 {n} 点格挡。",
+      [
+        4,
+        6,
+        9,
+        13
+      ]
+    ],
+    "parrying_shield": [
+      "招架盾",
+      "回合结束时若格挡至少为 10，对随机敌人造成 {n} 点伤害。",
+      [
+        6,
+        9,
+        13,
+        18
+      ]
+    ]
+  },
+  "potions": {
+    "swift_potion": [
+      "迅捷药水",
+      "抽 {n} 张牌。",
+      3
+    ],
+    "gamblers_brew": [
+      "赌徒特酿",
+      "丢弃任意张手牌，再抽取相同数量的牌。",
+      0
+    ],
+    "shackling_potion": [
+      "镣铐药水",
+      "本回合所有敌人失去 {n} 点力量。",
+      7
+    ],
+    "explosive_ampoule": [
+      "爆炸安瓿",
+      "对所有敌人造成 {n} 点伤害。",
+      10
+    ],
+    "fortifier": [
+      "固化药水",
+      "将目标现有的格挡变为原来的 3 倍。",
+      0
+    ],
+    "ship_in_a_bottle": [
+      "瓶中船",
+      "获得 {n} 点格挡，下回合开始时再获得 {n} 点。",
+      10
+    ],
+    "ashwater": [
+      "灰水",
+      "消耗任意张手牌。",
+      0
+    ],
+    "fysh_oil": [
+      "异鱼之油",
+      "获得 {n} 点力量和 {n} 点敏捷。",
+      1
+    ],
+    "ghost_in_a_jar": [
+      "罐装幽灵",
+      "获得 {n} 层无实体。",
+      1
+    ],
+    "liquid_bronze": [
+      "流动铜液",
+      "获得 {n} 层荆棘。",
+      3
+    ],
+    "regen_potion": [
+      "再生药水",
+      "获得 {n} 层再生。",
+      5
+    ],
+    "potion_of_binding": [
+      "缚魂药水",
+      "给予所有敌人各 {n} 层虚弱和易伤。",
+      1
+    ]
+  },
+  "harbor_text": {
+    "pendulum": "每 3 回合额外抽 {n} 张牌。",
+    "orichalcum": "回合结束时若没有格挡，获得 {n} 点格挡。",
+    "gremlin_horn": "每击败一名敌人，获得 {n} 点能量并抽 {n} 张牌。",
+    "horn_cleat": "第 2 回合开始时获得 {n} 点格挡。",
+    "miniature_cannon": "升级过的攻击牌额外造成 {n} 点伤害。",
+    "tungsten_rod": "每次失去生命时少失去 {n} 点，最低为 0。",
+    "captains_wheel": "第 3 回合开始时获得 {n} 点格挡。",
+    "mercury_hourglass": "回合开始时对所有敌人造成 {n} 点伤害。",
+    "tuning_fork": "每打出 10 张技能牌，获得 {n} 点格挡。",
+    "bronze_scales": "战斗开始时获得 {n} 层荆棘。",
+    "ripple_basin": "本回合若未打出攻击牌，回合结束获得 {n} 点格挡。",
+    "parrying_shield": "回合结束时若格挡至少为 10，对随机敌人造成 {n} 点伤害。",
+    "swift_potion": "抽 {n} 张牌。",
+    "gamblers_brew": "丢弃任意张手牌，再抽取相同数量的牌。",
+    "shackling_potion": "本回合所有敌人失去 {n} 点力量。",
+    "explosive_ampoule": "对所有敌人造成 {n} 点伤害。",
+    "fortifier": "将目标现有的格挡变为原来的 3 倍。",
+    "ship_in_a_bottle": "获得 {n} 点格挡，下回合开始时再获得 {n} 点。",
+    "ashwater": "消耗任意张手牌。",
+    "fysh_oil": "获得 {n} 点力量和 {n} 点敏捷。",
+    "ghost_in_a_jar": "获得 {n} 层无实体。",
+    "liquid_bronze": "获得 {n} 层荆棘。",
+    "regen_potion": "获得 {n} 层再生。",
+    "potion_of_binding": "给予所有敌人各 {n} 层虚弱和易伤。"
+  },
+  "potion_extra": {
+    "gamblers_brew": "再额外抽 {n} 张牌。",
+    "fortifier": "再获得 {n} 点格挡。",
+    "ashwater": "再获得 {n} 点能量。"
+  }
+}

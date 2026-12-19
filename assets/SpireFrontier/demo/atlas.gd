@@ -54,7 +54,8 @@ func landscape():
 	layer.clip_contents=true
 	layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	v.put(layer,0,60,1440,660)
-	var art=v.texture("res://SpireFrontier/demo/art/biomes.png")
+	var columns=3 if v.g.s.map=="underdocks" else 4
+	var art=v.texture("res://SpireFrontier/demo/art/"+("harbor_biomes.png" if columns==3 else "biomes.png"))
 	if not art:return
 	for z in 7:
 		var bounds=Rect2()
@@ -82,7 +83,8 @@ func landscape():
 		sheet.texture=art
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://SpireFrontier/demo/biome_ink.gdshader")
-		mat.set_shader_parameter("tile",Vector2(z%4,int(z/4)))
+		mat.set_shader_parameter("columns",float(columns))
+		mat.set_shader_parameter("tile",Vector2(z%columns,int(z/columns)))
 		mat.set_shader_parameter("spots",points)
 		mat.set_shader_parameter("count",mini(32,revealed.size()))
 		mat.set_shader_parameter("opacity",.46 if active else .32)

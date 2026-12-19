@@ -128,7 +128,12 @@ func scenario():
 	host.s.quest="offered"
 	verify(not host.net.action("launch") and not host.net.running and host.net.remote.s.stage=="camp","no partial launch")
 	host.s.quest="search"
-	await press(host,"队长进入密林")
+	verify(host.net.action("region","underdocks"),"leader chooses harbor")
+	await settle()
+	verify(guest.s.map=="underdocks","lobby shares destination")
+	host.render()
+	await settle()
+	await press(host,"队长进入暗港")
 	await settle()
 	verify(host.s.stage=="map" and guest.s.stage=="map" and host.s.layout.nodes==guest.s.layout.nodes,"leader launches both")
 	verify(host.net.peers[1].arrived,"map acknowledgement")
@@ -168,7 +173,7 @@ func scenario():
 	guest.g.fingerprint="wrong"
 	guest.steam_invited(accounts[0])
 	await settle()
-	verify("v0.25.3" in guest.net.failure and not guest.net.live,"incompatible peer")
+	verify("v0.26.0" in guest.net.failure and not guest.net.live,"incompatible peer")
 	for u in views:u.net.stop()
 	print("LOBBY_UI_DONE failures=",failures)
 	fixture.release()

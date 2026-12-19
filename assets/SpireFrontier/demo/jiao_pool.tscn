@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[node name="JiaoPool" type="Control"]
+mouse_filter = 2
+
+[node name="Jiao" type="Marker2D" parent="."]
+position = Vector2(1440, 674)
+
+[node name="Young" type="Marker2D" parent="."]
+position = Vector2(1090, 733)

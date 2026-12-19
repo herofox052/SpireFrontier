@@ -221,5 +221,23 @@
       20
     ],
     "cell": 17
-  }
+  },
+  "gate_gauge": {"name":"红线压表","biome":"断瀑船闸","text":"第 2 回合开始时，对所有敌人造成 {n} 点水属性伤害。","power":[5,8,12,17],"cell":0,"harbor":true,"passive":true,"rect":[14,54,237,284]},
+  "sluice_gate": {"name":"逆流闸板","biome":"断瀑船闸","text":"每逢偶数回合开始时，获得 {n} 点格挡。","power":[4,6,9,12],"cell":1,"harbor":true,"passive":true,"rect":[253,67,267,256]},
+  "steam_gun": {"name":"泄压铳","biome":"断瀑船闸","text":"对生命最多的敌人造成 {n} 点水属性伤害。","power":[13,19,26,35],"cell":2,"harbor":true,"passive":false,"rect":[521,68,259,252]},
+  "drowned_bell": {"name":"哑潮钟","biome":"雾葬船坞","text":"首回合开始时，给予所有敌人 {n} 层视野受限。","power":[1,2,3,4],"cell":3,"harbor":true,"passive":true,"rect":[785,46,227,284]},
+  "moon_sail": {"name":"残月帆","biome":"雾葬船坞","text":"第 2 回合开始时，额外抽 {n} 张牌。","power":[1,2,3,4],"cell":4,"harbor":true,"passive":true,"rect":[1026,49,254,294]},
+  "wake_lantern": {"name":"引渡青灯","biome":"雾葬船坞","text":"对所有敌人造成 {n} 点暗属性伤害。","power":[5,8,12,16],"cell":5,"harbor":true,"passive":false,"rect":[1319,41,196,288]},
+  "reef_crown": {"name":"棘礁冠","biome":"白骨礁庭","text":"首回合开始时，获得 {n} 层荆棘。","power":[2,4,6,9],"cell":6,"harbor":true,"passive":true,"rect":[3,370,256,252]},
+  "shell_buckler": {"name":"眠蚌圆盾","biome":"白骨礁庭","text":"首回合开始时，获得 {n} 点格挡。","power":[7,11,16,22],"cell":7,"harbor":true,"passive":true,"rect":[264,359,251,294]},
+  "bone_dirk": {"name":"祭骨短匕","biome":"白骨礁庭","text":"对生命最少的敌人造成 {n} 点伤害，附加等同于自身格挡的伤害。","power":[6,10,14,19],"cell":8,"harbor":true,"passive":false,"rect":[530,347,211,305]},
+  "jiao_charm": {"name":"含珠蛟佩","biome":"水元素圣所","text":"首回合开始时，给予所有敌人 {n} 层潮湿。","power":[2,3,4,6],"cell":9,"harbor":true,"passive":true,"rect":[768,348,244,302]},
+  "lotus_bowl": {"name":"回澜莲盏","biome":"水元素圣所","text":"每 3 回合开始时，回复 {n} 点生命。","power":[2,3,4,5],"cell":10,"harbor":true,"passive":true,"rect":[1023,414,279,213]},
+  "tide_fork": {"name":"分潮戟","biome":"水元素圣所","text":"对所有敌人造成 {n} 点水属性伤害 2 次。","power":[3,5,7,9],"cell":11,"harbor":true,"passive":false,"rect":[1320,345,195,308]},
+  "night_veil": {"name":"鲸落眼纱","biome":"无光深渊","text":"每逢偶数回合开始时，给予所有敌人 {n} 层视野受限。","power":[1,2,3,4],"cell":12,"harbor":true,"passive":true,"rect":[2,710,259,264]},
+  "lure_lamp": {"name":"寻路灯须","biome":"无光深渊","text":"每 3 回合开始时，额外抽 {n} 张牌。","power":[1,2,3,4],"cell":13,"harbor":true,"passive":true,"rect":[273,655,222,337]},
+  "ink_flask": {"name":"深渊墨瓶","biome":"无光深渊","text":"给予所有敌人 {n} 层视野受限和 1 层虚弱。","power":[2,4,6,8],"cell":14,"harbor":true,"passive":false,"rect":[499,684,254,280]},
+  "eddy_compass": {"name":"回航罗盘","biome":"漩涡中心的遗迹","text":"第 3 回合开始时，获得 {n} 点能量。","power":[1,2,3,4],"cell":15,"harbor":true,"passive":true,"rect":[756,661,262,321]},
+  "red_chain": {"name":"赤锚链","biome":"漩涡中心的遗迹","text":"每 3 回合开始时，获得 {n} 点格挡并给予所有敌人 1 层潮湿。","power":[6,10,15,21],"cell":16,"harbor":true,"passive":true,"rect":[1019,659,253,322]},
+  "rotor_heart": {"name":"涡轮机心","biome":"漩涡中心的遗迹","text":"对所有敌人各造成 {n} 点水属性伤害和 {n} 点暗属性伤害。","power":[5,7,10,14],"cell":17,"harbor":true,"passive":false,"rect":[1277,684,258,275]}
 }

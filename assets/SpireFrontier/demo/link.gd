@@ -233,7 +233,7 @@ func publish():
 		var c=peers.get(i)
 		if not c or not c.live:continue
 		if running and c.player:send_obj({"t":"state","s":c.player.s,"roster":roster},i)
-		else:send_obj({"t":"lobby","roster":roster,"ready":c.ready,"ack":c.ack},i)
+		else:send_obj({"t":"lobby","map":game.s.map,"roster":roster,"ready":c.ready,"ack":c.ack},i)
 	if running and members().values().all(func(m):return m.s.stage=="camp"):end_session()
 
 func end_session():
@@ -637,7 +637,7 @@ func decode(d,src=0):
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
 				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
 				steam("mismatch")
-				disconnect_peer("版本或数据不同，请双方安装完整的 v0.25.3 并重启游戏")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.26.0 并重启游戏")
 				return
 			me=int(d.slot)
 			trace_step("hello matched seat="+str(me))
@@ -672,6 +672,10 @@ func decode(d,src=0):
 				receive_state(d)
 			elif d.t=="lobby":
 				if running:end_session()
+				if game.s.stage=="camp" and d.get("map") in game.world.maps and game.s.map!=d.map:
+					game.s.erase("layout")
+					game.s.map=d.map
+					changed=true
 				var ack=int(d.get("ack",0))
 				if not preparing or ack==ready_seq:
 					ready=d.get("ready",false)

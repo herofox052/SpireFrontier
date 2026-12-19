@@ -13,11 +13,14 @@ func icon(k,x,y,sz):
 	var id=k.get_slice(":",0)
 	var tile=int(v.g.world.active[id].cell)
 	var tier=v.g.grade(k)
-	var sheet=v.texture("res://SpireFrontier/demo/art/relics/relics.png")
+	var sheet=v.texture("res://SpireFrontier/demo/art/"+("harbor_relics.png" if v.g.world.active[id].get("harbor",false) else "relics/relics.png"))
 	var key="relic/%s/%d/%d"%[id,tier,sz]
 	if not v.tex_cache.has(key):
 		var ink=ShaderMaterial.new()
 		ink.shader=preload("res://SpireFrontier/demo/relic_ink.gdshader")
+		ink.set_shader_parameter("relic_sheet",sheet)
+		var rect=v.g.world.active[id].get("rect",[])
+		if rect:ink.set_shader_parameter("region",Vector4(rect[0],rect[1],rect[2],rect[3]))
 		ink.set_shader_parameter("tile",Vector2(tile%6,int(tile/6)))
 		ink.set_shader_parameter("tier",tier)
 		ink.set_shader_parameter("tint",Color(v.C[tier]))
@@ -69,6 +72,9 @@ func mount(inventory):
 		b.add_child(inner)
 		v.book=inner
 		v.icon(key,6,3,52)
+		if v.g.passive_item(key):
+			b.mouse_default_cursor_shape=Control.CURSOR_ARROW
+			continue
 		var charged=v.g.rechargeable(key)
 		var wick=flame(32,56,i,v.g.charges(key) if charged else -1)
 		cells[i]={"button":b,"flame":wick,"key":key,"charged":charged,"tip":b.tooltip_text}

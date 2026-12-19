@@ -41,7 +41,7 @@ func configure(id,span):
 	key=id
 	kind=data.style
 	px=float(span)
-	var boxes=BOX[id]
+	var boxes=data.boxes if data.has("boxes") else BOX[id]
 	ratio=px/maxf(boxes[0][2],boxes[0][3])
 	var lift=px*.19 if kind=="float" else 0.
 	anchor=Vector2(0,-lift)
@@ -152,17 +152,17 @@ func _draw():
 			draw_circle(pt,1.9,Color(.64,1.,.93,.7*sin(PI*time)),true,-1.,true)
 	if event=="":return
 	var t=clampf((elapsed-.085)/.36,0.,1.)
-	var tone=Color("65e7fa") if element=="wind" else Color("c1ff52") if element=="poison" else Color("ffdb92")
+	var tone=Color("548bff") if element=="water" else Color("c276ff") if element=="dark" else Color("65e7fa") if element=="wind" else Color("c1ff52") if element=="poison" else Color("ffdb92")
 	if event=="Attack" and t>0. and t<1.:
 		var src=Vector2(-.28,-.48)*px
-		if element=="wind":
+		if element in ["wind","water"]:
 			for j in 3:
 				var trace=PackedVector2Array()
 				for a in 18:
 					var u=a/17.
 					trace.append(src+Vector2(-2.1*t-.35*sin(PI*u)-.1*j,-.42+.78*u-.1*j)*px)
 				draw_polyline(trace,Color(tone,sin(PI*t)*(.83-.21*j)),maxf(1.,px*.022-j),true)
-		elif element=="poison":
+		elif element in ["poison","dark"]:
 			for j in 7:
 				var center=src+Vector2(-(1.65+.2*sin(j*1.7))*t,-(.6+.085*j)*t+.97*t*t)*px
 				var radius=px*(.019+.006*(j%3))

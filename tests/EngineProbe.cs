@@ -714,6 +714,41 @@ internal static class EngineProbe
         GD.Print($"SF_TEST screenshot {name} {View.GetViewport().GetTexture().GetImage().SavePng("user://"+name+".png")}");
     }
 
+    private static readonly string[] HarborPacks={"ocean_spirit","jade_jiao","jiao_school","abyss_crew","phantasmal_gardeners_elite","spinner_pair","deep_kraken","vortex_engine"};
+    private static void StartHarbor()
+    {
+        G.Call("fresh");
+        Data["map"]="underdocks";
+        Act("launch");
+        FixturePool(HarborPacks[Round]);
+        if(Round==0)Data["relics"]=new Godot.Collections.Array {"jiao_charm:0","drowned_bell:0","rotor_heart:0"};
+        if(Round==5)
+        {
+            Data["relics"]=new Godot.Collections.Array();
+            Data["bag"]=new Godot.Collections.Array {"fortifier:2","ashwater:1","gamblers_brew:3"};
+        }
+        if(Round>=6)
+        {
+            var active=G.Get("world").AsGodotDictionary()["active"].AsGodotDictionary();
+            var bag=new Godot.Collections.Array();
+            foreach(var (id,spec) in active)
+            {
+                var row=spec.AsGodotDictionary();
+                if(row.ContainsKey("harbor") && row["passive"].AsBool()==(Round==7))bag.Add(id.AsString()+":0");
+            }
+            Data["relics"]=bag;
+        }
+        if(Round==4)
+        {
+            var region=G.Call("region").AsGodotDictionary();
+            var items=new Godot.Collections.Array();
+            foreach(var id in region["relics"].AsGodotArray().Take(12))items.Add(id.AsString()+":0");
+            Data["relics"]=items;
+            Data["bag"]=region["potions"].AsGodotArray().Duplicate();
+        }
+        Act("move",1);
+    }
+
     private static readonly string[] Packs={"grove_warden","marsh_trio","twin_air","wisp_oak","wisp_bear","mawler_pair","nibbit_pair","flyconid","gale_sentinel","cyclone_engine","snapping_jaxfruit"};
     private static void StartEssences()
     {
@@ -760,6 +795,12 @@ internal static class EngineProbe
                 return;
             }
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if(Tag.StartsWith("harbor"))
+            {
+                Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
+                StartHarbor();
+                return;
+            }
             if(Tag.StartsWith("rank"))
             {
                 Data["nibbit_tooth"]=1;
@@ -1631,6 +1672,119 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag.StartsWith("harbor"))
+            {
+                var hero=player.Creature;
+                var target=state.HittableEnemies.First();
+                if(!session.IsHarbor || state.HittableEnemies.Count!=new[]{1,1,4,3,4,2,1,1}[Round])
+                    throw new Exception("harbor encounter count "+state.HittableEnemies.Count);
+                GD.Print("SF_TEST HARBOR "+HarborPacks[Round]+" "+string.Join(",",state.HittableEnemies.Select(e=>e.Name)));
+                await Capture("harbor-"+Round);
+                var models=G.Get("world").AsGodotDictionary()["native_encounters"].AsGodotDictionary();
+                foreach(var key in G.Call("region").AsGodotDictionary()["trophies"].AsGodotDictionary().Keys)
+                {
+                    var scene=models[key].AsString();
+                    var encounter=ForestLineup.Resolve(scene) ?? ModelDb.AllEncounters.First(e=>e.GetType().Name==scene);
+                    if(!encounter.AllPossibleMonsters.Any())throw new Exception("empty "+scene);
+                }
+                if(Round==5)
+                {
+                    var ctx=new ThrowingPlayerChoiceContext();
+                    await CreatureCmd.GainBlock(hero,4,ValueProp.Unpowered,null);
+                    queue.RequestEnqueue(new UsePotionAction(player.Potions.First(),hero,true));
+                    await Until(()=>player.Potions.Count()==2,"fortify");
+                    await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                    if (hero.Block!=20)throw new Exception("fortify upgrade "+hero.Block);
+                    // Bypass interactive selection for the other two bottles.
+                    var oldEnergy=pc.Energy;
+                    int oldCards=hand.Count;
+                    foreach(var item in player.Potions.ToArray())
+                        await MegaCrit.Sts2.Core.Hooks.Hook.AfterPotionUsed(state.RunState,state,item,hero);
+                    if(pc.Energy!=oldEnergy+1 || hand.Count!=oldCards+3)throw new Exception("potion bonuses");
+                    // The native spinner's first intent is not an attack. Classify
+                    // an explicit attack without rewriting its move graph.
+                    await DamageCmd.Attack(21).FromMonster(target.Monster!).WithNoAttackerAnim().Execute(null);
+                    if(hero.GetPowerAmount<SfWet>()!=1)throw new Exception("native water strike");
+                    GD.Print("SF_TEST HARBOR POTIONS PASS");
+                }
+                if(Round==6)
+                {
+                    for(int i=0;i<6;i++)
+                    {
+                        if(!session.ClickRelic(i))throw new Exception("activate "+i);
+                        await Until(()=>session.GearLeft(i)==0,"active "+i);
+                        await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                        if(session.ClickRelic(i))throw new Exception("repeat activation");
+                    }
+                    if(target.GetPowerAmount<SfWet>()!=4 || target.GetPowerAmount<SfBlind>()!=4)
+                        throw new Exception("active stacks "+target.GetPowerAmount<SfWet>()+"/"+target.GetPowerAmount<SfBlind>());
+                    GD.Print("SF_TEST HARBOR ACTIVE PASS");
+                }
+                if(Round==7)
+                {
+                    if(hero.Block!=7 || hero.GetPowerAmount<ThornsPower>()!=2 ||
+                       target.GetPowerAmount<SfBlind>()!=1 || target.GetPowerAmount<SfWet>()!=2)
+                        throw new Exception("passive opening state");
+                    for(int i=0;i<12;i++)if(session.ClickRelic(i))throw new Exception("passive activated");
+                    for(int i=0;i<2;i++)
+                    {
+                        int turn=pc.TurnNumber;
+                        queue.RequestEnqueue(new EndPlayerTurnAction(player,turn));
+                        await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","passive turn",300);
+                        await Delay(.3);
+                        GD.Print($"SF_TEST PASSIVES turn={pc.TurnNumber} block={hero.Block} cards={hand.Count} energy={pc.Energy} blind={hero.GetPowerAmount<SfBlind>()}");
+                        if(hand.Count!=6 || (i==1 && pc.Energy!=4))throw new Exception("turn bonuses");
+                    }
+                    GD.Print("SF_TEST HARBOR PASSIVE PASS");
+                }
+                if(Round==0)
+                {
+                    var ctx=new ThrowingPlayerChoiceContext();
+                    if(target.GetPowerAmount<SfWet>()!=2 || target.GetPowerAmount<SfBlind>()!=1 ||
+                        !session.GearLocked(0) || !session.GearLocked(1) || session.GearLocked(2))
+                        throw new Exception("passive slots "+target.GetPowerAmount<SfWet>()+" / "+target.GetPowerAmount<SfBlind>());
+                    if(!session.ClickRelic(2))throw new Exception("rotor click");
+                    await Until(()=>target.GetPowerAmount<SfBlind>()==2,"dual strike");
+                    await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                    if(target.GetPowerAmount<SfWet>()!=3)throw new Exception("water stacks");
+                    await CreatureCmd.GainBlock(target,11,ValueProp.Unpowered,null);
+                    if(target.Block!=6 || target.GetPowerAmount<SfWet>()!=0)throw new Exception("11 x .55 "+target.Block);
+                    int before=hero.CurrentHp;
+                    await CreatureCmd.GainBlock(hero,4,ValueProp.Unpowered,null);
+                    await DamageCmd.Attack(6).FromMonster(target.Monster!).WithHitCount(3).WithNoAttackerAnim().Execute(null);
+                    if(before-hero.CurrentHp!=8 || hero.GetPowerAmount<SfWet>()!=2 || target.GetPowerAmount<SfBlind>()!=0)
+                        throw new Exception($"three strikes lost={before-hero.CurrentHp} wet={hero.GetPowerAmount<SfWet>()} blind={target.GetPowerAmount<SfBlind>()}");
+                    await CreatureCmd.GainBlock(hero,11,ValueProp.Unpowered,null);
+                    if(hero.Block!=7 || hero.GetPowerAmount<SfWet>()!=0)throw new Exception("hero wet");
+                    await PowerCmd.Apply<SfWet>(ctx,hero,8,target,null);
+                    await CreatureCmd.GainBlock(hero,9,ValueProp.Move,null);
+                    if(hero.Block!=7 || hero.GetPowerAmount<SfWet>()!=0)throw new Exception("zero clamp");
+                    GD.Print("SF_TEST HARBOR ELEMENTS PASS");
+                }
+                if(Round==1)
+                {
+                    async Task EndTurn()
+                    {
+                        int previous=pc.TurnNumber;
+                        queue.RequestEnqueue(new EndPlayerTurnAction(player,previous));
+                        await Until(()=>pc.TurnNumber>previous && queue.CombatState.ToString()=="PlayPhase","jiao turn",300);
+                    }
+                    await EndTurn();
+                    var child=state.HittableEnemies.Single(c=>c.Monster is SfJiaoPup);
+                    if(child.GetPower<MinionPower>()==null)throw new Exception("pup is not a minion");
+                    await CreatureCmd.Kill(child,force:true);
+                    await EndTurn();
+                    await EndTurn();
+                    if(!state.HittableEnemies.Any(c=>c.Monster is SfJiaoPup && c!=child && c.GetPower<MinionPower>()!=null))
+                        throw new Exception("missing replacement");
+                    GD.Print("SF_TEST HARBOR RESUMMON PASS");
+                }
+                if(Round==4 && (player.Potions.Count()!=12 || player.Relics.Count()!=12))
+                    throw new Exception("harbor native inventory");
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if(Tag.StartsWith("oath"))
             {
                 var str=player.Creature.GetPowerAmount<StrengthPower>();
@@ -2320,6 +2474,17 @@ internal static class EngineProbe
                 if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("tier settlement");
                 GD.Print("SF_TEST TIER SETTLED");
                 view.GetTree().Quit();
+                return;
+            }
+            if(Tag.StartsWith("harbor"))
+            {
+                if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("harbor settlement");
+                if(Tag.Contains("tour") && ++Round<HarborPacks.Length)
+                {
+                    await Delay(.7);
+                    StartHarbor();
+                }
+                else {GD.Print("SF_TEST HARBOR TOUR PASS");view.GetTree().Quit();}
                 return;
             }
             if(Tag.StartsWith("essence"))

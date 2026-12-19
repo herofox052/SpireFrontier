@@ -3,6 +3,7 @@ using BaseLib.Abstracts;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -13,7 +14,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SpireFrontier;
 
-public enum ForestElement { Physical, Wind, Poison }
+public enum ForestElement { Physical, Wind, Poison, Water, Dark }
 public sealed record DamageMark(ForestElement Element, bool IsAttack);
 
 // Attach provenance to the native result. Only the explicit attack branch can
@@ -66,6 +67,21 @@ public static class ForestDamage
         finally { Relic.Value=old; }
     }
 
+    internal static string IntentElement(Creature c)
+    {
+        if(c.Monster is ForestMonster m)return m.Announced?.Element ?? "";
+        if(EngineSession.Current is not {IsHarbor:true})return "";
+        return c.Monster?.GetType().Name switch
+        {
+            "SludgeSpinner" or "Toadpole" or "SewerClam" or "PunchConstruct" or "TerrorEel" or
+            "WaterfallGiant" or "Seapunk" or "DampCultist" or "SkulkingColony" => "water",
+            "TwoTailedRat" or "GremlinMerc" or "FatGremlin" or "SneakyGremlin" or "CorpseSlug" or
+            "HauntedShip" or "LivingFog" or "GasBomb" or "PhantasmalGardener" or "SoulFysh" or
+            "CalcifiedCultist" or "FossilStalker" or "LagavulinMatriarch" => "dark",
+            _ => ""
+        };
+    }
+
     private static DamageMark Classify(Creature? target,Creature? dealer,ValueProp props,CardModel? card)
     {
         if (IsTick(target,dealer,props,card)) return new(ForestElement.Poison,false);
@@ -74,10 +90,12 @@ public static class ForestDamage
         if (attack && card==null && Relic.Value is {} item && item.Source==dealer && item.Target==target &&
             item.Element!=ForestElement.Physical) return new(item.Element,true);
         if (attack && card is ElementCard elemental) return new(elemental.Element,true);
-        if (attack && dealer?.Monster is ForestMonster m && card==null)
+        if (attack && dealer?.Monster!=null && card==null)
         {
-            string type=m.Strike!="" ? m.Strike : m.Announced?.Element ?? "";
-            if (type!="") return new(type=="wind" ? ForestElement.Wind : ForestElement.Poison,true);
+            string type=dealer.Monster is ForestMonster {Strike.Length:>0} m ? m.Strike : IntentElement(dealer);
+            if (type!="") return new(type switch {
+                "water"=>ForestElement.Water, "dark"=>ForestElement.Dark, "wind"=>ForestElement.Wind,
+                "poison"=>ForestElement.Poison, _=>ForestElement.Physical },true);
         }
         if (dealer!=null && dealer!=target && dealer.GetPowerAmount<SfMasteryPower>()>0)
             return new(ForestElement.Poison,attack);
@@ -92,11 +110,43 @@ public static class ForestDamage
         if (__result<=0 || !modifyDamageHookType.HasFlag(ModifyDamageHookType.Multiplicative) ||
             EngineSession.Current is not {} session || !ReferenceEquals((target??dealer)?.CombatState?.RunState,session.State)) return;
         var element=Classify(target,dealer,props,cardSource).Element;
-        if (element==ForestElement.Physical) return;
-        if (target?.GetPowerAmount<SfBarrierPower>()>0) { __result=0; return; }
+        if (element!=ForestElement.Physical && target?.GetPowerAmount<SfBarrierPower>()>0) { __result=0; return; }
         if (element==ForestElement.Wind) __result*=1m+.15m*(target?.GetPowerAmount<SfSway>()??0);
         if (element==ForestElement.Poison && (dealer??target?.GetPower<PoisonPower>()?.Applier) is {} source)
             __result*=1m+.01m*source.GetPowerAmount<SfMasteryPower>()+.1m*source.GetPowerAmount<SfConcentrate>();
+        // Relic bursts and poison ticks are not AttackCommands. Only a real
+        // attack consumes blindness, after all targets and hits have resolved.
+        if (props.HasFlag(ValueProp.Move) && Relic.Value==null && dealer?.GetPowerAmount<SfBlind>() is >0 and var blind)
+            __result=Math.Max(0,__result-blind);
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.ModifyBlock))]
+    private static void WetBlock(Creature target,ref decimal __result)
+    {
+        if (EngineSession.Active && target.GetPowerAmount<SfWet>() is >0 and var layers)
+            __result=decimal.Floor(Math.Max(0,__result*(1m-.15m*layers)));
+    }
+
+    // Forecasts call ModifyBlock/ModifyDamage, but never the two completion
+    // hooks. One actual block attempt consumes all Wet even when rounded to 0.
+    [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.AfterBlockGained))]
+    private static void Dry(Creature creature,ref Task __result)
+    {
+        if (EngineSession.Current is {IsReplica:false} && creature.GetPower<SfWet>() is {} wet)
+            __result=Expire(__result,wet);
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.AfterAttack))]
+    private static void ClearSight(AttackCommand command,ref Task __result)
+    {
+        if (EngineSession.Current is {IsReplica:false} && command.Attacker?.GetPower<SfBlind>() is {} blind)
+            __result=Expire(__result,blind);
+    }
+
+    private static async Task Expire(Task previous,PowerModel power)
+    {
+        await previous;
+        if(power.Owner.IsAlive && power.Owner.Powers.Contains(power)) await PowerCmd.Remove(power);
     }
 
     // Custom units carry their new values in wildlife.json. Only the native
@@ -107,7 +157,7 @@ public static class ForestDamage
     {
         if (amount>0 && __result>0 && power is StrengthPower && target?.IsEnemy==true &&
             giver.IsEnemy && giver.Monster is { IsPerformingMove:true } and not ForestMonster &&
-            EngineSession.Current is {} session && ReferenceEquals(combatState.RunState,session.State))
+            EngineSession.Current is {IsHarbor:false} session && ReferenceEquals(combatState.RunState,session.State))
             __result+=1;
     }
 
@@ -164,6 +214,8 @@ public static class ForestDamage
         if (!target.IsAlive) return;
         if (mark.IsAttack && target.CanReceivePowers)
         {
+            if (mark.Element==ForestElement.Water) await PowerCmd.Apply<SfWet>(context,target,1,source,null);
+            if (mark.Element==ForestElement.Dark) await PowerCmd.Apply<SfBlind>(context,target,1,source,null);
             if (mark.Element==ForestElement.Poison) await PowerCmd.Apply<PoisonPower>(context,target,1,source,null);
             if (mark.Element==ForestElement.Wind)
             {

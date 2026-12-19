@@ -11,7 +11,7 @@ func check(ok,msg):
 		fails+=1
 		printerr("PARTY_FAIL ",msg)
 
-func make_room():
+func make_room(destination="overgrowth"):
 	users=[]
 	for i in 4:
 		var m=Model.new()
@@ -28,6 +28,7 @@ func make_room():
 		c.ready=true
 		room.peers[i]=c
 	room.publish()
+	if destination!="overgrowth":check(room.action("region",destination),"switch destination")
 	check(room.peer_ready and room.action("launch"),"ready")
 	for m in users:
 		m.s.layout.edges.append([0,3])
@@ -93,5 +94,10 @@ func _initialize():
 	room.disconnect_peer("fixture",2)
 	check(room.running and room.live and room.members().size()==3,"survive owner loss")
 	for i in [0,1,3]:check(not users[i].s.has("assist") and users[i].s.pos==0,"return before combat")
+	make_room("underdocks")
+	for user in users:
+		check(user.s.map=="underdocks" and user.s.layout.nodes[0][0]=="旧渡口","harbor launch")
+	for seat in [3,1,2,0]:check(room.route(seat,"move",1),"reinforce harbor")
+	check(users[3].s.reinforcement.size()==3 and users[3].engine_request().map=="underdocks","harbor owner")
 	print("PARTY_DONE failures=",fails)
 	quit(1 if fails else 0)

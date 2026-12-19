@@ -11,7 +11,7 @@ func _initialize():
 	var g=Game.new()
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","setup")
 	var spec=g.world.wildlife
-	check(spec.size()==14,"14 unique enemies")
+	check(spec.size()==29,"29 unique enemies")
 	var moves=0
 	g.rng.seed=307
 	g.act("launch")

@@ -160,6 +160,7 @@ static func generate(config,seed_value):
 	for kind in config.get("biome_weights",config.weights):
 		for count in config.get("biome_weights",config.weights)[kind]:local_kinds.append(kind)
 	var suffix={"weak":"小径","normal":"谷","cache":"藏窟","rest":"营火","elite":"禁地","event":"岔路","plain":"空地"}
+	suffix=config.get("suffix",suffix)
 	var sequence={}
 	for i in 1+3*radius*(radius+1):
 		var p=points[i] if points.has(i) else free.pop_back()
@@ -187,7 +188,7 @@ static func generate(config,seed_value):
 			var key=names[rng.randi_range(0,names.size()-1)]+suffix[kind]
 			sequence[key]=sequence.get(key,0)+1
 			info=[key+" "+str(sequence[key]),kind]
-		if not config.places.has(str(i)) and r in [4,7] and rows[r].find(p)%(2*r)==0:info=[["藤桥","石阶","溪舟"][int(rows[r].find(p)/(2*r))]+"渡口 · "+str(r),"exit"]
+		if not config.places.has(str(i)) and r in [4,7] and rows[r].find(p)%(2*r)==0:info=[config.get("exits",["藤桥","石阶","溪舟"])[int(rows[r].find(p)/(2*r))]+"渡口 · "+str(r),"exit"]
 		var node=[info[0],x,y,info[1]]
 		if info.size()>2:node.append(info[2])
 		nodes.append(node)
@@ -218,6 +219,27 @@ static func generate(config,seed_value):
 			var pick=spare.pop_back() if kind=="weak" else spare.pop_front()
 			nodes[pick][3]=kind
 			nodes[pick][0]=area.names[0]+suffix[kind]
+		if area.has("elite_site"):
+			var labels={"elite":area.elite_site,"cache":area.cache_site,"weak":area.landmarks[0]}
+			var sites=area.landmarks.slice(1)
+			for i in available:
+				var kind=nodes[i][3]
+				if kind=="normal" and sites:nodes[i][0]=sites.pop_front()
+				if labels.has(kind):
+					nodes[i][0]=labels[kind]
+					labels.erase(kind)
+	if config.has("exits"):
+		var pump=false
+		for i in nodes.size():
+			if biomes[i]<0 and nodes[i][3]=="elite":
+				nodes[i][0]="废油泵房"
+				pump=true
+		if not pump:
+			for i in nodes.size():
+				if biomes[i]<0 and rings[i]>=4 and nodes[i][3]=="normal" and not config.places.has(str(i)):
+					nodes[i][0]="废油泵房"
+					nodes[i][3]="elite"
+					break
 	# A few visible sites carry the memory of a specific mentor. Preserve the
 	# existing story sites and reserve one accessible site for each mentor.
 	var echoes=config.get("echoes",[])

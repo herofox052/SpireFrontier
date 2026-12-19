@@ -4,6 +4,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
+    <!-- The local development repository uses SHA-256 object IDs. The SDK's
+         GitHub SourceLink provider only accepts 40-character revisions. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <PathMap>$(MSBuildProjectDirectory)=/src</PathMap>
     <DebugType>portable</DebugType>
     <GameData>$(STS2_GAME)\data_sts2_windows_x86_64</GameData>

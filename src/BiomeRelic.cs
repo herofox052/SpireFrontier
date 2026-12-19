@@ -16,7 +16,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SpireFrontier;
 
-internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false)
+internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bool Passive=false)
 {
     private static readonly Dictionary<string,BiomeRelic> All = Load();
     internal static bool Known(string id)=>All.ContainsKey(id);
@@ -40,16 +40,32 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false)
                 if(tier is <0 or >3)throw new InvalidDataException("Invalid relic tier");
                 var initial=spec.Recharge ? item.GetProperty("charges").GetInt32() : 1;
                 if(initial is <0 or >3)throw new InvalidDataException("Invalid initial charge");
-                slots[i]=new Charge(id,spec.Power[tier],initial,spec.Recharge);
+                slots[i]=new Charge(id,spec.Power[tier],initial,spec.Recharge,spec.Passive);
             }
             i++;
         }
         return slots;
     }
 
-    internal sealed class Charge(string id,int amount,int initial,bool rechargeable)
+    internal sealed class Charge(string id,int amount,int initial,bool rechargeable,bool passive)
     {
         public bool Rechargeable => rechargeable;
+        public bool Passive => passive;
+        private int _turns;
+
+        internal async Task StartTurn(Player player)
+        {
+            if (!passive) return;
+            int t=++_turns;
+            bool due=id switch {
+                "gate_gauge" or "moon_sail"=>t==2,
+                "eddy_compass"=>t==3,
+                "night_veil" or "sluice_gate"=>t%2==0,
+                "lotus_bowl" or "lure_lamp" or "red_chain"=>t%3==0,
+                _=>t==1
+            };
+            if (due)await Fire(player);
+        }
         public int Used;
         public int Remaining => initial-Used;
         public bool Queued;
@@ -69,6 +85,33 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false)
             }
             switch(id)
             {
+                case "gate_gauge":await Sweep(n,ForestElement.Water);break;
+                case "sluice_gate":
+                case "shell_buckler":await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
+                case "steam_gun":await Hit(foes.MaxBy(c=>c.CurrentHp)!,n,ForestElement.Water);break;
+                case "drowned_bell":
+                case "night_veil":await PowerCmd.Apply<SfBlind>(ctx,foes,n,self,null);break;
+                case "moon_sail":
+                case "lure_lamp":await CardPileCmd.Draw(ctx,n,player);break;
+                case "wake_lantern":await Sweep(n,ForestElement.Dark);break;
+                case "reef_crown":await PowerCmd.Apply<ThornsPower>(ctx,self,n,self,null);break;
+                case "bone_dirk":await Hit(foes.MinBy(c=>c.CurrentHp)!,n+self.Block);break;
+                case "jiao_charm":await PowerCmd.Apply<SfWet>(ctx,foes,n,self,null);break;
+                case "lotus_bowl":await CreatureCmd.Heal(self,n);break;
+                case "tide_fork":
+                case "rotor_heart":
+                    await Sweep(n,ForestElement.Water);
+                    await Sweep(n,id=="tide_fork"?ForestElement.Water:ForestElement.Dark);
+                    break;
+                case "ink_flask":
+                    await PowerCmd.Apply<SfBlind>(ctx,foes,n,self,null);
+                    await PowerCmd.Apply<WeakPower>(ctx,foes,1,self,null);
+                    break;
+                case "eddy_compass":await PlayerCmd.GainEnergy(n,player);break;
+                case "red_chain":
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);
+                    await PowerCmd.Apply<SfWet>(ctx,foes,1,self,null);
+                    break;
                 case "ink_lotus":
                     await PlayerCmd.GainEnergy(1,player);
                     await CardPileCmd.Draw(ctx,n,player);
@@ -155,6 +198,16 @@ internal sealed partial class EngineSession
         return counts;
     }
 
+    internal async Task StartGearTurn(Task previous,IReadOnlyList<Creature> participants)
+    {
+        await previous;
+        // Count only turns an equipped player actually takes, including late arrivals.
+        foreach (var unit in participants)
+            if (unit.Player is {} p && _gear.TryGetValue(p,out var gear))
+                foreach (var slot in gear.Values)
+                    if (unit.IsAlive && Current==this && !_leaving) await slot.StartTurn(p);
+    }
+
     internal int GearLeft(int slot)
     {
         if(Player==null || !_gear.TryGetValue(Player,out var slots) || !slots.TryGetValue(slot,out var item))
@@ -170,7 +223,7 @@ internal sealed partial class EngineSession
     internal bool GearLocked(int slot)
     {
         if(Player==null || !_gear.TryGetValue(Player,out var slots) || !slots.TryGetValue(slot,out var charge))return true;
-        return charge.Remaining<=0 || charge.Queued || (IsReplica && _mirrorSpent.Contains(slot));
+        return charge.Passive || charge.Remaining<=0 || charge.Queued || (IsReplica && _mirrorSpent.Contains(slot));
     }
 
     private bool CanActivate(Player p)
@@ -199,7 +252,7 @@ internal sealed partial class EngineSession
     private bool QueueRelic(Player p,int slot)
     {
         if(!CanActivate(p) || !_gear.TryGetValue(p,out var slots) || !slots.TryGetValue(slot,out var item) ||
-            item.Remaining<=0 || item.Queued || p.PlayerCombatState is not {} pc)return false;
+            item.Passive || item.Remaining<=0 || item.Queued || p.PlayerCombatState is not {} pc)return false;
         item.Queued=true;
         try
         {
@@ -239,4 +292,15 @@ internal sealed partial class EngineSession
 internal static class ActiveRelicTray
 {
     private static void Postfix(NRelicInventory __instance)=>EngineSession.Current?.MountGear(__instance);
+}
+
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Hooks.Hook),nameof(MegaCrit.Sts2.Core.Hooks.Hook.AfterSideTurnStart))]
+internal static class HarborRelicTurns
+{
+    private static void Postfix(ICombatState combatState,CombatSide side,IReadOnlyList<Creature> participants,ref Task __result)
+    {
+        if (side==CombatSide.Player && EngineSession.Current is {IsReplica:false} session &&
+            ReferenceEquals(combatState.RunState,session.State))
+            __result=session.StartGearTurn(__result,participants);
+    }
 }

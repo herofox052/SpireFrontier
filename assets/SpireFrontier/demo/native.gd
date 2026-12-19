@@ -157,7 +157,7 @@ func event_effect(choice):
 	if choice.has("mentor"):
 		var mentor="铁甲战士" if choice.mentor=="战士" else "静默猎手" if choice.mentor=="猎人" else choice.mentor
 		lines.append("从 3 张[color=#efc851]%s[/color]的牌中选择 1 张"%mentor)
-	return "，".join(lines)+"。"
+	return "，".join(lines)+"。" if lines else "不取走任何东西。"
 
 func event_choice(parent,choice,i,entering):
 	var face=scene("events/event_option_button")
@@ -202,7 +202,13 @@ func event_page(entering):
 	if not layout:return false
 	place(root,layout,0,-29.25,1920,1080,.75)
 	var art=layout.get_node("Portrait")
-	art.texture=v.texture("res://images/events/"+event.portrait+".png")
+	if event.has("painting"):
+		var scene_art=AtlasTexture.new()
+		scene_art.atlas=v.texture("res://SpireFrontier/demo/art/harbor_biomes.png")
+		scene_art.region=Rect2((event.painting%3)*512,int(event.painting/3)*512,512,512)
+		scene_art.filter_clip=true
+		art.texture=scene_art
+	else:art.texture=v.texture("res://images/events/"+event.portrait+".png")
 	var box=layout.get_node("VBoxContainer")
 	hide_all(box,["SharedEventLabel"])
 	var title=box.get_node("Title")
@@ -253,6 +259,15 @@ func map_view(preview=false):
 	return true
 
 func backdrop(layer):
+	if s.map=="underdocks":
+		var panel=TextureRect.new()
+		panel.texture=v.texture(g.region().back)
+		panel.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		panel.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		panel.size=Vector2(1440,810)
+		panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		layer.add_child(panel)
+		return
 	var bg=scene("backgrounds/overgrowth/overgrowth_background")
 	if not bg:return
 	place(layer,bg,720,405,0,0,.625)
@@ -456,6 +471,8 @@ func tint_attack(icon,element):
 	icon.material=ShaderMaterial.new()
 	icon.material.shader=preload("res://SpireFrontier/demo/element.gdshader")
 	icon.material.set_shader_parameter("toxin",element=="poison")
+	icon.material.set_shader_parameter("water",element=="water")
+	icon.material.set_shader_parameter("shadow",element=="dark")
 
 func combat():
 	var room=scene("rooms/combat_room")
@@ -514,6 +531,8 @@ func combat():
 	holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	holder.scale=Vector2.ONE/.75
 	var buffs=[]
+	if h.get("wet",0):buffs.append("潮湿 "+str(h.wet))
+	if h.get("blind",0):buffs.append("视野受限 "+str(h.blind))
 	if h.get("poison",0):buffs.append("中毒 "+str(h.poison))
 	if h.str+h.temp:status_icon("strength",h.str+h.temp,hero_x-125,484)
 	if h.dex+h.tempdex:status_icon("dexterity",h.dex+h.tempdex,hero_x+87,484)
@@ -618,7 +637,7 @@ func support_view():
 			root.add_child(sword)
 			tint_attack(sword,element)
 		var title=enemy.title
-		caption(enemy.intent,x-105,y-246,210,34,19,"72eaff" if element=="wind" else "c1ff74" if element=="poison" else "fcd091")
+		caption(enemy.intent,x-105,y-246,210,34,19,"76acff" if element=="water" else "d695ff" if element=="dark" else "72eaff" if element=="wind" else "c1ff74" if element=="poison" else "fcd091")
 		if v.aim==enemy.id:title="◆  "+title
 		health(x,y+42,title,enemy.hp,enemy.max,enemy.block,enemy.powers)
 		if enemy.valid:

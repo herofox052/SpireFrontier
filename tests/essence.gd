@@ -18,7 +18,8 @@ func _initialize():
 		check(g.trophy_count(roll,true)==n+1,"boss bonus")
 	check(counts==[30,30,25,10,5],"all 100 outcomes")
 	var types={}
-	for id in g.world.native_encounters:
+	for id in map.trophies:
+		check(g.world.native_encounters.has(id),"native entry "+id)
 		check(map.trophies.has(id),"drop table "+id)
 		var items=[]
 		for mat in map.trophies[id]:
@@ -52,7 +53,7 @@ func _initialize():
 		if not name in g.s.crew:g.s.crew.append(name)
 		g.s.rep[name]=g.Jobs.trade_need(name)
 	for cat in ["potion","relic"]:
-		for id in g.world.craft[cat]:
+		for id in map[cat+"s"]:
 			var potion=cat=="potion"
 			var op="brew" if potion else "forge"
 			var grades=[0,1,2,3] if potion else g.choices(id)

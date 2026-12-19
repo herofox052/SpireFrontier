@@ -926,7 +926,7 @@ func camp():
 		button(("邀请入营  ·  " if s.clue else "正在寻访  ·  ")+s.invite,45,84,309,44,diary.open.bind(1,"","invite/"+s.invite),1 if s.clue else 3,17)
 	if g.Chronicle.level(s,"捏奥")>=2 or g.Chronicle.level(s,"铁甲战士")>=1:
 		button("出发赐福",819,y,174,40,diary.departure,3,17).tooltip_text=diary.loadout()
-	button(g.region().title,1009,y,129,40,next_region,0,17)
+	button("‹  "+g.region().title+"  ›",1009,y,129,40,next_region,0,17).tooltip_text="由队长切换远征地图" if net.guest else "切换远征地图"
 	if not g.Jobs.present(s,resident):squad.ribbon()
 	squad.launch_button(1144,y-3,246,46)
 

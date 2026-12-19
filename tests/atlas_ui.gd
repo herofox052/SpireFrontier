@@ -108,6 +108,38 @@ func test():
 	g.s.event_id=6
 	ui.render()
 	await snap("event")
+	g.fresh()
+	g.s.map="underdocks"
+	g.s.quest="done"
+	g.s.relics=["gate_gauge:0","steam_gun:1","tide_fork:2","rotor_heart:3"]
+	ui.go("relics")
+	await snap("harbor-relics")
+	ui.go("")
+	ui.act("launch")
+	m=g.region()
+	g.s.charted=range(m.nodes.size())
+	g.s.seen=g.world.scout_names.keys()
+	g.s.pos=m.biomes.find(4)
+	ui.render()
+	await process_frame
+	atlas=ui.book.get_children().filter(func(n):return n.has_method("locate"))[0]
+	atlas.frame(true)
+	verify(atlas.paintings.size()==6,"harbor paintings")
+	await snap("harbor-map")
+	for z in 6:
+		for i in m.nodes.size():
+			if m.biomes[i]!=z or m.nodes[i][3]!="normal":continue
+			atlas.select(i)
+			verify(atlas.scout!=null,"harbor pool "+str(z))
+			break
+	for item in m.relics+m.potions:
+		if item in g.world.active:continue
+		var path="relic" if item in m.relics else "potion"
+		verify(ResourceLoader.exists("res://images/atlases/"+path+"_atlas.sprites/"+item+".tres"),"item art "+item)
+	g.s.stage="event"
+	g.s.event_id=19
+	ui.render()
+	await snap("harbor-event")
 	print("ATLAS_UI_DONE failures=",errors)
 	fixture.release()
 	quit(errors)

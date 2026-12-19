@@ -5,7 +5,7 @@ const I="铁甲战士"
 const H="静默猎手"
 const PEOPLE=[N,I]
 const XP=[0,16,32,48,64,80,100,120,140,160,180,205,230]
-const CATEGORIES=["密林追迹","军团遗物"]
+const CATEGORIES=["追寻猎手","军团遗物"]
 const MAX_JOBS=3
 const LEGACY_GATE=48
 # Stable native model IDs. The expedition stores only mythic copies.
@@ -325,6 +325,7 @@ static func target(g,k):
 	var s=g.s
 	if k not in s.taking or k in s.found or k in s.proven or not s.has("layout"):return -1
 	var row=story(g,k)
+	if row.get("map","overgrowth")!=s.map:return -1
 	if row.get("site") is int:return row.site
 	if row.get("site")=="echo":return g.Jobs.site(g.region(),H)
 	if not row.has("enemy"):return -1
@@ -359,7 +360,7 @@ static func entered(g,id):
 	s.hunts=[]
 	for k in s.taking:
 		var row=story(g,k)
-		if k not in s.proven and k not in s.found and row.get("enemy")==id and qualifies(g,row):s.hunts.append(k)
+		if row.get("map","overgrowth")==s.map and k not in s.proven and k not in s.found and row.get("enemy")==id and qualifies(g,row):s.hunts.append(k)
 
 static func won(g):
 	for k in g.s.get("hunts",[]):
@@ -368,12 +369,14 @@ static func won(g):
 
 static func objective_text(g,row):
 	var parts=[]
+	var destination=g.world.maps[row.get("map","overgrowth")]
+	if row.has("site") or row.has("enemy"):parts.append(destination.title)
 	if row.has("gear"):parts.append("装备「"+g.relic(row.gear)[0]+"」")
 	if row.has("potion"):parts.append("进场时背包备有"+g.world.potions[row.potion][0])
 	if row.has("card_req"):parts.append("牌组带上可用的「"+g.cname(row.card_req+":0")+"」")
 	if row.has("enemy"):parts.append("击败"+g.world.monsters[row.enemy][0])
 	if row.has("site"):
-		var where="猎人的力量回响" if row.site is String else g.region().generator.places[str(row.site)][0]
+		var where="猎人的力量回响" if row.site is String else destination.generator.places[str(row.site)][0]
 		parts.append("前往"+where+"，"+row.action)
 	if row.has("proof"):parts.append("安全带回"+row.proof)
 	return "，".join(parts)

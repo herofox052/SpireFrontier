@@ -54,7 +54,7 @@ func _initialize():
 			for id in group.ids:
 				check(id in g.world.monsters and id in g.world.native_encounters,"native mapping")
 				mapped[id]=true
-	check(mapped.size()==g.world.native_encounters.size(),"all encounters reachable")
+	check(mapped.size()==m.trophies.size(),"all encounters reachable")
 	var normal=g.encounter_pool(sample.index)
 	check(normal[0].ids.count("inklet")==2,"weighted local pool")
 	var counts={}

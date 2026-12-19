@@ -5,6 +5,7 @@ render_mode unshaded;
 // anchored while panning, and discovering more terrain never rescales it.
 uniform vec2 span;
 uniform vec2 tile;
+uniform float columns = 4.0;
 uniform int count;
 uniform vec2 spots[32];
 uniform float opacity = 0.56;
@@ -17,7 +18,7 @@ void fragment() {
 		d=(pixel-spots[k])/vec2(194.0,140.0);
 		nearest = min(nearest,dot(d,d));
 	}
-	vec2 uv=(tile+clamp(UV,vec2(0.008),vec2(0.992)))/vec2(4.0,2.0);
+	vec2 uv=(tile+clamp(UV,vec2(0.008),vec2(0.992)))/vec2(columns,2.0);
 	vec3 color=texture(TEXTURE,uv).rgb;
 	float ink = smoothstep(0.025,0.36,length(max(vec3(.97,.85,.69)-color,vec3(0.))));
 	vec2 edge = min(UV,1.0-UV);

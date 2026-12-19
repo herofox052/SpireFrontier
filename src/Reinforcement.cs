@@ -66,9 +66,9 @@ internal sealed partial class EngineSession
     {
         if (c.Monster==null || c.Monster.IsPerformingMove) return "";
         var targets=combat.Players.Select(p=>p.Creature).Where(p=>p.IsAlive).ToArray();
-        string label = (c.Monster as ForestMonster)?.Announced?.Element switch
+        string label = ForestDamage.IntentElement(c) switch
         {
-            "wind" => "风攻 ", "poison" => "毒攻 ", _ => "攻击 "
+            "water" => "水攻 ", "dark" => "暗攻 ", "wind" => "风攻 ", "poison" => "毒攻 ", _ => "攻击 "
         };
         return string.Join(" · ",c.Monster!.NextMove.Intents.Select(i=>i is AttackIntent a ?
             label+a.GetTotalDamage(targets,c) : i.IntentType.ToString() switch {
@@ -296,7 +296,7 @@ internal sealed partial class EngineSession
                                 Support.Potions.Contains(bottle))
                             {
                                 bool attack = bottle.TargetType == TargetType.AnyEnemy;
-                                if (!attack || target!=null) queue.RequestEnqueue(new UsePotionAction(bottle,attack?target:null,true));
+                                if (!attack || target!=null) queue.RequestEnqueue(new UsePotionAction(bottle,attack?target:bottle.TargetType==TargetType.AnyPlayer?Support.Creature:null,true));
                             }
                         }
                     }
@@ -316,7 +316,7 @@ internal sealed partial class EngineSession
                         powers=Powers(p.Creature),done=cm.IsPlayerReadyToEndTurn(p)}),
                     foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),
                         model=c.Monster!.Id.Entry,slot=c.SlotName,move=c.Monster.NextMove?.Id,effects=Effects(c),
-                        element=(c.Monster as ForestMonster)?.Announced?.Element ?? "",
+                        element=ForestDamage.IntentElement(c),
                         seq=(c.Monster as ForestMonster)?.MotionSerial ?? 0, motion=(c.Monster as ForestMonster)?.Motion ?? "",
                         motionElement=(c.Monster as ForestMonster)?.MotionElement ?? "",
                         title=c.Name,intent=Intent(c,combat),powers=Powers(c),hp=c.CurrentHp,max=c.MaxHp,block=c.Block,valid=c.IsHittable}),

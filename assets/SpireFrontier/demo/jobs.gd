@@ -91,7 +91,7 @@ static func invite(g,op,k):
 	if not k in INVITES or k in s.crew:return false
 	if s.quest!="done":return g.refuse("先向捏奥提交寻找铁甲战士的任务")
 	if op=="seek":
-		if k==Pathways.H:return g.refuse("请跟随捏奥的密林追迹寻找猎手")
+		if k==Pathways.H:return g.refuse("请完成捏奥的「追寻猎手」任务线")
 		if s.invite!="":return g.refuse("请先完成当前寻访")
 		s.invite=k
 		s.clue=false

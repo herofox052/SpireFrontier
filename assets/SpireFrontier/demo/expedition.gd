@@ -73,6 +73,15 @@ func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
 	world = integers(JSON.parse_string(raw))
 	if not world is Dictionary: return "地图配置无法读取"
+	var harbor_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/harbor.json")
+	var harbor=integers(JSON.parse_string(harbor_data))
+	if not harbor is Dictionary:return "暗港配置无法读取"
+	for key in harbor:
+		if key=="craft":
+			for type in harbor.craft:world.craft[type].merge(harbor.craft[type])
+		elif world.has(key):world[key].merge(harbor[key])
+		else:world[key]=harbor[key]
+	raw+=harbor_data
 	var wildlife=FileAccess.get_file_as_string("res://SpireFrontier/demo/wildlife.json")
 	world.wildlife=integers(JSON.parse_string(wildlife))
 	if not world.wildlife is Dictionary:return "密林怪物数据无法读取"
@@ -87,7 +96,7 @@ func setup(sheet):
 		var row=world.active[id]
 		if not world.local_pools.has(row.biome):world.local_pools[row.biome]=[]
 		world.local_pools[row.biome].append(id)
-		world.relics[id]=[row.name,"主动",row.power]
+		world.relics[id]=[row.name,"被动" if row.get("passive",false) else "主动",row.power]
 	var stories=FileAccess.get_file_as_string("res://SpireFrontier/demo/forest_stories.json")
 	world.story=integers(JSON.parse_string(stories))
 	if not world.story is Dictionary:return "密林委托数据无法读取"
@@ -110,7 +119,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-20/" if native_engine else "preview-20/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-21/" if native_engine else "preview-21/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -343,7 +352,7 @@ func update_kit():
 
 const Jobs=preload("res://SpireFrontier/demo/jobs.gd")
 func tracking():
-	return s.invite!="" and not s.clue and s.quest=="done"
+	return s.map=="overgrowth" and s.invite!="" and not s.clue and s.quest=="done"
 
 func objective():
 	if tracking() and s.get("layout",{}).has("rings"):return Jobs.site(region(),s.invite)
@@ -357,6 +366,7 @@ func fresh(opening=false):
 	for key in stock_keys():
 		if not s.has(key):s[key]=0
 	Chronicle.init(self)
+	remember_materials()
 
 # Regrade only the old gifted copies, never crafted or found duplicates.
 # Include the departure snapshot so field swaps stay valid after a reload.
@@ -716,12 +726,18 @@ func effect_text(k):
 		if material_id(k)=="byrd_egg":return "多尼斯异鸟掉落的藏品，可带回营地收藏。"
 		if mat.has("source"):return mat.source+"掉落"
 		return "材料    %d / %d"%[amount(k),mat.stack]
+	if k.get_slice(":",0) in world.harbor_text:
+		var value=world.potions[k][2] if world.potions.has(k) else relic_power(k)
+		var type=k.get_slice(":",0)
+		var details=world.harbor_text[type]
+		if value>0:details+=world.potion_extra.get(type,"")
+		return details.replace("{n}",str(value))
 	if world.potions.has(k) and k.get_slice(":",0)=="blood_potion":return "回复 %d%% 生命上限"%world.potions[k][2]
 	if world.potions.has(k):return world.potions[k][1]+" +"+str(int(world.potions[k][2]))
 	if k.get_slice(":",0) in Chronicle.TIDES:return Chronicle.text(k)
 	if active_item(k):
 		var row=world.active[k.get_slice(":",0)]
-		var rule="每次消耗 1 点充能" if rechargeable(k) else "每场一次"
+		var rule="被动" if passive_item(k) else "每次消耗 1 点充能" if rechargeable(k) else "每场一次"
 		return rule+" · "+row.text.replace("{n}",str(relic_power(k)))
 	if not is_card(k):
 		var id=k.get_slice(":",0)
@@ -752,6 +768,7 @@ func effect_text(k):
 
 func random_item(arr):return arr[rng.randi_range(0,arr.size()-1)]
 
+func passive_item(k):return world.active.get(k.get_slice(":",0),{}).get("passive",false)
 func active_item(k):return world.active.has(k.get_slice(":",0))
 
 # Relic keys use id:tier[:half-charges]. A plain key is a newly
@@ -814,8 +831,12 @@ func locale_at(index):
 	var z=map.biomes[index]
 	return map.generator.biomes[z].name if z>=0 else ""
 
+func local_relic_pool(zone):
+	var native=region().get("relic_pools",{}).get(zone,[])
+	return world.local_pools[zone]+native
+
 func local_drop(zone):
-	return random_item(world.local_pools[zone])+":"+str(relic_tier())
+	return random_item(local_relic_pool(zone))+":"+str(relic_tier())
 
 func trophy_relic(zone,kind):
 	if not world.local_pools.has(zone) or not LOCAL_CHANCE.has(kind):return ""
@@ -825,24 +846,30 @@ func trophy_relic(zone,kind):
 # Ordinary stories previously included five relic events out of eleven.
 # Keep echo sites independent. A local story replaces part of the relic pool.
 func roll_story(zone):
-	var local=-1
+	var local=[]
 	var prizes=[]
 	var plain=[]
 	var events=region().events
 	for i in events.size():
 		var e=events[i]
 		if e.has("biome"):
-			if e.biome==zone:local=i
+			if e.biome==zone:local.append(i)
 		elif e.choices.any(func(c):return c.has("relic")):prizes.append(i)
 		elif not e.choices.any(func(c):return c.has("mentor")):plain.append(i)
 	var roll=rng.randi_range(1,100)
-	if local>=0 and roll<=15:return local
+	if local and roll<=15:return random_item(local)
 	return random_item(prizes if roll<=33 else plain)
+
+func regional_potion(map):
+	var pools=map.get("potion_pools",{})
+	return random_item(pools.get(locale_at(s.get("pos",-1)),pools.get("",map.potions)))
 
 func relic_or_potion():
 	var t=relic_tier()
-	var eligible=region().relics.filter(func(k):return choices(k).has(t))
-	return random_item(eligible)+":"+str(t) if eligible.size() else random_item(region().potions)
+	var map=region()
+	var pools=map.get("relic_pools",{})
+	var eligible=pools.get("",map.relics).filter(func(k):return choices(k).has(t))
+	return random_item(eligible)+":"+str(t) if eligible.size() else regional_potion(map)
 
 # Native A0 odds use a per-candidate rare offset. The campaign retains this
 # even though each separate engine battle starts a transient run.
@@ -1123,7 +1150,7 @@ func cache_loot(map,zone):
 		var amount_roll=rng.randi_range(map.trophy_chances[0]+1,100)
 		merge_material(s.floor,random_item(map.cache_materials[zone]),trophy_count(amount_roll,false),-1)
 	elif roll<=map.cache_special_percent+map.cache_relic_percent:
-		s.floor.append(random_item(world.local_pools[zone])+":"+str(cache_tier(rng.randi_range(1,1000))))
+		s.floor.append(random_item(local_relic_pool(zone))+":"+str(cache_tier(rng.randi_range(1,1000))))
 	roll_plan("cache")
 
 func loot(kind,enemy_id=""):
@@ -1140,7 +1167,7 @@ func loot(kind,enemy_id=""):
 		# A successful species drop replaces the generic reward.
 		if not s.floor.is_empty():return
 		var table=map.common_battle
-		if rng.randi_range(1,100)<=table.potion_percent:s.floor.append(random_item(map.potions))
+		if rng.randi_range(1,100)<=table.potion_percent:s.floor.append(regional_potion(map))
 		else:merge_material(s.floor,random_item(table.materials),1,-1)
 		return
 	var special=trophy_relic(locale_at(s.get("pos",-1)),kind)
@@ -1151,7 +1178,7 @@ func loot(kind,enemy_id=""):
 	var weights=map.reward_weights
 	var roll=rng.randi_range(1,weights[0]+weights[1]+weights[2])
 	if roll<=weights[0]:merge_material(s.floor,"essence",2 if kind=="boss" else 1,-1)
-	elif roll<=weights[0]+weights[1]:s.floor.append(random_item(map.potions))
+	elif roll<=weights[0]+weights[1]:s.floor.append(regional_potion(map))
 	else:s.floor.append(relic_or_potion())
 	roll_plan(kind)
 
@@ -1512,12 +1539,12 @@ func make_block(key,potion):
 	var id=key.get_slice(":",0)
 	var t=grade(key)
 	if potion:
-		if not world.potions.has(key) or not region().potions.has(id):return "配方不存在"
+		if not world.potions.has(key) or not world.craft.potion.has(id):return "配方不存在"
 		if ("plan/potion/"+id) not in s.recipes:return "未研习蓝图"
 		if t>=s.bench[3]:return "需要 %d 级酿药台"%(t+1)
 		if not t and not fits(key):return "随身药水已满"
 	else:
-		if not region().relics.has(id) or key!=id+":"+str(t) or t not in choices(id):return "配方不存在"
+		if not world.craft.relic.has(id) or key!=id+":"+str(t) or t not in choices(id):return "配方不存在"
 		if t==0 and ("plan/relic/"+id) not in s.recipes:return "未研习蓝图"
 		if t>s.bench[4]:return "需要 %d 级炼金釜"%t
 	var cost=recipe_cost(key)
@@ -1742,6 +1769,7 @@ func dispatch(op,arg,who):
 			"sort":s.stash.sort()
 			"region":
 				if not world.maps.has(arg):return false
+				if s.map!=arg:s.erase("layout")
 				s.map=arg
 			_:return craft(op,arg)
 		return true
@@ -1988,6 +2016,9 @@ func guard(h,n,from_card=true):
 	if from_card and not h.guarded and power(h,"坚定"):n*=2
 	if from_card:h.guarded=true
 	if power(h,"融影"):n*=2
+	if h.get("wet",0):
+		n=floori(n*maxi(0,100-15*h.wet)/100.)
+		h.erase("wet")
 	h.block+=n
 	s.enemy.hp-=power(h,"势不可当")
 func expose(h,n):
@@ -2020,7 +2051,8 @@ func strike(h,d,hits,factor=1.,element=""):
 	if element=="" and power(h,"剧毒掌控"):element="poison"
 	if element=="poison":ratio*=1+power(h,"剧毒掌控")*.01
 	if element=="wind":ratio*=1+e.get("sway",0)*.15
-	var amount=maxi(0,floori((d+h.str+h.temp)*ratio*factor))
+	var amount=maxi(0,floori((d+h.str+h.temp)*ratio*factor)-h.get("blind",0))
+	if hits>0:h.erase("blind")
 	for j in hits:
 		if e.hp<=0:break
 		var absorbed=mini(e.get("block",0),amount)
@@ -2497,6 +2529,8 @@ func defend():
 		h.block=maxi(0,h.block-hit)
 		lose(h,damage,false)
 		if damage>0:
+			if move.get("element")=="water":h.wet=h.get("wet",0)+1
+			if move.get("element")=="dark":h.blind=h.get("blind",0)+1
 			if move.get("element")=="wind":h.wind=h.get("wind",0)+1
 			if move.get("element")=="poison":h.poison=h.get("poison",0)+1
 			if power(h,"覆甲"):buff(h,"覆甲",-1)
@@ -2632,7 +2666,7 @@ func engine_request(target=null):
 	# Only an unfinished battle from an older release can use a retired encounter.
 	if name=="" and world.reserved_encounters.has(battle.enemy.id):
 		name=world.reserved_encounters[battle.enemy.id].encounter
-	return {"escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
+	return {"map":s.map,"escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects,"blessing":s.get("loan","").get_slice(":",0)}
 
 func can_settle(receipt):

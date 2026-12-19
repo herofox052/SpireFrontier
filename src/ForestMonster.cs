@@ -49,7 +49,7 @@ public abstract class ForestEncounter<T>(RoomType type) : CustomEncounterModel(t
     public override bool IsValidForAct(ActModel act) => false;
     public override IEnumerable<MonsterModel> AllPossibleMonsters => Unit is SfGroveWarden ? [Unit,ModelDb.Monster<SfLeftSapling>(),ModelDb.Monster<SfRightSapling>()] : [Unit];
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() => [(Unit.ToMutable(), null)];
-    public List<(string,string)> Localization => new EncounterLoc(Unit.Spec.Name, "倒在了密林深处。");
+    public List<(string,string)> Localization => new EncounterLoc(Unit.Spec.Name, "倒在了远征途中。");
 }
 
 public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizationProvider
@@ -92,6 +92,14 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         {
             int next = i+1==boundary ? start : i+1;
             if (i>=boundary) rotations[i].FollowUpState = rotations[i+1==rotations.Length ? boundary : i+1];
+            else if (Key=="jade_jiao" && i>0)
+            {
+                var call = new ConditionalBranchState("CALL_"+i);
+                call.AddState(rotations[0], () => !CombatState!.Enemies.Any(c=>c.IsAlive && c.Monster is SfJiaoPup));
+                call.AddState(rotations[next], () => true);
+                states.Add(call);
+                rotations[i].FollowUpState=call;
+            }
             else if (Spec.Phase is null) rotations[i].FollowUpState = rotations[next];
             else
             {
@@ -126,6 +134,15 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         if (!Creature.IsAlive) return;
         for (int i=0; i<move.Summon; i++)
         {
+            if (Key=="jade_jiao")
+            {
+                if (!CombatState!.Enemies.Any(c=>c.IsAlive && c.Monster is SfJiaoPup))
+                {
+                    var pup=await CreatureCmd.Add<SfJiaoPup>(CombatState!,"Young");
+                    await PowerCmd.Apply<MinionPower>(new ThrowingPlayerChoiceContext(),pup,1,Creature,null);
+                }
+                break;
+            }
             string slot = $"Sapling{i+1}";
             if (i%2==0) await CreatureCmd.Add<SfLeftSapling>(CombatState!,slot);
             else await CreatureCmd.Add<SfRightSapling>(CombatState!,slot);
@@ -164,12 +181,14 @@ internal static class ForestPresentation
     [HarmonyPostfix, HarmonyPatch(typeof(NIntent),nameof(NIntent.UpdateIntent))]
     private static void Tint(NIntent __instance, AbstractIntent intent, Creature owner)
     {
-        if (owner.Monster is not ForestMonster m) return;
+        if (owner.Monster is not ForestMonster && EngineSession.Current?.IsHarbor!=true) return;
         var icon = __instance.GetNode<Sprite2D>("%Intent");
-        string tag = intent is AttackIntent ? m.Announced?.Element ?? "" : "";
+        string tag = intent is AttackIntent ? ForestDamage.IntentElement(owner) : "";
         if (tag=="") { icon.Material=null; return; }
         var fx=new ShaderMaterial { Shader=ResourceLoader.Load<Shader>(ForestMonster.ArtRoot+"element.gdshader") };
         fx.SetShaderParameter("toxin",tag=="poison");
+        fx.SetShaderParameter("water",tag=="water");
+        fx.SetShaderParameter("shadow",tag=="dark");
         icon.Material=fx;
     }
 }
