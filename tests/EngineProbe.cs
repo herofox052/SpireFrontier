@@ -138,6 +138,16 @@ internal static class EngineProbe
             if(Tag.Contains("img")){View.Call("go","net");await Capture("party20");View.Call("go","");}
             Act("launch");
             FixturePool("sylph_crown");
+            if(Tag.Contains("wide"))
+            {
+                foreach(var member in Net.Call("members").AsGodotDictionary().Values)
+                {
+                    var equipped=member.AsGodotObject().Get("s").AsGodotDictionary()["relics"].AsGodotArray();
+                    while(equipped.Count<34)equipped.Add("ink_mask:0");
+                    equipped.Add("bone_drum:0");
+                }
+                Net.Call("publish");
+            }
             if (Tag.Contains("fire"))
                 foreach(var member in Net.Call("members").AsGodotDictionary().Values)
                 {
@@ -187,15 +197,17 @@ internal static class EngineProbe
             View.Call("battle_map");
             if(View.Get("battle_chart").VariantType==Variant.Type.Nil)throw new Exception("support map");
             View.Call("close_chart");
+            int gearSlot=Tag.Contains("wide") ? 34 : 2;
             var casts=Peer==2 ? 1 : 2;
             for(int n=1;n<=casts;n++)
             {
-                if(!me.ClickRelic(2))throw new Exception("replica charge "+n);
-                await Until(()=>me.GearLeft(2)==2-n && me.Player!.Creature.GetPowerAmount<StrengthPower>()==n &&
+                if(!me.ClickRelic(gearSlot))throw new Exception("replica charge "+n);
+                await Until(()=>me.GearLeft(gearSlot)==2-n && me.Player!.Creature.GetPowerAmount<StrengthPower>()==n &&
                     Frame["ack"].AsInt32()==Net.Get("last_order").AsInt32(),"replica charge spent");
             }
-            if(casts==2 && (me.ClickRelic(2) || Frame["spentRelics"].AsInt32()!=4))throw new Exception("replica charge reused");
-            GD.Print("SF_TEST QUAD RELIC PASS "+Peer);
+            if(casts==2 && (me.ClickRelic(gearSlot) || !Frame["spentRelics"].AsGodotArray().Contains(gearSlot)))throw new Exception("replica charge reused");
+            if(Tag.Contains("wide") && (me.GearLeft(2)!=2 || me.GearLocked(2)))throw new Exception("low slot shared state");
+            GD.Print("SF_TEST QUAD RELIC PASS "+Peer+" slot="+gearSlot);
         }
         if(Peer==3 && Tag.Contains("gone"))
         {
@@ -656,7 +668,8 @@ internal static class EngineProbe
         if(Tag.Contains("quad") && Tag.Contains("gear"))
         {
             var expected=Peer==Leader ? 5 : Peer==2 ? 3 : 1;
-            string relic=Data["relics"].AsGodotArray()[2].AsString();
+            string relic=Tag.Contains("wide")
+                ? Data["vault"].AsGodotArray()[24].AsString() : Data["relics"].AsGodotArray()[2].AsString();
             if(relic!="bone_drum:0:"+expected)throw new Exception("individual charge receipt "+Peer+" "+relic);
             GD.Print($"SF_TEST BANK PASS {Peer} {relic}");
         }
@@ -1172,9 +1185,16 @@ internal static class EngineProbe
                 Data["rep"].AsGodotDictionary()["捏奥"]=230;
                 Data["charm"]=true;
                 Data["bless"]="booming_conch";
-                Data["relics"]=new Godot.Collections.Array{"neows_talisman:3","anchor:0","stone_humidifier:3"};
+                Data["relics"]=new Godot.Collections.Array{"neows_talisman:3","anchor:0","stone_humidifier:3",
+                    "ink_lotus:0","ink_mask:0","ink_shell:0","seed_heart:0","thorn_coil:0","bark_gate:0","bone_fang:0"};
                 Data["runes"]=new Godot.Collections.Array{"anchor"};
                 Act("launch");
+                if(Tag.Contains("wide"))
+                {
+                    var gear=Data["relics"].AsGodotArray();
+                    while(gear.Count<34)gear.Add("ink_mask:0");
+                    gear.Add("bone_drum:0");
+                }
                 var layout=Data["layout"].AsGodotDictionary();
                 layout["nodes"].AsGodotArray()[1].AsGodotArray()[3]="elite";
                 layout["biomes"].AsGodotArray()[1]=0;
@@ -1617,6 +1637,23 @@ internal static class EngineProbe
                 GD.Print($"SF_TEST OATH hand={hand.Count} energy={pc.Energy} block={player.Creature.Block} str={str}");
                 if(hand.Count!=7 || pc.Energy!=4 || player.Creature.Block!=10 || str!=5)
                     throw new Exception("native blessings");
+                if(Tag.Contains("wide"))
+                {
+                    var tray=View.GetTree().Root.FindChild("ExpeditionRelicScroll",true,false) as ScrollContainer;
+                    var high=tray?.FindChild("Gear_34",true,false) as Button;
+                    if(tray==null || high==null || high.Disabled)throw new Exception("missing overflow tray");
+                    tray.ScrollHorizontal=10000;
+                    await Delay(.4);
+                    if(!tray.GetGlobalRect().HasPoint(high.GetGlobalRect().GetCenter()))throw new Exception("scroll to last relic");
+                    for(int left=1;left>=0;left--)
+                    {
+                        if(!session.ClickRelic(34))throw new Exception("high activation");
+                        await Until(()=>session.GearLeft(34)==left,"high activation receipt");
+                    }
+                    if(session.ClickRelic(34) || session.GearLocked(3) || session.GearLocked(10))
+                        throw new Exception("cross-slot lock");
+                    GD.Print("SF_TEST OVERFLOW ACTIVE PASS");
+                }
                 await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
                 await CombatManager.Instance.CheckWinCondition();
                 return;
@@ -2485,6 +2522,8 @@ internal static class EngineProbe
             if(Tag.StartsWith("oath"))
             {
                 if(Stage!="loot") throw new Exception("oath return");
+                if(Tag.Contains("wide") && Data["relics"].AsGodotArray()[34].AsString()!="bone_drum:0:1")
+                    throw new Exception("high slot settlement");
                 GD.Print("SF_TEST OATH PASS");view.GetTree().Quit();return;
             }
             if(Tag.StartsWith("gear"))

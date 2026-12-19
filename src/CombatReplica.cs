@@ -219,7 +219,9 @@ internal sealed partial class EngineSession
         while(pc.TurnNumber<turn)pc.IncrementTurnNumber();
         if(newTurn && NPlayerTurnBanner.Create(combat.RoundNumber) is {} banner)room.AddChild(banner);
         pc.Energy=f.GetProperty("energy").GetInt32();
-        _mirrorSpent=f.GetProperty("spentRelics").GetInt32();
+        _mirrorSpent.Clear();
+        foreach(var slot in f.GetProperty("spentRelics").EnumerateArray())
+            _mirrorSpent.Add(slot.GetInt32());
         var used=f.GetProperty("relicUses");
         foreach(var (slot,item) in _gear[Player!])
             if(item.Rechargeable)item.Used=used[slot].GetInt32();

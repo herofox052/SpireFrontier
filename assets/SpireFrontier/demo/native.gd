@@ -117,12 +117,16 @@ func bar():
 	hot(hit("地图",1230,0,74,60,v.go.bind("route") if s.stage in ["battle","event"] else v.go.bind("help"),"查看地图" if s.stage in ["battle","event"] else "玩法"),right.get_node("Map"))
 	hot(hit("牌组",1304,0,69,60,v.go.bind("field_deck" if s.stage=="map" else "pile_deck"),"调整出战牌组" if s.stage=="map" else "查看出战牌组"),right.get_node("Deck"))
 	hot(hit("设置",1373,0,65,60,v.go.bind("pause"),"远征菜单"),right.get_node("PauseButton"))
-	for i in s.relics.size():
+	var shown=9 if s.relics.size()>10 else s.relics.size()
+	for i in shown:
 		var key=s.relics[i]
 		v.icon(key,21+i*57,72,39)
 		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("relics"),g.item_title(key)+"  "+g.relic_tip(key)),root.get_child(-2))
 		if g.rechargeable(key):v.gear_ui.flame(40+i*57,113,i,g.charges(key),true)
-	var extra=21+s.relics.size()*57
+	var extra=21+shown*57
+	if shown<s.relics.size():
+		v.button("+%d"%(s.relics.size()-shown),extra-3,72,59,39,v.go.bind("relics"),3,15).name="MoreRelics"
+		extra+=64
 	if s.get("loan",""):
 		v.icon(s.loan,extra,72,39)
 		hot(hit("赐福",extra-6,67,52,52,v.go.bind("relics"),"出发赐福    "+g.item_title(s.loan)+"  "+g.relic_tip(s.loan)),root.get_child(-2))
@@ -655,16 +659,22 @@ func support_view():
 		v.icon(k,49+i*72,37,49)
 		var b=hit(k,43+i*72,26,62,74,net.send_order.bind("potion",p.id,v.aim),g.world.potions[k][0])
 		b.disabled=not active or picking or (p.aim and v.aim<0)
-	for i in s.relics.size():
+	var slots=range(s.relics.size()).filter(func(i):return g.active_item(s.relics[i]))
+	var previous=v.begin_scroll("active_gear",37,86,614,68,ceili(slots.size()/10.)*64) if slots.size()>10 else null
+	for j in slots.size():
+		var i=slots[j]
 		var k=s.relics[i]
-		if not g.active_item(k):continue
-		v.icon(k,49+i*54,92,46)
-		var spent=(int(f.get("spentRelics",0))&(1<<i))!=0
+		var x=8+57*(j%10)+(0 if previous else 37)
+		var y=2+64*int(j/10)+(0 if previous else 86)
+		v.icon(k,x+4,y+4,46)
+		var spent=i in f.spentRelics
 		var left=g.charges(k)-f.relicUses[i] if g.rechargeable(k) else -1
-		var b=hit(k,45+i*54,88,54,54,net.send_order.bind("relic",i,-1),g.item_title(k)+"\n"+g.relic_tip(k,left))
+		var b=hit(k,x,y,54,54,net.send_order.bind("relic",i,-1),g.item_title(k)+"\n"+g.relic_tip(k,left))
+		b.mouse_filter=Control.MOUSE_FILTER_PASS
 		b.disabled=not active or picking or spent or left==0
-		if spent:v.panel(45+i*54,88,54,54,"121621bc","252525")
-		if left>=0 or not b.disabled:v.gear_ui.flame(72+i*54,138,i,left)
+		if spent:v.panel(x,y,54,54,"121621bc","252525")
+		if left>=0 or not b.disabled:v.gear_ui.flame(x+27,y+50,i,left)
+	if previous:v.book=previous
 	caption("能量   %d"%f.energy,12,573,178,62,26)
 	caption("抽牌 %d   弃牌 %d"%[f.draw,f.discard],6,648,191,36,17)
 	if picking:v.button("确认选择",1248,598,167,58,net.send_order.bind("choose"),1,21).disabled=f.count<f.min

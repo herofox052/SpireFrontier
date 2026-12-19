@@ -58,7 +58,7 @@ func _initialize():
 	check(g.act("pass") and g.s.bag.has("bone_drum:1:1"),"stowed progress idle")
 	check(g.act("field_wear",g.s.bag.find("bone_drum:1:1")),"reequip")
 	check(g.act("move",0) and g.act("exit") and g.act("camp"),"extract")
-	check(g.s.relics[2]=="bone_drum:1:1" and g.s.vault.has("grove_lamp:1"),"cross-expedition")
+	check(g.s.relics[2]=="bone_drum:1:1" and g.s.relics.has("grove_lamp:1"),"cross-expedition")
 	check(g.act("stow",2) and g.restore(JSON.stringify(g.s)) and g.act("wear",g.s.vault.find("bone_drum:1:1")),"camp swap")
 	var link=Link.new(g)
 	var pkt={"on":true,"deck":g.s.deck,"potions":g.s.potions,"crew":g.s.crew,"level":g.s.lv,"armor":0,"vault":g.s.vault.duplicate(),"relics":g.s.relics.duplicate()}
@@ -68,9 +68,10 @@ func _initialize():
 	check(not link.receive_loadout(pkt,peer),"reject invalid reserve")
 	g.s.vault=["ink_lotus:0:6","ink_lotus:0:0","ink_lotus:0:3"]
 	check(g.act("smelt","ink_lotus:0:3") and g.s.vault==["ink_lotus:0:6","ink_lotus:1"],"smelt empty copies first")
-	check(g.s.relics[2]=="bone_drum:1:1" and g.act("launch") and g.act("move",1),"second expedition")
-	check(g.engine_request().relics[2].charges==0,"no refill on deployment")
+	var slot=g.s.relics.find("bone_drum:1:1")
+	check(slot==3 and g.act("launch") and g.act("move",1),"second expedition")
+	check(g.engine_request().relics[slot].charges==0,"no refill on deployment")
 	receipt.key=g.s.battle_key
-	check(g.settle(receipt) and g.s.relics[2]=="bone_drum:1:2","restored progress")
+	check(g.settle(receipt) and g.s.relics[slot]=="bone_drum:1:2","restored progress")
 	print("CHARGES_DONE failures=",failures)
 	quit(failures)

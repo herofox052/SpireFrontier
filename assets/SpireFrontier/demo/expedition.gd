@@ -786,7 +786,7 @@ func relic_tip(k,left=-1):
 # Only a resolved battle advances equipment. Newly awarded items still
 # belong to the loot screen, and an unadmitted helper has no receipt.
 func valid_relic_uses(counts):
-	if not counts is Array or counts.size()!=FIELD_LIMIT:return false
+	if not counts is Array or counts.size()!=maxi(10,s.relics.size()):return false
 	for i in counts.size():
 		var cap=charges(s.relics[i]) if i<s.relics.size() and rechargeable(s.relics[i]) else 0
 		if not counts[i] is int or counts[i]<0 or counts[i]>cap:return false
@@ -1268,9 +1268,9 @@ func finish(win):
 	s.news=""
 	return true
 
-const RELIC_LIMIT=3
-const FIELD_LIMIT=10
-func relic_limit():return RELIC_LIMIT if s.stage in ["camp","report"] else FIELD_LIMIT
+# Only departure equipment is capped. Blessings travel separately in s.loan.
+const RELIC_LIMIT=10
+func relic_limit():return RELIC_LIMIT if s.stage in ["camp","report"] else -1
 func is_relic(k):return world.relics.has(k.get_slice(":",0)) and ":" in k
 func protected_item(k):
 	if not is_relic(k):return "@" in k
@@ -1281,8 +1281,7 @@ func protected_item(k):
 func field_relic(op,i):
 	if op=="field_wear":
 		if i<0 or i>=s.bag.size() or not is_relic(s.bag[i]):return false
-		if s.relics.size()<FIELD_LIMIT:s.relics.append(s.bag.pop_at(i))
-		else:return refuse("遗物栏已满，请先卸下一件")
+		s.relics.append(s.bag.pop_at(i))
 	else:
 		if i<0 or i>=s.relics.size():return false
 		if not fits(s.relics[i]):return refuse("背包空间不足")
@@ -1339,7 +1338,9 @@ func fire_repair(ref):
 	return true
 
 func store_extra_relics():
-	while s.relics.size()>RELIC_LIMIT:s.vault.push_front(s.relics.pop_back())
+	if s.relics.size()>RELIC_LIMIT:
+		s.vault=s.relics.slice(RELIC_LIMIT)+s.vault
+		s.relics.resize(RELIC_LIMIT)
 
 func equip(k):
 	if s.relics.size()<RELIC_LIMIT:s.relics.append(k)
@@ -1592,6 +1593,29 @@ func can_learn(id):
 		if s[world.materials[mat].stock]<costs[mat]:return false
 	return not costs.is_empty()
 
+# Cost and yield per cauldron level. Energy is a permanent camp resource,
+# independent of the current turn's combat energy.
+const ENERGY_RATES={
+	"stone":[6,5,4,3],"herb":[6,5,4,3],"ore":[4,4,3,2],
+	"essence":[2,2,1,1],"wind":[1,1,1,1]
+}
+func energy_recipe(id):
+	if id=="energy" or not world.materials.has(id):return {}
+	var lvl=s.bench[4]-1
+	var cost=ENERGY_RATES.get(id,[4,3,3,2])[lvl]
+	return {"cost":cost,"yield":[2,2,3,3][lvl] if id=="wind" else 1}
+
+func refine_energy(id):
+	var recipe=energy_recipe(id)
+	if not recipe:return refuse("不能使用这种材料")
+	var mat=world.materials[id]
+	if s[mat.stock]<recipe.cost:return refuse(mat.name+"不足")
+	remember_materials()
+	s[mat.stock]-=recipe.cost
+	s.energy+=recipe["yield"]
+	s.news=mat.name+" −%d    能量 +%d"%[recipe.cost,recipe["yield"]]
+	return true
+
 func craft(kind,arg):
 	var i=int(arg)
 	match kind:
@@ -1640,6 +1664,7 @@ func craft(kind,arg):
 		"sell_plan":return sell_plan(arg)
 		"transmute":return promote_relic(arg)
 		"forge","brew":return make_item(arg,kind=="brew")
+		"refine_energy":return refine_energy(arg)
 		"alchemy":
 			var price=6-s.bench[4]
 			if not pay(price if i==0 else 0,price if i!=0 else 0,0):return false

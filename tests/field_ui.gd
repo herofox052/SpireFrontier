@@ -384,6 +384,55 @@ func test():
 	click(Vector2(1157,398))
 	await process_frame
 	verify(ui.s.potions.count("fire_potion")==2,"brew potion")
+	ui.g.fresh()
+	ui.s.metal=6
+	ui.s.dust=4
+	ui.s.herb=1
+	ui.s.wind=2
+	ui.s.ore=12
+	ui.s.loot_fang=4
+	ui.open_work(4)
+	await snap("retort-start")
+	var change=ui.book.find_children("*","Button",true,false).filter(func(b):return b.text=="能量转化")
+	verify(change.size()==1,"conversion tab")
+	if change:
+		var tab_button=change[0]
+		click(ui.book.get_global_transform_with_canvas().affine_inverse()*(tab_button.get_global_transform_with_canvas()*(tab_button.size*.5)))
+	await snap("energy")
+	var refine=ui.book.find_child("Refine_stone",true,false)
+	verify(ui.category==2 and refine!=null and not refine.disabled,"stone option")
+	verify(ui.book.find_child("Refine_fang",true,false)!=null and ui.book.find_child("Refine_herb",true,false).disabled,"special and unaffordable")
+	if refine:
+		click(ui.book.get_global_transform_with_canvas().affine_inverse()*(refine.get_global_transform_with_canvas()*(refine.size*.5)))
+		await process_frame
+		verify(ui.s.energy==4 and ui.s.metal==0 and ui.book.find_child("Refine_stone",true,false).disabled,"one click energy")
+	ui.s.rep[ui.g.Chronicle.N]=230
+	for k in ["vajra:1","lantern:0","blood_vial:0","bag_of_preparation:0","ink_shell:0","ink_lotus:2","seed_heart:1","bone_fang:0","anchor:0"]:ui.g.equip(k)
+	ui.act("bless","booming_conch")
+	ui.go("relics")
+	await snap("ten-blessing")
+	verify(ui.book.has_node("BlessingSlot") and ui.s.relics.size()==10 and ui.pack_ui.tiles.size()==10,"blessing beyond ten")
+	click(Vector2(758,378))
+	await process_frame
+	verify(ui.s.relics.size()==9 and ui.s.vault==["anchor:0"],"tenth slot clickable")
+	ui.go("")
+	ui.act("launch")
+	for i in 21:
+		ui.s.bag.append("bone_drum:0")
+		verify(ui.g.act("field_wear",ui.s.bag.size()-1),"equip additional relic")
+	ui.render()
+	await snap("field-overflow")
+	var more=ui.book.find_child("MoreRelics",true,false)
+	verify(more!=null,"map overflow control")
+	if more:click(more.get_rect().get_center())
+	await process_frame
+	verify(ui.tab=="relics" and ui.pack_ui.tiles.size()==30,"all items accessible")
+	var inventory=ui.book.find_child("Scroll_relics",true,false)
+	inventory.scroll_vertical=10000
+	await snap("field-many")
+	click(Vector2(758,378))
+	await process_frame
+	verify(ui.s.relics.size()==29 and ui.s.bag.back()=="bone_drum:0","last row clickable")
 	print("FIELD_UI_DONE failures=",failures)
 	fixture.release()
 	quit(1 if failures else 0)

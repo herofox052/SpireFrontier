@@ -64,6 +64,7 @@ var battle_chart
 var use_gear:Callable
 var gear_state:Callable
 var gear_left:Callable
+var gear_locked:Callable
 var card_trail:Callable
 var pending_origin=null
 var diary=preload("res://SpireFrontier/demo/forest_menu.gd").new(self)
@@ -581,7 +582,7 @@ func act(op,arg=""):
 		checkpoint()
 	# We redraw below. Avoid rebuilding the entire card collection next frame.
 	net.changed=false
-	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","charm","bless","rune","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","transmute","study_plan","sell_plan","smelt","alchemy","repair","fire_repair"]:notice=s.news
+	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","charm","bless","rune","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","transmute","study_plan","sell_plan","smelt","alchemy","refine_energy","repair","fire_repair"]:notice=s.news
 	if ok and op=="equip_kit":page=0
 	if ok and op=="fuse":
 		tab=fusion_from
@@ -589,7 +590,7 @@ func act(op,arg=""):
 	if ok and op in ["seek","invite","cancel_seek"]:
 		wanted=""
 		card_scroll.erase("journal")
-	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","bless","charm","rune","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","transmute","study_plan","sell_plan","smelt","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
+	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","bless","charm","rune","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","transmute","study_plan","sell_plan","smelt","brew","alchemy","refine_energy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
 		if not upgrading:sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
@@ -1589,9 +1590,41 @@ func open_cauldron(ref):
 	district=1
 	open_work(4,ref)
 
+func energy_table():
+	var ids=g.ENERGY_RATES.keys()
+	for id in g.world.materials:
+		if id!="energy" and id not in g.ENERGY_RATES and g.knows_material(id):ids.append(id)
+	panel(453,265,912,438)
+	tx("能量转化",489,280,294,48,24,GOLD)
+	material_icon("energy",1080,284,38)
+	tx("库存   "+str(s.energy),1128,280,191,48,19,TEAL)
+	var previous=begin_scroll("energy",473,341,878,346,ids.size()*68)
+	for j in ids.size():
+		var id=ids[j]
+		var mat=g.world.materials[id]
+		var recipe=g.energy_recipe(id)
+		var owned=s[mat.stock]
+		var enough=owned>=recipe.cost
+		var y=j*68
+		panel(1,y+1,849,61,"193944" if enough else "122831","4d686a" if enough else "263d46",9)
+		material_icon(id,16,y+10,43)
+		tx(mat.name,71,y+2,218,57,17,IVORY if enough else DIM)
+		tx("库存 "+str(owned),294,y+2,133,57,16,DIM if enough else RED)
+		tx("消耗 %d   →"%recipe.cost,423,y+2,110,57,17,IVORY if enough else DIM)
+		material_icon("energy",537,y+14,35)
+		tx("× %d"%recipe["yield"],580,y+2,66,57,18,GOLD)
+		var b=button("转化" if enough else "材料不足",666,y+8,160,45,act.bind("refine_energy",id),3,17)
+		b.name="Refine_"+id
+		b.mouse_filter=Control.MOUSE_FILTER_PASS
+		b.disabled=not enough
+	book=previous
+
 func cauldron(n):
-	button("精华萃取",606,173,217,46,production_tab.bind(0),1 if category==0 else 0)
-	button("遗物炼金",837,173,217,46,production_tab.bind(1),1 if category==1 else 0)
+	for i in 3:
+		button(["精华萃取","遗物炼金","能量转化"][i],606+231*i,173,217,46,production_tab.bind(i),1 if category==i else 0)
+	if category==2:
+		energy_table()
+		return
 	if category==0:
 		panel(453,265,912,438)
 		tx("精华萃取",510,325,785,59,29,GOLD)
@@ -1706,7 +1739,7 @@ func guide():
 	["准备","先向涅奥复命，打开任务簿追踪猎人。普通委托同时可接三份，安全撤离会刷新未接取的委托。"],
 	["探索","周围两圈为当前视野，见过的地点和道路会留在地图上。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色的回响可领悟角色卡牌。"],
 	["战斗",("悬停查看可能出现的敌人，未见过的敌人显示为未知。每次经过都要战斗，独自进入时重抽。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
-	["带回物资","点击奖励收入行囊。材料撤离后入库。行囊可对照库存。出发限三件遗物，途中可装十件。"],
+	["带回物资","点击奖励收入行囊。材料撤离后入库。行囊可对照库存。出发可装备十件遗物，赐福另计。野外装备不限数量。"],
 	["失败代价","阵亡或放弃会失去随身遗物、行囊物品和无归火的牌。安全箱内的物品照常送回营地。涅奥声望 1 级解锁安全箱。"],
 	["多人远征",("各自探索。进入同伴正在战斗的地点，在下个常规回合加入。点敌人选目标，全员结束回合后敌人行动。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]
 	for i in help.size():

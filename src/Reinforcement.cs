@@ -302,7 +302,7 @@ internal sealed partial class EngineSession
                     }
                 }
                 var frame = JsonSerializer.Serialize(new {
-                    spentRelics=battle.SpentMask(Support), relicUses=battle.RelicUses(Support),
+                    spentRelics=battle.SpentSlots(Support), relicUses=battle.RelicUses(Support),
                     key=_key, ack=_ack, turn=pc.TurnNumber, round=combat.RoundNumber, energy=pc.Energy, active,
                     scene=_encounterName, firstFx=_startFx, firstHit=_startHit, impacts=battle._impacts, fx=battle._cues, phase=queue.CombatState.ToString(), piles=battle.Piles(pc),
                     rng=State!.Rng.ToSerializable().Rngs.ToDictionary(r=>r.Key.ToString(),r=>r.Value.counter),

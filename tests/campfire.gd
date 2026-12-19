@@ -51,7 +51,7 @@ func _initialize():
 	check(g.restore(JSON.stringify(g.s)) and g.s.stash==["FeralBite:3~5","Backflip:1~2+"],"old wear")
 	g.s.relics=["anchor:0","blood_vial:1","lantern:0"]
 	g.s.vault=["vajra:0"]
-	check(g.relic_limit()==3 and g.act("launch") and g.relic_limit()==10,"slots")
+	check(g.relic_limit()==10 and g.act("launch") and g.relic_limit()==-1,"slots")
 	g.s.bag.append_array(["vajra:1","anchor:2","strawberry:1"])
 	check(not g.act("field_wear",0) and g.act("field_wear",2) and g.s.relics.size()==4,"four equipped")
 	check(g.act("field_wear",2) and g.s.relics[4]=="anchor:2" and g.bonus("初始格挡")==19,"stacked relics")
@@ -61,7 +61,7 @@ func _initialize():
 	var field=JSON.stringify(g.s)
 	check(g.act("abandon") and g.s.relics.is_empty() and g.s.vault==["vajra:0"],"defeat")
 	check(g.restore(field) and g.act("move",4) and g.act("move",0) and g.act("exit"),"escape")
-	check(g.s.relics.size()==3 and "anchor:2" in g.s.vault and "vajra:1" in g.s.relics and "vajra:0" in g.s.vault and "strawberry:1" in g.s.vault and "anchor:0" in g.s.vault,"overflow by slot")
+	check(g.s.relics.size()==6 and "anchor:2" in g.s.relics and "vajra:1" in g.s.relics and g.s.vault==["vajra:0"] and "strawberry:1" in g.s.relics and "anchor:0" in g.s.relics,"retain equipped and fill empty slots")
 	g.act("camp")
 	check(g.act("launch") and g.act("move",1),"native scouting")
 	var sight=["nibbit","axe_ruby_raider","bogus"]

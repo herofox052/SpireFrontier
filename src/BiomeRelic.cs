@@ -33,7 +33,6 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false)
         int i=0;
         foreach(var item in request.GetProperty("relics").EnumerateArray())
         {
-            if(i>=10)throw new InvalidDataException("Too many expedition relics");
             var id=item.GetProperty("id").GetString()!;
             if(All.TryGetValue(id,out var spec))
             {
@@ -137,14 +136,20 @@ internal sealed partial class EngineSession
 {
     // Keyed by player and equipment index. Duplicate items never share charges.
     private readonly Dictionary<Player,Dictionary<int,BiomeRelic.Charge>> _gear=new();
-    private int _mirrorSpent;
-    private void RegisterGear(Player p,JsonElement request)=>_gear[p]=BiomeRelic.Equipped(request);
+    private readonly Dictionary<Player,int> _equipmentSize=new();
+    private readonly HashSet<int> _mirrorSpent=new();
+    private void RegisterGear(Player p,JsonElement request)
+    {
+        _gear[p]=BiomeRelic.Equipped(request);
+        _equipmentSize[p]=request.GetProperty("relics").GetArrayLength();
+    }
 
     // Snapshot and settlement share the same per-slot use counters. Only
     // equipment with persistent charges needs to report its consumption.
     private int[] RelicUses(Player p)
     {
-        var counts=new int[10];
+        // Preserve the ten-entry minimum of receipts saved by older builds.
+        var counts=new int[Math.Max(10,_equipmentSize.GetValueOrDefault(p))];
         if(_gear.TryGetValue(p,out var slots))
             foreach(var (i,c) in slots)if(c.Rechargeable)counts[i]=c.Used;
         return counts;
@@ -157,12 +162,15 @@ internal sealed partial class EngineSession
         return item.Remaining;
     }
 
-    private int SpentMask(Player p)
+    private int[] SpentSlots(Player p) => _gear.TryGetValue(p,out var slots)
+        ? slots.Where(pair=>pair.Value.Remaining<=0 || pair.Value.Queued)
+            .Select(pair=>pair.Key).Order().ToArray()
+        : [];
+
+    internal bool GearLocked(int slot)
     {
-        int mask=0;
-        if(_gear.TryGetValue(p,out var slots))
-            foreach(var (i,c) in slots)if(c.Remaining<=0 || c.Queued)mask|=1<<i;
-        return mask;
+        if(Player==null || !_gear.TryGetValue(Player,out var slots) || !slots.TryGetValue(slot,out var charge))return true;
+        return charge.Remaining<=0 || charge.Queued || (IsReplica && _mirrorSpent.Contains(slot));
     }
 
     private bool CanActivate(Player p)
@@ -180,14 +188,12 @@ internal sealed partial class EngineSession
         if(Player==null || !_entered || _leaving || IsPrologue)return -1;
         bool active=IsReplica ? ReplicaReady && _activeReplica : CanActivate(Player);
         if(NModalContainer.Instance?.OpenModal!=null)active=false;
-        return (IsReplica?_mirrorSpent:SpentMask(Player)) | (active?1024:0);
+        return active ? 1 : 0;
     }
 
     internal bool ClickRelic(int slot)
     {
-        var state=GearState();
-        if(Player==null || state<0 || (state & 1024)==0 || slot is <0 or >=10 ||
-           (state & (1<<slot))!=0 || GearLeft(slot)<=0)return false;
+        if(Player==null || GearState()!=1 || GearLocked(slot))return false;
         return IsReplica ? _overlay.Call("replica_order","relic",slot,-1).AsBool() : QueueRelic(Player,slot);
     }
     private bool QueueRelic(Player p,int slot)
@@ -204,7 +210,7 @@ internal sealed partial class EngineSession
     }
 
     // Engine sessions are local runs. Only the battle owner executes actions.
-    // Peers transmit an index and get authoritative charge bits in the next frame.
+    // Peers transmit an index and get authoritative per-slot availability in the next frame.
     private sealed class Activate(EngineSession session,Player player,BiomeRelic.Charge item,int turn) : GameAction
     {
         public override ulong OwnerId=>player.NetId;

@@ -40,6 +40,17 @@ func flame(x,y,seed,points=-1,resting=false):
 func mount(inventory):
 	cells.clear()
 	var prev=v.book
+	var tray=inventory
+	if v.s.relics.filter(v.g.active_item).size()>10:
+		var scroll=ScrollContainer.new()
+		scroll.name="ExpeditionRelicScroll"
+		scroll.custom_minimum_size=Vector2(670,88)
+		scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+		inventory.add_child(scroll)
+		tray=HBoxContainer.new()
+		tray.add_theme_constant_override("separation",3)
+		scroll.add_child(tray)
 	for i in v.s.relics.size():
 		var key=v.s.relics[i]
 		if not v.g.active_item(key):continue
@@ -50,7 +61,8 @@ func mount(inventory):
 		b.focus_mode=Control.FOCUS_NONE
 		b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 		b.tooltip_text=v.g.item_title(key)+"\n"+v.g.describe(key)
-		inventory.add_child(b)
+		tray.add_child(b)
+		if tray!=inventory:b.mouse_filter=Control.MOUSE_FILTER_PASS
 		var inner=Control.new()
 		inner.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		inner.pivot_offset=Vector2(32,32)
@@ -75,13 +87,13 @@ func trigger(i):
 func refresh():
 	if cells.is_empty() or not v.gear_state.is_valid():return
 	var state=v.gear_state.call()
-	var enabled=state>=0 and (state&1024)!=0 and not is_instance_valid(v.battle_chart)
+	var enabled=state==1 and not is_instance_valid(v.battle_chart)
 	if v.replica!="" and (v.net.frame.get("ack",-1)!=v.net.last_order or v.mirror_picks!=""):enabled=false
 	for i in cells:
 		var cell=cells[i]
 		var b=cell.button
 		if not is_instance_valid(b):continue
-		var locked=state>=0 and (state&(1<<i))!=0
+		var locked=state>=0 and v.gear_locked.is_valid() and v.gear_locked.call(i)
 		var remaining=v.gear_left.call(i) if cell.charged else -1
 		var empty=remaining==0 if cell.charged else locked
 		b.disabled=empty or locked or not enabled

@@ -32,6 +32,9 @@ func _initialize():
 		var g=Model.new()
 		g.native_engine=true
 		g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+		g.s.rep[g.Chronicle.N]=230
+		for k in 9:g.equip("lantern:0")
+		check(g.act("bless","booming_conch"),"select independent blessing")
 		var net=Link.new(g)
 		net.transport=pipe.bind(i)
 		clients.append(net)
@@ -48,6 +51,7 @@ func _initialize():
 	check(hub.action("launch"),"launch")
 	cycle()
 	check(clients.all(func(c):return c.roster.size()==4 and c.game.s.stage=="map"),"map all")
+	check(clients.all(func(c):return c.game.s.relics.size()==10 and c.game.s.loan=="booming_conch:3"),"full equipment plus blessing on every client")
 	clients[1].action("move",1)
 	cycle()
 	for i in [0,2,3]:clients[i].action("move",1)
@@ -60,7 +64,7 @@ func _initialize():
 	var owner=clients[1]
 	var key=owner.game.s.battle_key
 	var player={"done":false,"hp":20,"max":30,"powers":"","block":0}
-	var body={"relicUses":[0,0,0,0,0,0,0,0,0,0],"key":key,"scene":owner.game.world.native_encounters.values()[0],"turn":1,"round":2,"energy":3,
+	var body={"spentRelics":[],"relicUses":[0,0,0,0,0,0,0,0,0,0],"key":key,"scene":owner.game.world.native_encounters.values()[0],"turn":1,"round":2,"energy":3,
 		"done":false,"active":true,"enemy":false,"team":[player,player,player,player],"foes":[],"hand":[],
 		"potions":[],"pick":[],"min":0,"max":0,"count":0,"choice":0,"ack":0,"rng":{},"draw":0,"discard":0,
 		"piles":[],"fx":[{"seq":1,"kind":"anim","layer":0,"args":[1,"Attack",""]}],"impacts":[],"padding":"x".repeat(2048)}

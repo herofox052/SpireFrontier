@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf25-3"
+const PROTOCOL="sf25-3-field"
 const INVITE_MS=300000
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
@@ -564,7 +564,12 @@ func usable_frame(f):
 	for e in f.foes:
 		if not e.get("id") is int or not e.get("name") is String or not e.get("title") is String or not e.get("intent") is String or not e.get("valid") is bool:return false
 	if not game.valid_relic_uses(f.get("relicUses")):return false
-	if not f.get("spentRelics",0) is int or f.get("spentRelics",0) not in range(1024):return false
+	var spent=f.get("spentRelics")
+	if not spent is Array or spent.size()>game.s.relics.size():return false
+	var last=-1
+	for slot in spent:
+		if not slot is int or slot<=last or slot>=game.s.relics.size() or not game.active_item(game.s.relics[slot]):return false
+		last=slot
 	for p in f.potions:
 		if not p.get("id") is int or p.id<0 or p.id>=game.s.bag.size() or not game.world.potions.has(game.s.bag[p.id]) or not p.get("aim") is bool:return false
 	for c in f.hand+f.pick:

@@ -48,12 +48,21 @@ func attach(view):
 		var used=s.relics.size() if relics else g.occupied()
 		var top="已装备" if relics else "随身药水" if base else "随身物品"
 		v.tx(top,128,188,209,46,21,v.GOLD)
-		v.tx("%d  /  %d"%[used,total],632,188,201,46,19,v.TEAL if used<total else v.GOLD,2)
+		if relics:
+			var gift=g.Chronicle.tide_key(s.bless) if base and s.bless else s.get("loan","")
+			if gift:
+				v.panel(287,188,350,42,"302540","9975af",10).name="BlessingSlot"
+				v.icon(gift,301,192,34)
+				v.tx("额外赐福   ·   "+g.item_title(gift),348,188,278,42,16,"edceff")
+				var tip=Control.new()
+				tip.tooltip_text=g.describe(gift)
+				v.put(tip,287,188,350,42)
+		v.tx("不限   ·   %d 件"%used if total<0 else "%d  /  %d"%[used,total],632,188,201,46,19,v.TEAL if total<0 or used<total else v.GOLD,2)
 		v.panel(128,239,704,5,"253b46","253b46",2)
-		if used:v.panel(128,239,maxf(3,704.*minf(1.,float(used)/total)),5,"ebbe78" if relics else "69cfbe","6da3a5",2)
+		if used and total>0:v.panel(128,239,maxf(3,704.*minf(1.,float(used)/total)),5,"ebbe78" if relics else "69cfbe","6da3a5",2)
 		var list=s.relics if relics else g.contents()
 		var extra=base or relics
-		section("relics" if relics else "potions" if base else "bag",list,252 if relics else 265,172 if relics else 157 if extra else 397,5 if relics and not base else 8,g.relic_limit() if relics else 0)
+		section("relics" if relics else "potions" if base else "bag",list,252 if relics else 265,172 if relics else 157 if extra else 397,5 if relics else 8,g.RELIC_LIMIT if relics and base else 0)
 		if extra:
 			v.ornament(483,427,694)
 			v.tx(("遗物收藏" if base else "背包遗物") if relics else "药水储备",128,442,260,39,19,v.GOLD)
@@ -177,7 +186,7 @@ func inspect(i):
 				for key in copies:combined+=g.relic_power(key)
 				text+="\n已装备 %d 件   ·   合计 +%d"%[copies.size(),combined]
 		if mat:
-			var tips={"stone":"升级设施、修复卡牌","herb":"酿制药水、升级药房","ore":"升级各类营地设施","essence":"学习力量、锻造遗物","energy":"学习力量、升级设施","wind":"风系敌人掉落，部分传说与神话卡的学习材料"}
+			var tips={"stone":"升级设施、修复卡牌","herb":"酿制药水、升级药房","ore":"升级各类营地设施","essence":"学习力量、锻造遗物","energy":"学习力量、升级设施，也可在炼金釜转化获得","wind":"风系敌人掉落，部分传说与神话卡的学习材料"}
 			text=tips.get(mat,g.describe(k))
 			text+="\n每格最多 %d 份"%g.world.materials[mat].stack
 		if g.rechargeable(k):v.tx(text,33,338,372,54,16,v.IVORY,1,true)

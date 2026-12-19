@@ -137,7 +137,7 @@ func check_frames():
 	link.live=true
 	link.running=true
 	var player={"done":false,"hp":20,"max":30,"powers":"","block":0}
-	var body={"key":"active","relicUses":[0,0,0,0,0,0,0,0,0,0],"scene":g.world.native_encounters.values()[0],"turn":1,"round":2,"energy":3,"done":false,"active":true,"enemy":false,"team":[player,player],"foes":[],"hand":[],"potions":[],"pick":[],"min":0,"max":0,"count":0,"choice":0,"ack":0,"rng":{},"draw":0,"discard":0,"piles":[],"fx":[],"impacts":[{"seq":1,"target":2,"damage":1,"blocked":false}]}
+	var body={"key":"active","spentRelics":[],"relicUses":[0,0,0,0,0,0,0,0,0,0],"scene":g.world.native_encounters.values()[0],"turn":1,"round":2,"energy":3,"done":false,"active":true,"enemy":false,"team":[player,player],"foes":[],"hand":[],"potions":[],"pick":[],"min":0,"max":0,"count":0,"choice":0,"ack":0,"rng":{},"draw":0,"discard":0,"piles":[],"fx":[],"impacts":[{"seq":1,"target":2,"damage":1,"blocked":false}]}
 	for p in ["Draw","Hand","Discard","Play","Exhaust"]:
 		body.piles.append({"name":p,"cards":[]})
 	body.relicUses[9]=1

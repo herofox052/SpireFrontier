@@ -81,7 +81,7 @@ func _initialize():
 	check(g.act("move",1) and g.engine_request().deck.any(func(c):return c.tier==3 and c.hearth),"equipment")
 	g.s=home.duplicate(true)
 	for k in ["vajra:1","lantern:0","oddly_smooth_stone:1"]:g.equip(k)
-	check(g.s.vault==["oddly_smooth_stone:1"] and g.s.relics.size()==3 and not g.act("wear",0),"overflow")
+	check(g.s.vault.is_empty() and g.s.relics.size()==4 and g.act("stow",3),"four slots in camp")
 	check(g.act("stow",1) and g.act("wear",0) and g.bonus("敏捷")==2 and g.bonus("力量")==1,"active only")
 	check(g.act("bottle_out",0) and g.act("bottle_in",0) and g.act("bottle_out",0),"store potions")
 	var link=Link.new(g)
