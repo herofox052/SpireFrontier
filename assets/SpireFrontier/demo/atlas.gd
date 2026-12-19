@@ -19,6 +19,8 @@ var preview=false
 var pins={}
 var hint
 var summary
+var search_button
+var pointer
 var icons={}
 var pulse=0.
 var lit={}
@@ -133,16 +135,66 @@ func sync_fog():
 		patch[0].size=patch[2]*v.zoom
 	fog.set_shader_parameter("camera",v.camera)
 	fog.set_shader_parameter("zoom",v.zoom)
+	if is_instance_valid(search_button):place_search()
+
+func place_search():
+	var p=screen(g.s.pos)+position
+	var here=Rect2(0,60,1440,660).has_point(p)
+	var w=search_button.size.x
+	var h=search_button.size.y
+	if not here:
+		# A panned-away cache is still accessible without moving the camera.
+		search_button.position=Vector2(1076-w,745)
+		pointer.hide()
+		return
+	var clearance=clampf(20*v.zoom,7,31)+22
+	if not v.net.at_place(g.s.pos).is_empty():clearance+=20
+	var above=p.y-clearance-h>=119
+	var y=p.y-clearance-h if above else p.y+clearance+24
+	var x=clampf(roundf(p.x-w*.5),12,1428-w)
+	if not above and x<283:x=283
+	search_button.position=Vector2(x,roundf(y))
+	pointer.visible=p.x>=x and p.x<=x+w
+	pointer.position=Vector2(clampf(p.x-x,18,w-18),h-2 if above else 2)
+	pointer.scale.y=1 if above else -1
+
+func cache_action():
+	var count=g.s.floor.size()
+	search_button=v.button("搜刮  ·  %d"%count if count else "查看空箱",0,0,136,42,v.act.bind("search_cache"),1,19)
+	search_button.name="SearchCache"
+	search_button.tooltip_text="可反复查看，最后一人离开后清空。"
+	var edge=Color("622d16")
+	var fill=Color("ffbe30" if count else "91c2bf")
+	for state in ["normal","hover","pressed"]:
+		var color=fill if state=="normal" else fill.lightened(.29) if state=="hover" else fill.darkened(.16)
+		var style=v.box(color,edge,14)
+		style.set_border_width_all(3)
+		style.shadow_color=Color("ffac28ac" if count else "14363c99")
+		style.shadow_size=8
+		search_button.add_theme_stylebox_override(state,style)
+		if state=="normal" and count:
+			var pulse_tween=search_button.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+			pulse_tween.tween_property(style,"shadow_size",14,.72)
+			pulse_tween.tween_property(style,"shadow_size",7,.72)
+	for key in ["font_color","font_hover_color","font_pressed_color"]:search_button.add_theme_color_override(key,Color("342013"))
+	search_button.add_theme_color_override("font_outline_color",Color("ffefa895"))
+	search_button.add_theme_constant_override("outline_size",2)
+	pointer=Polygon2D.new()
+	pointer.polygon=PackedVector2Array([Vector2(-12,0),Vector2(12,0),Vector2(0,13)])
+	pointer.color=edge
+	search_button.add_child(pointer)
+	var gem=Polygon2D.new()
+	gem.polygon=PackedVector2Array([Vector2(-9,-2),Vector2(9,-2),Vector2(0,9)])
+	gem.color=fill
+	pointer.add_child(gem)
+	place_search()
 
 func controls():
 	v.panel(-1,720,1442,92,"0d1d27ee","493f36",0)
 	summary=v.tx("",54,734,852,37,19,v.GOLD)
 	hint=v.tx("",55,770,941,28,15,v.IVORY)
 	if not preview:
-		if g.at_cache():
-			var count=g.s.floor.size()
-			var open=v.button("搜刮  ·  %d"%count if count else "查看空箱",936,746,144,41,v.act.bind("search_cache"),1 if count else 0,17)
-			open.tooltip_text="可以反复查看。最后一人离开后，未带走的物品会消失。"
+		if g.at_cache():cache_action()
 		if g.fires_left():
 			v.button("调整牌组   ·   营火修理 ×%d"%g.fires_left(),965,746,254,41,v.go.bind("field_deck"),1,17)
 		else:v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17)
@@ -230,6 +282,8 @@ func scout_pool(i):
 	v.book=previous
 	v.Motion.appear(scout,0.,5)
 func select(i):
+	# Hiding a hovered map can emit mouse_exited after a return to camp.
+	if not g.s.has("pos"):return
 	sync_fog()
 	if not is_instance_valid(hint):return
 	if i>=0 and i in pins and not known.has(i):

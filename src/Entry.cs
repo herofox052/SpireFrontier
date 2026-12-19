@@ -17,6 +17,7 @@ public static class Entry
     public static void Initialize()
     {
         new Harmony("spirefrontier.expedition").PatchAll(typeof(Entry).Assembly);
+        SteamExpedition.Listen();
         GD.Print("[SpireFrontier] Native expedition registered");
     }
 }

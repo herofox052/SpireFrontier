@@ -1,7 +1,8 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf25-1"
+const PROTOCOL="sf25-3"
+const INVITE_MS=300000
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
 var peers={}
@@ -23,6 +24,13 @@ var changed=false
 var dirty=false
 var ally={}
 var ready=false
+var account=""
+var online=false
+var failure=""
+var ready_seq=0
+var preparing=false
+var prepare_time=0
+var awaiting_map=false
 var running=false
 var peer_ready=false
 var pending=0
@@ -49,33 +57,45 @@ func steam(op,arg="",data=PackedByteArray(),channel=1):
 	return transport.call(op+("@"+str(channel) if channel>1 else ""),arg,data)
 
 func now():return Time.get_ticks_msec()
+func trace_step(step):
+	# No Steam IDs, names, tickets, save data or packet contents in diagnostics.
+	print("[SpireFrontier][Party] %dms "%now()+step)
+
+func can_start():
+	return hosting and live and not running and failure=="" and peer_ready and not peers.is_empty() and peers.values().all(func(c):return c.live and c.ready and c.player!=null and not c.stale)
+
 func inform(t):
 	note=t
 	changed=true
 
 func connection(i,id,name,token):
 	return {"slot":i,"id":id,"name":name,"token":token,"nonce":"","player":null,"live":false,
-		"connected":false,"ready":false,"last":now(),"sent":now(),"buf":PackedByteArray(),"incoming":-1}
+		"connected":false,"connecting":false,"ready":false,"ack":0,"created":now(),"stale":false,"arrived":false,"last":now(),"sent":now(),"buf":PackedByteArray(),"incoming":-1}
 
 func invited(id):
 	return peers.values().any(func(c):return c.id==id)
 
-func connect_friend(friend_id=""):
+func connect_friend(friend_id="",paste=false):
 	if game.s.stage!="camp" or guest or running or peers.size()>=MAX_PLAYERS-1:return false
 	var create=friend_id!=""
 	if (hosting and not create) or invited(friend_id):return false
 	var i=1 if create else 0
 	while peers.has(i):i+=1
-	var result=steam("invite" if create else "join",friend_id,PackedByteArray(),maxi(i,1))
+	trace_step(("invite" if create else "paste" if paste else "join")+" seat="+str(i))
+	var result=steam("invite" if create else "paste" if paste else "join",friend_id,PackedByteArray(),maxi(i,1))
 	if result.has("error"):
 		steam("close","",PackedByteArray(),maxi(i,1))
-		inform(result.error)
+		failure=result.error
+		trace_step("request failed seat="+str(i)+" "+failure)
+		inform(failure)
 		return false
+	failure=""
 	peers[i]=connection(i,friend_id,result.name,result.token)
 	guest=not create
 	hosting=create
 	peer_ready=false
-	inform("已发送 Steam 邀请" if create else "正在连接好友…")
+	if hosting:update_roster(roster_for_host())
+	inform("邀请已发出，等待好友入队" if create else "正在连接队长…")
 	return true
 
 func proof(c,role):
@@ -92,7 +112,7 @@ func bind_members():
 	for person in group:person.set_party(group.filter(func(other):return other!=person))
 
 func roster_for_host():
-	var people=[game.current_status().merged({"slot":0,"name":"房主","prepared":true})]
+	var people=[game.current_status().merged({"slot":0,"name":account if account!="" else "队长","prepared":true,"arrived":true})]
 	for i in peers:
 		var c=peers[i]
 		if not c.live:continue
@@ -100,7 +120,7 @@ func roster_for_host():
 		if c.player and c.player.s.has("assist"):
 			info.pos=c.player.s.assist.to
 			info.stage="assist"
-		people.append(info.merged({"slot":i,"name":c.name,"prepared":c.ready}))
+		people.append(info.merged({"slot":i,"name":c.name,"prepared":c.ready,"arrived":c.arrived,"stale":c.stale}))
 	if game.s.has("assist"):
 		people[0].stage="assist"
 		people[0].pos=game.s.assist.to
@@ -122,6 +142,10 @@ func update_roster(people):
 	changed=true
 
 func stop(msg="已离开联机"):
+	if peers:trace_step("room closed")
+	failure=""
+	preparing=false
+	awaiting_map=false
 	for i in peers:steam("close","",PackedByteArray(),maxi(1,i))
 	if running:
 		# The host keeps the local pile when the last guest disconnects.
@@ -144,10 +168,14 @@ func stop(msg="已离开联机"):
 	update_roster([])
 	inform(msg)
 
-func disconnect_peer(msg,slot=0):
+func disconnect_peer(msg,slot=0,intentional=false):
+	trace_step("disconnect seat="+str(slot)+" "+msg)
+	var lost=not intentional and not running
 	if guest or slot==0 or peers.size()<=1:
 		stop(msg)
+		if lost:failure=msg
 		return
+	if lost:failure=msg
 	var c=peers.get(slot)
 	if not c:return
 	if running and c.player:
@@ -205,16 +233,20 @@ func publish():
 		var c=peers.get(i)
 		if not c or not c.live:continue
 		if running and c.player:send_obj({"t":"state","s":c.player.s,"roster":roster},i)
-		else:send_obj({"t":"lobby","roster":roster,"ready":c.ready},i)
+		else:send_obj({"t":"lobby","roster":roster,"ready":c.ready,"ack":c.ack},i)
 	if running and members().values().all(func(m):return m.s.stage=="camp"):end_session()
 
 func end_session():
+	trace_step("all returned to camp")
+	preparing=false
+	awaiting_map=false
 	pending=0
 	game.pair(null)
 	for c in peers.values():
 		if c.player:c.player.pair(null)
 		c.player=null
 		c.ready=false
+		c.arrived=false
 	running=false
 	ready=false
 	peer_ready=false
@@ -225,15 +257,18 @@ func end_session():
 # Share the guest's equipped gear, owned relics and active objective for settlement.
 # Card storage, reserve potions, reputation and workshop levels stay local.
 func prepare():
-	if not live or not guest or running:return
-	var err=game.restriction()
+	if not live or not guest or running or preparing:return
+	var err=game.launch_issue() if not ready else ""
 	if err!="":
 		inform(err)
 		return
-	ready=not ready
-	send_obj({"t":"ready","on":ready,"deck":game.s.deck,"potions":game.s.potions,"relics":game.s.relics,
+	ready_seq+=1
+	prepare_time=now()
+	preparing=true
+	trace_step("request ready="+str(not ready)+" seq="+str(ready_seq))
+	inform("等待队长确认…")
+	send_obj({"t":"ready","seq":ready_seq,"on":not ready,"deck":game.s.deck,"potions":game.s.potions,"relics":game.s.relics,
 		"chronicle":game.Chronicle.pack(game.s),"vault":game.s.vault,"invite":game.s.invite,"clue":game.s.clue,"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
-	inform("等待房主出发" if ready else "已取消准备")
 
 func receive_loadout(d,c):
 	c.ready=false
@@ -279,7 +314,7 @@ func receive_loadout(d,c):
 	for mat in m.world.materials.values():m.s[mat.stock]=0
 	m.s.xp=0
 	m.s.wins=0
-	if m.restriction()!="" or m.occupied()>m.capacity():return false
+	if m.launch_issue()!="":return false
 	c.player=m
 	c.ready=true
 	return true
@@ -288,9 +323,13 @@ func receive_state(d):
 	var incoming_state=game.integers(d.s)
 	if not incoming_state.get("stage") in ["battle","map","loot","report","rescue","event","camp"]:return
 	if not running:
-		if incoming_state.stage!="map" or not ready:return
+		if incoming_state.stage!="map" or not ready:
+			disconnect_peer("未能同步出发状态，请返回营地重新组队")
+			return
 		running=true
 		ready=false
+		preparing=false
+		awaiting_map=true
 	var old=game.s
 	if old.has("receipt") and old.get("battle_key")==incoming_state.get("battle_key"):
 		incoming_state.receipt=old.receipt
@@ -324,6 +363,10 @@ func receive_state(d):
 	if incoming_state.serial!=old.serial:pending=0
 	if not incoming_state.has("assist") and not incoming_state.has("reinforcement"):clear_link()
 	game.s=incoming_state
+	if awaiting_map:
+		awaiting_map=false
+		trace_step("map applied seat="+str(me))
+		send_obj({"t":"arrived"})
 	if incoming_state.stage=="camp" and old.stage=="report":game.refill_gifts()
 	dirty=true
 
@@ -436,27 +479,37 @@ func action(op,arg="",actor=0):
 		pending=now()+2200
 		send_obj({"t":"act","op":op,"a":str(arg),"seq":game.s.serial})
 		return true
+	if op=="launch" and failure!="":
+		inform(failure)
+		return false
 	if op=="launch" and guest:
 		prepare()
 		return false
-	if guest and ready:
+	if guest and (ready or preparing):
 		inform("先取消准备再更换配装")
 		return false
 	if op=="launch" and hosting:
-		if not peer_ready or not live:
-			inform("等待所有好友加入并准备，或在联机界面取消未接受的邀请")
+		if not can_start():
+			inform("等待所有队友入队并准备，或取消未接受的邀请")
 			return false
-		if game.restriction()!="":
-			inform(game.restriction())
+		var blocked=game.launch_issue()
+		if blocked!="":
+			inform(blocked)
 			return false
 		for c in peers.values():
 			c.player.s.map=game.s.map
-			if c.player.restriction()!="":
-				inform("队友牌组不符合地图要求")
+			if c.player.launch_issue()!="":
+				inform("队友的配装不符合地图要求")
 				return false
 		bind_members()
+		# All members are validated before anyone leaves camp.
+		for c in peers.values():
+			if not c.player.act("launch"):
+				disconnect_peer("队伍出发失败，请重新组队")
+				return false
+			c.arrived=false
 		running=true
-		for c in peers.values():c.player.act("launch")
+		trace_step("leader launch players="+str(peers.size()+1))
 	if route(0,op,arg,actor):
 		if op=="launch" and running and game.s.has("layout"):
 			for c in peers.values():
@@ -577,9 +630,12 @@ func decode(d,src=0):
 		if not c:return
 		if guest and d.t=="hello":
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
-				stop("版本、地图或卡牌表不同，请使用同一份 Mod")
+				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
+				steam("mismatch")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.25.3 并重启游戏")
 				return
 			me=int(d.slot)
+			trace_step("hello matched seat="+str(me))
 			c.nonce=str(d.get("nonce",""))
 			send_obj({"t":"key","key":proof(c,"join")})
 		elif hosting and d.t=="key":
@@ -590,12 +646,14 @@ func decode(d,src=0):
 			if not peers.has(src):return
 			c.live=true
 			live=true
-			inform("队友已加入")
+			trace_step("authenticated guest seat="+str(src))
+			inform("队友已入队，等待准备")
 			publish()
 		elif guest and d.t=="ok" and d.get("key")==proof(c,"host"):
 			c.live=true
 			live=true
-			inform("已加入，独立配装并准备")
+			trace_step("joined seat="+str(me))
+			inform("已入队，请完成整备后准备")
 		else:disconnect_peer("连接失败，请重新发送 Steam 邀请",src)
 		return
 	if d.t=="ping":return
@@ -609,18 +667,32 @@ func decode(d,src=0):
 				receive_state(d)
 			elif d.t=="lobby":
 				if running:end_session()
-				ready=d.get("ready",false)
-			inform("")
+				var ack=int(d.get("ack",0))
+				if not preparing or ack==ready_seq:
+					ready=d.get("ready",false)
+					if preparing:trace_step("confirmed ready="+str(ready)+" seq="+str(ack))
+					preparing=false
+			if live:inform("")
 		elif d.t=="error":
 			pending=0
 			inform(str(d.get("msg","")).left(60))
 		return
+	if d.t=="arrived" and running and not c.arrived:
+		c.arrived=true
+		trace_step("map confirmed seat="+str(src))
+		publish()
+		return
 	if d.t=="ready" and not running:
+		var seq=d.get("seq")
+		if not (seq is float or seq is int) or int(seq)<=c.ack or not d.get("on") is bool:return
+		c.ack=int(seq)
 		if not receive_loadout(game.integers(d),c):
 			publish()
 			send_obj({"t":"error","msg":"请检查配装和背包容量"},src)
+			trace_step("loadout invalid seat="+str(src))
 			inform("同伴配装或背包容量无效")
 			return
+		trace_step("ready="+str(c.ready)+" seat="+str(src))
 		inform("同伴已准备" if c.ready else "同伴正在整备")
 		publish()
 		return
@@ -656,6 +728,9 @@ func decode(d,src=0):
 	else:send_obj({"t":"error","msg":person.reason},src)
 
 func tick():
+	if preparing and now()-prepare_time>20000:
+		disconnect_peer("队长未确认准备状态，请重新组队")
+		return
 	for i in peers.keys():
 		if peers.has(i):poll_peer(i,peers[i])
 	if live and running and game.s.has("reinforcement"):
@@ -668,14 +743,22 @@ func poll_peer(i,c):
 		disconnect_peer(status.error,i)
 		return
 	if status.state=="waiting" and hosting and not c.connected:
+		if now()-c.created>=INVITE_MS:
+			disconnect_peer("邀请已过期，请重新邀请",i)
+			return
 		c.last=now()
 		return
 	if now()-c.last>(90000 if c.live else 35000):
 		disconnect_peer("好友连接超时",i)
 		return
+	if status.state=="connecting" and not c.connecting:
+		c.connecting=true
+		changed=true
 	if status.state!="connected":return
 	if not c.connected:
 		c.connected=true
+		trace_step("connected, checking version seat="+str(i))
+		changed=true
 		c.last=now()
 		if hosting:
 			c.nonce=Crypto.new().generate_random_bytes(16).hex_encode()
@@ -714,3 +797,8 @@ func poll_peer(i,c):
 		decode(data,i)
 		if not peers.has(i):return
 		if c.live:c.last=now()
+	if c.live and c.stale!=(now()-c.last>12000):
+		c.stale=not c.stale
+		trace_step("stale="+str(c.stale)+" seat="+str(i))
+		changed=true
+		if hosting:publish()

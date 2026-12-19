@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using RandomNumberGenerator = System.Security.Cryptography.RandomNumberGenerator;
 using Godot;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Platform.Steam;
 using Steamworks;
 using Dict = Godot.Collections.Dictionary;
@@ -15,19 +16,27 @@ internal sealed class SteamExpedition : IDisposable
 {
     private const string Prefix = "--sf-join=";
     private const int Port = 28742;
+    private const int VersionMismatch = 1253;
     private readonly CanvasLayer view;
     // One independently authenticated Steam socket per invited friend. The
     // root channel also receives join requests. Only it reads launch arguments.
     private readonly int channel;
     private int destination=1;
     private readonly Dictionary<int,SteamExpedition> additional=[];
-    private readonly Callback<GameRichPresenceJoinRequested_t>? invitations;
-    private readonly Callback<SteamNetConnectionStatusChangedCallback_t>? changes;
+    // Steam may pump the callback while the main menu is still loading.
+    // Hold the last accepted invitation until the view and friend list are ready.
+    private static Callback<GameRichPresenceJoinRequested_t>? invitations;
+    private static Callback<NewUrlLaunchParameters_t>? launches;
+    private static (CSteamID Host,string Token,int Seat,long Until)? queued;
+    private static string lastToken = "";
+    private Callback<SteamNetConnectionStatusChangedCallback_t>? changes;
     private HSteamListenSocket listener;
     private HSteamNetConnection connection;
     private CSteamID partner;
     private CSteamID pending;
     private string ticket = "";
+    private long expires;
+    private string outgoing = "";
     private bool connected;
     private string failure = "";
     private readonly IntPtr[] messages = new IntPtr[12];
@@ -42,33 +51,118 @@ internal sealed class SteamExpedition : IDisposable
     {
         view=overlay;
         channel=seat;
-        if (!SteamInitializer.Initialized) return;
-        changes=new Callback<SteamNetConnectionStatusChangedCallback_t>(OnChange);
-        if(seat!=1)return;
-        invitations=new Callback<GameRichPresenceJoinRequested_t>(invite =>
-            ReceiveInvitation(invite.m_rgchConnect, invite.m_steamIDFriend));
-        foreach(var arg in OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()))
-            if(arg.StartsWith(Prefix,StringComparison.Ordinal)) ReceiveInvitation(arg, default);
+        Attach();
     }
 
-    private void ReceiveInvitation(string launch, CSteamID sender)
+    private static void Trace(string step) =>
+        GD.Print($"[SpireFrontier][Party] {Time.GetTicksMsec()}ms {step}");
+
+    internal static void Listen()
     {
-        if(!launch.StartsWith(Prefix,StringComparison.Ordinal) || !Online) return;
+        if (!SteamInitializer.Initialized || invitations!=null) return;
+        try
+        {
+            invitations = new Callback<GameRichPresenceJoinRequested_t>(invite =>
+                Capture(invite.m_rgchConnect,invite.m_steamIDFriend,"callback"));
+            launches = new Callback<NewUrlLaunchParameters_t>(_ => ReadLaunch());
+            Trace("invite listener ready v0.25.3");
+            foreach(var arg in OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()))
+                Capture(arg,default,"argv");
+            ReadLaunch();
+        }
+        catch(Exception e){Trace("invite listener failed "+e.GetType().Name);}
+    }
+
+    private static void ReadLaunch()
+    {
+        try
+        {
+            if(SteamApps.GetLaunchCommandLine(out var line,4096)>0)
+                foreach(var arg in line.Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries))
+                    Capture(arg,default,"launch");
+        }
+        catch(Exception e){Trace("launch query failed "+e.GetType().Name);}
+    }
+
+    internal static (CSteamID Host,string Token,int Seat)? ParseInvite(string launch,CSteamID sender)
+    {
+        if(launch.Length>100 || !launch.StartsWith(Prefix,StringComparison.Ordinal))return null;
         var halves=launch[Prefix.Length..].Split('-');
-        if(halves.Length!=3 || !int.TryParse(halves[2],out var seat) || seat is <1 or >3 || halves[1].Length!=32 || !halves[1].All(Uri.IsHexDigit) ||
-           !ulong.TryParse(halves[0],out var uid))return;
+        if(halves.Length!=3 || halves[2] is not ("1" or "2" or "3") ||
+           halves[1].Length!=32 || !halves[1].All(Uri.IsHexDigit) ||
+           !halves[0].All(char.IsAsciiDigit) || !ulong.TryParse(halves[0],out var uid))return null;
         var id=new CSteamID(uid);
-        if((sender.IsValid() && sender!=id) || !Friend(id))return;
-        destination=seat;
-        pending=id;
-        ticket=halves[1];
-        if(GodotObject.IsInstanceValid(view)) view.CallDeferred("steam_invited",Name(id));
+        if(!id.IsValid() || (sender!=default && sender!=id))return null;
+        return (id,halves[1],halves[2][0]-'0');
+    }
+
+    private static void Capture(string line,CSteamID sender,string source)
+    {
+        string arg=line.Trim().Trim('"');
+        if(!arg.StartsWith(Prefix,StringComparison.Ordinal))return;
+        if(ParseInvite(arg,sender) is not { } invite){Trace("invite rejected: invalid format or sender");return;}
+        if(lastToken==invite.Token)return;
+        lastToken=invite.Token;
+        queued=(invite.Host,invite.Token,invite.Seat,System.Environment.TickCount64+300000);
+        Trace($"accepted via {source} seat={invite.Seat}");
+    }
+
+    private void Attach()
+    {
+        if(!SteamInitializer.Initialized)return;
+        changes ??= new Callback<SteamNetConnectionStatusChangedCallback_t>(OnChange);
+        if(channel==1)Listen();
+    }
+
+    private Dict Identity()
+    {
+        if(channel==1 && queued is { } item)
+        {
+            if(System.Environment.TickCount64>=item.Until)
+            {
+                queued=null;
+                Trace("invite expired before delivery");
+                view.CallDeferred("steam_invite_error","邀请已过期，请让队长重新邀请。");
+            }
+            else if(Friend(item.Host))
+            {
+                queued=null;
+                (pending,ticket,destination,expires)=item;
+                Trace($"invite delivered seat={destination}");
+                view.CallDeferred("steam_invited",Name(pending));
+            }
+        }
+        return new Dict {["name"]=SteamFriends.GetPersonaName().Replace('\n',' ').Replace('\r',' '),["online"]=true};
+    }
+
+    // Optional recovery for Steam clients that did not deliver the callback.
+    // Only explicit button clicks read/write the clipboard. The host still
+    // authenticates the intended Steam friend, seat and one-time token.
+    private Dict Paste()
+    {
+        var value=DisplayServer.ClipboardGet();
+        if(value.Length>110 || ParseInvite(value.Trim(),default) is not { } invite || !Friend(invite.Host))
+            return Error("未找到有效的好友邀请，请先复制队长发来的远征邀请。");
+        queued=null;
+        (pending,ticket,destination) = invite;
+        expires=System.Environment.TickCount64+300000;
+        Trace($"manual invite seat={destination}");
+        return Join();
+    }
+
+    private Dict Copy()
+    {
+        if(outgoing=="" || connection!=default)return Error("当前没有待接受的邀请。");
+        DisplayServer.ClipboardSet(outgoing);
+        return new Dict();
     }
 
     private void OnChange(SteamNetConnectionStatusChangedCallback_t update)
     {
         var info=update.m_info;
         var handle=update.m_hConn;
+        if((listener!=default && info.m_hListenSocket==listener) || (connection!=default && handle==connection))
+            Trace($"socket seat={(listener==default?destination:channel)} state={info.m_eState} reason={info.m_eEndReason}");
         if(listener!=default && info.m_hListenSocket==listener &&
             info.m_eState==State.k_ESteamNetworkingConnectionState_Connecting)
         {
@@ -89,7 +183,9 @@ internal sealed class SteamExpedition : IDisposable
                 break;
             case State.k_ESteamNetworkingConnectionState_ClosedByPeer:
             case State.k_ESteamNetworkingConnectionState_ProblemDetectedLocally:
-                failure="Steam 连接已断开，可继续探索，回营后可重新邀请。";
+                failure=info.m_eEndReason==VersionMismatch
+                    ?"版本或数据不同，请双方安装完整的 v0.25.3 并重启游戏"
+                    :"Steam 连接已断开，回到营地后可重新邀请。";
                 break;
         }
     }
@@ -118,18 +214,21 @@ internal sealed class SteamExpedition : IDisposable
         listener=Sockets.CreateListenSocketP2P(Port+channel-1,0,Array.Empty<SteamNetworkingConfigValue_t>());
         if(listener==default)return Error("Steam 房间创建失败，请稍后重试。");
         var token=Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        var connect=Prefix+SteamUser.GetSteamID().m_SteamID+"-"+token+"-"+channel;
-        if(!SteamFriends.InviteUserToGame(partner,connect))
+        outgoing=Prefix+SteamUser.GetSteamID().m_SteamID+"-"+token+"-"+channel;
+        if(!SteamFriends.InviteUserToGame(partner,outgoing))
         {
             Close();
             return Error("Steam 邀请未发出，请检查好友状态。");
         }
+        Trace($"invite submitted seat={channel}");
         return new Dict {["name"]=Name(partner),["token"]=token};
     }
 
     private Dict Join()
     {
         if(ticket.Length==0 || !Friend(pending))return Error("请先接受 Steam 好友的远征邀请。");
+        if(System.Environment.TickCount64>=expires)return Error("邀请已过期，请让队长重新邀请。");
+        Trace($"connect requested seat={destination}");
         Close();
         partner=pending;
         var remote=new SteamNetworkingIdentity();
@@ -194,9 +293,12 @@ internal sealed class SteamExpedition : IDisposable
                 return peer.Request(op[..^2],arg,data);
             }
             if(op=="close"){Close();return new Dict();}
+            if(op=="mismatch"){Close(VersionMismatch);return new Dict();}
+            Attach();
             if(!Online)return Error("Steam 未连接。请从 Steam 启动游戏并登录好友服务。");
             return op switch
             {
+                "identity"=>Identity(), "copy"=>Copy(), "paste"=>Paste(),
                 "friends"=>ListFriends(), "invite"=>Host(arg), "join"=>Join(),
                 "poll"=>Poll(), "send"=>Send(data), _=>Error("未知的 Steam 操作。")
             };
@@ -208,7 +310,7 @@ internal sealed class SteamExpedition : IDisposable
         }
     }
 
-    private void Close()
+    private void Close(int reason=1000)
     {
         var conn=connection;
         var listen=listener;
@@ -216,9 +318,10 @@ internal sealed class SteamExpedition : IDisposable
         listener=default;
         connected=false;
         partner=default;
+        outgoing="";
         failure="";
         if(!SteamInitializer.Initialized)return;
-        if(conn!=default)Sockets.CloseConnection(conn,1000,"Expedition ended",false);
+        if(conn!=default)Sockets.CloseConnection(conn,reason,reason==VersionMismatch?"Version mismatch":"Expedition ended",false);
         if(listen!=default)Sockets.CloseListenSocket(listen);
     }
 
@@ -227,7 +330,14 @@ internal sealed class SteamExpedition : IDisposable
         Close();
         foreach(var stream in additional.Values)stream.Dispose();
         additional.Clear();
-        invitations?.Dispose();
         changes?.Dispose();
     }
+}
+
+// Depending on mod load order Steam may initialize before or after Entry.
+[HarmonyPatch(typeof(SteamInitializer),nameof(SteamInitializer.Initialize))]
+internal static class SteamInvitationHook
+{
+    [HarmonyPostfix]
+    private static void Postfix() => SteamExpedition.Listen();
 }

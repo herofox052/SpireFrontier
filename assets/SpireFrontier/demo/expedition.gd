@@ -868,12 +868,18 @@ func offer(kind,mentor=""):
 		options.append(k)
 	if options.size():s.offers.append(options)
 
-func launch():
-	if s.quest=="offered":return refuse("先接取捏奥的委托")
+func launch_issue():
+	if s.stage!="camp":return "请先回到营地"
+	if s.quest=="offered":return "先接取捏奥的委托"
 	var fail=restriction()
+	if fail!="":return fail
+	if occupied()>capacity():return "随身药水过多"
+	if s.relics.size()>RELIC_LIMIT:return "请先将多余遗物放回藏品库"
+	return ""
+
+func launch():
+	var fail=launch_issue()
 	if fail!="":return refuse(fail)
-	if occupied()>capacity():return refuse("随身药水过多")
-	if s.relics.size()>RELIC_LIMIT:return refuse("请先将多余遗物放回藏品库")
 	s.erase("layout")
 	s.erase("fire")
 	s.brought=s.relics.duplicate()

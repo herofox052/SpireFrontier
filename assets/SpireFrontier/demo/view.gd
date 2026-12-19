@@ -88,6 +88,9 @@ var card_scroll={}
 var category=0
 var steam_api:Callable
 var invitation=""
+var auto_join=false
+var next_identity=0
+var squad=preload("res://SpireFrontier/demo/party_ui.gd").new(self)
 var search=""
 var current=""
 var notice=""
@@ -144,6 +147,7 @@ func _ready():
 			camera_ready=true
 	net=Link.new(g)
 	net.transport=steam_api
+	refresh_account()
 	reframe()
 	if not embedded:open_game()
 
@@ -194,7 +198,7 @@ func show_upgrades(keys,source,temporary=false):
 
 func close_game():
 	if is_instance_valid(reveal):reveal.dismiss()
-	if net.live and tab!="leave":
+	if (net.hosting or net.guest) and tab!="leave":
 		go("leave")
 		return
 	net.stop()
@@ -298,6 +302,8 @@ func _input(event):
 func _process(_delta):
 	if not net:return
 	if get_viewport().get_visible_rect().size!=last_size:reframe()
+	if net.now()>=next_identity:refresh_account()
+	if auto_join:try_invitation()
 	if not opened:
 		if embedded and can_open.is_valid():launcher.visible=can_open.call()
 		return
@@ -340,7 +346,6 @@ func _process(_delta):
 		checkpoint()
 	if net.changed:
 		net.changed=false
-		if tab=="net" and net.guest and net.live and not net.running:tab=""
 		render()
 
 func box(fill,border="45616a",radius=7):
@@ -760,7 +765,7 @@ func render():
 	match mode:
 		"pause":pause_menu()
 		"camp":camp()
-		"net":network()
+		"net":squad.network()
 		"deck","stash","field_deck":deck()
 		"study":study_cards()
 		"journal":diary.board()
@@ -804,8 +809,8 @@ func header():
 	if s.stage=="camp" and tab=="":
 		native.caption(Camp.ZONES[district],319,5,198,40,21,GOLD)
 
-	var mode="已联机" if net.live else "等待加入" if net.hosting else "连接中" if net.guest else "好友邀请" if invitation!="" else "多人联机"
-	button(mode,1040,9,114,36,go.bind("net"),3 if net.live else 0,16)
+	var mode="查看队伍" if net.failure else "队伍 %d/4"%net.roster.size() if net.live else "等待入队" if net.hosting else "连接中" if net.guest else "好友邀请" if invitation!="" else "多人联机"
+	button(mode,1040,9,114,36,go.bind("net"),2 if net.failure else 3 if net.live else 0,16).name="PartyMenu"
 	button("玩法",1162,9,78,36,go.bind("help"),0,16)
 	if tab!="":button("返回交谈" if tab=="study" else "返回",1248,9,137,36,go.bind(fusion_from if tab=="fusion" else ""),0,16)
 	elif s.stage=="camp":button("返回主菜单" if embedded else "保存并退出",1248,9,137,36,close_game,0,16)
@@ -813,25 +818,15 @@ func header():
 
 func footer():
 	var msg=save_error if save_error else (net.note if net.note else notice)
+	if msg=="" and net.failure!="":msg=net.failure
 	if msg=="" and s.stage=="loot" and s.news.begins_with("背包"):msg=s.news
 	var in_camp=s.stage=="camp" and tab==""
 	var y=697 if in_camp else 754
-	if msg!="":Native.new(self).caption(msg,36,y,820,38,16,RED if save_error or net.note else GOLD)
+	if msg!="":Native.new(self).caption(msg,36,y,820,38,16,RED if save_error or net.failure else TEAL if net.note else GOLD)
 	if in_camp and camp_ui and is_instance_valid(camp_ui.hint):
 		camp_ui.hint.visible=msg==""
-		if net.live or net.hosting:
-			camp_ui.hint.position.x=23
-			camp_ui.hint.size.x=850
-	var info=""
-	if net.live and net.others().size()>1:
-		info="队伍 %d / 4    已准备 %d 人"%[net.roster.size(),net.roster.filter(func(m):return m.prepared).size()]
-	elif net.live and net.ally.size():
-		var mate=net.ally
-		var pos=mate.get("pos",-1)
-		var zone=g.ally_place(pos)
-		info="同伴   "+zone+"   "+{"battle":"战斗","loot":"搜刮","report":"已结算","camp":"整备","map":"探索","rescue":"营救","event":"事件"}.get(mate.stage,"")+"   "+("开战时生命 %d / %d"%[mate.hp,mate.max] if g.native_engine and mate.stage=="battle" else "生命 %d / %d"%[mate.hp,mate.max] if pos>=0 else ("已准备" if net.peer_ready else ""))
-	elif net.hosting:info="等待 "+net.endpoint+" 加入"
-	tx(info,910,y-5,482,48,17,TEAL,2)
+	# Party details have a dedicated panel. Keep transient notices clear of
+	# the bottom row of actions, including the launch button.
 
 func toggle_marks():
 	camp_names=not camp_names
@@ -873,6 +868,8 @@ func reset_profile():
 	wanted=""
 	last_serial=-1
 	invitation=""
+	auto_join=false
+	net.failure=""
 	camera_ready=false
 	tutorial.resume()
 	tide.resume()
@@ -929,10 +926,8 @@ func camp():
 	if g.Chronicle.level(s,"捏奥")>=2 or g.Chronicle.level(s,"铁甲战士")>=1:
 		button("出发赐福",819,y,174,40,diary.departure,3,17).tooltip_text=diary.loadout()
 	button(g.region().title,1009,y,129,40,next_region,0,17)
-	var title="进入"+g.region().title if not net.hosting else "队伍出发"
-	if net.guest:title="取消准备" if net.ready else "准备出发"
-	if net.running:title="等候同伴撤离"
-	button(title,1144,y-3,246,46,act.bind("launch"),1,20).disabled=net.running
+	if not g.Jobs.present(s,resident):squad.ribbon()
+	squad.launch_button(1144,y-3,246,46)
 
 func visit(name):
 	if not g.Jobs.present(s,name):
@@ -973,86 +968,59 @@ func open_work(i,ref=""):
 func title(name,detail):
 	tx(name,65,87,1280,58,30,GOLD)
 	if detail:tx(detail,67,147,1310,38,18,DIM)
-func steam_invited(friend_name):
-	invitation=friend_name
-	launcher.text="远征邀请   F8"
-	if not opened or inside_engine or tide.mode!="" or net.live or net.hosting or net.guest:return
-	if s.get("stage")=="camp" and tab in ["","net"]:go("net")
-	else:
-		notice="收到 Steam 好友邀请，回营后可加入。"
-		render()
+func refresh_account():
+	next_identity=net.now()+1300
+	if not steam_api.is_valid():return
+	var status=steam_api.call("identity","",PackedByteArray())
+	var online=status.get("online",false)
+	var name=status.get("name","")
+	if net.online==online and net.account==name:return
+	net.online=online
+	net.account=name
+	net.trace_step("Steam online="+str(online))
+	if net.hosting and online:net.publish()
+	if opened and s.get("stage")=="camp":net.changed=true
 
-func connect_friend(id):
-	if net.connect_friend(id):
+func steam_invite_error(msg):
+	net.trace_step("invitation unavailable")
+	if not net.hosting and not net.guest:
+		invitation=""
+		auto_join=false
+		net.failure=msg
+		net.inform(msg)
+		launcher.text="邀请失效   F8"
+
+func steam_invited(friend_name):
+	invitation=friend_name if friend_name!="" else "Steam 好友"
+	launcher.text="远征邀请   F8"
+	# Never replace an existing room, interrupt a run or skip the prologue.
+	auto_join=not (inside_engine or net.live or net.hosting or net.guest or net.running)
+	if not try_invitation() and opened and not inside_engine:
+		notice="已收到 Steam 邀请，回营后可查看。"
+		net.changed=true
+
+func try_invitation():
+	if not auto_join or fatal!="" or s.get("stage")!="camp" or inside_engine or net.hosting or net.guest:return false
+	if not opened:
+		if not embedded or not can_open.is_valid() or not can_open.call():return false
+		open_game()
+	if tide.mode!="" or tutorial.step>=0 or is_instance_valid(reveal):return false
+	if tab not in ["","net"] or resident!="":return false
+	auto_join=false
+	tab="net"
+	connect_friend("")
+	return true
+
+func connect_friend(id,paste=false):
+	auto_join=false
+	notice=""
+	if net.connect_friend(id,paste) or id=="":
 		invitation=""
 		launcher.text="雾境远征   F8"
 	render()
 
-func network():
-	title("多人远征","Steam 好友")
-	if net.guest or net.running:
-		panel(317,192,806,476,"10232ff2","987c54",15)
-		tx("远征队  %d / 4"%net.roster.size() if net.live else "正在连接",365,221,710,50,28,GOLD,1)
-		for j in net.roster.size():
-			var m=net.roster[j]
-			var place=g.ally_place(m.pos) if m.pos>=0 else "营地"
-			var state={"battle":"交战","assist":"增援","loot":"搜刮","camp":"整备","report":"结算","event":"事件","map":"探索"}.get(m.stage,"")
-			var label=(place+"  ·  "+state) if net.running else "房主" if m.slot==0 else "已准备" if m.prepared else "整备中"
-			tx("%dP   "%(m.slot+1)+("你" if m.slot==net.me else m.name),387,290+j*60,345,52,21,TEAL if m.slot==net.me else IVORY)
-			tx(label,730,290+j*60,320,52,19,GOLD,2)
-		button("离开队伍" if net.live else "取消连接",535,570,370,51,disconnect_friend,2,20)
-		return
-	if s.stage!="camp":
-		tx("请先回到营地，再邀请或加入好友。",163,346,1110,66,26,GOLD,1)
-		return
-	var result=net.steam("friends")
-	var friends=result.get("friends",[])
-	friends.sort_custom(func(a,b):return a.playing if a.playing!=b.playing else a.name.naturalnocasecmp_to(b.name)<0)
-	panel(72,201,767,486,"10232ff2","537176",14)
-	tx("在线好友    %d"%friends.size(),106,216,416,53,24,TEAL)
-	button("刷新",680,225,123,37,render,0,16)
-	if friends.is_empty():
-		tx(result.get("error","暂无在线好友"),120,343,661,144,20,IVORY,1,true)
-	else:
-		var previous=begin_scroll("friends",98,284,721,375,friends.size()*76)
-		for i in friends.size():
-			var f=friends[i]
-			var y=76*i
-			panel(3,y+1,688,67,"183644" if f.playing else "132b38","486462",9)
-			tx(f.name,22,y+4,479,33,19,IVORY)
-			tx("正在玩杀戮尖塔 2" if f.playing else "在线",23,y+34,477,26,15,TEAL if f.playing else DIM)
-			var invite_button=button("邀请",532,y+12,136,45,connect_friend.bind(f.id),1,18)
-			invite_button.mouse_filter=Control.MOUSE_FILTER_PASS
-			invite_button.disabled=net.invited(f.id) or net.peers.size()>=3
-			if net.invited(f.id):invite_button.text="已邀请"
-		book=previous
-	panel(865,201,503,486,"10232ff2","987c54",14)
-	if net.hosting:
-		tx("远征队    %d / 4"%net.roster.size(),898,218,414,48,24,GOLD)
-		var row=0
-		for i in net.peers:
-			var c=net.peers[i]
-			var y=286+row*91
-			tx("%dP   "%(i+1)+c.name,907,y,318,36,21,IVORY)
-			tx("已准备" if c.ready else "整备中" if c.live else "等待接受",907,y+36,300,29,16,TEAL if c.ready else DIM)
-			if not c.live:button("取消",1202,y+5,118,41,cancel_invitation.bind(i),0,16)
-			row+=1
-		button("关闭房间",951,590,338,50,disconnect_friend,2,19)
-		tx("房主留在营地，可以继续邀请其他好友。",126,700,1188,38,17,DIM,1)
-		return
-	tx("收到的邀请",898,220,428,46,24,GOLD)
-	ornament(1115,299,299)
-	if invitation!="":
-		tx(invitation,890,339,454,66,25,TEAL,1)
-		tx("邀请你加入多人远征",890,407,454,51,20,IVORY,1)
-		button("加入远征",955,525,322,57,connect_friend.bind(""),1,21)
-	else:
-		tx("在 Steam 聊天中接受好友的邀请，\n然后回到这里加入远征。",884,362,463,120,20,IVORY,1,true)
-	tx("队伍最多 4 人，请使用相同版本的 Mod 和卡牌表。",150,698,1150,42,17,DIM,1)
-func cancel_invitation(slot):
-	net.disconnect_peer("邀请已取消",slot)
-	render()
 func disconnect_friend():
+	auto_join=false
 	net.stop()
 	tab=""
 	render()

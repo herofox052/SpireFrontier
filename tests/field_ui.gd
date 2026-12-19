@@ -245,7 +245,17 @@ func test():
 	ui.zoom=1.23
 	ui.act("move",2)
 	await snap("cache-button")
-	click(Vector2(1000,765))
+	atlas=ui.book.get_children().filter(func(n):return n.has_method("locate"))[0]
+	var search=ui.book.get_node("SearchCache")
+	var marker_pos=atlas.screen(ui.s.pos)+atlas.position
+	verify(absf(search.get_rect().get_center().x-marker_pos.x)<1 and search.get_rect().end.y<marker_pos.y,"button anchored over cache")
+	var camera=ui.camera
+	ui.camera+=Vector2(39,-19)
+	atlas.select(-1)
+	verify(absf(search.get_rect().get_center().x-atlas.screen(ui.s.pos).x)<1,"follows camera")
+	ui.camera=camera
+	atlas.select(-1)
+	click(ui.book.get_node("SearchCache").get_rect().get_center())
 	await process_frame
 	verify(ui.s.stage=="loot","open cache")
 	ui.s.floor=["plan/relic/anchor","mat/stone/3","plan/potion/blood_potion"]
@@ -254,7 +264,7 @@ func test():
 	click(Vector2(1250,618))
 	await process_frame
 	verify(ui.s.stage=="map" and ui.s.floor.size()==3,"close cache")
-	click(Vector2(1000,765))
+	click(ui.book.get_node("SearchCache").get_rect().get_center())
 	await process_frame
 	verify(ui.s.stage=="loot" and ui.s.floor.size()==3,"reopen")
 	ui.s.floor=["PommelStrike:0+","vajra:2","anchor:1","block_potion"]

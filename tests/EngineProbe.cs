@@ -342,7 +342,7 @@ internal static class EngineProbe
             {
                 View.Call("steam_invited","雨夜守灯人");
                 await Capture("steam19guest");
-                await Click(1118,550);
+                // Steam acceptance starts the connection automatically.
             }
             else Net.Call("connect_friend","");
             await Until(() => Live,"join");
@@ -765,6 +765,15 @@ internal static class EngineProbe
             }
             if(Tag.StartsWith("steamoffline"))
             {
+                var expected=new Steamworks.CSteamID(76561198000000001UL);
+                var token="--sf-join="+expected.m_SteamID+"-"+new string('B',32)+"-3";
+                if(SteamExpedition.ParseInvite(token,expected) is not {Seat:3} ||
+                    SteamExpedition.ParseInvite(token,default) is null ||
+                    SteamExpedition.ParseInvite(token,new Steamworks.CSteamID(76561198000000002UL))!=null ||
+                    SteamExpedition.ParseInvite(token+"0",default)!=null ||
+                    SteamExpedition.ParseInvite(token.Replace("-3","-4"),default)!=null ||
+                    SteamExpedition.ParseInvite("junk"+token,default)!=null)
+                    throw new Exception("invite parsing");
                 var status=Net.Call("steam","friends").AsGodotDictionary();
                 if(!status.ContainsKey("error"))throw new Exception("expected offline");
                 view.Call("go","net");

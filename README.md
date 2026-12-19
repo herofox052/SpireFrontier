@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-支持一至四人分路的搜打撤原型，当前为 v0.25.2。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+支持一至四人分路的搜打撤原型，当前为 v0.25.3。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -91,7 +91,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - jobs.gd 的 INVITES 记录寻访任务、节点类型和交付材料。invite 和 clue 是个人进度。任务簿复用地图已有地点。力量回响独立提供三选一奖励。
 - expedition.gd 的 fuse 使用区域和下标区分每张实体牌，主牌查表换档，材料牌按下标倒序移除。原版战斗与营地按同一套品质数据绘制神话牌。
-- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf25-1 需要所有端同步升级。
+- relics、potions 记录随身装备，vault、bottles 记录留在营地的储备。tests/progression.gd 检查入营、学习、升级、遗物上限和升阶。联机协议 sf25-3 需要所有端同步升级。
 
 ## 0.17.0 密林遭遇与事件
 
@@ -103,11 +103,11 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - [密林配方](docs/elemental-crafting.md)列出 14 张元素怪物牌、专属掉落及升阶费用。element_cards.json 既作为游戏资源又嵌入程序集，修改后要重新打包。ElementCard、EssencePowers 与 ForestDamage 处理原版战斗。增援者只发送操作，由先进入战斗的一端结算。
 - world.json 下 craft.relic、craft.potion 为基础费用，craft.values 按四种品质记录药效。药水普通版沿用旧 ID，其余带品质后缀。Loadout 仅在创建的本局药水副本上设置数值。
-- tests/essence.gd 枚举全部 100 个概率区间，检查 2 万次首领材料抽取、配方原子扣费、品质、存档和装备。EngineProbe 的 essence0tourimg 从冠鹿庭开始依次验证敌群、元素伤害与状态。host18outfitelement 和 guest18outfitelement 验证双人混编增援。当前协议 sf25-1。
+- tests/essence.gd 枚举全部 100 个概率区间，检查 2 万次首领材料抽取、配方原子扣费、品质、存档和装备。EngineProbe 的 essence0tourimg 从冠鹿庭开始依次验证敌群、元素伤害与状态。host18outfitelement 和 guest18outfitelement 验证双人混编增援。当前协议 sf25-3。
 
 ## 0.19.0 双人远征
 
-- 正式包只使用 Steam 好友与 SteamNetworkingSockets。房主选中好友后发送 InviteUserToGame，受邀端通过 GameRichPresenceJoinRequested_t 或启动参数接收，由玩家在营地确认加入。仅允许邀请目标的 Steam 身份，握手验证临时凭据、协议和内容摘要。勿把握手凭据写入日志。
+- 正式包只使用 Steam 好友与 SteamNetworkingSockets。房主选中好友后发送 InviteUserToGame，受邀端通过 GameRichPresenceJoinRequested_t 或启动参数接收，在主菜单或营地自动连接，准备由队员确认。仅允许邀请目标的 Steam 身份，握手验证临时凭据、协议和内容摘要。勿把握手凭据写入日志。
 - CombatReplica.cs 在本机原版战斗里显示另一端的战况。增援端不执行远端战斗动作，不保存临时运行局或生成结算。详情见[同点增援](docs/reinforcement.md)。
 - tests/materials.gd 检查旧档和 1 点生命下的 200 次连续移动，tests/essence.gd 覆盖所有怪物牌。测试引擎中用 rank19img 依次点选撕咬各档，使用 host19reverseimg 与 guest19reverseimg 验证反向增援和选牌。host19chainelement 与 guest19chainelement 检查同步牌堆、能量、生命、药水与连续两个共同回合。使用 latedrop 后缀测试入场后掉线。host19chaindragguardelement 与 guest19chaindragguardelementimg 用原版房间检查逐段伤害、格挡、中毒和鼠标拖牌。测试光标只在测试程序集的模拟拖动期间生效。双进程测试使用仅测试编译可用的本地回环适配器。
 
@@ -121,7 +121,7 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 - 90 张战士牌与 91 张猎人牌按各自原版品质定标。基础与白卡对应普通，蓝卡对应稀有，金卡对应传说，先古对应神话。普通打击、防御的职业版与游荡者各自独立。
 - src/TierEffects.cs 仅对远征登记的卡牌生效。愤怒、全身撞击读取段数，全身撞击还把伤害列加到每段格挡伤害上。好勇斗狠和破灭读取特效值作为张数，破灭填 0 时沿用原版一张。倾泻、萎靡沿用原版 X 费结算。巨像读取特效值的百分数，0 保留原版 50%，叠加时采用较高的减伤。绯红披风读取失血列。
-- 测试包中 audit21tiers5 检查全部品质和升级值。tierplay21 检查双段、减伤、取回和回合失血。tierplay21top 检查翻牌、X 费和施毒。正式包不包含测试代码。联机协议 sf25-1 会携带特殊牌面参数和巨像、绯红披风的状态值。
+- 测试包中 audit21tiers5 检查全部品质和升级值。tierplay21 检查双段、减伤、取回和回合失血。tierplay21top 检查翻牌、X 费和施毒。正式包不包含测试代码。联机协议 sf25-3 会携带特殊牌面参数和巨像、绯红披风的状态值。
 
 ## 0.20.2 固定品质的职业牌
 
@@ -137,13 +137,13 @@ Windows PowerShell 在仓库根目录运行以下命令。首次使用先按上�
 
 ## 0.21.0 远征与营火
 
-玩法与数值见 [试玩说明](PLAYTEST.md)。tests/campfire.gd 检查不同品质的耐久、跨堆扣费、离开与读档、换装和撤离。tests/atlas_ui.gd 检查材料对照、遗物升阶、营火修理、区块画面与未发现敌人遮蔽。联机协议 sf25-1 的火堆修复参数包含区域与下标，服务端重新计算材料、位置、次数及卡牌状态。会话临时角色的图鉴按席位结算，接收方合并本地已有记录。
+玩法与数值见 [试玩说明](PLAYTEST.md)。tests/campfire.gd 检查不同品质的耐久、跨堆扣费、离开与读档、换装和撤离。tests/atlas_ui.gd 检查材料对照、遗物升阶、营火修理、区块画面与未发现敌人遮蔽。联机协议 sf25-3 的火堆修复参数包含区域与下标，服务端重新计算材料、位置、次数及卡牌状态。会话临时角色的图鉴按席位结算，接收方合并本地已有记录。
 
 ## 0.22.0 开局教学与同名遗物
 
 新档从捏奥的委托开始。出战牌组仍为 18 张，额外 6 组普通打击和防御存入仓库。tests/intro.gd 使用模拟存档回调和真实鼠标事件，检查接取、升阶、跳过、读档、重看、返回营地、短按取消、备份失败和长按重开。游戏内备份文件为 camp-before-reset.json。
 
-tests/duplicates.gd 检查同名遗物的升阶、联机准备、换装、撤离和阵亡。每件遗物占一个栏位，原版战斗按 ID 汇总数值。EngineProbe 的 way 测试验证叠加格挡、升级后的神话秘药与猛击。协议 sf25-1 要求所有玩家更新到同一版。
+tests/duplicates.gd 检查同名遗物的升阶、联机准备、换装、撤离和阵亡。每件遗物占一个栏位，原版战斗按 ID 汇总数值。EngineProbe 的 way 测试验证叠加格挡、升级后的神话秘药与猛击。协议 sf25-3 要求所有玩家更新到同一版。
 
 ## 0.23.0 初潮
 
@@ -167,7 +167,7 @@ tests/duplicates.gd 检查同名遗物的升阶、联机准备、换装、撤离
 ## 0.25.0 密林手记
 
 - [密林上篇](docs/forest-journal.md)列出任务、物资、声望、台词和六件先古遗物的配方。长期规划为每位 NPC 25–30 级，本次只开放涅奥与铁甲战士的前 12 级。叙事和委托配置在 forest_stories.json，chronicle.gd 处理结算，forest_menu.gd 负责面板，jobs.gd 管理逐级授课。
-- sf25-1 交换已接剧情、证物、两位发放人的声望及出发配置。宾客侧保存个人委托、仓库和随机列表。主机按实际参战玩家逐个判断战斗目标，安全撤离时才确认带回证物。
+- sf25-3 交换已接剧情、证物、两位发放人的声望及出发配置。宾客侧保存个人委托、仓库和随机列表。主机按实际参战玩家逐个判断战斗目标，安全撤离时才确认带回证物。
 - tests/forest.gd 覆盖 14 节剧情、24 份普通委托、50 个地图种子、声望、身份校验、材料、安全箱及六件先古遗物。tests/chronicle_ui.gd 走真实按钮。EngineProbe 的 oath 测试检查精英战首回合手牌、能量、力量和格挡。
 
 ## 0.25.1 卡牌升级与交谈
@@ -181,3 +181,9 @@ tests/duplicates.gd 检查同名遗物的升阶、联机准备、换装、撤离
 - 联机搜刮由房主结算。同点玩家共享剩余条目，拾取和放回都会更新相关玩家的序号。旧序号不能取走已换位的物品。最后一人离开后，claimed 阻止再次生成。tests/party.gd 覆盖四席并发与离线交接，tests/pair.gd 追加 shared 参数可运行两进程共同搜刮。
 - 蓝图以 plan/类别/成品标识保存。plans 记录待研习和重复的实物，recipes 是个人已掌握的配方。known_materials 记录已获得的材料。工坊等级在原有五项后追加兽印台和修复台。tests/blueprints.gd 检查迁移、库存、研习、升阶、安全箱和收购。
 - [密林配方](docs/elemental-crafting.md)列出六个群落的搜刮池、蓝图概率和工坊费用。[试玩说明](PLAYTEST.md)收录风系招式和多人搜刮规则。
+
+## 0.25.3 远征队与搜刮入口
+
+- SteamExpedition 在 Steam 初始化后监听邀请，主菜单就绪后再交给营地。邀请按席位绑定好友。收不到回调时可用同一邀请手动连接。日志标记为 [SpireFrontier][Party]，不输出邀请凭据、账号和存档。
+- party_ui.gd 分开显示 Steam 在线、待入队、已入队、准备和地图同步。准备消息与队长回执按序号对应。所有队员都通过检查后才能出发。每个客机应用地图后独立回执。心跳停滞 12 秒后显示连接不稳，继续超时则断开。
+- tests/lobby_ui.gd 用两份界面验证自动入队、备用邀请、准备与取消、失联、过期、数据不符及同步进图。tests/field_ui.gd 检查节点上的搜刮按钮、平移跟随和反复打开。

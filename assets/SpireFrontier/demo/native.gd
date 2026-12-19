@@ -136,7 +136,9 @@ func bar():
 			var m=rows[j]
 			var zone=g.ally_place(m.pos) if m.pos>=0 else "营地"
 			var label={"battle":"战斗中","assist":"增援中","loot":"搜刮","event":"事件"}.get(m.stage,"生命 "+str(m.hp) if m.pos>=0 else "整备")
-			caption("%dP   "%(m.slot+1)+zone+"   ·   "+label,1028,66+j*27,386,28,16,v.TEAL)
+			var status=v.squad.status_of(m)
+			if status in ["连接不稳","同步地图中"]:label=status
+			caption("%dP  "%(m.slot+1)+m.name.left(10)+"   ·   "+zone+"   ·   "+label,972,66+j*27,446,28,16,v.GOLD if status in ["连接不稳","同步地图中"] else v.TEAL)
 	var msg=v.save_error if v.save_error else net.note if net.note else v.notice
 	if msg:caption(msg,261,80,881,37,19,v.RED)
 
