@@ -44,9 +44,18 @@ func test():
 	await snap("camp-deck")
 	ui.go("relics")
 	await snap("forge")
-	click(Vector2(1134,636))
-	await process_frame
-	verify(g.s.relics==["anchor:1"],"upgrade relic from details")
+	# Since 0.25.2 the relic detail opens the cauldron. Its second button
+	# performs smelting and must not receive the upgrade click.
+	for page in ["relics","shop"]:
+		verify(ui.tab==page,"relic upgrade page "+page)
+		var actions=ui.book.find_children("*","Button",true,false).filter(func(b):return b.text=="炼金升阶" and not b.disabled)
+		verify(actions.size()==1,"one upgrade target on "+page)
+		if actions:
+			var b=actions[0]
+			click(ui.book.get_global_transform_with_canvas().affine_inverse()*(b.get_global_transform_with_canvas()*(b.size*.5)))
+			await process_frame
+			await process_frame
+	verify(ui.building==4 and g.s.relics==["anchor:1"],"upgrade selected relic at cauldron")
 	g.rng.seed=426
 	ui.act("launch")
 	ui.act("move",4)
