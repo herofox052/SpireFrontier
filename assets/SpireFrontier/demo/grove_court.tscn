@@ -3,11 +3,17 @@
 [node name="GroveCourt" type="Control"]
 mouse_filter = 2
 
-[node name="LeftTree" type="Marker2D" parent="."]
-position = Vector2(1000, 733)
+[node name="Sapling1" type="Marker2D" parent="."]
+position = Vector2(888, 695)
+
+[node name="Sapling2" type="Marker2D" parent="."]
+position = Vector2(1085, 766)
 
 [node name="Crown" type="Marker2D" parent="."]
-position = Vector2(1340, 690)
+position = Vector2(1340, 663)
 
-[node name="RightTree" type="Marker2D" parent="."]
-position = Vector2(1690, 733)
+[node name="Sapling3" type="Marker2D" parent="."]
+position = Vector2(1595, 766)
+
+[node name="Sapling4" type="Marker2D" parent="."]
+position = Vector2(1792, 695)

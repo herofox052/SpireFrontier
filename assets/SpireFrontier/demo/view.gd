@@ -158,6 +158,12 @@ func checkpoint():
 	var save=s.duplicate()
 	save.erase("assist")
 	save.erase("reinforcement")
+	# A live shared cache has exactly one persistent copy on disconnect.
+	if save.get("cache_copy",false):
+		save.erase("cache_copy")
+		save.erase("cache_node")
+		save.floor=[]
+		if save.stage=="loot":save.stage="map"
 	if camera_ready and s.stage not in ["camp","report"]:
 		save.local_camera=[roundi(camera.x*1000),roundi(camera.y*1000),roundi(zoom*1000000)]
 	var text=JSON.stringify(save)
@@ -285,6 +291,7 @@ func _input(event):
 			elif tab!="":go("")
 			elif s.stage=="camp" and resident!="" and camp_ui:camp_ui.dismiss()
 			elif s.stage=="camp" and district!=4:change_zone(4)
+			elif s.stage=="loot" and g.at_cache():act("pass")
 			elif s.stage in ["loot","event"]:go("pause")
 			else:close_game()
 			get_viewport().set_input_as_handled()
@@ -466,6 +473,13 @@ func stock_line(x,y,values=[],step=102):
 		put(area,x,y,step-3,31)
 		x+=step
 func icon(key,x,y,sz):
+	if g.is_plan(key):
+		panel(x+sz*.09,y+sz*.03,sz*.82,sz*.94,"173758","87caca",4)
+		panel(x+sz*.03,y,sz*.94,sz*.09,"e6c78b","976737",3)
+		panel(x+sz*.03,y+sz*.91,sz*.94,sz*.09,"e6c78b","976737",3)
+		icon(g.plan_target(key),x+sz*.16,y+sz*.13,sz*.68)
+		panel(x+sz*.19,y+sz*.82,sz*.62,2,"a6e1dc","a6e1dc",1)
+		return
 	if g.material_id(key)!="":
 		material_icon(g.material_id(key),x,y,sz)
 		return
@@ -525,10 +539,10 @@ func ribbon(name,x,y,w,h,cb,tip="",tone="91b1ba"):
 	var b=Native.new(self).hit(name,x,y,w,h,cb,tip)
 	Motion.bind(b,base,1.032)
 	return b
-func go(name):
-	if name!=tab:
-		search=""
-		category=0
+func go(name,initial_category=0,query=""):
+	if name!=tab or name=="shop":
+		search=query
+		category=initial_category
 		if name=="study":
 			tier=0
 			show_locked=false
@@ -562,7 +576,7 @@ func act(op,arg=""):
 		checkpoint()
 	# We redraw below. Avoid rebuilding the entire card collection next frame.
 	net.changed=false
-	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","charm","bless","rune","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","forge_at","smelt","alchemy","repair","fire_repair"]:notice=s.news
+	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","charm","bless","rune","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","transmute","study_plan","sell_plan","smelt","alchemy","repair","fire_repair"]:notice=s.news
 	if ok and op=="equip_kit":page=0
 	if ok and op=="fuse":
 		tab=fusion_from
@@ -570,7 +584,7 @@ func act(op,arg=""):
 	if ok and op in ["seek","invite","cancel_seek"]:
 		wanted=""
 		card_scroll.erase("journal")
-	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","bless","charm","rune","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","forge_at","smelt","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
+	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","bless","charm","rune","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","transmute","study_plan","sell_plan","smelt","brew","alchemy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
 		if not upgrading:sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
@@ -754,6 +768,7 @@ func render():
 		"repair":repair()
 		"imprint":imprint()
 		"shop":workshop()
+		"sell_plans":plan_market()
 		"smelt":gear_ui.smelt()
 		"crew":residents()
 		"bag","relics","stores":bag()
@@ -949,11 +964,10 @@ func next_region():
 		render()
 		return
 	act("region",keys[(keys.find(s.map)+1)%keys.size()])
-func open_work(i):
+func open_work(i,ref=""):
 	building=i
 	tier=0
-	search=""
-	go("shop")
+	go("shop",int(ref!=""),ref)
 
 
 func title(name,detail):
@@ -1309,13 +1323,45 @@ func inspect_power(index,quality=0):
 	tier=quality
 	render()
 
+func bench_header(index,perk):
+	var level=s.bench[index]
+	title("%s   ·   %d 级"%[g.world.benches[index][0],level],"")
+	tx(perk,342,99,404,39,17,TEAL)
+	if level==4:
+		tx("已满级",1130,93,205,51,19,GOLD,2)
+		return
+	var x=737
+	var allowed=true
+	for id in g.bench_cost(index):
+		var price=g.bench_cost(index)[id]
+		var mat=g.world.materials[id]
+		var has=s[mat.stock]>=price
+		allowed=allowed and has
+		material_icon(id,x,100,34)
+		tx("×%d"%price,x+38,98,53,38,17,IVORY if has else RED)
+		var area=Control.new()
+		area.tooltip_text=mat.name+"   %d / %d"%[s[mat.stock],price]
+		put(area,x,94,91,45)
+		x+=105
+	var action=button("升至 %d 级"%(level+1),1066,94,295,48,act.bind("bench",index),1,18)
+	action.disabled=not allowed
+	action.tooltip_text="解锁更复杂的兽印" if index==5 else "营地修复少用 1 石材，最低 1 石材"
+
 func imprint():
-	var ids=g.world.monster_cards.keys()
+	var ids=g.imprints()
+	bench_header(5,"已辨认   %d 种力量"%ids.size())
+	if ids.is_empty():
+		panel(248,244,944,354,"10212cf1","97714b",16)
+		ornament(720,311,355)
+		tx("尚未辨认出兽印",326,349,788,56,28,GOLD,1)
+		tx("在密林里收集怪物掉落的材料，兽印便会显现。",316,420,808,45,19,IVORY,1)
+		ornament(720,524,355)
+		return
+	chosen=clampi(chosen,0,ids.size()-1)
 	var id=ids[chosen]
 	var data=g.world.monster_cards[id]
 	tier=clampi(tier,0,g.TIERS.size()-1)
 	var key=id+":"+str(tier)
-	title("兽印台","")
 	var native=Native.new(self)
 	panel(78,184,373,535,"10212cf1","97714b")
 	var previous=begin_scroll("monster",88,198,350,504,ids.size()*59+6)
@@ -1346,9 +1392,15 @@ func imprint():
 	ornament(1138,259,316)
 	var row=0
 	for mat in data.recipe:
+		var y=275+row*83
+		if not g.knows_material(mat):
+			panel(946,y+4,55,55,"162430","657578",10)
+			tx("?",946,y+3,55,55,26,DIM,1)
+			tx("未知材料",1014,y+4,282,51,19,DIM)
+			row+=1
+			continue
 		var info=g.world.materials[mat]
 		var count=s[info.stock]
-		var y=275+row*83
 		material_icon(mat,946,y+4,55)
 		tx(info.name,1014,y,218,33,19,IVORY)
 		tx("%d / %d"%[count,data.recipe[mat]],1221,y,109,33,18,TEAL if count>=data.recipe[mat] else RED,2)
@@ -1357,7 +1409,9 @@ func imprint():
 	var tips={"SfGust":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfDust":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfGale":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfImbue":"每层为每次伤害追加 1 点风伤。附伤不会触发自身。","SfBarrier":"防护持续到自己的下回合开始。"}
 	var copies=(s.stash+s.deck).filter(func(k):return g.simple(k)==key).size()
 	tx(tips.get(id,"已拥有 %d 张%s牌"%[copies,g.TIERS[tier]]),945,518,389,62,17,DIM,1,true)
-	button("学习普通版" if g.can_learn(id) else "材料不足",963,596,351,57,act.bind("learn",id),3,20).disabled=not g.can_learn(id)
+	var need=g.imprint_level(id)
+	var action="需要 %d 级兽印台"%need if need>s.bench[5] else "学习普通版" if g.can_learn(id) else "材料不足"
+	button(action,963,596,351,57,act.bind("learn",id),3,20).disabled=not g.can_learn(id)
 	button("查看仓库",963,662,165,40,go.bind("stash"),4,16)
 	var reference=""
 	for zone in ["stash","deck"]:
@@ -1369,7 +1423,7 @@ func imprint():
 	button("卡牌升阶",1147,662,165,40,begin_fusion.bind(reference),4,16).disabled=reference==""
 
 func repair():
-	title("修复台","")
+	bench_header(6,"按品阶消耗石材" if s.bench[6]==1 else "每张节省 %d 石材，最低 1 石材"%(s.bench[6]-1))
 	var damaged=[]
 	for id in [0,1]:
 		var list=s.deck if id==0 else s.stash
@@ -1387,7 +1441,7 @@ func repair():
 		icon(k,x+15,y+12,82)
 		tx(g.item_title(k),x+118,y+9,301,40,21,C[g.grade(k)])
 		tx(("出战" if data[1]==0 else "仓库")+"    "+g.label_wear(k),x+118,y+54,300,36,18,TEAL if g.uses(k) else RED)
-		var cost=g.repair_cost(k)
+		var cost=g.camp_repair_cost(k)
 		button("修复 · %d 石材"%cost,x+438,y+28,185,51,act.bind("repair",data[1]*100+data[2]),1).disabled=s.metal<cost
 	book=saved
 func select_bag(i):
@@ -1429,20 +1483,12 @@ func workshop():
 			cx+=99
 	else:tx("已满级",91,515,320,45,18,IVORY)
 	button("升级工作台",90,603,307,59,act.bind("bench",b),1).disabled=n>=4
-	if b==0 or b==4:
+	if b==0:
 		panel(453,265,912,438)
-		if b==0:
-			tx("远征胸甲    +"+str(s.armor),510,325,785,59,29,GOLD)
-			tx("生命上限  %d  →  %d"%[g.maxhp(),g.maxhp()+5],510,406,740,90,21,IVORY,0,true)
-			button("锻造    3 石材 + 1 精华",510,557,385,64,act.bind("armor"),3)
-		else:
-			tx("精华萃取",510,325,785,59,29,GOLD)
-			for i in 2:button("%d %s    换 1 精华"%[6-n,["石材","药草"][i]],510+i*386,557,347,64,act.bind("alchemy",i),3)
+		tx("远征胸甲    +"+str(s.armor),510,325,785,59,29,GOLD)
+		tx("生命上限  %d  →  %d"%[g.maxhp(),g.maxhp()+5],510,406,740,90,21,IVORY,0,true)
+		button("锻造    3 石材 + 1 精华",510,557,385,64,act.bind("armor"),3)
 		return
-	var list=[]
-	if b in [2,3]:
-		for t in 4:
-			button(g.TIERS[t],454+t*111,269,102,41,choose_tier.bind(t),3 if tier==t else 0).disabled=t>=n
 	if b==1:
 		panel(453,265,912,438)
 		tx("升级消耗",509,283,305,52,27,GOLD)
@@ -1461,48 +1507,159 @@ func workshop():
 		button("查看牌组",510,606,298,54,go.bind("deck"),3)
 		button("拜访旅人",848,606,298,54,change_hearth,0)
 		return
-	elif b==2:
-		for k in g.region().relics:
-			if g.choices(k).has(tier):list.append(k+":"+str(tier))
+	if b==4:
+		cauldron(n)
 	else:
-		for id in g.region().potions.slice(0,n*2):
-			list.append(id if tier==0 else id+":"+str(tier))
-	var previous=begin_scroll("craft",446,319,951,393,ceili(list.size()/2.)*129+10)
-	for i in list.size():
-		var k=list[i]
-		var x=8+i%2*458
-		var y=6+int(i/2)*129
-		var blocked=g.make_block(k,b==3)
-		var cost=g.recipe_cost(k)
-		var recipe=panel(x,y,444,117,"17303eef","54747d" if blocked else "cfb57b",13)
-		icon(k,x+12,y+15,61)
-		var name_text=g.item_title(k)
-		tx(name_text,x+81,y+4,228,33,18,C[tier])
-		tx(g.compact_text(k),x+81,y+35,346,33,16,IVORY)
-		var label=blocked if blocked else ("升阶" if tier else "制作")
-		tx(label,x+242,y+5,187,30,14,TEAL if not blocked else DIM,2)
-		var detail=[name_text,g.describe(k)]
-		var prior=g.previous_item(k)
-		if prior:detail.append("消耗  "+g.item_title(prior))
+		recipe_book(b==3,n)
+
+func plan_market():
+	if not g.Jobs.present(s,Camp.SMITH):return
+	title("烬锤   ·   蓝图收购","")
+	panel(75,184,406,514,"112531ed","8e754e",16)
+	tx("收购价",118,215,318,48,26,GOLD,1)
+	ornament(278,284,260)
+	for i in 2:
+		var y=310+i*106
+		var kind=["relic","potion"][i]
+		tx("遗物蓝图" if i==0 else "药水蓝图",117,y,322,37,19,IVORY)
 		var j=0
-		for mat in cost:
-			var material=g.world.materials[mat]
-			var n_owned=s[material.stock]
-			material_icon(mat,x+20+j*211,y+74,31)
-			var desc="%s  %d/%d"%[material.name,n_owned,cost[mat]]
-			tx(desc,x+57+j*211,y+72,173,34,15,TEAL if n_owned>=cost[mat] else RED)
-			detail.append(desc)
+		for id in g.PLAN_EXCHANGE[kind]:
+			var x=115+j*167
+			material_icon(id,x,y+43,34)
+			tx(g.world.materials[id].name+" ×"+str(g.PLAN_EXCHANGE[kind][id]),x+42,y+41,119,39,17,TEAL)
 			j+=1
-		var seller=g.Jobs.owner(k) if b==2 else ""
-		if seller:detail.append(seller+"  ·  声望 "+str(g.Jobs.trade_need(seller)))
-		if cost.is_empty():tx("向"+seller+"购买",x+79,y+73,310,35,16,TEAL)
-		var cb=act.bind("forge" if b==2 else "brew",k)
-		if seller and blocked and g.Jobs.present(s,seller) and (cost.is_empty() or "声望" in blocked):cb=visit.bind(seller)
-		var craft=Native.new(self).hit(label+" "+name_text,x,y,444,117,cb,"\n".join(detail))
-		craft.mouse_filter=Control.MOUSE_FILTER_PASS
-		Motion.bind(craft,recipe,1.018)
-	book=previous
-	if list.is_empty():tx("没有匹配的物品",536,414,722,114,24,DIM,1)
+	tx("还没学会的，我会给你留一张。",112,562,341,69,18,DIM,1,true)
+	var list=g.plan_sales()
+	if list.is_empty():
+		tx("没有多余的蓝图",510,339,828,78,26,GOLD,1)
+		tx("已掌握的配方不会因出售而遗忘。",513,424,822,53,18,IVORY,1)
+		return
+	var old=begin_scroll("sales",501,182,864,516,list.size()*103)
+	for i in list.size():
+		var key=list[i]
+		var y=103*i
+		panel(5,y+3,819,92,"152c39","58717d",13)
+		icon(key,21,y+14,66)
+		tx(g.item_title(key),107,y+6,368,41,21,GOLD)
+		tx(("遗物" if key.get_slice("/",1)=="relic" else "药水")+"    ·    可出售 %d 张"%g.spare_plans(key),109,y+46,471,34,16,TEAL)
+		button("出售一张",608,y+23,183,52,act.bind("sell_plan",key),1,18)
+	book=old
+
+func production_tab(i):
+	card_scroll.clear()
+	category=i
+	render()
+
+func recipe_book(potion,n):
+	var family="potion" if potion else "relic"
+	var prefix="plan/"+family+"/"
+	var learned=s.recipes.filter(func(k):return k.begins_with(prefix))
+	var scrolls=[]
+	var pending=0
+	for key in s.plans:
+		if not key.begins_with(prefix) or key in scrolls:continue
+		scrolls.append(key)
+		if key not in learned:pending+=1
+	var study=category==1 or learned.is_empty()
+	var x0=604 if potion else 845
+	button("酿制药水" if potion else "打造遗物",x0,173,201,46,production_tab.bind(0),0 if study else 1).disabled=learned.is_empty()
+	button("研习蓝图"+("   ·   %d"%pending if pending else ""),x0+214,173,222,46,production_tab.bind(1),1 if study else 0)
+	tx("已掌握  %d / %d"%[learned.size(),g.world.craft[family].size()],842,261,504,41,17,TEAL,2)
+	if study:
+		tx("研习消耗一张。多余蓝图可卖给铁匠。",464,263,416,40,17,DIM)
+		if not scrolls:
+			panel(453,333,912,319)
+			ornament(909,394,327)
+			tx("尚未带回"+("药水" if potion else "遗物")+"蓝图",500,424,818,60,26,GOLD,1)
+			tx("搜刮群落内的补给，或挑战精英和首领。",500,504,818,41,19,IVORY,1)
+			ornament(909,598,327)
+			return
+		var old=begin_scroll("blueprints",448,320,933,385,scrolls.size()*97)
+		for j in scrolls.size():
+			var plan=scrolls[j]
+			var y=j*97
+			panel(5,y+2,893,87,"162d3b","4b6479",11)
+			icon(plan,17,y+11,68)
+			tx(g.plan_name(plan)+"   ×"+str(s.plans.count(plan)),103,y+6,516,39,20,GOLD)
+			tx(g.compact_text(g.plan_target(plan)),104,y+43,582,35,16,IVORY)
+			var known=plan in learned
+			button("已掌握" if known else "研习",694,y+19,179,51,act.bind("study_plan",plan),0 if known else 1,18).disabled=known
+		book=old
+		return
+	if potion:
+		for t in 4:
+			button(g.TIERS[t],454+t*116,261,106,41,choose_tier.bind(t),3 if tier==t else 0).disabled=t>=n
+	else:
+		tx("每件额外消耗 %d 精华"%(4-n) if n<4 else "打造无需精华",465,264,720,40,17,TEAL)
+	var old=begin_scroll("craft",448,316,933,398,learned.size()*126)
+	for j in learned.size():
+		var key=g.plan_target(learned[j])+(":"+str(tier) if potion and tier else "")
+		var y=j*126
+		var blocked=g.make_block(key,potion)
+		panel(5,y+2,893,117,"16303e","527181" if blocked else "b29455",12)
+		icon(key,17,y+19,73)
+		tx(g.item_title(key),106,y+7,324,35,19,C[g.grade(key)])
+		tx(g.compact_text(key),428,y+7,434,35,16,IVORY,2)
+		cost_row(g.recipe_cost(key),106,y+59,190)
+		var op="升阶" if potion and tier else "酿制" if potion else "打造"
+		var make=button(blocked if blocked else op,690,y+53,185,49,act.bind("brew" if potion else "forge",key),1,16)
+		make.disabled=blocked!=""
+		var prior=g.previous_item(key)
+		if prior:make.tooltip_text="消耗一瓶"+g.item_title(prior)
+	book=old
+
+func cost_row(cost,x,y,step):
+	for id in cost:
+		var mat=g.world.materials[id]
+		var owned=s[mat.stock]
+		material_icon(id,x,y,34)
+		var label=mat.name+"  %d/%d"%[owned,cost[id]]
+		tx(label,x+39,y,step-40,35,15,TEAL if owned>=cost[id] else RED)
+		x+=step
+
+func open_cauldron(ref):
+	district=1
+	open_work(4,ref)
+
+func cauldron(n):
+	button("精华萃取",606,173,217,46,production_tab.bind(0),1 if category==0 else 0)
+	button("遗物炼金",837,173,217,46,production_tab.bind(1),1 if category==1 else 0)
+	if category==0:
+		panel(453,265,912,438)
+		tx("精华萃取",510,325,785,59,29,GOLD)
+		for i in 2:button("%d %s    换 1 精华"%[6-n,["石材","药草"][i]],510+i*386,557,347,64,act.bind("alchemy",i),3)
+		return
+	var list=[]
+	for zone in ["relics","vault"]:
+		for i in s[zone].size():
+			var key=s[zone][i]
+			if not g.world.craft.relic.has(key.get_slice(":",0)) or not g.next_relic(key):continue
+			var ref=zone+"/"+str(i)
+			if ref==search:list.push_front(ref)
+			else:list.append(ref)
+	tx("最高可炼至"+g.TIERS[mini(n,3)]+("   ·   催化材料减 1，最低 1 份" if n==4 else ""),460,254,885,47,19,TEAL)
+	if not list:
+		panel(453,323,911,345)
+		tx("没有可炼金的遗物",500,423,810,52,23,GOLD,1)
+		tx("群落主动遗物可在铁匠铺熔铸。",500,496,810,42,18,DIM,1)
+		return
+	var old=begin_scroll("retort",448,307,933,405,list.size()*144)
+	for j in list.size():
+		var ref=list[j]
+		var zone=ref.get_slice("/",0)
+		var i=int(ref.get_slice("/",1))
+		var key=s[zone][i]
+		var next=g.next_relic(key)
+		var blocked=g.make_block(next,false)
+		var y=j*144
+		panel(5,y+3,893,133,"183342","deb764" if ref==search else "506e76",13)
+		icon(next,16,y+28,73)
+		tx(g.item_title(key)+"   →   "+g.TIERS[g.grade(next)],103,y+7,447,38,20,C[g.grade(next)])
+		tx(("已装备" if zone=="relics" else "藏品库")+"  ·  "+str(i+1),573,y+7,298,37,16,DIM,2)
+		tx(g.compact_text(key)+"   →   "+g.compact_text(next),104,y+43,556,37,16,IVORY)
+		cost_row(g.recipe_cost(next),104,y+86,192)
+		button(blocked if blocked else "炼金升阶",687,y+62,183,52,act.bind("transmute",ref),1,16).disabled=blocked!=""
+	book=old
 
 func change_hearth():
 	district=2
@@ -1532,7 +1689,7 @@ func loot():
 	if s.offers.is_empty():
 		if not Native.new(self).rewards():
 			for j in s.floor.size():button(g.item_title(s.floor[j]),506,175+58*j,426,52,act.bind("take",j))
-			button("继续",615,690,210,43,act.bind("pass"))
+			button("返回地图" if g.at_cache() else "继续",615,690,210,43,act.bind("pass"))
 		return
 	var native=Native.new(self)
 	native.caption("选择一张卡牌",486,130,468,55,28,GOLD)

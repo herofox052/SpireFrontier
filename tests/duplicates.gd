@@ -19,10 +19,10 @@ func _initialize():
 	for stock in g.stock_keys():g.s[stock]=100
 	g.s.vault=["anchor:0","anchor:0","anchor:0"]
 	check(g.act("wear",0) and g.act("wear",0) and not g.act("wear",0) and g.s.relics.count("anchor:0")==3,"three worn")
-	check(g.act("forge_at","vault/0") and g.s.vault==["anchor:1"] and g.s.relics.count("anchor:0")==3,"promote only selected reserve")
+	check(g.act("transmute","vault/0") and g.s.vault==["anchor:1"] and g.s.relics.count("anchor:0")==3,"promote only selected reserve")
 	for mat in g.recipe_cost("anchor:1"):
 		check(g.s[g.world.materials[mat].stock]==100-g.recipe_cost("anchor:1")[mat],"single charge")
-	check(g.act("forge_at","relics/2") and g.s.relics==["anchor:0","anchor:0","anchor:1"] and g.bonus("初始格挡")==21,"promote only selected slot")
+	check(g.act("transmute","relics/2") and g.s.relics==["anchor:0","anchor:0","anchor:1"] and g.bonus("初始格挡")==21,"promote only selected slot")
 	var link=Link.new(g)
 	var c={}
 	var pkt={"on":true,"deck":g.s.deck,"crew":g.s.crew,"potions":g.s.potions,"relics":g.s.relics.duplicate(),"vault":[],"level":1,"armor":0}

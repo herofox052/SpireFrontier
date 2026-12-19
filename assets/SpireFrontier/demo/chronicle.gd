@@ -312,6 +312,7 @@ static func settle(g,win):
 	for item in s.safe:
 		var mat=g.material_id(item)
 		if mat:s[g.world.materials[mat].stock]+=g.amount(item)
+		elif g.is_plan(item):s.plans.append(item)
 		elif g.is_card(item):s.stash.append(g.plain(item))
 		elif item in g.world.potions:s.potions.append(item)
 		else:s.vault.append(item)
@@ -436,5 +437,5 @@ static func restore(g):
 		var mat=g.material_id(item)
 		if mat:
 			if mat not in g.world.materials or g.amount(item)<=0 or g.amount(item)>g.world.materials[mat].stack:return false
-		elif not (item in g.world.potions or g.valid_relic(item) or g.valid_card(item)):return false
+		elif not (g.is_plan(item) or item in g.world.potions or g.valid_relic(item) or g.valid_card(item)):return false
 	return true

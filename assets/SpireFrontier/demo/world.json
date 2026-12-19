@@ -561,7 +561,19 @@
       ],
       "mythic_per_10000": 10,
       "sight": 2,
-      "cache_bonus_percent": 18,
+      "blueprint_percent": {"cache": 5, "elite": 8, "boss": 15},
+      "basic_cache": {"stone":[100,1,2], "herb":[60,1,2], "essence":[22,1,1], "ore":[40,1,2], "energy":[25,1,1]},
+      "cache_materials": {
+        "墨灵沼泽": ["ink","slime","shale"],
+        "蔓生林地": ["fungus","vine","sap","parasite"],
+        "兽骨荒野": ["nibbit_tooth","bone","byrd_egg"],
+        "精灵之森": ["branch","spirit","wind"],
+        "风元素圣所": ["wind","parts","spirit"],
+        "毒瘴灌木林": ["fang","venom","spores"]
+      },
+      "cache_special_percent": 40,
+      "cache_relic_percent": 10,
+      "cache_relic_per_mille": [750,235,10,5],
       "events": [
         {
           "name": "树根下的泉眼",
@@ -1478,16 +1490,18 @@
     ],
     [
       "遗物工坊",
-      "用密林材料制作遗物，或给已有遗物升阶"
+      "研习遗物蓝图，打造普通遗物。升级可减少精华消耗"
     ],
     [
       "酿药台",
-      "酿制药水，或用同种材料提升药水品质"
+      "研习药水蓝图。升级可酿制更高品阶的药水"
     ],
     [
       "炼金釜",
-      "将药草或石材转化为精华"
-    ]
+      "用指定材料为遗物升阶，或将药草、石材萃取为精华"
+    ],
+    ["兽印台", "辨认兽印，升级后可学习更复杂的怪物力量"],
+    ["修复台", "修复卡牌，升级后可节省石材"]
   ],
   "native_encounters": {
     "ruby_raiders": "RubyRaidersNormal",
@@ -1854,6 +1868,16 @@
     }
   },
   "craft": {
+    "catalysts": {
+      "anchor": "shale",
+      "vajra": "token",
+      "oddly_smooth_stone": "skin",
+      "bag_of_preparation": "branch",
+      "blood_vial": "venom",
+      "lantern": "wind",
+      "bag_of_marbles": "parts",
+      "strawberry": "spores"
+    },
     "relic": {
       "anchor": {
         "beetle_shell": 2,

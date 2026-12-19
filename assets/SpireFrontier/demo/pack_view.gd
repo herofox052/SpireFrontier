@@ -185,17 +185,11 @@ func inspect(i):
 	var hint=""
 	if relics and base:
 		var next=g.next_relic(k)
-		if next and g.active_item(k):
-			v.button("前往熔铸",112,452,214,39,v.gear_ui.open.bind(k),1,16)
-		elif next:
-			var cost=g.recipe_cost(next)
-			var parts=[]
-			for id in cost:parts.append(g.world.materials[id].name+" ×"+str(cost[id]))
-			var block=g.make_block(next,false)
-			native.caption("升至"+g.TIERS[g.grade(next)]+"   ·   "+g.compact_text(next),10,378,418,31,16,v.C[g.grade(next)])
-			native.caption("    ".join(parts),10,410,418,31,15,v.IVORY)
-			var forge=v.button(block if block else "升阶",112,452,214,39,v.act.bind("forge_at",item.zone+"/"+str(item.idx)),1,16)
-			forge.disabled=block!=""
+		if next:
+			if g.world.craft.relic.has(k.get_slice(":",0)):
+				v.button("炼金升阶",24,448,192,44,v.open_cauldron.bind(item.zone+"/"+str(item.idx)),1,16)
+				v.button("同名熔铸",225,448,192,44,v.gear_ui.open.bind(k),0,16)
+			else:v.button("前往熔铸",112,452,214,39,v.gear_ui.open.bind(k),1,16)
 		else:hint="已达最高品质"
 	elif relics and s.stage in ["map","loot"]:
 		hint="点击卸入背包" if item.zone=="relics" else "点击装备"

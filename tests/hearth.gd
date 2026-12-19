@@ -33,7 +33,7 @@ func _initialize():
 	g.fresh()
 	g.s.deck.append_array(["PommelStrike:0","FeralBite:0"])
 	check(g.launch() and g.grant_keyword("deck",18,g.HEARTH) and g.act("field_store",19) and g.grant_keyword("bag",2,g.HEARTH),"enchant departure cards in either zone")
-	check(g.restore(JSON.stringify(g.s)) and g.act("move",2) and g.act("pass") and g.act("move",0) and g.act("exit"),"extraction")
+	check(g.restore(JSON.stringify(g.s)) and g.act("move",2) and g.act("search_cache") and g.act("pass") and g.act("move",0) and g.act("exit"),"extraction")
 	check(g.s.stash==g.reserve_gifts()+["FeralBite:0!hearth"] and g.s.deck[-1]=="PommelStrike:0!hearth","successful return")
 	check(g.act("camp") and g.act("upgrade",18) and g.s.deck[-1]=="PommelStrike:0!hearth+","upgrade bound card")
 	g.fresh()

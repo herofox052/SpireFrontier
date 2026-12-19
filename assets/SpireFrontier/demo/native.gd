@@ -689,8 +689,11 @@ func rewards():
 	next.show()
 	next.modulate=Color.WHITE
 	hide_all(next,["HotkeyIcon","Image/Outline"])
-	label(next.get_node("Image/Label"),"交谈" if s.quest=="talk" else "继续",31)
-	v.Motion.bind(hit("继续",1155,580,209,85,v.act.bind("pass")),next,1.07)
+	var back="返回地图" if g.at_cache() else "交谈" if s.quest=="talk" else "继续"
+	label(next.get_node("Image/Label"),back,31)
+	v.Motion.bind(hit(back,1155,580,209,85,v.act.bind("pass")),next,1.07)
+	if g.at_cache() and s.floor:
+		caption("队伍共享   ·   最后一人离开后，剩余物品消失" if v.net.running else "离开此地后，剩余物品将消失",455,632,530,34,16,v.GOLD)
 	var scroll=ScrollContainer.new()
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_theme_constant_override("scrollbar_width",8)

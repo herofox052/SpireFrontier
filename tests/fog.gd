@@ -21,7 +21,7 @@ func _initialize():
 	mate.rng.seed=307
 	mate.launch()
 	check(g.s.charted.size()==19 and mate.s.charted==g.s.charted,"same initial terrain")
-	check(g.act("move",2),"move to cache")
+	check(g.act("move",2) and g.act("search_cache"),"move to cache")
 	var lit=g.Route.sight(m,g.s.pos)
 	var hidden=start.keys().filter(func(i):return not lit.has(i) and not i in g.s.visited)[0]
 	var fresh=lit.keys().filter(func(i):return not start.has(i))[0]

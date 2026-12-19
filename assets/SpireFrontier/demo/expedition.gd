@@ -50,6 +50,9 @@ func fighters():
 	return s.party
 
 func depart():
+	if s.get("cache_copy",false):
+		leave_cache()
+		if s.stage=="loot":s.stage="map"
 	s.erase("assist")
 	s.erase("reinforcement")
 	s.duo=false
@@ -63,7 +66,7 @@ func depart_battle():
 
 func current_status():
 	var on_map=s.stage in ["battle","map","loot","rescue","event"]
-	return {"stage":s.stage,"pos":s.pos if on_map else -1,"hp":s.party[0].hp if on_map else 0,
+	return {"stage":s.stage,"cache":at_cache() and not s.floor.is_empty(),"pos":s.pos if on_map else -1,"hp":s.party[0].hp if on_map else 0,
 		"max":maxhp(),"level":s.lv,"items":s.bag.size(),"done":s.stage=="battle" and s.party[0].done,"ready":s.get("ready",false)}
 
 func setup(sheet):
@@ -349,7 +352,7 @@ func objective():
 
 func fresh(opening=false):
 	s={"schema":2,"seen":[],"kit":true,"kit_version":KIT_VERSION,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":reserve_gifts(),
-	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1],"crew":["捏奥"],
+	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1,1,1],"plans":[],"recipes":[],"known_materials":[],"crew":["捏奥"],
 	"invite":"","clue":false,"vault":[],"bottles":[],"energy":3,"quest":"offered" if opening else "search","rep":{},"errands":{},"bag":[],"news":"捏奥的委托 · 寻找铁甲战士","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
 	for key in stock_keys():
 		if not s.has(key):s[key]=0
@@ -437,6 +440,7 @@ func restore(text):
 			if not s[zone][i] is String:return false
 			s[zone][i]=cap_wear(promote_gift(s[zone][i]))
 	if not s.has("offers"):s.offers=[]
+	if not s.has("floor"):s.floor=[]
 	if s.has("departure"):
 		if not s.departure is Array:return false
 		for k in s.deck+s.bag+s.safe:
@@ -480,6 +484,22 @@ func restore(text):
 		remember_sight(s.pos)
 		s.claimed=s.get("claimed",[]).filter(func(idx):return idx>=0 and idx<nodes.size() and nodes[idx][3]=="cache")
 	if not s.has("claimed"):s.claimed=[]
+	if not s.get("bench") is Array or s.bench.size()<5 or s.bench.size()>world.benches.size():return false
+	while s.bench.size()<world.benches.size():s.bench.append(1)
+	for lv in s.bench:
+		if not lv is int or lv<1 or lv>4:return false
+	for field in ["plans","recipes","known_materials"]:
+		if not s.has(field):s[field]=[]
+		if not s[field] is Array:return false
+	for key in s.plans+s.recipes:
+		if not is_plan(key):return false
+	for key in s.bag+s.floor:
+		if key.begins_with("plan/") and not is_plan(key):return false
+	remember_materials()
+	if not at_cache():s.erase("cache_node")
+	s.erase("cache_copy")
+	# Retain uncollected items when upgrading an older save on the loot screen.
+	if s.stage=="loot" and region().nodes[s.pos][3]=="cache" and s.pos in s.claimed:s.cache_node=s.pos
 	return true
 
 func integers(x):
@@ -551,6 +571,7 @@ func merge_material(items,id,n,free):
 func contents():return s.potions if s.stage in ["camp","report"] else s.bag
 func capacity():return mini(36,24+bonus("背包")+6*int(s.lv/3))
 func volume(k):
+	if is_plan(k):return 1
 	if world.potions.has(k) or material_id(k)!="":return 1
 	return 2 if is_card(k) else 4
 func occupied():
@@ -578,6 +599,7 @@ func take(i):
 	var id=material_id(k)
 	if id!="":
 		var left=merge_material(s.bag,id,amount(k),maxi(0,capacity()-occupied()))
+		if left<amount(k) and id not in s.known_materials:s.known_materials.append(id)
 		if left>0:
 			s.floor[i]=stack(id,left)
 			s.news="背包已满，剩余 %s ×%d"%[world.materials[id].name,left]
@@ -590,11 +612,13 @@ func take_all():
 	if s.floor.is_empty():return false
 	var previous=s.bag.duplicate()
 	var ground=s.floor.duplicate()
+	var known=s.known_materials.duplicate()
 	for item in ground:
 		var before=s.floor.size()
 		if not take(0) or before==s.floor.size():
 			s.bag=previous
 			s.floor=ground
+			s.known_materials=known
 			return refuse("背包空间不足")
 	return true
 func maxhp():return 60+s.get("rest_hp",0)+s.get("fed",0)+s.armor*5+bonus("生命上限")+2*(s.lv-1)
@@ -651,6 +675,7 @@ func choices(k):
 	return ret
 
 func item_title(k):
+	if is_plan(k):return "蓝图 · "+plan_name(k)
 	if material_id(k)!="":return world.materials[material_id(k)].name+" ×"+str(amount(k))
 	if is_card(k):return TIERS[grade(k)]+" · "+cname(k)
 	if world.potions.has(k):return world.potions[k][0]
@@ -683,6 +708,9 @@ func compact_text(k):
 	return text.replace("\n"," ")
 
 func effect_text(k):
+	if is_plan(k):
+		if k in s.recipes:return "已掌握配方。回营后可留存，也可卖给铁匠。"
+		return "带回营地，在"+("酿药台" if k.get_slice("/",1)=="potion" else "遗物工坊")+"手动研习，解锁"+plan_name(k)+"的配方。"
 	if material_id(k)!="":
 		var mat=world.materials[material_id(k)]
 		if material_id(k)=="byrd_egg":return "多尼斯异鸟掉落的藏品，可带回营地收藏。"
@@ -955,8 +983,54 @@ func roll_encounter(index):
 		if roll<=0:return random_item(group.ids)
 	return ""
 
+func at_cache():
+	return s.stage in ["map","loot"] and s.has("cache_node") and s.cache_node==s.pos and region().nodes[s.pos][3]=="cache"
+
+# The host maintains one pile while any party member occupies the node.
+# Send copies to observers so a failed bulk pickup cannot mutate their piles.
+func cache_neighbors(pos):
+	var others=[]
+	for ref in fellow_refs:
+		var person=ref.get_ref()
+		if person and person.at_cache() and person.s.pos==pos:others.append(person)
+	return others
+
+func leave_cache():
+	if not s.has("cache_node"):return
+	if not s.get("cache_copy",false):
+		var staying=cache_neighbors(s.cache_node)
+		if staying:staying[0].s.erase("cache_copy")
+	s.erase("cache_node")
+	s.erase("cache_copy")
+	s.floor=[]
+
+func share_cache():
+	for person in cache_neighbors(s.pos):
+		person.s.floor=s.floor.duplicate()
+		# Reject concurrent clicks that still refer to the previous row numbers.
+		person.s.serial+=1
+
+func enter_cache():
+	var there=cache_neighbors(s.pos)
+	if there:
+		s.floor=there[0].s.floor.duplicate()
+		s.cache_node=s.pos
+		s.cache_copy=true
+		return
+	if s.pos in s.claimed:
+		s.news="这里的补给已散尽。"
+		return
+	s.claimed.append(s.pos)
+	for ref in fellow_refs:
+		var person=ref.get_ref()
+		if person and s.pos not in person.s.claimed:person.s.claimed.append(s.pos)
+	loot("cache")
+	s.cache_node=s.pos
+	s.stage="map"
+
 func move(to,who,shared=null):
 	if not neighbors().has(to):return refuse("只能走到相连的地点")
+	leave_cache()
 	s.erase("fire")
 	s.pos=to
 	var point=region().nodes[to]
@@ -983,17 +1057,11 @@ func move(to,who,shared=null):
 			buddy.s.news="队友已参战。你们共享目标，各自获得战利品。"
 		else:fight(roll_encounter(to),kind)
 		return true
-	if not first:return true
 	if kind=="cache":
-		if s.claimed.has(to):
-			s.news="这里的补给已被同伴取走。"
-			return true
-		s.claimed.append(to)
-		for ref in fellow_refs:
-			var person=ref.get_ref()
-			if person and not person.s.claimed.has(to):person.s.claimed.append(to)
+		enter_cache()
+		return true
+	if not first:return true
 	match kind:
-		"cache":loot(kind)
 		"event":
 			s.event_id=roll_story(locale_at(to))
 			s.stage="event"
@@ -1026,6 +1094,32 @@ func trophies(id,boss=false):
 		var count=trophy_count(rng.randi_range(1,100),boss)
 		if count>0:merge_material(s.floor,material,count,-1)
 
+func cache_tier(roll):
+	var weights=region().cache_relic_per_mille
+	for tier in weights.size():
+		roll-=weights[tier]
+		if roll<=0:return tier
+	return 0
+
+func cache_loot(map,zone):
+	var local=zone in map.cache_materials
+	for id in world.materials:
+		var mat=world.materials[id]
+		if not mat.has("chance"):continue
+		var rates=[mat.chance,mat.amount[0],mat.amount[1]]
+		if not local:rates=map.basic_cache.get(id,rates)
+		if rng.randi_range(1,100)<=rates[0]:
+			merge_material(s.floor,id,rng.randi_range(rates[1],rates[2]),-1)
+	if not local:return
+	var roll=rng.randi_range(1,100)
+	if roll<=map.cache_special_percent:
+		# The 40% roll already decided that a drop exists. Reuse only the 1–4 weights.
+		var amount_roll=rng.randi_range(map.trophy_chances[0]+1,100)
+		merge_material(s.floor,random_item(map.cache_materials[zone]),trophy_count(amount_roll,false),-1)
+	elif roll<=map.cache_special_percent+map.cache_relic_percent:
+		s.floor.append(random_item(world.local_pools[zone])+":"+str(cache_tier(rng.randi_range(1,1000))))
+	roll_plan("cache")
+
 func loot(kind,enemy_id=""):
 	s.stage="loot"
 	s.floor=[]
@@ -1033,13 +1127,7 @@ func loot(kind,enemy_id=""):
 	s.news=""
 	var map=region()
 	if kind=="cache":
-		for id in world.materials:
-			var mat=world.materials[id]
-			if not mat.has("chance"):continue
-			if rng.randi_range(1,100)<=mat.chance:
-				merge_material(s.floor,id,rng.randi_range(mat.amount[0],mat.amount[1]),-1)
-		if rng.randi_range(1,100)<=map.cache_bonus_percent:
-			s.floor.append(relic_or_potion() if rng.randi_range(1,4)==1 else random_item(map.potions))
+		cache_loot(map,locale_at(s.get("pos",-1)))
 		return
 	trophies(enemy_id,kind=="boss")
 	if kind in ["weak","normal"] and surge(s.pos)==0:
@@ -1052,12 +1140,14 @@ func loot(kind,enemy_id=""):
 	var special=trophy_relic(locale_at(s.get("pos",-1)),kind)
 	if special!="":
 		s.floor.append(special)
+		roll_plan(kind)
 		return
 	var weights=map.reward_weights
 	var roll=rng.randi_range(1,weights[0]+weights[1]+weights[2])
 	if roll<=weights[0]:merge_material(s.floor,"essence",2 if kind=="boss" else 1,-1)
 	elif roll<=weights[0]+weights[1]:s.floor.append(random_item(map.potions))
 	else:s.floor.append(relic_or_potion())
+	roll_plan(kind)
 
 func event_block(choice):
 	if my().hp+choice.get("hp",0)<=0:return "生命不足"
@@ -1112,6 +1202,7 @@ func finish(win):
 	Chronicle.finish_loan(s)
 	s.erase("departure")
 	s.erase("fire")
+	leave_cache()
 	s.erase("brought")
 	s.offers=[]
 	var names=[]
@@ -1129,7 +1220,8 @@ func finish(win):
 				gain[id]=gain.get(id,0)+amount(k)
 				continue
 			names.append(item_title(k))
-			if is_card(k):s.stash.append(plain(k))
+			if is_plan(k):s.plans.append(k)
+			elif is_card(k):s.stash.append(plain(k))
 			elif world.potions.has(k):
 				s.potions.append(k)
 			else:equip(k)
@@ -1158,6 +1250,7 @@ func finish(win):
 		s.report="远征失利\n\n归火保留 %d 张牌    遗失 %d 张牌\n牌组保留 %d 张    行囊入库 %d 张\n\n失去随身遗物 %d 件与其余行囊物品。\n营地仓库和藏品库不受影响。"%[s.deck.size()+returned,lost,s.deck.size(),returned,lost_gear]
 	s.erase("hunts")
 	Chronicle.settle(self,win)
+	remember_materials()
 	if win and s.clue:s.report+="\n已带回"+s.invite+"的线索   ·   回营后打开任务簿"
 	store_extra_relics()
 	if s.quest=="talk":s.quest="search"
@@ -1204,6 +1297,7 @@ func carried(id):
 	return n
 
 func repair_cost(k):return 1+3*grade(k)
+func camp_repair_cost(k):return maxi(1,repair_cost(k)-(s.bench[6]-1))
 
 func fires_left():
 	return s.get("fire",0) if s.stage=="map" and region().nodes[s.pos][3]=="rest" else 0
@@ -1258,7 +1352,7 @@ func bench_cost(b):
 	var n=s.bench[b]
 	if n>=4:return {}
 	var fees={"stone":[20,46,84][n-1],"ore":[10,24,45][n-1]}
-	fees[["energy","essence","energy","herb","essence"][b]]=[6,15,30][n-1]*(2 if b==3 else 1)
+	fees[["energy","essence","energy","herb","essence","energy","essence"][b]]=[6,15,30][n-1]*(2 if b==3 else 1)
 	return fees
 
 func pay_materials(cost):
@@ -1322,11 +1416,82 @@ func refuse(msg):
 	reason=msg
 	return false
 
+# Discovery follows the player even after a material is used up.
+const IMPRINT_LEVELS={
+	"FeralBite":1,"SfSickle":1,"SfDust":1,"SfFangs":1,
+	"SfGust":2,"SfStep":2,"SfCoat":2,"SfSac":2,
+	"SfTempest":3,"SfImbue":3,"SfChime":3,"SfCloud":3,
+	"SfBarrier":4,"SfMastery":4,"SfGale":4
+}
+func imprint_level(id):return IMPRINT_LEVELS.get(id,1)
+func knows_material(id):return id in s.known_materials or s[world.materials[id].stock]>0
+func remember_materials():
+	for id in world.materials:
+		if s[world.materials[id].stock]>0 and id not in s.known_materials:s.known_materials.append(id)
+	for key in s.bag+s.safe:
+		var id=material_id(key)
+		if id and id not in s.known_materials:s.known_materials.append(id)
+func imprints():
+	return world.monster_cards.keys().filter(func(id):return world.monster_cards[id].recipe.keys().any(knows_material))
+
+# One physical scroll per copy. Learned recipes are permanent and separate.
+func is_plan(key):
+	if not key is String or not key.begins_with("plan/") or key.count("/")!=2:return false
+	var kind=key.get_slice("/",1)
+	return kind in ["potion","relic"] and world.craft[kind].has(key.get_slice("/",2))
+func plan_target(key):
+	return key.get_slice("/",2)+(":0" if key.get_slice("/",1)=="relic" else "")
+func plan_name(key):
+	var id=key.get_slice("/",2)
+	return world.potions[id][0] if key.get_slice("/",1)=="potion" else world.relics[id][0]
+func roll_plan(kind):
+	var chance=region().get("blueprint_percent",{}).get(kind,0)
+	if chance<=0 or rng.randi_range(1,100)>chance:return
+	var pool=[]
+	for type in ["relic","potion"]:
+		for id in region()[type+"s"]:
+			if world.craft[type].has(id):pool.append("plan/"+type+"/"+id)
+	if pool:s.floor.append(random_item(pool))
+func study_plan(key):
+	if s.stage!="camp" or not is_plan(key) or key not in s.plans:return false
+	if key in s.recipes:return refuse("已掌握此配方")
+	s.plans.erase(key)
+	s.recipes.append(key)
+	s.news="已掌握配方   ·   "+plan_name(key)
+	return true
+
+const PLAN_EXCHANGE={"relic":{"ore":3,"energy":2},"potion":{"herb":4,"essence":2}}
+func spare_plans(key):
+	return maxi(0,s.plans.count(key)-int(key not in s.recipes))
+func plan_sales():
+	var list=[]
+	for plan in s.plans:
+		if plan not in list and spare_plans(plan):list.append(plan)
+	return list
+func sell_plan(key):
+	if s.stage!="camp" or not Jobs.present(s,"铁匠·烬锤") or not is_plan(key):return false
+	if spare_plans(key)<1:return refuse("留一张用于研习")
+	s.plans.erase(key)
+	var fee=PLAN_EXCHANGE[key.get_slice("/",1)]
+	var paid=[]
+	for mat in fee:
+		var info=world.materials[mat]
+		s[info.stock]+=fee[mat]
+		paid.append(info.name+" +"+str(fee[mat]))
+	s.news=plan_name(key)+"蓝图已售出    "+"    ".join(paid)
+	return true
+
 func recipe_cost(key):
 	var id=key.get_slice(":",0)
 	var cat="potion" if world.potions.has(key) else "relic"
 	var cost=world.craft[cat].get(id,{}).duplicate()
+	if cost.is_empty():return {}
 	for mat in cost:cost[mat]*=1+grade(key)
+	if cat=="relic":
+		if grade(key)>0:
+			var catalyst=world.craft.catalysts[id]
+			cost[catalyst]=cost.get(catalyst,0)+maxi(1,grade(key)-int(s.bench[4]==4))
+		elif s.bench[2]<4:cost.essence=4-s.bench[2]
 	return cost
 
 func previous_item(key):
@@ -1341,20 +1506,21 @@ func make_block(key,potion):
 	var t=grade(key)
 	if potion:
 		if not world.potions.has(key) or not region().potions.has(id):return "配方不存在"
-		if t>=s.bench[3] or region().potions.find(id)>=2*s.bench[3]:return "酿药台等级不足"
+		if ("plan/potion/"+id) not in s.recipes:return "未研习蓝图"
+		if t>=s.bench[3]:return "需要 %d 级酿药台"%(t+1)
 		if not t and not fits(key):return "随身药水已满"
 	else:
 		if not region().relics.has(id) or key!=id+":"+str(t) or t not in choices(id):return "配方不存在"
-		if t>=s.bench[2]:return "工坊等级不足"
-		var owner=Jobs.owner(key)
-		if owner!="" and (not Jobs.present(s,owner) or s.rep.get(owner,0)<Jobs.trade_need(owner)):return owner+"声望需达 "+str(Jobs.trade_need(owner))
-	if recipe_cost(key).is_empty():return "仅限委托购买"
+		if t==0 and ("plan/relic/"+id) not in s.recipes:return "未研习蓝图"
+		if t>s.bench[4]:return "需要 %d 级炼金釜"%t
+	var cost=recipe_cost(key)
+	if cost.is_empty():return "仅限委托购买"
 	var prev=previous_item(key)
 	if prev!="":
 		var pool=s.potions+s.bottles if potion else s.relics+s.vault
 		if not prev in pool:return "需要"+TIERS[grade(prev)]+("药水" if potion else "遗物")
-	for mat in recipe_cost(key):
-		if s[world.materials[mat].stock]<recipe_cost(key)[mat]:return "材料不足"
+	for mat in cost:
+		if s[world.materials[mat].stock]<cost[mat]:return "材料不足"
 	return ""
 
 func smelt_count(k):return 2+grade(k)
@@ -1392,9 +1558,11 @@ func promote_relic(ref):
 	if i<0 or i>=s[z].size():return false
 	var next=next_relic(s[z][i])
 	if not next:return refuse("已达最高品质")
+	if not world.craft.relic.has(next.get_slice(":",0)):return refuse("请在铁匠铺熔铸")
 	return make_item(next,false,z,i)
 
 func make_item(key,potion,zone="",slot=-1):
+	if s.stage!="camp" or (not potion and grade(key)>0 and zone==""):return false
 	var blocked=make_block(key,potion)
 	if blocked:return refuse(blocked)
 	var prev=previous_item(key)
@@ -1402,7 +1570,7 @@ func make_item(key,potion,zone="",slot=-1):
 	if not pay_materials(recipe_cost(key)):return false
 	if zone!="":s[zone][slot]=key
 	elif prev!="":
-		for group in ([s.potions,s.bottles] if potion else [s.relics,s.vault]):
+		for group in [s.potions,s.bottles]:
 			if prev in group:
 				group[group.find(prev)]=key
 				break
@@ -1412,7 +1580,7 @@ func make_item(key,potion,zone="",slot=-1):
 	return true
 
 func can_learn(id):
-	if not world.monster_cards.has(id):return false
+	if not world.monster_cards.has(id) or s.bench[5]<imprint_level(id):return false
 	var costs=world.monster_cards[id].recipe
 	for mat in costs:
 		if s[world.materials[mat].stock]<costs[mat]:return false
@@ -1422,8 +1590,11 @@ func craft(kind,arg):
 	var i=int(arg)
 	match kind:
 		"learn":
+			if not world.monster_cards.has(arg):return false
+			if s.bench[5]<imprint_level(arg):return refuse("兽印台等级不足")
 			if not can_learn(arg):return refuse("材料不足")
 			var recipe=world.monster_cards[arg].recipe
+			remember_materials()
 			for mat in recipe:s[world.materials[mat].stock]-=recipe[mat]
 			s.stash.append(arg+":0")
 			s.news="已学会「"+world.monster_cards[arg].name+"」，卡牌已存入仓库。"
@@ -1433,16 +1604,18 @@ func craft(kind,arg):
 			if i>=100:i-=100
 			if i<0 or i>=list.size() or uses(list[i])<=-1 or uses(list[i])>=durability(list[i]):return false
 			var k=list[i]
-			if not pay(repair_cost(k),0,0):return false
+			if not pay(camp_repair_cost(k),0,0):return false
 			list[i]=instance_id(k)+("+" if k.ends_with("+") else "")
 			s.news=cname(k)+" 已修复，耐久已恢复至 "+str(durability(k))+"。"
 			return true
 		"bench":
-			if i<0 or i>=5:return false
+			if not arg.is_valid_int() or i<0 or i>=s.bench.size():return false
 			var n=s.bench[i]
 			if n>=4:return refuse("已达上限")
 			if not pay_materials(bench_cost(i)):return false
 			s.bench[i]+=1
+			s.news=world.benches[i][0]+"已升至 %d 级"%s.bench[i]
+			return true
 		"armor":
 			if s.armor>=2*s.bench[0]:return refuse("请先升级铸甲炉")
 			if not pay(3,0,1):return false
@@ -1457,7 +1630,9 @@ func craft(kind,arg):
 			s.news="升级成功   ·   "+item_title(s.deck[i])
 			return true
 		"smelt":return smelt(arg)
-		"forge_at":return promote_relic(arg)
+		"study_plan":return study_plan(arg)
+		"sell_plan":return sell_plan(arg)
+		"transmute":return promote_relic(arg)
 		"forge","brew":return make_item(arg,kind=="brew")
 		"alchemy":
 			var price=6-s.bench[4]
@@ -1470,7 +1645,10 @@ func craft(kind,arg):
 func act(op,arg="",who=0):
 	reason=""
 	var ok=dispatch(op,str(arg),who)
-	if ok:s.serial+=1
+	if ok:
+		s.serial+=1
+		if op in ["take","take_all","unpack"] and at_cache():share_cache()
+		if s.stage=="camp":remember_materials()
 	return ok
 
 func dispatch(op,arg,who):
@@ -1549,6 +1727,11 @@ func dispatch(op,arg,who):
 	if s.stage=="map" and op in ["field_add","field_store","swap"]:
 		if not arg.is_valid_int() or i<0:return false
 		return field_change(op,i)
+	if s.stage=="map" and op=="search_cache":
+		if not at_cache():return false
+		s.stage="loot"
+		s.news=""
+		return true
 	if s.stage=="map" and op=="move":return move(i,who)
 	if s.stage=="event" and op=="event":return arg.is_valid_int() and resolve_event(i)
 	if s.stage=="loot" and op=="reward" and s.offers.size():
@@ -1586,7 +1769,7 @@ func dispatch(op,arg,who):
 		s.floor.append(remove_item(i))
 		return true
 	if s.stage=="loot" and op=="pass" and who==0:
-		s.floor=[]
+		if not at_cache():s.floor=[]
 		s.offers=[]
 		if s.quest=="talk":
 			s.stranger="铁甲战士"
@@ -2362,7 +2545,10 @@ func enemy_turn():
 		e.str+=move.get("strength",0)
 		var spec=world.wildlife[e.id]
 		if spec.has("phase") and not e.has("phase_start") and e.hp*100<=spec.threshold*e.max:
-			e.phase_start=e.turn
+			# Align the new cycle to the same beat as the native move graph.
+			# A one-time summon precedes, and is not part of, both cycles.
+			var opening=int(spec.moves[0].has("summon"))
+			e.phase_start=1+opening if spec.get("syncPhase",false) else e.turn
 	e.sway=maxi(0,e.get("sway",0)-1)
 	e.wind=0
 	e.weak=maxi(0,e.weak-1)

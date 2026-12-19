@@ -30,7 +30,7 @@ internal sealed record WildMove(string Name, int Damage = 0, string Element = ""
 }
 
 internal sealed record WildSpec(string Name, int Hp, int Size, string Style, string Sheet,
-    int Row, WildMove[] Moves, int Threshold = 0, WildMove[]? Phase = null)
+    int Row, WildMove[] Moves, int Threshold = 0, WildMove[]? Phase = null, bool SyncPhase = false)
 {
     private static readonly Dictionary<string,WildSpec> All = Read();
     internal static WildSpec For(string id) => All[id];
@@ -47,7 +47,7 @@ public abstract class ForestEncounter<T>(RoomType type) : CustomEncounterModel(t
 {
     private static T Unit => ModelDb.Monster<T>();
     public override bool IsValidForAct(ActModel act) => false;
-    public override IEnumerable<MonsterModel> AllPossibleMonsters => Unit is SfGroveWarden ? [Unit,ModelDb.Monster<SfOakWalker>()] : [Unit];
+    public override IEnumerable<MonsterModel> AllPossibleMonsters => Unit is SfGroveWarden ? [Unit,ModelDb.Monster<SfLeftSapling>(),ModelDb.Monster<SfRightSapling>()] : [Unit];
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() => [(Unit.ToMutable(), null)];
     public List<(string,string)> Localization => new EncounterLoc(Unit.Spec.Name, "倒在了密林深处。");
 }
@@ -55,7 +55,7 @@ public abstract class ForestEncounter<T>(RoomType type) : CustomEncounterModel(t
 public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizationProvider
 {
     internal string Key => key;
-    internal WildSpec Spec => WildSpec.For(Key);
+    internal virtual WildSpec Spec => WildSpec.For(Key);
     internal bool Toxic => Moves.Any(m => m.Element=="poison");
     internal string Strike { get; private set; } = "";
     internal string ReplayElement { get; set; } = "";
@@ -85,15 +85,22 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         var rotations = Moves.Select((m,i) => new MoveState(MoveId(i), _ => Act(m), m.Intents())).ToArray();
         var states = new List<MonsterState>(rotations);
         int boundary = Spec.Moves.Length;
+        int start = Spec.Moves[0].Summon > 0 ? 1 : 0;
+        if (Spec.SyncPhase && Spec.Phase?.Length != boundary-start)
+            throw new InvalidOperationException($"{Key}: phase must match the repeating cycle");
         for (int i=0; i<rotations.Length; i++)
         {
+            int next = i+1==boundary ? start : i+1;
             if (i>=boundary) rotations[i].FollowUpState = rotations[i+1==rotations.Length ? boundary : i+1];
-            else if (Spec.Phase is null) rotations[i].FollowUpState = rotations[(i+1)%boundary];
+            else if (Spec.Phase is null) rotations[i].FollowUpState = rotations[next];
             else
             {
                 var branch = new ConditionalBranchState("PHASE_"+i);
-                branch.AddState(rotations[boundary], () => Creature.CurrentHp*100 <= Spec.Threshold*Creature.MaxHp);
-                branch.AddState(rotations[i+1==boundary && Spec.Moves[0].Summon>0 ? 1 : (i+1)%boundary], () => true);
+                // Cross the threshold without resetting a telegraphed combo.
+                // The warden's single summon has no counterpart in phase two.
+                int phaseNext = boundary + (Spec.SyncPhase ? next-start : 0);
+                branch.AddState(rotations[phaseNext], () => Creature.CurrentHp*100 <= Spec.Threshold*Creature.MaxHp);
+                branch.AddState(rotations[next], () => true);
                 states.Add(branch);
                 rotations[i].FollowUpState = branch;
             }
@@ -118,7 +125,11 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         else await CreatureCmd.TriggerAnim(Creature, "Cast", .32f);
         if (!Creature.IsAlive) return;
         for (int i=0; i<move.Summon; i++)
-            await CreatureCmd.Add<SfOakWalker>(CombatState!,i==0 ? "LeftTree" : "RightTree");
+        {
+            string slot = $"Sapling{i+1}";
+            if (i%2==0) await CreatureCmd.Add<SfLeftSapling>(CombatState!,slot);
+            else await CreatureCmd.Add<SfRightSapling>(CombatState!,slot);
+        }
         if (move.Dexterity>0) await PowerCmd.Apply<DexterityPower>(new ThrowingPlayerChoiceContext(),
             Creature,move.Dexterity,Creature,null);
         if (move.Block>0) await CreatureCmd.GainBlock(Creature, move.Block, ValueProp.Move, null);

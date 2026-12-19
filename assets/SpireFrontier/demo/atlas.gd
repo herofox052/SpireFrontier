@@ -139,6 +139,10 @@ func controls():
 	summary=v.tx("",54,734,852,37,19,v.GOLD)
 	hint=v.tx("",55,770,941,28,15,v.IVORY)
 	if not preview:
+		if g.at_cache():
+			var count=g.s.floor.size()
+			var open=v.button("搜刮  ·  %d"%count if count else "查看空箱",936,746,144,41,v.act.bind("search_cache"),1 if count else 0,17)
+			open.tooltip_text="可以反复查看。最后一人离开后，未带走的物品会消失。"
 		if g.fires_left():
 			v.button("调整牌组   ·   营火修理 ×%d"%g.fires_left(),965,746,254,41,v.go.bind("field_deck"),1,17)
 		else:v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17)
@@ -266,7 +270,10 @@ func select(i):
 	queue_redraw()
 func ally_fighting(i):
 	return g.native_engine and v.net.live and v.net.has_battle(i)
-func cleared(i):return m.nodes[i][3] in ["cache","rest","event","echo"] and (i in g.s.visited or i in g.s.claimed)
+func cleared(i):
+	if g.at_cache() and i==g.s.pos:return g.s.floor.is_empty()
+	if m.nodes[i][3]=="cache" and v.net.live and v.net.at_place(i).any(func(player):return player.get("cache",false)):return false
+	return m.nodes[i][3] in ["cache","rest","event","echo"] and (i in g.s.visited or i in g.s.claimed)
 func screen(i):return MID+(coords[i]-v.camera)*v.zoom
 func locate(p):
 	for target in pins:

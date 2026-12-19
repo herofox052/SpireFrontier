@@ -49,7 +49,7 @@ func _initialize():
 	g.s.event_id=1
 	g.my().hp=4
 	check(not g.act("event",0) and g.my().hp==4,"no fatal trade")
-	check(g.act("event",2) and g.act("move",0) and g.act("move",2),"cache")
+	check(g.act("event",2) and g.act("move",0) and g.act("move",2) and g.act("search_cache"),"cache")
 	# Host sends an unrelated state update before confirming the pickup.
 	var link=preload("res://SpireFrontier/demo/link.gd").new(g)
 	link.running=true
@@ -63,15 +63,43 @@ func _initialize():
 	reply.serial+=1
 	link.receive_state({"s":reply})
 	check(link.pending==0,"new revision confirms pickup")
-	var bonus=0
+	var neutral=0
 	for attempt in 1000:
 		g.loot("cache")
 		check(g.material_id(g.s.floor[0])=="stone","guaranteed material")
-		check(g.s.floor.all(func(k):return not g.is_card(k) and not g.world.materials.get(g.material_id(k),{}).has("source")),"no card or trophy in cache")
-		var rare=g.s.floor.filter(func(k):return g.material_id(k)=="").size()
-		check(rare<=1,"nonmaterial cap")
-		bonus+=rare
-	check(abs(bonus-180)<60,"secondary loot chance")
+		for key in g.s.floor:
+			check(g.material_id(key) in g.region().basic_cache and g.amount(key)<=2,"small basic bundles only")
+			neutral+=g.amount(key)
+	var totals=[0,0,0,0]
+	var map=g.region()
+	for zone in map.cache_materials:
+		for attempt in 2000:
+			g.s.floor=[]
+			g.cache_loot(map,zone)
+			var local_items={}
+			var special=0
+			for key in g.s.floor:
+				var id=g.material_id(key)
+				if g.is_plan(key):totals[2]+=1
+				elif g.is_relic(key):
+					check(key.get_slice(":",0) in g.world.local_pools[zone],"regional relic "+zone)
+					totals[1]+=1
+					special+=1
+				elif id in map.basic_cache:totals[3]+=g.amount(key)
+				else:
+					check(id in map.cache_materials[zone] and g.amount(key) in [1,2,3,4],"regional material "+zone)
+					local_items[id]=local_items.get(id,0)+g.amount(key)
+			# Items like eggs and wind cores can span several stacks.
+			if local_items:
+				totals[0]+=1
+				special+=1
+				check(local_items.size()==1 and local_items.values()[0] in [1,2,3,4],"one special pile")
+			check(special<=1,"one special roll")
+	var tiers=[0,0,0,0]
+	for roll in range(1,1001):tiers[g.cache_tier(roll)]+=1
+	check(tiers==[750,235,10,5],"cache tiers")
+	check(abs(totals[0]-4800)<220 and abs(totals[1]-1200)<160 and abs(totals[2]-600)<120,"regional rolls")
+	check(totals[3]>neutral*18,"richer biome supplies")
 	g.s.floor=["mat/stone/9","mat/stone/3","mat/herb/1","mat/essence/5","mat/essence/1"]
 	check(g.act("take_all") and g.occupied()==7 and g.s.bag.slice(2)==["mat/stone/10","mat/stone/2","mat/herb/1","mat/essence/5","mat/essence/1"],"automatic stacks")
 	for j in 17:g.s.bag.append("blood_potion")
@@ -93,7 +121,7 @@ func _initialize():
 	g.fresh()
 	g.world.materials.amber={"stock":"amber","name":"Amber","stack":3,"chance":100,"amount":[4,4],"art":"stone.svg"}
 	g.fresh()
-	check(g.act("launch") and g.act("move",2) and g.s.floor.has("mat/amber/3") and g.s.floor.has("mat/amber/1"),"new material")
+	check(g.act("launch") and g.act("move",2) and g.act("search_cache") and g.s.floor.has("mat/amber/3") and g.s.floor.has("mat/amber/1"),"new material")
 	check(g.act("take_all") and g.act("pass") and g.act("move",0) and g.act("exit") and g.s.amber==4,"dynamic deposit")
-	print("MATERIALS_DONE cases=18 caches=1000 bonus=",bonus," failures=",failures)
+	print("MATERIALS_DONE caches=13000 regional=",totals," per_mille=",tiers," failures=",failures)
 	quit(1 if failures else 0)

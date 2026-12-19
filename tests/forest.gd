@@ -86,7 +86,7 @@ func chains():
 	home()
 	check(g.act("begin_story",C.N) and g.act("begin_story",C.I) and g.act("launch"),"dual launch")
 	visit(2)
-	check(g.act("pass") and g.act("inspect_site",0),"recover clue")
+	check(g.act("search_cache") and g.act("pass") and g.act("inspect_site",0),"recover clue")
 	back(false)
 	check(g.s.proven.is_empty() and g.s.found.is_empty() and g.s.taking.size()==2,"lost proof")
 	for seed_value in 50:

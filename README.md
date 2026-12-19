@@ -1,6 +1,6 @@
 # SpireFrontier 雾境远征
 
-支持一至四人分路的搜打撤原型，当前为 v0.25.1。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
+支持一至四人分路的搜打撤原型，当前为 v0.25.2。玩家可独立战斗，也可在下一常规回合加入同伴的战斗。启动、联机和限制详见 [试玩说明](PLAYTEST.md)。
 
 ## 从干净仓库构建
 
@@ -40,7 +40,7 @@
 - native.gd 将原版地图组件绑定到网状路线。普通事件和力量回响从本机游戏载入 events/default_event_layout 与 events/event_option_button，按 world.json 的 portrait 指定插画，为每个事件提供两个选项。文本、消耗、奖励和联机校验都由远征管理，不进入爬塔的多人投票流程。
 - view.gd 管理营地、背包、操作与存档，camp.gd 在五幅场景中绑定建筑、人物、营火和圣所。camp_layout.gd 使用 1672 × 941 原画坐标记录物件轮廓、人物位置和先古之民的席位。hotspot.gd 控制物件高亮，camp_light.gdshader 与 shrine_light.gdshader 控制火光和水面反光。八个席位可以从本地 portraits 目录单独读取 PNG，文件名见试玩说明。atlas.gd 根据 routes.gd 的视野和自己的到访记录绘制可见节点与路径，悬停时显示与抽取共用的遭遇池。mist.gdshader 读取游戏本地的云雾纹理。平移和缩放写入本机存档，队友同步和移动都不改变视角。motion.gd 负责贴图按钮、粒子和动效，rarity.gd 绘制遗物光效。旧的独立预览和旧档中尚未结束的简化战斗沿用预览适配器。预览和游戏内的联机协议指纹互斥。
 - routes.gd 生成共 397 个网状地点。种子决定林区边缘与疏密，cells 记录视野使用的逻辑坐标，surges 记录各点的额外强度。world.json 中 generator.places 以节点编号字符串为键指定少量固定地点。generator.weights 和 generator.biome_weights 分别定义普通密林和群落的节点权重，plain 留空，event 从地图 events 中抽取普通事件，echo 对应 generator.echoes 指定的角色事件，cache 生成材料。generator.biomes 每项带有配色、地名词根和弱敌、普通、精英、首领四类怪物池。cluster_size 给出每个连片群落的规模范围，biomes 数组中的 -1 代表普通密林。没有 generator 的地图沿用静态 nodes 和 edges。当前路线存在 s.layout，联机由房主同步，读档不会重建。
-- wildlife.json 是 14 种原创敌人的数据源。moves 顺序循环，生命不高于 threshold 对应百分比时，下次选招转入 phase 并循环。每招可以有 damage、hits、element、block、strength。修改后需要重建 DLL 和 PCK，联机各方都要更新。ForestLineup.cs 注册怪物与遭遇，ForestMonster.cs 创建原版状态机并控制意图和动作，ForestDamage.cs 标注原版中毒伤害、结算属性及临时敏捷。wild_actor.gd 的 BOX 为每个角色定义待机、出招、受击三张画面的像素范围。
+- wildlife.json 是 14 种原创敌人的数据源。moves 顺序循环，生命不高于 threshold 对应百分比时，下次选招转入 phase 并循环。配置 syncPhase 后，转阶段时保持相同的招式顺序，开场召唤不会重复。每招可以有 damage、hits、element、block、strength、dexterity 和 summon。修改后需要重建 DLL 和 PCK，联机各方都要更新。ForestLineup.cs 注册怪物与遭遇，ForestMonster.cs 创建原版状态机并控制意图和动作，ForestDamage.cs 标注原版中毒伤害、结算属性及临时敏捷。wild_actor.gd 的 BOX 为每个角色定义待机、出招、受击三张画面的像素范围。
 - tests/wildlife.gd 检查 14 种敌人的 63 个招式、阶段切换、逐段破防及强敌预览。tests/forest_ui.gd 仅在测试局揭开整图，使用和 tests/field_ui.gd 相同的参数。测试构建的 wildtourimg0 在原生战斗中逐个加载并截图，wildcheck0、wildcheck10 检查逐段结算，wildboost0 验证双倍生命、格挡、伤害和敏捷恢复。host10wild 和 guest10wild 搭配，双方加 reverse 可互换增援方向。
 - pack_view.gd 按随身物品顺序显示战利品与容量。expedition.gd 的 volume、occupied、fits 统一校验单件、批量、奖励和换牌的空间消耗。行囊和地面均以 mat/材料ID/数量 表示一叠。merge_material 优先填入未满的堆叠，再使用空余容量。单件支持部分收取。读档时移除旧格位和预先生成的遭遇，保留已开始的战斗和所有物品。
 - world.json 的 materials 以稳定 ID 定义名称、图标 art、每叠上限 stack、营地库存字段 stock、搜刮概率 chance 和数量范围 amount。为兼容旧存档，石材、药草和精华继续对应 metal、herb、dust。新材料应使用独立的库存字段并提供图标。地图的 cache_bonus_percent 单独控制额外物品。工坊的升级费用见 expedition.gd 的 bench_cost，导师价格与声望门槛见 jobs.gd。
@@ -175,3 +175,9 @@ tests/duplicates.gd 检查同名遗物的升阶、联机准备、换装、撤离
 - 刻印台升级与初始赠牌标记分开。expedition.gd 的 UPGRADE_COSTS 同时供升级按钮、台面价目和扣费使用。主牌升阶保留「+」，按当前品阶读取升级数值。
 - upgrade_reveal.gd 复用已安装游戏的卡面和升级粒子。实体护符按实际牌组变化显示，赐福按房主确认的出发槽位显示。渲染层不参与结算。
 - 交谈入口在 forest_menu.gd。tests/upgrade.gd 验证四档费用、缺料、初始赠牌和先后顺序。tests/chronicle_ui.gd 检查弹出卡面、跳过、重复同步、刻印台及对话入口。
+
+## 0.25.2 共享搜刮与工坊
+
+- 联机搜刮由房主结算。同点玩家共享剩余条目，拾取和放回都会更新相关玩家的序号。旧序号不能取走已换位的物品。最后一人离开后，claimed 阻止再次生成。tests/party.gd 覆盖四席并发与离线交接，tests/pair.gd 追加 shared 参数可运行两进程共同搜刮。
+- 蓝图以 plan/类别/成品标识保存。plans 记录待研习和重复的实物，recipes 是个人已掌握的配方。known_materials 记录已获得的材料。工坊等级在原有五项后追加兽印台和修复台。tests/blueprints.gd 检查迁移、库存、研习、升阶、安全箱和收购。
+- [密林配方](docs/elemental-crafting.md)列出六个群落的搜刮池、蓝图概率和工坊费用。[试玩说明](PLAYTEST.md)收录风系招式和多人搜刮规则。

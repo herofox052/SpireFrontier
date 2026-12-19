@@ -35,6 +35,7 @@ func _initialize():
 		for k in g.s.floor:histogram[g.amount(k)]+=1
 	for j in 5:check(abs(histogram[j+1]-counts[j]*200)<240,"histogram "+str(j))
 	for key in g.stock_keys():g.s[key]=100
+	g.s.bench[5]=4
 	for id in g.world.monster_cards:
 		g.s.stash.clear()
 		for i in 3:check(g.act("learn",id),"learn "+id)
@@ -46,7 +47,7 @@ func _initialize():
 	g.s.stash=[]
 	g.s.relics=[]
 	g.s.potions=[]
-	g.s.bench=[4,4,4,4,4]
+	g.s.bench.fill(4)
 	for name in g.Jobs.WORK:
 		if not name in g.s.crew:g.s.crew.append(name)
 		g.s.rep[name]=g.Jobs.trade_need(name)
@@ -56,18 +57,29 @@ func _initialize():
 			var op="brew" if potion else "forge"
 			var grades=[0,1,2,3] if potion else g.choices(id)
 			var initial=id if potion else id+":0"
+			var plan="plan/"+cat+"/"+id
+			g.s.plans.append(plan)
+			check(not g.act(op,initial) and g.act("study_plan",plan),"manual blueprint "+id)
 			check(not g.act(op,id+":"+str(grades[1])),"cannot skip original")
 			for t in grades:
 				var key=id+":"+str(t) if t>0 else initial
 				var cost=g.recipe_cost(key)
-				check(cost.keys()==g.recipe_cost(initial).keys(),"uses original ingredients")
+				for mat in g.recipe_cost(initial):check(cost.has(mat),"uses original ingredients")
+				var action=op
+				var arg=key
+				if not potion and t>0:
+					var prev=g.previous_item(key)
+					var zone="relics" if prev in g.s.relics else "vault"
+					arg=zone+"/"+str(g.s[zone].find(prev))
+					action="transmute"
+					check(cost.has(g.world.craft.catalysts[id]) and not g.act("forge",key),"cauldron only "+key)
 				for mat in cost:g.s[g.world.materials[mat].stock]=cost[mat]
 				var last=g.world.materials[cost.keys()[-1]].stock
 				g.s[last]-=1
 				var before=g.s.duplicate(true)
-				check(not g.act(op,key) and g.s==before,"atomic missing material "+key)
+				check(not g.act(action,arg) and g.s==before,"atomic missing material "+key)
 				g.s[last]+=1
-				check(g.act(op,key),"craft "+key+" "+g.reason)
+				check(g.act(action,arg),"craft "+key+" "+g.reason)
 				for mat in cost:check(g.s[g.world.materials[mat].stock]==0,"paid once")
 				var held=g.s.potions+g.s.bottles if potion else g.s.relics+g.s.vault
 				check(key in held and not g.previous_item(key) in held,"replace previous "+key)

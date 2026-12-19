@@ -20,7 +20,7 @@ func _initialize():
 	var target=g.objective()
 	var old=g.s.duplicate(true)
 	check(not g.act("move",target),"cannot teleport")
-	check(g.act("move",2) and g.act("pass") and g.act("move",5) and g.s.stage=="map" and not g.act("recruit"),"no random warrior")
+	check(g.act("move",2) and g.act("search_cache") and g.act("pass") and g.act("move",5) and g.s.stage=="map" and not g.act("recruit"),"no random warrior")
 	g.s=old
 	g.s.pos=target
 	g.s.pos=g.neighbors()[0]

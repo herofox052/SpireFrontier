@@ -354,7 +354,8 @@ internal static class EngineProbe
                 return;
             }
             await Until(() => Stage=="map" && Mate=="battle","launch",220);
-            await Send("move",2,"loot");
+            await Send("move",2,"map");
+            await Send("search_cache",0,"loot");
             await Send("take",0,"loot");
             if (!Data["bag"].AsGodotArray()[2].AsString().StartsWith("mat/stone/") || G.Call("occupied").AsInt32()!=3) throw new Exception("material sync");
             if(Data["bag"].AsGodotArray().Count!=3 || Data.ContainsKey("slots")) throw new Exception("guest capacity");
@@ -748,6 +749,7 @@ internal static class EngineProbe
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
             if(Tag.StartsWith("rank"))
             {
+                Data["nibbit_tooth"]=1;
                 view.Call("go","imprint");
                 await Delay(.8);
                 for(int i=1;i<4;i++)
@@ -779,7 +781,8 @@ internal static class EngineProbe
                     var defs=G.Get("world").AsGodotDictionary();
                     foreach(var mat in defs["materials"].AsGodotDictionary().Values)
                         Data[mat.AsGodotDictionary()["stock"].AsString()]=20;
-                    Data["bench"]=new Godot.Collections.Array {4,4,4,4,4};
+                    Data["bench"]=new Godot.Collections.Array {4,4,4,4,4,4,4};
+                    Data["plans"]=new Godot.Collections.Array {"plan/potion/blood_potion","plan/relic/anchor"};
                     foreach(var key in defs["monster_cards"].AsGodotDictionary().Keys)
                         for(int tier=0;tier<4;tier++)
                         {
@@ -799,7 +802,11 @@ internal static class EngineProbe
                     await Capture("essence18forge");
                     view.Call("open_work",3);
                     await Capture("essence18brew");
-                    await Click(660,396);
+                    await Click(1157,370);
+                    await Delay(.4);
+                    if(Data["recipes"].AsGodotArray().Count!=1 || Data["potions"].AsGodotArray().Count!=2)
+                        throw new Exception("manual recipe");
+                    await Click(1157,398);
                     await Delay(.4);
                     if(Data["potions"].AsGodotArray().Count!=3)throw new Exception("brew click");
                     view.Call("go","stores");
@@ -890,6 +897,7 @@ internal static class EngineProbe
                 G.Get("rng").AsGodotObject().Set("seed",307);
                 Act("launch");
                 Act("move",2);
+                Act("search_cache");
                 Act("pass");
                 var atlas=view.Get("book").As<Node>().GetChildren().First(n=>n.HasMethod("locate"));
                 var known=atlas.Get("known").AsGodotDictionary();
@@ -1297,6 +1305,7 @@ internal static class EngineProbe
                 view.Call("go","");
                 Data["bag"].AsGodotArray().RemoveAt(2);
                 Act("move",2);
+                Act("search_cache");
                 await Delay(.7);
                 GD.Print($"SF_TEST cache {View.GetViewport().GetTexture().GetImage().SavePng("user://cache.png")}");
                 Data["offers"].AsGodotArray().Add(new Godot.Collections.Array{"WayfarerElixir:1","CrushingSweep:2","Backflip:0"});
@@ -1460,13 +1469,16 @@ internal static class EngineProbe
             var queue=RunManager.Instance.ActionQueueSynchronizer;
             var pc=session.Player.PlayerCombatState!;
             if(session.Scale!=2m || target.MaxHp!=78) throw new Exception("surge HP");
-            for(int turn=1;turn<=2;turn++)
+            int[] hpAfter = [54,34,34];
+            int[] dexAfter = [-2,-1,0];
+            for(int turn=1;turn<=3;turn++)
             {
                 queue.RequestEnqueue(new EndPlayerTurnAction(session.Player,pc.TurnNumber));
                 await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","wind duration");
                 int dex=hero.GetPowerAmount<DexterityPower>();
                 GD.Print($"SF_TEST BOOST turn={pc.TurnNumber} hp={hero.CurrentHp} dex={dex} guard={target.Block}");
-                if(hero.CurrentHp!=50 || dex!=turn-2 || (turn==2 && target.Block!=10))
+                if(hero.CurrentHp!=hpAfter[turn-1] || dex!=dexAfter[turn-1] || actor.Announced!=actor.Spec.Moves[turn%3] ||
+                    (turn==3 && (target.Block!=10 || target.GetPowerAmount<StrengthPower>()!=2)))
                     throw new Exception("surge damage or wind duration");
             }
         }
@@ -1476,7 +1488,8 @@ internal static class EngineProbe
             var pc=session.Player.PlayerCombatState!;
             var first=actor.Announced!;
             int initial=hero.GetPowerAmount<DexterityPower>();
-            foreach(var block in new[]{8,4,0})
+            int total=first.Damage*first.Hits;
+            foreach(var block in new[]{total,total-1,first.Damage,0})
             {
                 hero.LoseBlockInternal(hero.Block);
                 hero.GainBlockInternal(block);
@@ -1484,16 +1497,16 @@ internal static class EngineProbe
                 int old=toxin ? hero.GetPowerAmount<PoisonPower>() : hero.GetPowerAmount<SfWindRecovery>();
                 await actor.NextMove.PerformMove([hero]);
                 int count=toxin ? hero.GetPowerAmount<PoisonPower>() : hero.GetPowerAmount<SfWindRecovery>();
-                int expected=block==8?0:block==4?1:2;
+                int expected=first.Hits-block/first.Damage;
                 GD.Print($"SF_TEST HITS {first.Element} block={block} loss={before-hero.CurrentHp} stacks={count-old} dex={hero.GetPowerAmount<DexterityPower>()}");
-                if(count-old!=expected || before-hero.CurrentHp!=8-block)throw new Exception("elemental hit count");
+                if(count-old!=expected || before-hero.CurrentHp!=total-block)throw new Exception("elemental hit count");
                 if(!toxin && hero.GetPowerAmount<DexterityPower>()!=initial-count)throw new Exception("wind dex");
             }
             if(toxin)
             {
                 int hp=hero.CurrentHp;
                 await hero.GetPower<PoisonPower>()!.Trigger();
-                if(hero.CurrentHp!=hp-3 || hero.GetPowerAmount<PoisonPower>()!=2)throw new Exception("poison recursion");
+                if(hero.CurrentHp!=hp-4 || hero.GetPowerAmount<PoisonPower>()!=3)throw new Exception("poison recursion");
             }
             else
             {
@@ -1501,14 +1514,54 @@ internal static class EngineProbe
                 if(hero.GetPowerAmount<DexterityPower>()!=initial || hero.GetPowerAmount<SfWindRecovery>()!=0)throw new Exception("dex recovery");
             }
         }
+        else if(actor.Spec.Moves.Any(m=>m.Element=="wind"))
+        {
+            int start=actor.Spec.Moves[0].Summon>0 ? 1 : 0;
+            if(start==1)
+            {
+                await actor.PerformMove();
+                actor.RollMove([hero]);
+                var saplings=state.HittableEnemies.Where(e=>e.Monster is SfSapling).ToArray();
+                if(saplings.Length!=4 || saplings.Any(e=>e.MaxHp!=28) || saplings.Select(e=>e.SlotName).Distinct().Count()!=4)
+                    throw new Exception("warden opening");
+                var trees=saplings.Select(e=>(SfSapling)e.Monster!).ToArray();
+                var oak=WildSpec.For("oak_walker");
+                for(int i=0;i<oak.Moves.Length;i++)
+                    if(trees.Sum(x=>x.Spec.Moves[i].Damage)!=oak.Moves[i].Damage*2 ||
+                       trees.Sum(x=>x.Spec.Moves[i].Block)!=oak.Moves[i].Block*2)
+                        throw new Exception("sapling split");
+                foreach(var tree in trees)
+                {
+                    await tree.PerformMove();
+                    tree.RollMove([hero]);
+                }
+                if(saplings.Any(e=>e.Block!=4) || trees.Sum(x=>x.Announced!.Damage)!=22)throw new Exception("half guard/attack");
+                GD.Print("SF_TEST SAPLINGS count=4 hp=112 guard=16 attack=22");
+            }
+            var moves=actor.Spec.Phase ?? actor.Spec.Moves;
+            var volley=actor.Announced!;
+            if(volley!=actor.Spec.Moves[start] || volley.Element!="wind" || volley.Hits<3)throw new Exception("wind opener");
+            // Cross the threshold during the announced volley. The next move must still be a heavy strike.
+            if(actor.Spec.Phase!=null)target.SetCurrentHpInternal(5);
+            await actor.PerformMove();
+            actor.RollMove([hero]);
+            var heavy=actor.Announced!;
+            if(heavy!=moves[1] || heavy.Hits!=1 || heavy.Damage<=volley.Damage*volley.Hits)throw new Exception("wind finisher");
+            await actor.PerformMove();
+            actor.RollMove([hero]);
+            var buff=actor.Announced!;
+            if(buff!=moves[2] || buff.Damage!=0 || buff.Strength+buff.Dexterity<=0)throw new Exception("wind buff");
+            await actor.PerformMove();
+            actor.RollMove([hero]);
+            if(actor.Announced!=moves[0] || target.Block<buff.Block || target.GetPowerAmount<DexterityPower>()!=buff.Dexterity ||
+                target.GetPowerAmount<StrengthPower>()!=buff.Strength)throw new Exception($"wind restart {actor.Key} block={target.Block}");
+            GD.Print($"SF_TEST WIND {actor.Key} {volley.Name} -> {heavy.Name} -> {buff.Name} -> {actor.Announced!.Name}");
+        }
         else
         {
             await actor.PerformMove();
             actor.RollMove([hero]);
             if(actor.Announced!=actor.Spec.Moves[1])throw new Exception("first transition");
-            if(actor.Key=="cyclone_engine" && (actor.Announced.Name!="气旋炮" || target.Block<16 ||
-                target.GetPowerAmount<DexterityPower>()!=2 || target.GetPowerAmount<StrengthPower>()!=2))
-                throw new Exception($"combined cyclone {target.Block}");
             if(actor.Spec.Phase is { } phase)
             {
                 target.SetCurrentHpInternal(5);
@@ -1807,8 +1860,8 @@ internal static class EngineProbe
                     await Capture("essence18powers");
                     await End();
                     if (target.GetPowerAmount<SfSway>()!=3 || hero.GetPowerAmount<SfBarrierPower>()!=0 ||
-                        state.Enemies.Count(c=>c.Monster is SfOakWalker)!=2) throw new Exception("summons, decay, barrier expiry");
-                    var trees=state.Enemies.Where(c=>c.Monster is SfOakWalker).ToArray();
+                        state.Enemies.Count(c=>c.Monster is SfSapling)!=4) throw new Exception("summons, decay, barrier expiry");
+                    var trees=state.Enemies.Where(c=>c.Monster is SfSapling).ToArray();
                     if (Math.Abs(NCombatRoom.Instance!.GetCreatureNode(trees[0])!.GlobalPosition.X-
                                  NCombatRoom.Instance.GetCreatureNode(trees[1])!.GlobalPosition.X)<150)
                         throw new Exception("overlapping tree slots");

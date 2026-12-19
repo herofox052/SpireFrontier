@@ -136,6 +136,10 @@ func talk():
 		v.panel(left+4,shop_y,422,145,"122934","3a5360",10)
 		v.tx("随身藏品",left+26,shop_y+4,352,29,16,v.GOLD)
 		trade(k,left+28,shop_y+33,368)
+		if k==v.Camp.SMITH:
+			var count=0
+			for plan in g.plan_sales():count+=g.spare_plans(plan)
+			v.button("出售重复蓝图    ·    %d 张"%count,left+5,535,421,46,v.go.bind("sell_plans"),1,18)
 	if k in g.Jobs.MENTORS:
 		var pool=g.Jobs.MENTORS[k]
 		var known=0

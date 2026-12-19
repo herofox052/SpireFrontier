@@ -244,6 +244,19 @@ func test():
 	verify(pan!=Vector2(720,405),"pan")
 	ui.zoom=1.23
 	ui.act("move",2)
+	await snap("cache-button")
+	click(Vector2(1000,765))
+	await process_frame
+	verify(ui.s.stage=="loot","open cache")
+	ui.s.floor=["plan/relic/anchor","mat/stone/3","plan/potion/blood_potion"]
+	ui.render()
+	await snap("cache-blueprints")
+	click(Vector2(1250,618))
+	await process_frame
+	verify(ui.s.stage=="map" and ui.s.floor.size()==3,"close cache")
+	click(Vector2(1000,765))
+	await process_frame
+	verify(ui.s.stage=="loot" and ui.s.floor.size()==3,"reopen")
 	ui.s.floor=["PommelStrike:0+","vajra:2","anchor:1","block_potion"]
 	ui.render()
 	await snap("capacity")
@@ -312,6 +325,55 @@ func test():
 		click(center)
 	await process_frame
 	verify(ui.s.stage in ["map","loot"],"event choice")
+	ui.g.fresh()
+	ui.go("")
+	ui.change_zone(0)
+	ui.go("imprint")
+	await snap("empty-imprint")
+	ui.s.nibbit_tooth=1
+	ui.render()
+	await snap("hidden-ingredient")
+	verify(ui.g.imprints()==["FeralBite"],"partial discovery")
+	for field in ui.g.stock_keys():ui.s[field]=100
+	ui.go("repair")
+	await snap("repair-level")
+	click(Vector2(1140,159))
+	await process_frame
+	verify(ui.s.bench[6]==2,"repair upgrade")
+	ui.s.plans=["plan/relic/anchor","plan/relic/anchor","plan/potion/fire_potion","plan/relic/lantern"]
+	ui.open_work(2)
+	await snap("scrolls")
+	click(Vector2(1157,370))
+	await process_frame
+	verify(ui.s.recipes==["plan/relic/anchor"] and ui.s.plans.count("plan/relic/anchor")==1,"manual study")
+	ui.production_tab(0)
+	await snap("craft-relic")
+	click(Vector2(1157,398))
+	await process_frame
+	verify(ui.s.relics.count("anchor:0")==2,"craft copy")
+	ui.open_cauldron("relics/1")
+	await snap("retort")
+	click(Vector2(1157,399))
+	await process_frame
+	verify(ui.s.relics==["anchor:0","anchor:1"],"transmute selected copy")
+	ui.s.crew.append(ui.Camp.SMITH)
+	ui.visit(ui.Camp.SMITH)
+	await snap("smith-shop")
+	click(Vector2(1065,560))
+	await process_frame
+	verify(ui.tab=="sell_plans","smith buyback")
+	await snap("sell-plans")
+	click(Vector2(1131,257))
+	await process_frame
+	verify(ui.s.plans==["plan/potion/fire_potion","plan/relic/lantern"],"sell one")
+	ui.open_work(3)
+	await snap("potion-plans")
+	click(Vector2(1157,370))
+	await process_frame
+	verify(ui.s.recipes.has("plan/potion/fire_potion"),"learn potion")
+	click(Vector2(1157,398))
+	await process_frame
+	verify(ui.s.potions.count("fire_potion")==2,"brew potion")
 	print("FIELD_UI_DONE failures=",failures)
 	fixture.release()
 	quit(1 if failures else 0)

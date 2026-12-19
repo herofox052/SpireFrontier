@@ -44,6 +44,24 @@ public sealed class SfBrambleBear() : ForestMonster("bramble_bear");
 public sealed class SfBrambleBearFight() : ForestEncounter<SfBrambleBear>(RoomType.Monster);
 public sealed class SfBlightOak() : ForestMonster("blight_oak");
 public sealed class SfBlightOakFight() : ForestEncounter<SfBlightOak>(RoomType.Elite);
+// Keep the original species for art and discovery. Each pair splits odd
+// amounts between the two models so displayed intents and damage agree.
+public abstract class SfSapling : ForestMonster
+{
+    private readonly WildSpec _half;
+    protected SfSapling(int extra) : base("oak_walker")
+    {
+        var tree=WildSpec.For("oak_walker");
+        _half=tree with
+        {
+            Name="幼树人", Size=170, Hp=(tree.Hp+extra)/2,
+            Moves=tree.Moves.Select(m=>m with { Damage=(m.Damage+extra)/2, Block=(m.Block+extra)/2 }).ToArray()
+        };
+    }
+    internal override WildSpec Spec => _half;
+}
+public sealed class SfLeftSapling() : SfSapling(0);
+public sealed class SfRightSapling() : SfSapling(1);
 public sealed class SfGroveWarden() : ForestMonster("grove_warden");
 public sealed class SfGroveWardenFight() : ForestEncounter<SfGroveWarden>(RoomType.Boss)
 {

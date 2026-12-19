@@ -5,7 +5,7 @@ const Layout=preload("res://SpireFrontier/demo/camp_layout.gd")
 const Hotspot=preload("res://SpireFrontier/demo/hotspot.gd")
 const ART="res://SpireFrontier/demo/art/camp/"
 const ZONES=["铸造工坊","药草庭","旅人营火","先古圣所","月栖营地"]
-const TASKS=["锻造与修复   ·   兽印台   ·   遗物熔铸","酿制药水   ·   炼制精华","整备牌组   ·   学习与升级卡牌   ·   拜访旅人","拜访先古之民   ·   查阅居民名册"]
+const TASKS=["锻造与修复   ·   兽印台   ·   遗物熔铸","酿制药水   ·   遗物炼金   ·   萃取精华","整备牌组   ·   学习与升级卡牌   ·   拜访旅人","拜访先古之民   ·   查阅居民名册"]
 const HEROES=["铁甲战士","静默猎手","储君","观者","亡灵契约师","愚者","故障机器人"]
 const FACES=["ironclad","silent","regent","watcher","necrobinder","fool","defect"]
 const ANCIENTS={"捏奥":"neow","达弗":"darv","诺奴佩普":"nonupeipe","欧洛巴斯":"orobas","佩尔":"pael","坦克斯":"tanx","特兹卡塔拉":"tezcatara","瓦库":"vakuu"}
@@ -135,13 +135,14 @@ func title(key):
 	if key in BENCHES:
 		var i=BENCHES[key]
 		return v.g.world.benches[i][0]+"   "+str(v.s.bench[i])+" 级"
+	if key in ["repair","imprint"]:return QUICK[key]+"   %d 级"%v.s.bench[5 if key=="imprint" else 6]
 	if key=="back":return "营地总览"
 	return QUICK.get(key,key)
 
 func detail(k):
 	if k in DOORS:return TASKS[DOORS[k]]
 	if k in BENCHES:return v.g.world.benches[BENCHES[k]][1]
-	if k=="imprint":return "以兽牙、元素核与怪物材料凝成卡牌。"
+	if k=="imprint":return "发现怪物材料，辨认兽印并学习力量。"
 	if k==SMITH:
 		if v.resident!=SMITH:return "跟烬锤聊聊兽牙。"
 		var speech=v.g.world.npc[k][0]
@@ -151,7 +152,7 @@ func detail(k):
 		elif (v.s.deck+v.s.stash).any(func(card):return v.g.card(card).id=="FeralBite"):
 			speech="撕咬要快，收势要稳。牌磨坏了就放在右边的修复台上。"
 		return "烬锤   「"+speech+"」"
-	if k=="repair":return "修复一张卡牌    ·    石材 ×1"
+	if k=="repair":return "修复受损卡牌，升级后可节省石材。"
 	if k in QUICK or k=="back":return ""
 	if k in ANCIENTS and k!="捏奥":return k+"   ·   "+v.g.Jobs.WORK[k][0]
 	var data=v.g.world.npc[k]

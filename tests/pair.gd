@@ -4,9 +4,11 @@ var net
 var host
 var phase=0
 var marker=0
+var shared=false
 func _initialize():
 	var args=OS.get_cmdline_user_args()
 	host=args[0]=="host"
+	shared="shared" in args
 	var err=g.setup(FileAccess.get_file_as_string(args[1]))
 	if err!="":
 		printerr(err)
@@ -56,6 +58,7 @@ func _process(_delta):
 		return true
 	net.tick()
 	if not net.live:return false
+	if shared:return cache_trial()
 	if host:
 		match phase:
 			0:
@@ -94,7 +97,8 @@ func _process(_delta):
 			1:
 				if g.s.stage=="map" and net.ally.pos==1 and net.action("move",2):step()
 			2:
-				if g.s.stage=="loot" and net.action("take",0):step()
+				if g.s.stage=="map" and g.at_cache():net.action("search_cache")
+				elif g.s.stage=="loot" and net.action("take",0):step()
 			3:
 				if g.s.stage=="loot" and net.action("pass"):step()
 			4:
@@ -117,5 +121,68 @@ func _process(_delta):
 			12:
 				if g.s.stage=="camp" and not net.running:
 					print("PAIR_OK guest")
+					return true
+	return false
+
+# Host and guest inspect the same chest, share mutations, then depart in turn.
+func cache_trial():
+	if net.pending>net.now():return false
+	if host:
+		match phase:
+			0:
+				if net.peer_ready and net.action("launch"):step()
+			1:
+				if net.action("move",2):
+					g.s.floor=["mat/stone/2","plan/relic/anchor","mat/energy/1"]
+					if net.action("search_cache"):step()
+			2:
+				if net.ally.stage=="loot" and g.s.floor==["plan/relic/anchor","mat/energy/1"]:
+					if net.action("take",0) and g.s.bag.has("plan/relic/anchor"):step()
+			3:
+				if net.ally.pos==0 and net.action("pass"):step()
+			4:
+				if net.ally.stage=="loot" and g.s.floor.is_empty() and net.action("move",0):step()
+			5:
+				if net.ally.stage=="report" and net.action("exit") and g.s.plans==["plan/relic/anchor"] and net.action("camp"):step()
+			6:
+				if not net.running:
+					print("PAIR_SHARED_OK host")
+					return true
+	else:
+		match phase:
+			0:
+				net.prepare()
+				step()
+			1:
+				if g.s.stage=="map" and net.ally.stage=="loot" and net.action("move",2):step()
+			2:
+				if g.s.pos==2 and g.s.floor.size()==3 and net.action("search_cache"):step()
+			3:
+				if g.s.stage=="loot" and net.action("take",0):step()
+			4:
+				if g.s.floor==["mat/energy/1"] and g.s.bag.has("mat/stone/2") and net.action("pass"):step()
+			5:
+				if g.s.stage=="map" and net.action("move",0):step()
+			6:
+				if g.s.pos==0 and net.ally.stage=="map" and net.action("move",2):step()
+			7:
+				if g.s.pos==2 and g.s.floor==["mat/energy/1"] and net.action("search_cache"):step()
+			8:
+				if g.s.stage=="loot" and net.action("take",0):step()
+			9:
+				if net.ally.pos==0 and g.s.floor.is_empty() and net.action("pass"):step()
+			10:
+				if g.s.stage=="map" and net.action("move",0):step()
+			11:
+				if g.s.pos==0 and net.action("move",2):step()
+			12:
+				if g.s.pos==2 and not g.at_cache() and net.action("move",0):step()
+			13:
+				if g.s.pos==0 and net.action("exit"):step()
+			14:
+				if g.s.stage=="report" and net.ally.stage=="camp" and g.s.plans.is_empty() and g.s.metal==31 and net.action("camp"):step()
+			15:
+				if not net.running:
+					print("PAIR_SHARED_OK guest")
 					return true
 	return false

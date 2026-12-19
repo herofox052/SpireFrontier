@@ -93,6 +93,7 @@ func test():
 	verify(not is_instance_valid(ui.reveal) or not ui.reveal.visible,"skip animation")
 	await snap("markers")
 	ui.act("move",2)
+	ui.act("search_cache")
 	ui.act("pass")
 	await snap("inspect")
 	click(Vector2(696,666))

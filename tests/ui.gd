@@ -135,6 +135,7 @@ func test():
 	await create_timer(.4).timeout
 	travel(2)
 	await create_timer(.4).timeout
+	ui.act("search_cache")
 	ui.act("pass")
 	travel(5)
 	await create_timer(.4).timeout

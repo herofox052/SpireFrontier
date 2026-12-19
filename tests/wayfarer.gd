@@ -59,6 +59,7 @@ func _initialize():
 	g.fresh()
 	g.act("launch")
 	g.act("move",2)
+	g.act("search_cache")
 	g.s.floor=["Backflip:0","Backflip:3"]
 	check(g.act("take",0) and g.act("take",0) and g.act("pass"),"field loot")
 	var snapshot=g.s.duplicate(true)
@@ -72,7 +73,9 @@ func _initialize():
 	for i in 500:
 		g.s.bag=[]
 		g.loot(["weak","normal","elite","boss"][i%4])
-		check(g.s.offers.size()+g.s.floor.size()==1 and not g.s.has("goods"),"single reward")
+		var plans=g.s.floor.filter(g.is_plan)
+		check(plans.size()<=int(i%4>=2),"only strong foes drop a plan")
+		check(g.s.offers.size()+g.s.floor.size()-plans.size()==1 and not g.s.has("goods"),"single regular reward")
 		if g.s.offers.size():
 			counts[0]+=1
 			var choices=g.s.offers[0]

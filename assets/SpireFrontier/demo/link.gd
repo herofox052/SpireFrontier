@@ -124,6 +124,8 @@ func update_roster(people):
 func stop(msg="已离开联机"):
 	for i in peers:steam("close","",PackedByteArray(),maxi(1,i))
 	if running:
+		# The host keeps the local pile when the last guest disconnects.
+		if hosting:game.s.erase("cache_copy")
 		game.depart()
 		if game.in_engine() and game.s.has("receipt"):game.settle(game.s.receipt)
 		dirty=true
@@ -159,6 +161,7 @@ func disconnect_peer(msg,slot=0):
 			if owner==game:
 				inbox.erase(slot)
 				streams.erase(slot)
+		c.player.leave_cache()
 		c.player.depart()
 	steam("close","",PackedByteArray(),slot)
 	peers.erase(slot)
@@ -192,6 +195,10 @@ func send_obj(packet,dest=0):
 
 func publish():
 	if not hosting:return
+	# The host keeps the persistent pile when joining a guest already on site.
+	if running and game.at_cache() and game.s.get("cache_copy",false):
+		game.s.erase("cache_copy")
+		for person in game.cache_neighbors(game.s.pos):person.s.cache_copy=true
 	peer_ready=live and peers.values().all(func(c):return c.live and c.ready and c.player!=null)
 	update_roster(roster_for_host())
 	for i in peers.keys():
@@ -298,6 +305,11 @@ func receive_state(d):
 	# The guest keeps a personal bestiary. Never reveal a teammate's sightings.
 	for id in old.get("seen",[]):
 		if id not in incoming_state.seen:incoming_state.seen.append(id)
+	# Camp knowledge is local. The host transmits only plans extracted this trip.
+	incoming_state.recipes=old.recipes
+	for id in old.known_materials:
+		if id not in incoming_state.known_materials:incoming_state.known_materials.append(id)
+	incoming_state.plans=old.plans+incoming_state.plans if old.stage!="report" and incoming_state.stage=="report" else old.plans
 	incoming_state.bench=old.bench
 	incoming_state.bottles=old.bottles
 	incoming_state.rep=old.rep
@@ -326,6 +338,7 @@ func route(slot,op,arg,who=0):
 			if id==slot or not owner.in_engine() or owner.s.pos!=int(arg):continue
 			if not a.neighbors().has(int(arg)):return a.refuse("只能走到相连的地点")
 			if a==game:clear_link()
+			a.leave_cache()
 			a.s.assist={"key":owner.s.battle_key,"to":owner.s.pos,"leader":id,"slot":slot}
 			var seats=owner.s.get("reinforcement",{})
 			seats[str(slot)]=a.engine_request(owner.s)
@@ -341,6 +354,7 @@ func release(leader):
 	for other in members().values():
 		if other.s.has("assist") and other.s.assist.key==leader.s.get("battle_key"):
 			other.s.erase("assist")
+			if other.cache_neighbors(other.s.pos):other.enter_cache()
 			other.s.serial+=1
 			other.s.news="增援结束，留在原地"
 			if other==game:clear_link()
@@ -625,7 +639,7 @@ func decode(d,src=0):
 			return
 		publish()
 		return
-	if d.t!="act" or not d.get("op") in ["inspect_site","secure","unseal","play","choose","field_add","field_store","field_wear","field_stow","fire_repair","swap","reward","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
+	if d.t!="act" or not d.get("op") in ["search_cache","inspect_site","secure","unseal","play","choose","field_add","field_store","field_wear","field_stow","fire_repair","swap","reward","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
 	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>8:return
 	if d.op=="fire_repair":
 		if d.a.count("/")!=1 or d.a.get_slice("/",0) not in ["deck","bag"] or not d.a.get_slice("/",1).is_valid_int():return

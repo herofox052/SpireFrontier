@@ -24,7 +24,7 @@ func _initialize():
 		check(e.hp==unit.hp and e.name==unit.name,"spawn "+id)
 		for pattern in ["moves","phase"]:
 			if not unit.has(pattern):continue
-			if pattern=="phase":
+			if pattern=="phase" and not unit.get("syncPhase",false):
 				e.hp=1
 				g.my().block=200
 				g.enemy_turn()
@@ -35,24 +35,31 @@ func _initialize():
 				if id in ["viper","widow","bog_toad","husk_centipede","scorpion_regent"] and step.get("damage",0):check(tag=="poison","toxic attack")
 				if id in ["breeze_wisp","air_elemental","gale_sentinel","cyclone_engine","sylph_crown"] and step.get("damage",0):check(tag=="wind","wind attack")
 				g.my().block=200
+				if pattern=="moves" and unit.get("syncPhase",false) and step==unit.moves.back():e.hp=1
 				var base=e.str
 				g.enemy_turn()
 				check(e.block==(step.block+e.get("dex",0) if step.has("block") else 0) and e.str-base==step.get("strength",0),"buff "+id)
 				check(g.my().hp==g.maxhp() and g.my().tempdex==0 and g.my().poison==0,"full block")
+		if unit.moves.any(func(m):return m.get("element")=="wind"):
+			check_wind(g,original,id,unit)
 	for id in ["breeze_wisp","widow"]:
-		for block in [8,4,0]:
+		var first=spec[id].moves[0]
+		var total=first.damage*first.hits
+		for block in range(total+1):
 			g.s=original.duplicate(true)
 			g.fight(id,"normal")
 			var h=g.my()
 			h.block=block
 			g.defend()
-			var expected={8:0,4:1,0:2}[block]
-			check(h.wind+h.poison==expected and g.maxhp()-h.hp==8-block,"per hit "+id)
+			var expected=first.hits-floori(block/float(first.damage))
+			check(h.wind+h.poison==expected and g.maxhp()-h.hp==total-block,"per hit "+id)
 			g.new_turn()
 			if id=="widow":
-				check(h.poison==maxi(0,expected-1) and h.hp==g.maxhp()-8+block-expected,"toxin tick")
+				check(h.poison==maxi(0,expected-1) and h.hp==g.maxhp()-total+block-expected,"toxin tick")
 			else:
 				check(h.tempdex==-expected,"temporary wind")
+				g.guard(h,5)
+				check(h.block==5-expected,"wind reduces card block")
 				g.new_turn()
 				check(h.tempdex==0,"wind recovery")
 	g.s=original.duplicate(true)
@@ -78,3 +85,30 @@ func _initialize():
 	check(n>0,"surge fixture")
 	print("WILDLIFE_DONE actors=",spec.size()," moves=",moves," surges=",n," failures=",failures)
 	quit(1 if failures else 0)
+
+func check_wind(g,original,id,unit):
+	var start=int(unit.moves[0].has("summon"))
+	var base=unit.moves.slice(start)
+	for moveset in [base,unit.get("phase",base)]:
+		check(moveset.size()==3,"wind cycle "+id)
+		var volley=moveset[0]
+		var heavy=moveset[1]
+		var buff=moveset[2]
+		check(volley.element=="wind" and volley.hits>=3 and volley.damage<=3,"wind volley "+id)
+		check(heavy.get("hits",1)==1 and heavy.damage>volley.damage*volley.hits,"wind heavy "+id)
+		check(not buff.get("damage",0) and (buff.has("strength") or buff.has("dexterity")),"wind buff "+id)
+	# Cross on each beat of a later cycle, and during the warden's opening summon.
+	var switches=[-1]
+	if unit.has("phase"):
+		switches.append_array([start+3,start+4,start+5])
+		if start:switches.append(0)
+	for switch in switches:
+		g.s=original.duplicate(true)
+		g.fight(id,unit.kind)
+		for i in range(start+10):
+			var pool=unit.phase if switch>=0 and i>switch else base
+			var step=unit.moves[0] if i<start else pool[(i-start)%3]
+			check(g.current_move()==step,"wind order %s turn %d switch %d"%[id,i,switch])
+			if i==switch:g.s.enemy.hp=1
+			g.my().block=200
+			g.enemy_turn()
