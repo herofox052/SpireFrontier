@@ -147,6 +147,9 @@ func bar():
 	if msg:caption(msg,261,80,881,37,19,v.RED)
 
 func event_effect(choice):
+	if choice.has("duel"):
+		var drops={"friend_one":"训练假人弹簧","friend_two":"训练假人弹簧、构造体零件","friend_three":"训练假人弹簧、校准核心"}
+		return "开始战斗。可能获得[color=#efc851]"+drops[choice.duel]+"[/color]。"
 	var lines=[]
 	var hp=choice.get("hp",0)
 	if hp>0:lines.append("回复 [color=#95e697]%d[/color] 点生命"%hp)
@@ -260,7 +263,7 @@ func map_view(preview=false):
 	return true
 
 func backdrop(layer):
-	if s.map in ["underdocks","wastes","astral","hive","dune"]:
+	if s.map in ["underdocks","wastes","astral","hive","dune","factory","ruins"]:
 		var panel=TextureRect.new()
 		panel.texture=v.texture(g.region().back)
 		panel.expand_mode=TextureRect.EXPAND_IGNORE_SIZE

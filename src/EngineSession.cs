@@ -22,6 +22,7 @@ internal sealed partial class EngineSession
 {
     internal static EngineSession? Current { get; private set; }
     internal string Region { get; private set; } = "";
+    internal uint FormationSeed => _key.Length>=8 ? Convert.ToUInt32(_key[..8],16) : 0;
     internal bool Mirage => _encounterName==nameof(SfMirageBladeFight);
     internal decimal EnemyFactor(MegaCrit.Sts2.Core.Entities.Creatures.Creature c) =>
         _encounterName==nameof(SfSpinyPackFight) && c.Monster is MegaCrit.Sts2.Core.Models.Monsters.SpinyToad ? Scale*2m/3 : Scale;
@@ -120,7 +121,7 @@ internal sealed partial class EngineSession
             var act = Region switch {
                 "underdocks"=>ModelDb.Act<Underdocks>().ToMutable(),
                 "hive"=>ModelDb.Act<Hive>().ToMutable(),
-                "dune"=>ModelDb.Act<Glory>().ToMutable(),
+                "factory" or "ruins" or "dune"=>ModelDb.Act<Glory>().ToMutable(),
                 _=>ModelDb.Act<Overgrowth>().ToMutable()
             };
             State = RunState.CreateForNewRun([Player,.._companions.Keys], [act], [],
@@ -170,6 +171,7 @@ internal sealed partial class EngineSession
             if (!enemy.IsAlive || enemy.Monster is not {} monster) continue;
             var key = Mirage ? "mirage_blade" : monster is ForestMonster wild ? wild.Key : monster.Id.Entry.ToLowerInvariant();
             _seen.Add(key);
+            if(Region=="ruins")FoundryRoster.Mark(this,enemy);
             foreach (var seat in _seats.Values)
                 if (seat.Support != null && !seat.Offline) seat.Seen.Add(key);
         }

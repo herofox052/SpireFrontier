@@ -68,7 +68,8 @@ internal sealed partial class EngineSession
         var targets=combat.Players.Select(p=>p.Creature).Where(p=>p.IsAlive).ToArray();
         string label = ForestDamage.IntentElement(c) switch
         {
-            "earth"=>"土攻 ", "fire"=>"火攻 ", "fire+earth"=>"火·土 ", "earth+dark"=>"土·暗 ",
+            "ice"=>"冰攻 ", "volt"=>"雷攻 ", "volt+ice" or "ice+volt"=>"冰·雷 ", "poison+fire" or "fire+poison"=>"火·毒 ",
+            "doom+wind"=>"灾厄·风 ", "earth"=>"土攻 ", "fire"=>"火攻 ", "fire+earth"=>"火·土 ", "earth+dark"=>"土·暗 ",
             "poison+water"=>"毒·水 ", "poison+wind"=>"毒·风 ", "poison+earth"=>"毒·土 ",
             "water+wind"=>"水·风 ", "water+earth"=>"水·土 ", "light+dust"=>"光·星尘 ", "light"=>"光攻 ", "dust"=>"星尘 ", "doom"=>"灾厄 ", "dark+doom"=>"暗·厄 ", "wind+doom"=>"风·厄 ", "wind+doom+dark"=>"风·厄·暗 ",
             "water" => "水攻 ", "dark" => "暗攻 ", "wind" => "风攻 ", "poison" => "毒攻 ", _ => "攻击 "
@@ -320,7 +321,7 @@ internal sealed partial class EngineSession
                     foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),
                         hatched=c.Monster is MegaCrit.Sts2.Core.Models.Monsters.ToughEgg {IsHatched:true},
                         model=c.Monster!.Id.Entry,slot=c.SlotName,move=c.Monster.NextMove?.Id,effects=Effects(c),
-                        element=ForestDamage.IntentElement(c),
+                        element=ForestDamage.IntentElement(c),forecast=(c.Monster as FoundryMonster)?.Forecast(),
                         seq=(c.Monster as ForestMonster)?.MotionSerial ?? 0, motion=(c.Monster as ForestMonster)?.Motion ?? "",
                         motionElement=(c.Monster as ForestMonster)?.MotionElement ?? "",
                         title=c.Name,intent=Intent(c,combat),powers=Powers(c),hp=c.CurrentHp,max=c.MaxHp,block=c.Block,valid=c.IsHittable}),

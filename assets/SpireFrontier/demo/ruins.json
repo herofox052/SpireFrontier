@@ -1,0 +1,1866 @@
+{
+  "maps": {
+    "ruins": {
+      "title": "先古遗迹",
+      "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
+      "back": "res://SpireFrontier/demo/art/ruins_field.png",
+      "min": 15,
+      "max": 20,
+      "limit": [
+        20,
+        4,
+        2,
+        1
+      ],
+      "nodes": [],
+      "edges": [],
+      "pools": {
+        "weak": [
+          "finch_three"
+        ],
+        "normal": [
+          "stair_dog",
+          "imp_pair",
+          "step_guard"
+        ],
+        "elite": [
+          "door_ward"
+        ],
+        "boss": []
+      },
+      "drops": {
+        "weak": [
+          74,
+          24,
+          2,
+          0
+        ],
+        "normal": [
+          60,
+          37,
+          3,
+          0
+        ],
+        "elite": [
+          50,
+          40,
+          10,
+          0
+        ],
+        "boss": [
+          0,
+          0,
+          99,
+          1
+        ],
+        "cache": [
+          64,
+          30,
+          6,
+          0
+        ]
+      },
+      "npc": [
+        "铁甲战士",
+        "静默猎手",
+        "储君",
+        "亡灵契约师",
+        "愚者",
+        "观者",
+        "故障机器人",
+        "药师·芦苇",
+        "巡林人·萨因"
+      ],
+      "pool": [
+        "战士",
+        "猎人",
+        "游荡者"
+      ],
+      "relics": [
+        "stone_calendar",
+        "fencing_manual",
+        "pen_nib",
+        "lantern",
+        "letter_opener",
+        "mercury_hourglass",
+        "tuning_fork",
+        "paper_krane",
+        "pendulum",
+        "brimstone",
+        "the_abacus",
+        "centennial_puzzle",
+        "old_gavel",
+        "oath_quill",
+        "law_book",
+        "eternal_loop",
+        "memory_lamp",
+        "one_key",
+        "tear_flame",
+        "king_lights",
+        "royal_flail",
+        "brew_set",
+        "feather_scale",
+        "alchemy_ring",
+        "whale_harp",
+        "depth_bell",
+        "ocean_song",
+        "seven_halo",
+        "wing_mask",
+        "wing_pin"
+      ],
+      "potions": [
+        "ambergris",
+        "skill_potion",
+        "power_potion",
+        "duplicator",
+        "liquid_memories",
+        "potion_of_doom",
+        "regen_potion",
+        "ghost_in_a_jar",
+        "colorless_potion",
+        "fysh_oil",
+        "fruit_juice",
+        "distilled_chaos"
+      ],
+      "generator": {
+        "raiders": false,
+        "places": {
+          "0": [
+            "遗迹门",
+            "exit"
+          ],
+          "1": [
+            "碎石径",
+            "weak"
+          ],
+          "2": [
+            "青铜匣",
+            "cache"
+          ],
+          "3": [
+            "回廊",
+            "normal"
+          ],
+          "4": [
+            "避风处",
+            "rest"
+          ],
+          "5": [
+            "无字碑",
+            "plain"
+          ],
+          "8": [
+            "断桥",
+            "normal"
+          ],
+          "12": [
+            "石棺",
+            "cache"
+          ],
+          "13": [
+            "栈道",
+            "exit"
+          ],
+          "16": [
+            "废殿",
+            "cache"
+          ],
+          "36": [
+            "城门",
+            "exit"
+          ],
+          "14": [
+            "碑林",
+            "event"
+          ],
+          "15": [
+            "花园",
+            "plain"
+          ]
+        },
+        "radius": 11,
+        "biomes": [
+          {
+            "name": "万卷法庭",
+            "weak": [
+              "scroll_three"
+            ],
+            "normal": [
+              "scroll_four",
+              "owl"
+            ],
+            "elite": [
+              "court_clerk"
+            ],
+            "boss": [
+              "trial_court"
+            ],
+            "site": "终审席",
+            "elite_site": "书记台",
+            "cache_site": "卷宗柜",
+            "color": "cc976f",
+            "landmarks": [
+              "传唤台",
+              "旁听席",
+              "残卷架"
+            ],
+            "names": [
+              "传唤台",
+              "旁听席",
+              "残卷架",
+              "书记台",
+              "卷宗柜"
+            ]
+          },
+          {
+            "name": "失落回廊",
+            "weak": [
+              "echo_four"
+            ],
+            "normal": [
+              "forgotten_pair"
+            ],
+            "elite": [
+              "stele"
+            ],
+            "boss": [
+              "infinity"
+            ],
+            "site": "无尽环廊",
+            "elite_site": "无字碑林",
+            "cache_site": "尘封暗格",
+            "color": "9a84c9",
+            "landmarks": [
+              "空门",
+              "长廊",
+              "断阶"
+            ],
+            "names": [
+              "空门",
+              "长廊",
+              "断阶",
+              "无字碑林",
+              "尘封暗格"
+            ]
+          },
+          {
+            "name": "千炬王宫",
+            "weak": [
+              "candle_page"
+            ],
+            "normal": [
+              "execution",
+              "flame_guard"
+            ],
+            "elite": [
+              "knights"
+            ],
+            "boss": [
+              "queen"
+            ],
+            "site": "千炬王座",
+            "elite_site": "授勋厅",
+            "cache_site": "烛台密匣",
+            "color": "df8550",
+            "landmarks": [
+              "长灯廊",
+              "禁卫庭",
+              "宫门"
+            ],
+            "names": [
+              "长灯廊",
+              "禁卫庭",
+              "宫门",
+              "授勋厅",
+              "烛台密匣"
+            ]
+          },
+          {
+            "name": "炼金学院遗址",
+            "weak": [
+              "failed_pair"
+            ],
+            "normal": [
+              "potion_table",
+              "coat_pair"
+            ],
+            "elite": [
+              "balance"
+            ],
+            "boss": [
+              "alch_forge"
+            ],
+            "site": "黄金穹炉",
+            "elite_site": "等价台",
+            "cache_site": "实验橱",
+            "color": "8dbd72",
+            "landmarks": [
+              "坩埚间",
+              "蒸馏塔",
+              "温室"
+            ],
+            "names": [
+              "坩埚间",
+              "蒸馏塔",
+              "温室",
+              "等价台",
+              "实验橱"
+            ]
+          },
+          {
+            "name": "鲸歌泉眼",
+            "weak": [
+              "spring_shell"
+            ],
+            "normal": [
+              "ink_trio",
+              "river_otter"
+            ],
+            "elite": [
+              "bone_whale"
+            ],
+            "boss": [
+              "whale_echo"
+            ],
+            "site": "泉底倒影",
+            "elite_site": "白骨乐台",
+            "cache_site": "珠螺匣",
+            "color": "4ab9cb",
+            "landmarks": [
+              "潮湿栈道",
+              "水幕洞",
+              "回声礁"
+            ],
+            "names": [
+              "潮湿栈道",
+              "水幕洞",
+              "回声礁",
+              "白骨乐台",
+              "珠螺匣"
+            ]
+          },
+          {
+            "name": "精灵圣所",
+            "weak": [
+              "fae_pair"
+            ],
+            "normal": [
+              "fae_four"
+            ],
+            "elite": [
+              "fae_guard"
+            ],
+            "boss": [
+              "fae_trial"
+            ],
+            "site": "七彩祭坛",
+            "elite_site": "守誓门",
+            "cache_site": "露滴宝匣",
+            "color": "96c6aa",
+            "landmarks": [
+              "七色林",
+              "古树根",
+              "誓约泉"
+            ],
+            "names": [
+              "七色林",
+              "古树根",
+              "誓约泉",
+              "守誓门",
+              "露滴宝匣"
+            ]
+          }
+        ],
+        "weak_bias": {
+          "center": [
+            84,
+            84,
+            70,
+            56,
+            42,
+            28,
+            14
+          ],
+          "edge": [
+            0,
+            20,
+            40,
+            60,
+            75,
+            80,
+            80
+          ]
+        },
+        "weights": {
+          "weak": 6,
+          "normal": 13,
+          "elite": 4,
+          "cache": 26,
+          "event": 10,
+          "plain": 36,
+          "rest": 5
+        },
+        "cluster_size": [
+          20,
+          25
+        ],
+        "woods": [
+          "无主",
+          "荒芜",
+          "宁静",
+          "远古",
+          "无声",
+          "沉没",
+          "神谕",
+          "斑驳"
+        ],
+        "surge": {
+          "chance": 5,
+          "min": 40,
+          "max": 75
+        },
+        "echo_count": 6,
+        "echoes": [
+          {
+            "name": "断刃之誓",
+            "event": 4
+          },
+          {
+            "name": "水中足音",
+            "event": 5
+          }
+        ],
+        "biome_weights": {
+          "weak": 14,
+          "normal": 26,
+          "elite": 6,
+          "cache": 18,
+          "event": 9,
+          "plain": 22,
+          "rest": 5
+        },
+        "exits": [
+          "古道出口",
+          "青铜门",
+          "泉底暗径"
+        ],
+        "suffix": {
+          "weak": "石阶",
+          "normal": "断崖",
+          "cache": "遗藏",
+          "rest": "营火",
+          "elite": "钟楼",
+          "event": "石室",
+          "plain": "旧址"
+        },
+        "outer_elite": "守门长阶"
+      },
+      "reward_weights": [
+        65,
+        20,
+        15
+      ],
+      "mythic_per_10000": 10,
+      "sight": 2,
+      "blueprint_percent": {
+        "cache": 5,
+        "elite": 8,
+        "boss": 15
+      },
+      "basic_cache": {
+        "stone": [
+          100,
+          1,
+          2
+        ],
+        "herb": [
+          60,
+          1,
+          2
+        ],
+        "essence": [
+          22,
+          1,
+          1
+        ],
+        "ore": [
+          40,
+          1,
+          2
+        ],
+        "energy": [
+          25,
+          1,
+          1
+        ]
+      },
+      "cache_materials": {
+        "万卷法庭": [
+          "paper_fang",
+          "quill",
+          "sealing_wax"
+        ],
+        "失落回廊": [
+          "mist",
+          "lost_eye",
+          "archive"
+        ],
+        "千炬王宫": [
+          "wick",
+          "wax",
+          "flail"
+        ],
+        "炼金学院遗址": [
+          "cracked",
+          "powder",
+          "fuel"
+        ],
+        "鲸歌泉眼": [
+          "conch",
+          "ink",
+          "bone"
+        ],
+        "精灵圣所": [
+          "spirit",
+          "water_core",
+          "dark_core"
+        ]
+      },
+      "cache_special_percent": 40,
+      "cache_relic_percent": 10,
+      "cache_relic_per_mille": [
+        750,
+        235,
+        10,
+        5
+      ],
+      "events": [
+        {
+          "name": "薄暮泉",
+          "portrait": "wellspring",
+          "text": "你在一片瓦砾下听见泉声。碎石间已经长出新芽。",
+          "choices": [
+            {
+              "label": "畅饮",
+              "hp": 24
+            },
+            {
+              "label": "收集药草",
+              "material": "herb",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "供奉之物",
+          "portrait": "sunken_statue",
+          "text": "古老的献祭槽上堆满了矿石，一缕微光沿着暗纹流动。",
+          "choices": [
+            {
+              "label": "取下矿石",
+              "material": "ore",
+              "count": 8
+            },
+            {
+              "label": "收取能量",
+              "material": "energy",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "书脊之间",
+          "portrait": "slippery_bridge",
+          "text": "书页反复合拢，一枚沾墨的笔尖被困在夹缝里。",
+          "choices": [
+            {
+              "label": "夺回笔尖",
+              "hp": -8,
+              "relic": "pen_nib"
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "熄灭的巡灯",
+          "portrait": "unrest_site",
+          "text": "石阶上的灯依然微热，一圈火舌围绕灯芯。",
+          "choices": [
+            {
+              "label": "挑起灯笼",
+              "hp": -8,
+              "relic": "lantern"
+            },
+            {
+              "label": "拆走基石",
+              "material": "stone",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "断刃之誓",
+          "portrait": "grave_of_the_forgotten",
+          "text": "铁甲战士的身影伫立在祭坛前，剑刃已断，攻势未尽。",
+          "choices": [
+            {
+              "label": "跟随挥剑",
+              "mentor": "战士"
+            },
+            {
+              "label": "稍作休整",
+              "hp": 18
+            }
+          ]
+        },
+        {
+          "name": "水中足音",
+          "portrait": "dense_vegetation",
+          "text": "回声落下之前，静默猎手已经移到了你的身后。",
+          "choices": [
+            {
+              "label": "追逐倒影",
+              "mentor": "猎人"
+            },
+            {
+              "label": "采集药草",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "无罪之印",
+          "biome": "万卷法庭",
+          "painting": 0,
+          "atlas": "ruins",
+          "portrait": "sunken_statue",
+          "text": "法槌自己敲了三次。唯一的证人是你，唯一的被告也是你。",
+          "choices": [
+            {
+              "label": "按下指印",
+              "hp": -8,
+              "local_relic": "万卷法庭",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "留在昨天",
+          "biome": "失落回廊",
+          "painting": 1,
+          "atlas": "ruins",
+          "portrait": "sunken_statue",
+          "text": "你在拐角看见自己的背影。它留下一个包裹，系带上写着你忘记的名字。",
+          "choices": [
+            {
+              "label": "追上背影",
+              "hp": -8,
+              "local_relic": "失落回廊",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "灯下的誓言",
+          "biome": "千炬王宫",
+          "painting": 2,
+          "atlas": "ruins",
+          "portrait": "sunken_statue",
+          "text": "废弃的王冠下压着一枚勋章。烛火低声重复效忠的誓言。",
+          "choices": [
+            {
+              "label": "越过烛火",
+              "hp": -8,
+              "local_relic": "千炬王宫",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "血作砝码",
+          "biome": "炼金学院遗址",
+          "painting": 3,
+          "atlas": "ruins",
+          "portrait": "sunken_statue",
+          "text": "天平托起一件遗物，另一侧的银碗很轻。墙上只剩下一行等价公式。",
+          "choices": [
+            {
+              "label": "献上鲜血",
+              "hp": -8,
+              "local_relic": "炼金学院遗址",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "第七声回响",
+          "biome": "鲸歌泉眼",
+          "painting": 4,
+          "atlas": "ruins",
+          "portrait": "sunken_statue",
+          "text": "钟声来自水底。每一声响起，水面就离你远一点。第七声快到了。",
+          "choices": [
+            {
+              "label": "潜向钟声",
+              "hp": -8,
+              "local_relic": "鲸歌泉眼",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "折光的翅膀",
+          "biome": "精灵圣所",
+          "painting": 5,
+          "atlas": "ruins",
+          "portrait": "sunken_statue",
+          "text": "七道不同颜色的足迹终止在同一片叶子上。叶脉已经长进你的手心。",
+          "choices": [
+            {
+              "label": "摘下叶片",
+              "hp": -8,
+              "local_relic": "精灵圣所",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        }
+      ],
+      "common_battle": {
+        "potion_percent": 40,
+        "materials": [
+          "stone",
+          "herb",
+          "ore",
+          "energy",
+          "essence"
+        ]
+      },
+      "trophies": {
+        "stair_dog": [
+          "shale",
+          "dog_fang"
+        ],
+        "door_ward": [
+          "ring_grip",
+          "shale"
+        ],
+        "court_clerk": [
+          "sealing_wax",
+          "quill"
+        ],
+        "candle_page": [
+          "wick",
+          "wax"
+        ],
+        "potion_table": [
+          "cracked",
+          "fuel"
+        ],
+        "balance": [
+          "weight",
+          "powder"
+        ],
+        "alch_forge": [
+          "wind",
+          "fire_core",
+          "earth_core",
+          "water_core",
+          "ice_core",
+          "volt_core",
+          "dark_core",
+          "parts"
+        ],
+        "spring_shell": [
+          "conch"
+        ],
+        "river_otter": [
+          "bone"
+        ],
+        "bone_whale": [
+          "tuning"
+        ],
+        "whale_echo": [
+          "whalesong",
+          "spring_bell"
+        ],
+        "fae_guard": [
+          "wind",
+          "fire_core",
+          "earth_core",
+          "water_core",
+          "ice_core",
+          "volt_core",
+          "dark_core",
+          "spirit"
+        ],
+        "finch_three": [
+          "beak_shard"
+        ],
+        "imp_pair": [
+          "wick",
+          "ghost_soul"
+        ],
+        "step_guard": [
+          "shale",
+          "dog_fang",
+          "wick",
+          "ghost_soul"
+        ],
+        "scroll_three": [
+          "paper_fang"
+        ],
+        "scroll_four": [
+          "paper_fang"
+        ],
+        "owl": [
+          "quill",
+          "verdict"
+        ],
+        "trial_court": [
+          "verdict",
+          "sentence"
+        ],
+        "echo_four": [
+          "mist"
+        ],
+        "forgotten_pair": [
+          "lost_eye",
+          "mist"
+        ],
+        "stele": [
+          "mist",
+          "archive"
+        ],
+        "infinity": [
+          "mist",
+          "hall_key"
+        ],
+        "execution": [
+          "wick",
+          "weapon",
+          "parts"
+        ],
+        "flame_guard": [
+          "wick",
+          "parts",
+          "weapon"
+        ],
+        "knights": [
+          "knight_pin",
+          "flail",
+          "ghost_soul",
+          "nullstone"
+        ],
+        "queen": [
+          "diadem",
+          "strings",
+          "wick"
+        ],
+        "failed_pair": [
+          "parts"
+        ],
+        "coat_pair": [
+          "powder",
+          "ghost_soul"
+        ],
+        "ink_trio": [
+          "ink"
+        ],
+        "fae_pair": [
+          "wind",
+          "fire_core",
+          "earth_core",
+          "water_core",
+          "ice_core",
+          "volt_core",
+          "dark_core",
+          "spirit"
+        ],
+        "fae_four": [
+          "wind",
+          "fire_core",
+          "earth_core",
+          "water_core",
+          "ice_core",
+          "volt_core",
+          "dark_core",
+          "spirit"
+        ],
+        "fae_trial": [
+          "wind",
+          "fire_core",
+          "earth_core",
+          "water_core",
+          "ice_core",
+          "volt_core",
+          "dark_core",
+          "fae_mark"
+        ]
+      },
+      "trophy_chances": [
+        30,
+        30,
+        25,
+        10,
+        5
+      ],
+      "potion_pools": {
+        "": [
+          "potion_of_doom",
+          "fysh_oil",
+          "distilled_chaos"
+        ],
+        "万卷法庭": [
+          "ambergris",
+          "skill_potion",
+          "distilled_chaos"
+        ],
+        "失落回廊": [
+          "power_potion",
+          "duplicator",
+          "ambergris"
+        ],
+        "千炬王宫": [
+          "liquid_memories",
+          "potion_of_doom",
+          "fysh_oil"
+        ],
+        "炼金学院遗址": [
+          "regen_potion",
+          "ghost_in_a_jar",
+          "distilled_chaos"
+        ],
+        "鲸歌泉眼": [
+          "skill_potion",
+          "ghost_in_a_jar",
+          "duplicator"
+        ],
+        "精灵圣所": [
+          "colorless_potion",
+          "fysh_oil",
+          "fruit_juice"
+        ]
+      },
+      "relic_pools": {
+        "": [
+          "paper_krane",
+          "brimstone",
+          "tuning_fork"
+        ],
+        "万卷法庭": [
+          "stone_calendar",
+          "fencing_manual",
+          "paper_krane"
+        ],
+        "失落回廊": [
+          "mercury_hourglass",
+          "the_abacus",
+          "stone_calendar"
+        ],
+        "千炬王宫": [
+          "pendulum",
+          "fencing_manual",
+          "tuning_fork"
+        ],
+        "炼金学院遗址": [
+          "pen_nib",
+          "centennial_puzzle",
+          "brimstone"
+        ],
+        "鲸歌泉眼": [
+          "paper_krane",
+          "mercury_hourglass",
+          "the_abacus"
+        ],
+        "精灵圣所": [
+          "lantern",
+          "letter_opener",
+          "pendulum"
+        ]
+      },
+      "trophy_multiplier": {},
+      "conditional": {
+        "fae_pair": {
+          "wind": "essence_wind",
+          "fire_core": "essence_fire_core",
+          "earth_core": "essence_earth_core",
+          "water_core": "essence_water_core",
+          "ice_core": "essence_ice_core",
+          "volt_core": "essence_volt_core",
+          "dark_core": "essence_dark_core"
+        },
+        "fae_four": {
+          "wind": "essence_wind",
+          "fire_core": "essence_fire_core",
+          "earth_core": "essence_earth_core",
+          "water_core": "essence_water_core",
+          "ice_core": "essence_ice_core",
+          "volt_core": "essence_volt_core",
+          "dark_core": "essence_dark_core"
+        },
+        "fae_guard": {
+          "wind": "essence_wind",
+          "fire_core": "essence_fire_core",
+          "earth_core": "essence_earth_core",
+          "water_core": "essence_water_core",
+          "ice_core": "essence_ice_core",
+          "volt_core": "essence_volt_core",
+          "dark_core": "essence_dark_core"
+        },
+        "fae_trial": {
+          "wind": "essence_wind",
+          "fire_core": "essence_fire_core",
+          "earth_core": "essence_earth_core",
+          "water_core": "essence_water_core",
+          "ice_core": "essence_ice_core",
+          "volt_core": "essence_volt_core",
+          "dark_core": "essence_dark_core"
+        }
+      }
+    }
+  },
+  "monsters": {
+    "finch_three": [
+      "啄碑雀",
+      36,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "imp_pair": [
+      "冥灯小鬼",
+      50,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "step_guard": [
+      "巡阶组合",
+      63,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "scroll_three": [
+      "咬人卷轴三卷",
+      120,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "scroll_four": [
+      "咬人卷轴四卷",
+      160,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "owl": [
+      "猫头鹰法官",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "trial_court": [
+      "无人出席的审判",
+      120,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "echo_four": [
+      "走廊回声",
+      48,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "forgotten_pair": [
+      "失落与遗忘",
+      80,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "stele": [
+      "被遗忘的石碑",
+      94,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "infinity": [
+      "无尽回廊",
+      264,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "execution": [
+      "行刑队",
+      88,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "flame_guard": [
+      "守炬队",
+      95,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "knights": [
+      "三骑士",
+      120,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "queen": [
+      "女王",
+      80,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "failed_pair": [
+      "失败的炼金构造体",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "coat_pair": [
+      "无主的白袍",
+      48,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "ink_trio": [
+      "墨灵",
+      120,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "fae_pair": [
+      "双生精灵",
+      59,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "fae_four": [
+      "元素共鸣",
+      137,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "fae_trial": [
+      "精灵族试炼",
+      149,
+      [
+        4,
+        6,
+        8
+      ]
+    ]
+  },
+  "native_encounters": {
+    "finch_three": "SfFinchThreeFight",
+    "imp_pair": "SfImpPairFight",
+    "step_guard": "SfStepGuardFight",
+    "scroll_three": "ScrollsOfBitingWeak",
+    "scroll_four": "ScrollsOfBitingNormal",
+    "owl": "OwlMagistrateNormal",
+    "trial_court": "SfTrialCourtFight",
+    "echo_four": "SfEchoFourFight",
+    "forgotten_pair": "TheLostAndForgottenNormal",
+    "stele": "SfSteleFight",
+    "infinity": "SfInfinityFight",
+    "execution": "SfExecutionFight",
+    "flame_guard": "SfFlameGuardFight",
+    "knights": "KnightsElite",
+    "queen": "QueenBoss",
+    "failed_pair": "SfFailedPairFight",
+    "coat_pair": "SfCoatPairFight",
+    "ink_trio": "SfInkTrioFight",
+    "fae_pair": "SfFaePairFight",
+    "fae_four": "SfFaeFourFight",
+    "fae_trial": "SfFaeTrialFight"
+  },
+  "materials": {
+    "beak_shard": {
+      "name": "断裂的鸟喙",
+      "art": "foundry/beak_shard.tres",
+      "stock": "loot_beak_shard",
+      "stack": 5,
+      "source": "啄碑雀"
+    },
+    "dog_fang": {
+      "name": "石犬獠牙",
+      "art": "foundry/dog_fang.tres",
+      "stock": "loot_dog_fang",
+      "stack": 5,
+      "source": "巡阶石犬"
+    },
+    "wick": {
+      "name": "长明灯芯",
+      "art": "foundry/wick.tres",
+      "stock": "loot_wick",
+      "stack": 5,
+      "source": "冥灯小鬼、执烛侍童、火炬头刽子手、火炬头构造体、火炬头聚合体"
+    },
+    "ring_grip": {
+      "name": "青铜门环",
+      "art": "foundry/ring_grip.tres",
+      "stock": "loot_ring_grip",
+      "stack": 5,
+      "source": "守护石像"
+    },
+    "paper_fang": {
+      "name": "带齿书页",
+      "art": "foundry/paper_fang.tres",
+      "stock": "loot_paper_fang",
+      "stack": 5,
+      "source": "咬人卷轴"
+    },
+    "quill": {
+      "name": "法官羽笔",
+      "art": "foundry/quill.tres",
+      "stock": "loot_quill",
+      "stack": 5,
+      "source": "猫头鹰法官、法庭书记官"
+    },
+    "verdict": {
+      "name": "裁决印章",
+      "art": "foundry/verdict.tres",
+      "stock": "loot_verdict",
+      "stack": 5,
+      "source": "猫头鹰法官、无人出席的审判"
+    },
+    "sealing_wax": {
+      "name": "封蜡",
+      "art": "foundry/sealing_wax.tres",
+      "stock": "loot_sealing_wax",
+      "stack": 5,
+      "source": "法庭书记官"
+    },
+    "sentence": {
+      "name": "空席判词",
+      "art": "foundry/sentence.tres",
+      "stock": "loot_sentence",
+      "stack": 5,
+      "source": "无人出席的审判"
+    },
+    "mist": {
+      "name": "遗忘之雾",
+      "art": "foundry/mist.tres",
+      "stock": "loot_mist",
+      "stack": 5,
+      "source": "走廊回声、遗忘之物、被遗忘的石碑、无尽回廊"
+    },
+    "lost_eye": {
+      "name": "失落的眼珠",
+      "art": "foundry/lost_eye.tres",
+      "stock": "loot_lost_eye",
+      "stack": 5,
+      "source": "失落之物"
+    },
+    "archive": {
+      "name": "褪字的记录",
+      "art": "foundry/archive.tres",
+      "stock": "loot_archive",
+      "stack": 5,
+      "source": "被遗忘的石碑"
+    },
+    "hall_key": {
+      "name": "回廊钥匙",
+      "art": "foundry/hall_key.tres",
+      "stock": "loot_hall_key",
+      "stack": 5,
+      "source": "无尽回廊"
+    },
+    "wax": {
+      "name": "蜡泪",
+      "art": "foundry/wax.tres",
+      "stock": "loot_wax",
+      "stack": 5,
+      "source": "执烛侍童"
+    },
+    "flail": {
+      "name": "断裂的连枷",
+      "art": "foundry/flail.tres",
+      "stock": "loot_flail",
+      "stack": 5,
+      "source": "连枷骑士"
+    },
+    "nullstone": {
+      "name": "消魔晶石",
+      "art": "foundry/nullstone.tres",
+      "stock": "loot_nullstone",
+      "stack": 5,
+      "source": "魔法骑士"
+    },
+    "diadem": {
+      "name": "女王的冠冕",
+      "art": "foundry/diadem.tres",
+      "stock": "loot_diadem",
+      "stack": 5,
+      "source": "女王"
+    },
+    "strings": {
+      "name": "傀儡丝线",
+      "art": "foundry/strings.tres",
+      "stock": "loot_strings",
+      "stack": 5,
+      "source": "女王"
+    },
+    "cracked": {
+      "name": "破裂的药瓶",
+      "art": "foundry/cracked.tres",
+      "stock": "loot_cracked",
+      "stack": 5,
+      "source": "活化药水台"
+    },
+    "powder": {
+      "name": "炼金粉末",
+      "art": "foundry/powder.tres",
+      "stock": "loot_powder",
+      "stack": 5,
+      "source": "无主的白袍、等价天平"
+    },
+    "weight": {
+      "name": "砝码",
+      "art": "foundry/weight.tres",
+      "stock": "loot_weight",
+      "stack": 5,
+      "source": "等价天平"
+    },
+    "conch": {
+      "name": "螺壳",
+      "art": "foundry/conch.tres",
+      "stock": "loot_conch",
+      "stack": 5,
+      "source": "听泉螺"
+    },
+    "tuning": {
+      "name": "鲸骨音叉",
+      "art": "foundry/tuning.tres",
+      "stock": "loot_tuning",
+      "stack": 5,
+      "source": "高歌的鲸骨"
+    },
+    "whalesong": {
+      "name": "鲸歌结晶",
+      "art": "foundry/whalesong.tres",
+      "stock": "loot_whalesong",
+      "stack": 5,
+      "source": "泉底倒影里的鲸歌"
+    },
+    "spring_bell": {
+      "name": "泉底铜铃",
+      "art": "foundry/spring_bell.tres",
+      "stock": "loot_spring_bell",
+      "stack": 5,
+      "source": "泉底倒影里的鲸歌"
+    },
+    "fae_mark": {
+      "name": "精灵族信物",
+      "art": "foundry/fae_mark.tres",
+      "stock": "loot_fae_mark",
+      "stack": 5,
+      "source": "精灵族试炼"
+    }
+  },
+  "scouts": {
+    "stone_finch": [
+      "stone_finch"
+    ],
+    "stair_dog": [
+      "stair_dog"
+    ],
+    "grave_imp": [
+      "grave_imp"
+    ],
+    "door_ward": [
+      "door_ward"
+    ],
+    "court_clerk": [
+      "court_clerk"
+    ],
+    "echo_wisp": [
+      "echo_wisp"
+    ],
+    "stele_top": [
+      "stele_top"
+    ],
+    "stele_mid": [
+      "stele_mid"
+    ],
+    "stele_foot": [
+      "stele_foot"
+    ],
+    "mobius": [
+      "mobius"
+    ],
+    "candle_page": [
+      "candle_page"
+    ],
+    "flame_axe": [
+      "flame_axe"
+    ],
+    "flame_armor": [
+      "flame_armor"
+    ],
+    "fizz": [
+      "fizz"
+    ],
+    "fume": [
+      "fume"
+    ],
+    "potion_table": [
+      "potion_table"
+    ],
+    "lab_coat": [
+      "lab_coat"
+    ],
+    "balance": [
+      "balance"
+    ],
+    "alch_forge": [
+      "alch_forge"
+    ],
+    "spring_shell": [
+      "spring_shell"
+    ],
+    "river_otter": [
+      "river_otter"
+    ],
+    "bone_whale": [
+      "bone_whale"
+    ],
+    "whale_echo": [
+      "whale_echo"
+    ],
+    "fae_guard": [
+      "fae_guard"
+    ],
+    "wild_ice": [
+      "wild_ice"
+    ],
+    "wild_thunder": [
+      "wild_thunder"
+    ],
+    "wild_sea": [
+      "wild_sea"
+    ],
+    "wild_wave": [
+      "wild_wave"
+    ],
+    "wild_dark": [
+      "wild_dark"
+    ],
+    "wild_ice_king": [
+      "wild_ice_king"
+    ],
+    "wild_spark_king": [
+      "wild_spark_king"
+    ],
+    "wild_sea_king": [
+      "wild_sea_king"
+    ],
+    "wild_dark_king": [
+      "wild_dark_king"
+    ],
+    "wild_cold": [
+      "wild_cold"
+    ],
+    "wild_bolt": [
+      "wild_bolt"
+    ],
+    "wild_void": [
+      "wild_void"
+    ],
+    "finch_three": [
+      "stone_finch",
+      "stone_finch",
+      "stone_finch"
+    ],
+    "imp_pair": [
+      "grave_imp",
+      "grave_imp"
+    ],
+    "step_guard": [
+      "stair_dog",
+      "grave_imp"
+    ],
+    "scroll_three": [
+      "scroll_of_biting",
+      "scroll_of_biting",
+      "scroll_of_biting"
+    ],
+    "scroll_four": [
+      "scroll_of_biting",
+      "scroll_of_biting",
+      "scroll_of_biting",
+      "scroll_of_biting"
+    ],
+    "owl": [
+      "owl_magistrate"
+    ],
+    "trial_court": [
+      "scroll_of_biting",
+      "owl_magistrate",
+      "court_clerk"
+    ],
+    "echo_four": [
+      "echo_wisp",
+      "echo_wisp",
+      "echo_wisp",
+      "echo_wisp"
+    ],
+    "forgotten_pair": [
+      "the_lost",
+      "the_forgotten"
+    ],
+    "stele": [
+      "stele_top",
+      "stele_mid",
+      "stele_foot"
+    ],
+    "infinity": [
+      "mobius"
+    ],
+    "execution": [
+      "flame_axe",
+      "flame_axe",
+      "flame_armor"
+    ],
+    "flame_guard": [
+      "flame_armor",
+      "flame_armor",
+      "flame_axe"
+    ],
+    "knights": [
+      "flail_knight",
+      "spectral_knight",
+      "magi_knight"
+    ],
+    "queen": [
+      "queen",
+      "torch_head_amalgam"
+    ],
+    "failed_pair": [
+      "fizz",
+      "fume"
+    ],
+    "coat_pair": [
+      "lab_coat",
+      "lab_coat"
+    ],
+    "ink_trio": [
+      "inklet",
+      "inklet",
+      "inklet"
+    ],
+    "fae_pair": [
+      "breeze_wisp",
+      "flame_fae",
+      "clay_fae",
+      "wild_sea",
+      "wild_ice",
+      "wild_thunder",
+      "wild_dark"
+    ],
+    "fae_four": [
+      "breeze_wisp",
+      "flame_fae",
+      "clay_fae",
+      "wild_sea",
+      "wild_ice",
+      "wild_thunder",
+      "wild_dark",
+      "air_elemental",
+      "flame_mass",
+      "clay_mass",
+      "wild_wave",
+      "wild_cold",
+      "wild_bolt",
+      "wild_void"
+    ],
+    "fae_trial": [
+      "echo_wind",
+      "echo_fire",
+      "echo_earth",
+      "wild_sea_king",
+      "wild_ice_king",
+      "wild_spark_king",
+      "wild_dark_king"
+    ]
+  },
+  "scout_names": {
+    "stone_finch": "啄碑雀",
+    "stair_dog": "巡阶石犬",
+    "grave_imp": "冥灯小鬼",
+    "door_ward": "守护石像",
+    "court_clerk": "法庭书记官",
+    "echo_wisp": "走廊回声",
+    "stele_top": "残碑·上",
+    "stele_mid": "残碑·中",
+    "stele_foot": "残碑·下",
+    "mobius": "回廊节段",
+    "candle_page": "执烛侍童",
+    "flame_axe": "火炬头刽子手",
+    "flame_armor": "火炬头构造体",
+    "fizz": "炼金残骸·火",
+    "fume": "炼金残骸·毒",
+    "potion_table": "活化药水台",
+    "lab_coat": "无主的白袍",
+    "balance": "等价天平",
+    "alch_forge": "炼金构造体",
+    "spring_shell": "听泉螺",
+    "river_otter": "齐唱水獭",
+    "bone_whale": "高歌的鲸骨",
+    "whale_echo": "泉底倒影里的鲸歌",
+    "fae_guard": "圣所守卫",
+    "wild_ice": "冰精灵",
+    "wild_thunder": "雷精灵",
+    "wild_sea": "水精灵",
+    "wild_wave": "水元素",
+    "wild_dark": "暗精灵",
+    "wild_ice_king": "冰王倒影",
+    "wild_spark_king": "雷王倒影",
+    "wild_sea_king": "水王倒影",
+    "wild_dark_king": "暗王倒影",
+    "wild_cold": "冰元素",
+    "wild_bolt": "雷元素",
+    "wild_void": "暗元素",
+    "scroll_of_biting": "咬人卷轴",
+    "owl_magistrate": "猫头鹰法官",
+    "the_lost": "失落之物",
+    "the_forgotten": "遗忘之物",
+    "flail_knight": "连枷骑士",
+    "spectral_knight": "幽灵骑士",
+    "magi_knight": "魔法骑士",
+    "queen": "女王",
+    "torch_head_amalgam": "火炬头聚合体",
+    "inklet": "墨灵",
+    "breeze_wisp": "风精灵",
+    "air_elemental": "风元素",
+    "echo_wind": "风王倒影",
+    "echo_fire": "火王倒影",
+    "echo_earth": "土王倒影",
+    "small_icicle": "冰柱倒影",
+    "small_rod": "雷击线圈倒影",
+    "small_gun": "轰击线圈倒影",
+    "small_stone": "岩卫倒影",
+    "small_flame": "火元素倒影",
+    "small_shadow": "暗卫倒影",
+    "small_shade": "暗元素倒影"
+  },
+  "craft": {
+    "relic": {
+      "fencing_manual": {
+        "archive": 1,
+        "flail": 1
+      },
+      "old_gavel": {
+        "verdict": 1,
+        "ring_grip": 1
+      },
+      "oath_quill": {
+        "quill": 1,
+        "beak_shard": 1
+      },
+      "law_book": {
+        "sentence": 1,
+        "paper_fang": 1
+      },
+      "eternal_loop": {
+        "mist": 1,
+        "strings": 1
+      },
+      "memory_lamp": {
+        "archive": 1,
+        "wick": 1
+      },
+      "one_key": {
+        "hall_key": 1,
+        "lost_eye": 1
+      },
+      "tear_flame": {
+        "wax": 1,
+        "wick": 1
+      },
+      "king_lights": {
+        "diadem": 1,
+        "wax": 1
+      },
+      "royal_flail": {
+        "flail": 1,
+        "strings": 1
+      },
+      "brew_set": {
+        "cracked": 1,
+        "powder": 1
+      },
+      "feather_scale": {
+        "weight": 1,
+        "quill": 1
+      },
+      "alchemy_ring": {
+        "powder": 1,
+        "nullstone": 1
+      },
+      "whale_harp": {
+        "tuning": 1,
+        "bone": 1
+      },
+      "depth_bell": {
+        "spring_bell": 1,
+        "whalesong": 1
+      },
+      "ocean_song": {
+        "conch": 1,
+        "whalesong": 1
+      },
+      "seven_halo": {
+        "fae_mark": 1,
+        "spirit": 1
+      },
+      "wing_mask": {
+        "spirit": 1,
+        "water_core": 1
+      },
+      "wing_pin": {
+        "volt_core": 1,
+        "ice_core": 1
+      }
+    },
+    "potion": {
+      "ambergris": {
+        "whalesong": 1,
+        "powder": 1
+      }
+    },
+    "catalysts": {
+      "fencing_manual": "verdict",
+      "old_gavel": "dog_fang",
+      "oath_quill": "sealing_wax",
+      "law_book": "verdict",
+      "eternal_loop": "lost_eye",
+      "memory_lamp": "mist",
+      "one_key": "archive",
+      "tear_flame": "fire_core",
+      "king_lights": "nullstone",
+      "royal_flail": "knight_pin",
+      "brew_set": "fuel",
+      "feather_scale": "powder",
+      "alchemy_ring": "weight",
+      "whale_harp": "conch",
+      "depth_bell": "tuning",
+      "ocean_song": "spring_bell",
+      "seven_halo": "dark_core",
+      "wing_mask": "wind",
+      "wing_pin": "fae_mark"
+    },
+    "values": {
+      "ambergris": [
+        50,
+        55,
+        60,
+        70
+      ]
+    }
+  },
+  "relics": {
+    "fencing_manual": [
+      "击剑指南",
+      "开战时铸造{n}。",
+      [
+        10,
+        13,
+        17,
+        22
+      ]
+    ]
+  },
+  "potions": {
+    "ambergris": [
+      "龙涎香",
+      "回复最大生命的{n}%，战斗中额外进行一个回合。",
+      50
+    ]
+  },
+  "harbor_text": {
+    "fencing_manual": "开战时铸造{n}。",
+    "ambergris": "回复最大生命的{n}%，战斗中额外进行一个回合。"
+  },
+  "potion_extra": {}
+}

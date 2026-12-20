@@ -66,6 +66,9 @@ internal static class Constructs
     // Hooks run for initial spawns and replacements. PunchConstruct already
     // applies its own Artifact in the base game. Never refill spent charges.
     internal static bool Built(string key) => key is
+        "scrap_imp" or "scrap_press" or "cold_bot" or "permafrost" or "arm_bot" or "tri_forge" or
+        "mother_seven" or "rod_forge" or "saw_bug" or "shield_car" or "slaughter" or "copy_dummy" or
+        "door_ward" or "flame_armor" or "fizz" or "fume" or "alch_forge" or "small_stone" or
         "gale_sentinel" or "cyclone_engine" or "vortex_engine" or
         "night_machine" or "charge_module" or "slay_module" or "ward_module" or
         "black_golem" or "dark_beacon" or "building_golem" or
@@ -82,7 +85,7 @@ internal static class Constructs
     private static async Task StartNative(Task before,ICombatState state)
     {
         await before;
-        foreach(var c in state.Enemies.Where(c=>c.Monster is BygoneEffigy or WaterfallGiant or Chomper or InfestedPrism or Aeonglass or SoulNexus or LivingShield).ToArray())
+        foreach(var c in state.Enemies.Where(c=>c.Monster is BygoneEffigy or WaterfallGiant or Chomper or InfestedPrism or Aeonglass or SoulNexus or LivingShield || (EngineSession.Current?.Region=="factory" && FoundryRoster.IsMachine(c))).ToArray())
             await Grant(c);
     }
     internal static async Task Grant(Creature c)

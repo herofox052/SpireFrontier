@@ -31,6 +31,7 @@ func test():
 	var total=0
 	for id in g.world.wildlife:
 		var u=g.world.wildlife[id]
+		if id in ["echo_fire","echo_earth","small_stone","small_flame"]:continue
 		if not u.sheet.begins_with("hive") and not u.sheet.begins_with("dune"):continue
 		var actor=load("res://SpireFrontier/demo/wild_actor.tscn").instantiate()
 		root.add_child(actor)

@@ -299,6 +299,7 @@ internal static class EngineProbe
 
     private static async Task PairedStart()
     {
+        if(Tag.Contains("factoryduo"))Data["map"]="factory";
         if(Tag.Contains("kaleido"))Data["map"]="dune";
         if(Tag.Contains("stellar"))Data["map"]="astral";
         Net.Set("transport",Callable.From<string,string,byte[],Dict>(Bridge));
@@ -328,7 +329,7 @@ internal static class EngineProbe
             else Net.Call("connect_friend","test");
             await Until(() => Net.Get("peer_ready").AsBool(), "ready",400);
             Act("launch");
-            FixturePool(Tag.Contains("kaleido")?"prism_drake":Tag.Contains("stellar")?"homesick":Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
+            FixturePool(Tag.Contains("factoryduo")?"rod_forge":Tag.Contains("kaleido")?"prism_drake":Tag.Contains("stellar")?"homesick":Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
             if (Tag.Contains("tooth"))FixturePool("mawler");
             if (Tag.Contains("element"))FixturePool("wisp_bear");
             if(Tag.Contains("raiders"))
@@ -369,7 +370,7 @@ internal static class EngineProbe
                 return;
             }
             await Until(() => Stage=="map" && Mate=="battle","launch",220);
-            if(Tag.Contains("stellar") || Tag.Contains("kaleido")){await AllyTest();return;}
+            if(Tag.Contains("stellar") || Tag.Contains("kaleido") || Tag.Contains("factoryduo")){await AllyTest();return;}
             await Send("move",2,"map");
             await Send("search_cache",0,"loot");
             await Send("take",0,"loot");
@@ -461,6 +462,13 @@ internal static class EngineProbe
         }
         var hand=Frame["hand"].AsGodotArray();
         var target=Frame["foes"].AsGodotArray()[0].AsGodotDictionary();
+        if(Tag.Contains("factoryduo"))
+        {
+            if(Frame["foes"].AsGodotArray().Count!=5 || target["name"].AsString()!="rod_forge" ||
+                target["element"].AsString()!="volt" || !target["intent"].AsString().Contains("雷攻") ||
+                EngineSession.Current?.Region!="factory")throw new Exception("factory array frame "+Frame);
+            GD.Print("SF_TEST FACTORY SYNC PASS");
+        }
         if(Tag.Contains("kaleido"))
         {
             if(Frame["foes"].AsGodotArray().Count!=5 || target["name"].AsString()!="prism_drake" ||
@@ -875,6 +883,187 @@ internal static class EngineProbe
         await CombatManager.Instance.CheckWinCondition();
     }
 
+    private static readonly string[] Industry=("twins patrol box_team mother_seven tri_forge frost_king permafrost rod_forge spark_king slaughter "+
+        "junk_pair scrap_press frost_fae frost_mass cold_bot arm_bot spark_fae spark_mass saw_bug shield_car "+
+        "ice_three ice_pair ice_line fabricator globe_head volt_three axe_line mech_duel culture_pair test_subject "+
+        "friend_one friend_two friend_three copy_dummy chimera "+
+        "trial_court infinity stele fae_trial fae_guard "+
+        "fae_pair fae_four court_clerk potion_table balance alch_forge whale_echo bone_whale knights queen "+
+        "ink_trio stair_dog door_ward candle_page spring_shell river_otter finch_three imp_pair step_guard scroll_three "+
+        "scroll_four owl echo_four forgotten_pair execution flame_guard failed_pair coat_pair").Split(' ');
+    private static void StartIndustry()
+    {
+        G.Call("fresh");
+        Data["map"]=Round<35?"factory":"ruins";
+        Act("launch");FixturePool(Industry[Round]);
+        Data["relics"]=new Godot.Collections.Array();
+        if(Round is 10 or 51)
+        {
+            var region=G.Call("region").AsGodotDictionary();
+            Data["relics"]=new Godot.Collections.Array(region["relics"].AsGodotArray().Take(12).Select(id=>(Variant)(id.AsString()+":1")));
+            Data["bag"]=region["potions"].AsGodotArray().Duplicate();
+        }
+        Act("move",1);
+    }
+    private static async Task CheckIndustry(EngineSession session,CombatState state)
+    {
+        var player=session.Player!;
+        var hero=player.Creature;
+        var ctx=new ThrowingPlayerChoiceContext();
+        var lead=state.Enemies.First();
+        var key=Industry[Round];
+        GD.Print($"SF_TEST FOUNDRY START {Round} {key} "+string.Join(",",state.Enemies.Select(c=>c.Monster!.Id.Entry)));
+        void Check(bool yes,string what)
+        {
+            if(!yes)throw new Exception(key+" "+what+" / "+string.Join(",",state.Enemies.Select(c=>c.Name+" "+c.CurrentHp+" "+c.Monster?.NextMove.Id)));
+        }
+        async Task Step()
+        {
+            var a=lead.Monster!;
+            await a.PerformMove();
+            if(lead.IsAlive && state.Enemies.Contains(lead) && a.MoveStateMachine!=null)a.RollMove([hero]);
+        }
+        if(key=="patrol")Check(state.Enemies.All(c=>c.HasPower<ArtifactPower>()),"initial artifacts");
+        if(key=="twins")
+        {
+            var hp=lead.CurrentHp;
+            await CreatureCmd.Damage(ctx,state.Enemies.ToArray(),8,ValueProp.Move,hero,null,null);
+            Check(state.Enemies.All(c=>c.CurrentHp==hp-8),"shared hit");
+            await CreatureCmd.Damage(ctx,state.Enemies[1],4,ValueProp.Move,hero,null,null);
+            Check(state.Enemies.All(c=>c.CurrentHp==hp-12),"single");
+            Check(((FoundryMonster)state.Enemies[1].Monster!).Announced?.Name=="破膜","burst");
+        }
+        if(key=="patrol")
+        {
+            Check(state.Enemies.Select(c=>c.Monster!.Id).Distinct().Count()==3,"patrol");
+            foreach(var unit in state.Enemies.ToArray())await unit.Monster!.PerformMove();
+        }
+        if(key=="mother_seven")
+        {
+            await Step();Check(state.Enemies.Count==2,"belt");
+            await Step();Check(state.Enemies.Any(c=>c.Monster?.Id.Entry=="ZAPBOT"),"made");
+            await Step();await CreatureCmd.Kill(state.Enemies.Single(c=>c.Monster is SfAssemblyBlue),force:true);
+            Check(((ForestMonster)lead.Monster!).Announced?.Name=="卡顿","jam");
+        }
+        if(key=="tri_forge")
+        {
+            await Step();Check(state.Enemies.Count==4 && ForestDamage.IntentElement(lead).Split('+').Distinct().Count()==3,"triple");
+        }
+        if(key=="frost_king")
+        {
+            await Step();Check(state.Enemies.Count==3,"pillars");
+            await Step();await CreatureCmd.Kill(state.Enemies.Skip(1).ToArray(),force:true);
+            Check(((ForestMonster)lead.Monster!).Announced?.Name=="失衡","stagger");
+        }
+        if(key=="permafrost")
+        {
+            await Step();Check(hero.GetPowerAmount<SfRime>()==5,"ice stack");
+            await FoundryElements.Stack(ctx,hero,lead,false,2);
+            Check(lead.GetPowerAmount<SfIceSphere>()==2,"ice overflow");
+            await Step();
+        }
+        if(key=="rod_forge")
+        {
+            await Step();Check(state.Enemies.Count==5,"rod");
+            await CreatureCmd.Kill(state.Enemies[1],force:true);
+            Check(((ForestMonster)lead.Monster!).Announced?.Damage==6,"one rod");
+            await Step();Check(lead.GetPowerAmount<SfVoltSphere>()==3 && hero.GetPowerAmount<SfShock>()==4,"arc");
+        }
+        if(key=="spark_king")
+        {
+            await Step();Check(state.Enemies.Count==3,"coils");
+            await Step();Check(lead.GetPowerAmount<SfVoltSphere>()==3,"charged");
+            await FoundryElements.Stack(ctx,hero,lead,true,3);
+            Check(lead.GetPowerAmount<SfVoltSphere>()==5 && hero.GetPowerAmount<SfShock>()==4,"overflow");
+            var hp=hero.CurrentHp;
+            await CreatureCmd.Damage(ctx,hero,1,ValueProp.Move,lead,null,null);
+            await CreatureCmd.Damage(ctx,hero,1,ValueProp.Move,lead,null,null);
+            Check(hero.CurrentHp==hp-10 && hero.GetPowerAmount<SfShock>()==4,"shock once");
+            await hero.GetPower<SfShock>()!.AfterSideTurnEnd(ctx,CombatSide.Player,[hero]);
+            Check(hero.GetPowerAmount<SfShock>()==3,"shock decay");
+        }
+        if(key=="slaughter")
+        {
+            await Step();Check(hero.HasPower<SfWet>() && hero.HasPower<SfBurden>(),"axe");
+            await Step();Check(hero.HasPower<PoisonPower>() && hero.HasPower<SfScorch>(),"gun");
+        }
+        if(key=="test_subject")
+        {
+            for(int life=0;life<2;life++)
+            {
+                await CreatureCmd.Kill(lead);
+                Check(lead.Monster!.NextMove.Id=="RESPAWN_MOVE","respawn intent");
+                await Step();
+                Check(lead.IsAlive,"revived");
+            }
+            Check(!lead.HasPower<AdaptablePower>(),"last life");
+        }
+        if(key=="trial_court")
+        {
+            await CreatureCmd.Kill(state.Enemies.ToArray(),force:true);
+            Check(state.Enemies.Count==2,"wave 2");
+            await CreatureCmd.Kill(state.Enemies.ToArray(),force:true);
+            Check(state.Enemies.Count==3 && state.Enemies.Any(c=>c.Monster is SfCourtClerk),"wave 3");
+        }
+        if(key=="infinity")
+        {
+            Check(state.Enemies.Count==8 && state.HittableEnemies.Count==2,"target window");
+            await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+            Check(state.HittableEnemies.Count==2,"next pair");
+        }
+        if(key=="stele")
+        {
+            await CreatureCmd.Kill(lead,force:true);
+            Check(state.Enemies.Count==4 && state.Enemies.Count(c=>c.HasPower<SfRecall>())==2,"recall");
+        }
+        if(key=="copy_dummy")
+        {
+            var dummy=(FoundryMonster)lead.Monster!;
+            var sample=player.PlayerCombatState!.AllPiles.SelectMany(p=>p.Cards).First(c=>c.Type==CardType.Attack);
+            var play=new CardPlay{Player=player,Card=sample,Target=lead,ResultPile=PileType.Discard,Resources=default!,IsAutoPlay=false,PlayIndex=0,PlayCount=1};
+            await dummy.BeforeCardPlayed(play);
+            await CreatureCmd.Damage(ctx,lead,9,ValueProp.Move,hero,sample,null);
+            await dummy.AfterCardPlayed(ctx,play);
+            int before=hero.CurrentHp;
+            await Step();Check(hero.CurrentHp==before-5 && lead.Block==5,"first round training");
+            await Step();Check(hero.CurrentHp==before-14,"copy previous attack");
+        }
+        if(key=="fae_trial")
+        {
+            var seen=new HashSet<string>();
+            for(int i=0;i<5;i++)
+            {
+                var royal=state.Enemies.Where(c=>c.Monster is FoundryMonster {King:true}).ToList();
+                Check(royal.Count==3,"trial size");
+                foreach(var c in royal)seen.Add(c.Monster!.Id.Entry);
+                await royal[0].Monster!.PerformMove();
+                await CreatureCmd.Kill(royal[0],force:true);
+            }
+            Check(seen.Count==7,"seven kings");
+        }
+        if(key=="fae_guard"){await Step();Check(state.Enemies.Count==2,"escort");}
+        if(key=="fae_pair" || key=="fae_four")Check(state.Enemies.Count==(key=="fae_pair"?2:4),"fae");
+        if(key.StartsWith("fae_"))Check(session._seen.Count(c=>c.StartsWith("essence_"))==(key=="fae_trial"?7:key=="fae_guard"?1:2),"cores "+string.Join(",",session._seen));
+        if(key=="potion_table")
+        {
+            await CreatureCmd.Damage(ctx,lead,lead.MaxHp-2,ValueProp.Unpowered,hero,null,null);
+            Check(lead.Block==36 && lead.GetPowerAmount<StrengthPower>()==2,"thresholds");
+        }
+        if(key=="whale_echo")
+        {
+            await CreatureCmd.GainBlock(hero,4,ValueProp.Unpowered,null);
+            await CreatureCmd.Damage(ctx,lead,5,ValueProp.Move,hero,null,null);
+            await CreatureCmd.Damage(ctx,lead,3,ValueProp.Move,hero,null,null);
+            int hp=hero.CurrentHp;
+            await Step();Check(hero.CurrentHp==hp && lead.Block==0,"first round silent");
+            await Step();Check(hero.CurrentHp==hp-4 && lead.Block==4,"song");
+        }
+        if(Round is 10 or 51)Check(player.Relics.Count()>=12 && player.Potions.Count()==12,"gear");
+        GD.Print($"SF_TEST FOUNDRY PASS {Round} {key}");
+        for(int i=0;i<12 && state.HittableEnemies.Count>0;i++)
+            await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+        await CombatManager.Instance.CheckWinCondition();
+    }
     private static readonly string[] NewMaps=("time_mist back_dial lake_turtle prism_drake crystal_mantis flame_king kiln_guard mask_idol mirror_lizard glass_moth rat_pair vulture_rats dune_hunt two_times hourglass sculpt mask_pair soul_nexus gate_pair gun_pair flag_pair gate_shot gate_squad dew_pair bird_pair oasis_pair glass_pair mirror_pair flare_three flare_pair flare_torch sun_vulture dune_snake ant_lion mask_golem toxin_viper flame_fae flame_mass live_torch mirage_blade " +
         "choir_newt shroud_moth coffin_weaver loom_mother clay_fae clay_mass stone_guard clay_king terraform widow hopper exo_three exo_four spiny spiny_pack bowl_two bowl_three sleepy ovi bee_mage crab_duo burrower twin_myte louse_mother milli sand_maw grub_three bite_pair hunter_killer obscura prism codex drum_pair frog_knight slime_rage toad_nest silk_three widow_moth clay_three clay_pair clay_wall "+
         "mirage_blade mirage_blade mirage_blade mirage_blade mirage_blade").Split(' ');
@@ -1424,6 +1613,13 @@ internal static class EngineProbe
                 Engine.TimeScale=4;
                 Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
                 StartTactic();
+                return;
+            }
+            if(Tag.StartsWith("foundry"))
+            {
+                Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
+                Engine.TimeScale=4;
+                StartIndustry();
                 return;
             }
             if(Tag.StartsWith("burrow"))
@@ -2327,6 +2523,11 @@ internal static class EngineProbe
             if(Tag.StartsWith("tactic"))
             {
                 await CheckTactic(session,state);
+                return;
+            }
+            if(Tag.StartsWith("foundry"))
+            {
+                await CheckIndustry(session,state);
                 return;
             }
             if(Tag.StartsWith("burrow"))
@@ -3301,6 +3502,17 @@ internal static class EngineProbe
                     StartTactic();
                 }
                 else {GD.Print("SF_TEST TACTICS COMPLETE");view.GetTree().Quit();}
+                return;
+            }
+            if(Tag.StartsWith("foundry"))
+            {
+                if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("foundry settlement");
+                if(Tag.Contains("tour") && ++Round<Industry.Length && (!Tag.Contains("batch") || Round%10!=0))
+                {
+                    await Delay(.9);
+                    StartIndustry();
+                }
+                else {GD.Print("SF_TEST FOUNDRY TOUR PASS");view.GetTree().Quit();}
                 return;
             }
             if(Tag.StartsWith("burrow"))

@@ -73,7 +73,7 @@ func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
 	world = integers(JSON.parse_string(raw))
 	if not world is Dictionary: return "地图配置无法读取"
-	for region_file in ["harbor","waste","astral","hive","dune"]:
+	for region_file in ["harbor","waste","astral","hive","dune","factory","ruins"]:
 		var region_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/"+region_file+".json")
 		var pack=integers(JSON.parse_string(region_data))
 		if not pack is Dictionary:return "远征配置无法读取 "+region_file
@@ -120,7 +120,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-22/" if native_engine else "preview-22/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-23/" if native_engine else "preview-23/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -1126,7 +1126,11 @@ func trophies(id,boss=false,observed=null):
 	var needed=region().get("conditional",{}).get(id,{})
 	if id=="hopper" and observed!=null and "escaped_hopper" in observed:return
 	# One independent roll per unique listed material, including repeated monsters.
-	for material in region().get("trophies",{}).get(id,[]):
+	var items=region().get("trophies",{}).get(id,[])
+	if id in ["tri_forge","alch_forge"]:
+		var cores=items.filter(func(k):return k=="wind" or k.ends_with("_core"))
+		items=[random_item(cores),"parts"]
+	for material in items:
 		if observed!=null and material in needed and not needed[material] in observed:continue
 		var count=trophy_count(rng.randi_range(1,100),boss)*int(region().get("trophy_multiplier",{}).get(material,1))
 		if count>0:merge_material(s.floor,material,count,-1)
@@ -1166,7 +1170,7 @@ func loot(kind,enemy_id="",observed=null):
 	if kind=="cache":
 		cache_loot(map,locale_at(s.get("pos",-1)))
 		return
-	if enemy_id=="hopper" and observed!=null and "escaped_hopper" in observed:return
+	if observed!=null and ((enemy_id=="hopper" and "escaped_hopper" in observed) or (enemy_id=="bone_whale" and "song_escaped" in observed)):return
 	trophies(enemy_id,kind=="boss",observed)
 	if kind in ["weak","normal"] and surge(s.pos)==0:
 		# A successful species drop replaces the generic reward.
@@ -1202,6 +1206,9 @@ func resolve_event(i):
 	s.stage="map"
 	s.erase("event_id")
 	s.news=choice.get("label","")
+	if choice.has("duel"):
+		fight(choice.duel,"normal")
+		return true
 	if choice.has("mentor"):
 		s.floor=[]
 		s.offers=[]

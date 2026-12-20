@@ -18,7 +18,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
 {
     internal string DebuffName => Debuff switch
     {
-        "lag"=>"时延","wet"=>"潮湿","blind"=>"视野受限","weak"=>"虚弱","frail"=>"脆弱",
+        "frost"=>"凝霜","lag"=>"时延","wet"=>"潮湿","blind"=>"视野受限","weak"=>"虚弱","frail"=>"脆弱",
         _=>throw new ArgumentException(Debuff)
     };
     internal string CardName => Card switch
@@ -26,7 +26,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         "slimed"=>"黏液","debris"=>"碎屑","dazed"=>"晕眩","void"=>"虚空",
         "soot"=>"煤灰","wither"=>"凋萎","beckon"=>"呼唤",
         "drowning"=>"溺水","eclipse"=>"噬光","pod"=>"孢囊","lost"=>"迷途",
-        "grit"=>"沙幕","gnaw"=>"蛀页","splinter"=>"碎光","drift"=>"浮尘",
+        "frozen"=>"冻锁","overload"=>"过载","writ"=>"传票","spill"=>"泼洒","grit"=>"沙幕","gnaw"=>"蛀页","splinter"=>"碎光","drift"=>"浮尘",
         "glare"=>"残照",
         "searing"=>"过热",
         "farewell"=>"失联",
@@ -38,6 +38,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         "eclipse"=>SfEclipse.Text,
         "pod"=>"可用 1 点能量消耗。"+SfSporePod.Text,
         "lost"=>SfLostTrail.Text,
+        "frozen"=>SfFrozen.Text,"overload"=>SfOverload.Text,"writ"=>SfWrit.Text,"spill"=>SfSpill.Text,
         "grit"=>SfGrit.Text,"gnaw"=>SfGnaw.Text,"splinter"=>SfSplinter.Text,
         "drift"=>"可用1点能量消耗。"+SfDrift.Text,
         "glare"=>SfGlare.Text,
@@ -60,6 +61,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
             await PowerCmd.Apply<T>(ctx,heroes,Layers,source,null);
         switch(Debuff)
         {
+            case "frost":foreach(var hero in heroes)await FoundryElements.Stack(ctx,hero,source,false,Layers);break;
             case "lag":await Weaken<SfLag>();break;
             case "wet":await Weaken<SfWet>();break;
             case "blind":await Weaken<SfBlind>();break;
@@ -70,6 +72,10 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
             Shuffle?PileType.Draw:PileType.Discard,1,null,Shuffle?CardPilePosition.Random:CardPilePosition.Bottom);
         switch(Card)
         {
+            case "frozen":await Deal<SfFrozen>();break;
+            case "overload":await Deal<SfOverload>();break;
+            case "writ":await Deal<SfWrit>();break;
+            case "spill":await Deal<SfSpill>();break;
             case "gnaw":await Deal<SfGnaw>();break;
             case "grit":await Deal<SfGrit>();break;
             case "splinter":await Deal<SfSplinter>();break;

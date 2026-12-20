@@ -89,6 +89,10 @@ internal static class Loadout
         models[nameof(SfEclipse)] = ModelDb.Card<SfEclipse>();
         models[nameof(SfSporePod)] = ModelDb.Card<SfSporePod>();
         models[nameof(SfLostTrail)] = ModelDb.Card<SfLostTrail>();
+        models[nameof(SfFrozen)] = ModelDb.Card<SfFrozen>();
+        models[nameof(SfOverload)] = ModelDb.Card<SfOverload>();
+        models[nameof(SfWrit)] = ModelDb.Card<SfWrit>();
+        models[nameof(SfSpill)] = ModelDb.Card<SfSpill>();
         models[nameof(SfSilken)] = ModelDb.Card<SfSilken>();
         models[nameof(SfGrit)] = ModelDb.Card<SfGrit>();
         models[nameof(SfGnaw)] = ModelDb.Card<SfGnaw>();
@@ -154,7 +158,7 @@ internal static class Loadout
             // Scale the reward, never the turn, skill count or guard threshold.
             foreach (var (name,variable) in relic.DynamicVars)
             {
-                if ((key=="pocketwatch" && name=="CardThreshold") || (key=="the_boot" && name=="DamageThreshold") ||
+                if ((key=="intimidating_helmet" && name=="Energy") || (key=="kusarigama" && name=="Cards") || (key=="pocketwatch" && name=="CardThreshold") || (key=="the_boot" && name=="DamageThreshold") ||
                     (key=="brimstone" && name=="EnemyStrength") || (key=="nunchaku" && name=="Cards") ||
                     (key is "shuriken" or "ornamental_fan" or "kunai" or "letter_opener" && name=="Cards") ||
                     (key=="stone_calendar" && name=="DamageTurn") || (key=="galactic_dust" && name=="Stars") ||

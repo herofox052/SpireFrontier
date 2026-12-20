@@ -1,0 +1,1702 @@
+{
+  "maps": {
+    "factory": {
+      "title": "构装体工厂",
+      "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
+      "back": "res://SpireFrontier/demo/art/factory_field.png",
+      "min": 15,
+      "max": 20,
+      "limit": [
+        20,
+        4,
+        2,
+        1
+      ],
+      "nodes": [],
+      "edges": [],
+      "pools": {
+        "weak": [
+          "junk_pair"
+        ],
+        "normal": [
+          "box_team"
+        ],
+        "elite": [
+          "scrap_press"
+        ],
+        "boss": []
+      },
+      "drops": {
+        "weak": [
+          74,
+          24,
+          2,
+          0
+        ],
+        "normal": [
+          60,
+          37,
+          3,
+          0
+        ],
+        "elite": [
+          50,
+          40,
+          10,
+          0
+        ],
+        "boss": [
+          0,
+          0,
+          99,
+          1
+        ],
+        "cache": [
+          64,
+          30,
+          6,
+          0
+        ]
+      },
+      "npc": [
+        "铁甲战士",
+        "静默猎手",
+        "储君",
+        "亡灵契约师",
+        "愚者",
+        "观者",
+        "故障机器人",
+        "药师·芦苇",
+        "巡林人·萨因"
+      ],
+      "pool": [
+        "战士",
+        "猎人",
+        "游荡者"
+      ],
+      "relics": [
+        "chemical_x",
+        "helical_dart",
+        "intimidating_helmet",
+        "kusarigama",
+        "ice_cream",
+        "power_cell",
+        "hand_drill",
+        "orichalcum",
+        "spiked_gauntlets",
+        "bellows",
+        "tungsten_rod",
+        "miniature_cannon",
+        "rime_pick",
+        "cryo_timer",
+        "cold_magnet",
+        "gear_raven",
+        "spare_arm",
+        "forge_hammer",
+        "storm_circlet",
+        "cap_band",
+        "volt_spear",
+        "track_belt",
+        "fire_gauge",
+        "palm_gun",
+        "green_vial",
+        "helix",
+        "spring_punch"
+      ],
+      "potions": [
+        "crystalline_euphoria",
+        "block_potion",
+        "energy_potion",
+        "fire_potion",
+        "stable_serum",
+        "explosive_ampoule",
+        "fortifier",
+        "shackling_potion",
+        "liquid_bronze",
+        "heart_of_iron",
+        "flex_potion",
+        "attack_potion"
+      ],
+      "generator": {
+        "raiders": false,
+        "places": {
+          "0": [
+            "废料门",
+            "exit"
+          ],
+          "1": [
+            "螺帽道",
+            "weak"
+          ],
+          "2": [
+            "废铁箱",
+            "cache"
+          ],
+          "3": [
+            "传送桥",
+            "normal"
+          ],
+          "4": [
+            "工棚",
+            "rest"
+          ],
+          "5": [
+            "堆料场",
+            "plain"
+          ],
+          "8": [
+            "磁力井",
+            "normal"
+          ],
+          "12": [
+            "备件库",
+            "cache"
+          ],
+          "13": [
+            "通风井",
+            "exit"
+          ],
+          "16": [
+            "货场",
+            "cache"
+          ],
+          "36": [
+            "升降笼",
+            "exit"
+          ],
+          "14": [
+            "调度台",
+            "event"
+          ],
+          "15": [
+            "断路",
+            "plain"
+          ]
+        },
+        "radius": 11,
+        "biomes": [
+          {
+            "name": "冰元素圣所",
+            "weak": [
+              "frost_fae"
+            ],
+            "normal": [
+              "frost_mass",
+              "cold_bot",
+              "ice_three",
+              "ice_pair",
+              "ice_line"
+            ],
+            "elite": [
+              "frost_king"
+            ],
+            "boss": [
+              "permafrost"
+            ],
+            "site": "永冻机房",
+            "elite_site": "霜冠台",
+            "cache_site": "冷凝柜",
+            "color": "75d9ef",
+            "landmarks": [
+              "冷雾泵",
+              "结冰管",
+              "霜桥"
+            ],
+            "names": [
+              "冷雾泵",
+              "结冰管",
+              "霜桥",
+              "霜冠台",
+              "冷凝柜"
+            ]
+          },
+          {
+            "name": "构造体组装区",
+            "weak": [
+              "arm_bot"
+            ],
+            "normal": [
+              "fabricator",
+              "patrol"
+            ],
+            "elite": [
+              "tri_forge"
+            ],
+            "boss": [
+              "mother_seven"
+            ],
+            "site": "七号总装线",
+            "elite_site": "三相室",
+            "cache_site": "装配仓",
+            "color": "daa260",
+            "landmarks": [
+              "原型间",
+              "气阀区",
+              "试车台"
+            ],
+            "names": [
+              "原型间",
+              "气阀区",
+              "试车台",
+              "三相室",
+              "装配仓"
+            ]
+          },
+          {
+            "name": "雷元素圣所",
+            "weak": [
+              "spark_fae"
+            ],
+            "normal": [
+              "globe_head",
+              "spark_mass",
+              "volt_three"
+            ],
+            "elite": [
+              "rod_forge"
+            ],
+            "boss": [
+              "spark_king"
+            ],
+            "site": "风暴穹顶",
+            "elite_site": "引雷阵",
+            "cache_site": "黄铜电箱",
+            "color": "f5cd52",
+            "landmarks": [
+              "线圈墙",
+              "闸刀桥",
+              "磁暴眼"
+            ],
+            "names": [
+              "线圈墙",
+              "闸刀桥",
+              "磁暴眼",
+              "引雷阵",
+              "黄铜电箱"
+            ]
+          },
+          {
+            "name": "兵装试验场",
+            "weak": [
+              "saw_bug"
+            ],
+            "normal": [
+              "axe_line",
+              "shield_car"
+            ],
+            "elite": [
+              "mech_duel"
+            ],
+            "boss": [
+              "slaughter"
+            ],
+            "site": "最终靶场",
+            "elite_site": "骑士试炼场",
+            "cache_site": "弹药箱",
+            "color": "de7152",
+            "landmarks": [
+              "刃轨",
+              "盾墙",
+              "燃料站"
+            ],
+            "names": [
+              "刃轨",
+              "盾墙",
+              "燃料站",
+              "骑士试炼场",
+              "弹药箱"
+            ]
+          },
+          {
+            "name": "零号试验区",
+            "weak": [
+              "culture_pair"
+            ],
+            "normal": [
+              "copy_dummy",
+              "chimera"
+            ],
+            "elite": [
+              "twins"
+            ],
+            "boss": [
+              "test_subject"
+            ],
+            "site": "零号培养舱",
+            "elite_site": "并生槽",
+            "cache_site": "冷藏舱",
+            "color": "86c975",
+            "landmarks": [
+              "观察室",
+              "菌床",
+              "漏液渠"
+            ],
+            "names": [
+              "观察室",
+              "菌床",
+              "漏液渠",
+              "并生槽",
+              "冷藏舱"
+            ]
+          }
+        ],
+        "weak_bias": {
+          "center": [
+            84,
+            84,
+            70,
+            56,
+            42,
+            28,
+            14
+          ],
+          "edge": [
+            0,
+            20,
+            40,
+            60,
+            75,
+            80,
+            80
+          ]
+        },
+        "weights": {
+          "weak": 6,
+          "normal": 13,
+          "elite": 4,
+          "cache": 26,
+          "event": 10,
+          "plain": 36,
+          "rest": 5
+        },
+        "cluster_size": [
+          20,
+          25
+        ],
+        "woods": [
+          "灰铁",
+          "黄铜",
+          "过载",
+          "检修",
+          "装配",
+          "轰鸣",
+          "废旧",
+          "高压"
+        ],
+        "surge": {
+          "chance": 5,
+          "min": 40,
+          "max": 75
+        },
+        "echo_count": 6,
+        "echoes": [
+          {
+            "name": "巴掌大的剑痕",
+            "event": 4
+          },
+          {
+            "name": "没有脚印的油污",
+            "event": 5
+          }
+        ],
+        "biome_weights": {
+          "weak": 14,
+          "normal": 26,
+          "elite": 6,
+          "cache": 18,
+          "event": 9,
+          "plain": 22,
+          "rest": 5
+        },
+        "exits": [
+          "货运出口",
+          "检修升降机",
+          "退料井"
+        ],
+        "suffix": {
+          "weak": "栈道",
+          "normal": "平台",
+          "cache": "货柜",
+          "rest": "营火",
+          "elite": "哨所",
+          "event": "机房",
+          "plain": "栅栏"
+        },
+        "outer_elite": "废铁坑"
+      },
+      "reward_weights": [
+        65,
+        20,
+        15
+      ],
+      "mythic_per_10000": 10,
+      "sight": 2,
+      "blueprint_percent": {
+        "cache": 5,
+        "elite": 8,
+        "boss": 15
+      },
+      "basic_cache": {
+        "stone": [
+          100,
+          1,
+          2
+        ],
+        "herb": [
+          60,
+          1,
+          2
+        ],
+        "essence": [
+          22,
+          1,
+          1
+        ],
+        "ore": [
+          40,
+          1,
+          2
+        ],
+        "energy": [
+          25,
+          1,
+          1
+        ]
+      },
+      "cache_materials": {
+        "冰元素圣所": [
+          "ice_core",
+          "coolant",
+          "parts"
+        ],
+        "构造体组装区": [
+          "gripper",
+          "stinger",
+          "coil"
+        ],
+        "雷元素圣所": [
+          "volt_core",
+          "battery",
+          "coil"
+        ],
+        "兵装试验场": [
+          "track",
+          "plate",
+          "axe"
+        ],
+        "零号试验区": [
+          "serum",
+          "adaptive",
+          "flesh_sample"
+        ]
+      },
+      "cache_special_percent": 40,
+      "cache_relic_percent": 10,
+      "cache_relic_per_mille": [
+        750,
+        235,
+        10,
+        5
+      ],
+      "events": [
+        {
+          "name": "冷却池",
+          "portrait": "wellspring",
+          "text": "管壁下的水温恰好，青苔的根须沿水槽一直铺到你脚边。",
+          "choices": [
+            {
+              "label": "浸泡伤口",
+              "hp": 24
+            },
+            {
+              "label": "采集药草",
+              "material": "herb",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "停摆的升降台",
+          "portrait": "sunken_statue",
+          "text": "沉重的矿箱下有一只尚在供能的电池。",
+          "choices": [
+            {
+              "label": "撬开矿箱",
+              "material": "ore",
+              "count": 8
+            },
+            {
+              "label": "卸下电池",
+              "material": "energy",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "熄火的引擎",
+          "portrait": "slippery_bridge",
+          "text": "飞轮还在转动。你在齿缝间瞥见一只完好的电池。",
+          "choices": [
+            {
+              "label": "伸手截住",
+              "hp": -8,
+              "relic": "power_cell"
+            },
+            {
+              "label": "退开"
+            }
+          ]
+        },
+        {
+          "name": "冷锻台",
+          "portrait": "unrest_site",
+          "text": "一块金属正缓慢凝固。拿起它得趁现在。",
+          "choices": [
+            {
+              "label": "徒手淬火",
+              "hp": -8,
+              "relic": "orichalcum"
+            },
+            {
+              "label": "拆下台座",
+              "material": "stone",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "巴掌大的剑痕",
+          "portrait": "grave_of_the_forgotten",
+          "text": "铁甲战士侧过长剑，顺着齿轮的缝隙一剑刺入。",
+          "choices": [
+            {
+              "label": "记住角度",
+              "mentor": "战士"
+            },
+            {
+              "label": "闭目休整",
+              "hp": 18
+            }
+          ]
+        },
+        {
+          "name": "没有脚印的油污",
+          "portrait": "dense_vegetation",
+          "text": "静默猎手越过满地油迹，连灰尘都没有惊动。",
+          "choices": [
+            {
+              "label": "重走一遍",
+              "mentor": "猎人"
+            },
+            {
+              "label": "收集药草",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "零度之下",
+          "biome": "冰元素圣所",
+          "painting": 0,
+          "atlas": "factory",
+          "portrait": "sunken_statue",
+          "text": "阀轮被冻在半空。结霜的柜门后，一件工具还在有节律地跳动。",
+          "choices": [
+            {
+              "label": "徒手破冰",
+              "hp": -8,
+              "local_relic": "冰元素圣所",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "多出来的手",
+          "biome": "构造体组装区",
+          "painting": 1,
+          "atlas": "factory",
+          "portrait": "sunken_statue",
+          "text": "生产线停了，机械臂却递给你一件成品。它的另一只手还在等着交换。",
+          "choices": [
+            {
+              "label": "交出血样",
+              "hp": -8,
+              "local_relic": "构造体组装区",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "接地",
+          "biome": "雷元素圣所",
+          "painting": 2,
+          "atlas": "factory",
+          "portrait": "sunken_statue",
+          "text": "一圈电弧困住了货架。用身体接通断开的导线，闸门就能打开。",
+          "choices": [
+            {
+              "label": "握紧导线",
+              "hp": -8,
+              "local_relic": "雷元素圣所",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "空膛",
+          "biome": "兵装试验场",
+          "painting": 3,
+          "atlas": "factory",
+          "portrait": "sunken_statue",
+          "text": "靶心的红灯亮着，一件奖品躺在射击线另一头。哨声响起。",
+          "choices": [
+            {
+              "label": "冲过射线",
+              "hp": -8,
+              "local_relic": "兵装试验场",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "从未出生",
+          "biome": "零号试验区",
+          "painting": 4,
+          "atlas": "factory",
+          "portrait": "sunken_statue",
+          "text": "培养液中蜷缩的东西与你同时睁开眼。它把一件东西贴在玻璃上。",
+          "choices": [
+            {
+              "label": "敲碎玻璃",
+              "hp": -8,
+              "local_relic": "零号试验区",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "历战假人",
+          "biome": "零号试验区",
+          "portrait": "sunken_statue",
+          "text": "三盏指示灯依次亮起。靶场只剩最后一次供电，选一台对手。",
+          "choices": [
+            {
+              "label": "启动 V1.0",
+              "duel": "friend_one"
+            },
+            {
+              "label": "启动 V2.0",
+              "duel": "friend_two"
+            },
+            {
+              "label": "启动 V3.0",
+              "duel": "friend_three"
+            }
+          ]
+        }
+      ],
+      "common_battle": {
+        "potion_percent": 40,
+        "materials": [
+          "stone",
+          "herb",
+          "ore",
+          "energy",
+          "essence"
+        ]
+      },
+      "trophies": {
+        "scrap_press": [
+          "pressure_core",
+          "piston"
+        ],
+        "frost_fae": [
+          "ice_core",
+          "spirit",
+          "parts"
+        ],
+        "frost_mass": [
+          "ice_core",
+          "parts"
+        ],
+        "cold_bot": [
+          "ice_core",
+          "coolant",
+          "parts"
+        ],
+        "frost_king": [
+          "ice_core",
+          "spirit",
+          "parts"
+        ],
+        "permafrost": [
+          "ice_core",
+          "parts"
+        ],
+        "arm_bot": [
+          "gripper",
+          "parts"
+        ],
+        "tri_forge": [
+          "wind",
+          "fire_core",
+          "earth_core",
+          "water_core",
+          "ice_core",
+          "volt_core",
+          "dark_core",
+          "parts"
+        ],
+        "mother_seven": [
+          "drive",
+          "gripper",
+          "coil",
+          "stinger",
+          "plate",
+          "membrane"
+        ],
+        "spark_fae": [
+          "volt_core",
+          "spirit",
+          "parts"
+        ],
+        "spark_mass": [
+          "volt_core",
+          "coil",
+          "parts"
+        ],
+        "rod_forge": [
+          "volt_core",
+          "arrester",
+          "parts"
+        ],
+        "spark_king": [
+          "volt_core",
+          "spirit",
+          "parts"
+        ],
+        "saw_bug": [
+          "axe",
+          "track",
+          "parts"
+        ],
+        "shield_car": [
+          "plate",
+          "track",
+          "parts"
+        ],
+        "slaughter": [
+          "chip",
+          "parts"
+        ],
+        "copy_dummy": [
+          "spring",
+          "adaptive"
+        ],
+        "chimera": [
+          "flesh_sample",
+          "adaptive"
+        ],
+        "junk_pair": [
+          "parts",
+          "magnet"
+        ],
+        "box_team": [
+          "piston",
+          "parts",
+          "axis"
+        ],
+        "ice_three": [
+          "ice_core",
+          "spirit",
+          "parts"
+        ],
+        "ice_pair": [
+          "ice_core",
+          "parts",
+          "spirit"
+        ],
+        "ice_line": [
+          "ice_core",
+          "parts",
+          "coolant",
+          "spirit"
+        ],
+        "fabricator": [
+          "gripper",
+          "parts",
+          "coil",
+          "stinger",
+          "plate",
+          "membrane"
+        ],
+        "patrol": [
+          "coil",
+          "stinger",
+          "plate",
+          "membrane"
+        ],
+        "globe_head": [
+          "coil",
+          "battery",
+          "parts"
+        ],
+        "volt_three": [
+          "volt_core",
+          "spirit",
+          "parts"
+        ],
+        "axe_line": [
+          "parts",
+          "axe"
+        ],
+        "mech_duel": [
+          "plating",
+          "valve",
+          "parts"
+        ],
+        "culture_pair": [
+          "flesh_sample",
+          "serum"
+        ],
+        "twins": [
+          "flesh_sample",
+          "adaptive"
+        ],
+        "test_subject": [
+          "flesh_sample",
+          "adaptive"
+        ],
+        "friend_one": [
+          "spring"
+        ],
+        "friend_two": [
+          "spring",
+          "parts"
+        ],
+        "friend_three": [
+          "spring",
+          "calibration"
+        ]
+      },
+      "trophy_chances": [
+        30,
+        30,
+        25,
+        10,
+        5
+      ],
+      "potion_pools": {
+        "": [
+          "crystalline_euphoria",
+          "block_potion",
+          "heart_of_iron"
+        ],
+        "冰元素圣所": [
+          "crystalline_euphoria",
+          "energy_potion",
+          "liquid_bronze"
+        ],
+        "构造体组装区": [
+          "fire_potion",
+          "stable_serum",
+          "flex_potion"
+        ],
+        "雷元素圣所": [
+          "energy_potion",
+          "explosive_ampoule",
+          "fortifier"
+        ],
+        "兵装试验场": [
+          "liquid_bronze",
+          "attack_potion",
+          "explosive_ampoule"
+        ],
+        "零号试验区": [
+          "fortifier",
+          "flex_potion",
+          "block_potion"
+        ]
+      },
+      "relic_pools": {
+        "": [
+          "helical_dart",
+          "intimidating_helmet",
+          "miniature_cannon"
+        ],
+        "冰元素圣所": [
+          "chemical_x",
+          "helical_dart",
+          "power_cell"
+        ],
+        "构造体组装区": [
+          "intimidating_helmet",
+          "orichalcum",
+          "kusarigama"
+        ],
+        "雷元素圣所": [
+          "ice_cream",
+          "bellows",
+          "tungsten_rod"
+        ],
+        "兵装试验场": [
+          "miniature_cannon",
+          "chemical_x",
+          "orichalcum"
+        ],
+        "零号试验区": [
+          "intimidating_helmet",
+          "kusarigama",
+          "hand_drill"
+        ]
+      },
+      "trophy_multiplier": {},
+      "conditional": {
+        "fabricator": {
+          "coil": "zapbot",
+          "stinger": "stabbot",
+          "plate": "guardbot",
+          "membrane": "noisebot"
+        },
+        "patrol": {
+          "coil": "zapbot",
+          "stinger": "stabbot",
+          "plate": "guardbot",
+          "membrane": "noisebot"
+        },
+        "mother_seven": {
+          "coil": "zapbot",
+          "stinger": "stabbot",
+          "plate": "guardbot",
+          "membrane": "noisebot"
+        }
+      }
+    }
+  },
+  "monsters": {
+    "junk_pair": [
+      "拾荒机仆",
+      38,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "box_team": [
+      "构装协作组",
+      120,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "ice_three": [
+      "冰精灵群",
+      54,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "ice_pair": [
+      "冰元素与双翼",
+      74,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "ice_line": [
+      "冷凝队列",
+      85,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "fabricator": [
+      "组装师",
+      200,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "patrol": [
+      "机器人巡逻队",
+      160,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "globe_head": [
+      "电球头",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "volt_three": [
+      "雷精灵群",
+      57,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "axe_line": [
+      "巨斧机器人",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "mech_duel": [
+      "机甲骑士",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "culture_pair": [
+      "逃逸培养团",
+      42,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "twins": [
+      "未编号的双生体",
+      186,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "test_subject": [
+      "实验体",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "friend_one": [
+      "战斗好伙伴V1.0",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "friend_two": [
+      "战斗好伙伴V2.0",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "friend_three": [
+      "战斗好伙伴V3.0",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ]
+  },
+  "native_encounters": {
+    "junk_pair": "SfJunkPairFight",
+    "box_team": "SfBoxTeamFight",
+    "ice_three": "SfIceThreeFight",
+    "ice_pair": "SfIcePairFight",
+    "ice_line": "SfIceLineFight",
+    "fabricator": "FabricatorNormal",
+    "patrol": "SfPatrolFight",
+    "globe_head": "GlobeHeadNormal",
+    "volt_three": "SfVoltThreeFight",
+    "axe_line": "AxebotsNormal",
+    "mech_duel": "MechaKnightElite",
+    "culture_pair": "SfCulturePairFight",
+    "twins": "SfTwinsFight",
+    "test_subject": "TestSubjectBoss",
+    "friend_one": "BattlewornDummyEventV1Encounter",
+    "friend_two": "BattlewornDummyEventV2Encounter",
+    "friend_three": "BattlewornDummyEventV3Encounter"
+  },
+  "materials": {
+    "magnet": {
+      "name": "磁爪",
+      "art": "foundry/magnet.tres",
+      "stock": "loot_magnet",
+      "stack": 5,
+      "source": "拾荒机仆"
+    },
+    "axis": {
+      "name": "方柱轴承",
+      "art": "foundry/axis.tres",
+      "stock": "loot_axis",
+      "stack": 5,
+      "source": "方柱构装体"
+    },
+    "ice_core": {
+      "name": "冰元素核",
+      "art": "foundry/ice_core.tres",
+      "stock": "loot_ice_core",
+      "stack": 5,
+      "source": "冰精灵、冰元素、冷凝机仆、冰精灵王、永冻构造体"
+    },
+    "coolant": {
+      "name": "冷凝管",
+      "art": "foundry/coolant.tres",
+      "stock": "loot_coolant",
+      "stack": 5,
+      "source": "冷凝机仆"
+    },
+    "gripper": {
+      "name": "装配机械臂",
+      "art": "foundry/gripper.tres",
+      "stock": "loot_gripper",
+      "stack": 5,
+      "source": "自动化组装机仆、组装师、第七装配母机"
+    },
+    "drive": {
+      "name": "母机齿盘",
+      "art": "foundry/drive.tres",
+      "stock": "loot_drive",
+      "stack": 5,
+      "source": "第七装配母机"
+    },
+    "coil": {
+      "name": "放电线圈",
+      "art": "foundry/coil.tres",
+      "stock": "loot_coil",
+      "stack": 5,
+      "source": "电击机器人、电球头、雷元素"
+    },
+    "stinger": {
+      "name": "伸缩刺针",
+      "art": "foundry/stinger.tres",
+      "stock": "loot_stinger",
+      "stack": 5,
+      "source": "戳刺机器人"
+    },
+    "plate": {
+      "name": "防护钢板",
+      "art": "foundry/plate.tres",
+      "stock": "loot_plate",
+      "stack": 5,
+      "source": "守护机器人、盾靶拖车"
+    },
+    "membrane": {
+      "name": "共鸣振膜",
+      "art": "foundry/membrane.tres",
+      "stock": "loot_membrane",
+      "stack": 5,
+      "source": "噪音机器人"
+    },
+    "volt_core": {
+      "name": "雷元素核",
+      "art": "foundry/volt_core.tres",
+      "stock": "loot_volt_core",
+      "stack": 5,
+      "source": "雷精灵、雷元素、引雷构造体、雷精灵王"
+    },
+    "battery": {
+      "name": "蓄电球",
+      "art": "foundry/battery.tres",
+      "stock": "loot_battery",
+      "stack": 5,
+      "source": "电球头"
+    },
+    "arrester": {
+      "name": "引雷针",
+      "art": "foundry/arrester.tres",
+      "stock": "loot_arrester",
+      "stack": 5,
+      "source": "引雷构造体"
+    },
+    "axe": {
+      "name": "磨损的斧刃",
+      "art": "foundry/axe.tres",
+      "stock": "loot_axe",
+      "stack": 5,
+      "source": "试刃履带虫、巨斧机器人"
+    },
+    "track": {
+      "name": "履带节",
+      "art": "foundry/track.tres",
+      "stock": "loot_track",
+      "stack": 5,
+      "source": "试刃履带虫、盾靶拖车"
+    },
+    "plating": {
+      "name": "重型装甲板",
+      "art": "foundry/plating.tres",
+      "stock": "loot_plating",
+      "stack": 5,
+      "source": "机甲骑士"
+    },
+    "valve": {
+      "name": "喷火器阀门",
+      "art": "foundry/valve.tres",
+      "stock": "loot_valve",
+      "stack": 5,
+      "source": "机甲骑士"
+    },
+    "chip": {
+      "name": "屠戮芯片",
+      "art": "foundry/chip.tres",
+      "stock": "loot_chip",
+      "stack": 5,
+      "source": "屠戮构造体"
+    },
+    "flesh_sample": {
+      "name": "实验体组织",
+      "art": "foundry/flesh_sample.tres",
+      "stock": "loot_flesh_sample",
+      "stack": 5,
+      "source": "逃逸培养团、失败的合成兽实验体、未编号的双生体、实验体"
+    },
+    "serum": {
+      "name": "培养液",
+      "art": "foundry/serum.tres",
+      "stock": "loot_serum",
+      "stack": 5,
+      "source": "逃逸培养团"
+    },
+    "spring": {
+      "name": "训练假人弹簧",
+      "art": "foundry/spring.tres",
+      "stock": "loot_spring",
+      "stack": 5,
+      "source": "拟态假人、战斗好伙伴 V1.0、战斗好伙伴 V2.0、战斗好伙伴 V3.0"
+    },
+    "adaptive": {
+      "name": "适应性细胞",
+      "art": "foundry/adaptive.tres",
+      "stock": "loot_adaptive",
+      "stack": 5,
+      "source": "拟态假人、失败的合成兽实验体、未编号的双生体、实验体"
+    },
+    "calibration": {
+      "name": "校准核心",
+      "art": "foundry/calibration.tres",
+      "stock": "loot_calibration",
+      "stack": 5,
+      "source": "战斗好伙伴 V3.0"
+    }
+  },
+  "scouts": {
+    "scrap_imp": [
+      "scrap_imp"
+    ],
+    "scrap_press": [
+      "scrap_press"
+    ],
+    "frost_fae": [
+      "frost_fae"
+    ],
+    "frost_mass": [
+      "frost_mass"
+    ],
+    "cold_bot": [
+      "cold_bot"
+    ],
+    "frost_king": [
+      "frost_king"
+    ],
+    "permafrost": [
+      "permafrost"
+    ],
+    "icicle": [
+      "icicle"
+    ],
+    "arm_bot": [
+      "arm_bot"
+    ],
+    "tri_forge": [
+      "tri_forge"
+    ],
+    "mother_seven": [
+      "mother_seven"
+    ],
+    "assembly_red": [
+      "assembly_red"
+    ],
+    "assembly_blue": [
+      "assembly_blue"
+    ],
+    "spark_fae": [
+      "spark_fae"
+    ],
+    "spark_mass": [
+      "spark_mass"
+    ],
+    "rod_forge": [
+      "rod_forge"
+    ],
+    "rod": [
+      "rod"
+    ],
+    "spark_king": [
+      "spark_king"
+    ],
+    "volt_coil": [
+      "volt_coil"
+    ],
+    "bomb_coil": [
+      "bomb_coil"
+    ],
+    "saw_bug": [
+      "saw_bug"
+    ],
+    "shield_car": [
+      "shield_car"
+    ],
+    "slaughter": [
+      "slaughter"
+    ],
+    "culture": [
+      "culture"
+    ],
+    "copy_dummy": [
+      "copy_dummy"
+    ],
+    "chimera": [
+      "chimera"
+    ],
+    "twin_red": [
+      "twin_red"
+    ],
+    "twin_green": [
+      "twin_green"
+    ],
+    "junk_pair": [
+      "scrap_imp",
+      "scrap_imp"
+    ],
+    "box_team": [
+      "punch_construct",
+      "cubex_construct",
+      "cubex_construct"
+    ],
+    "ice_three": [
+      "frost_fae",
+      "frost_fae",
+      "frost_fae"
+    ],
+    "ice_pair": [
+      "frost_mass",
+      "frost_fae",
+      "frost_fae"
+    ],
+    "ice_line": [
+      "frost_mass",
+      "cold_bot",
+      "frost_fae"
+    ],
+    "fabricator": [
+      "fabricator",
+      "zapbot",
+      "stabbot",
+      "guardbot",
+      "noisebot"
+    ],
+    "patrol": [
+      "zapbot",
+      "stabbot",
+      "guardbot",
+      "noisebot"
+    ],
+    "globe_head": [
+      "globe_head"
+    ],
+    "volt_three": [
+      "spark_fae",
+      "spark_fae",
+      "spark_fae"
+    ],
+    "axe_line": [
+      "axebot"
+    ],
+    "mech_duel": [
+      "mecha_knight"
+    ],
+    "culture_pair": [
+      "culture",
+      "culture"
+    ],
+    "twins": [
+      "twin_red",
+      "twin_green"
+    ],
+    "test_subject": [
+      "test_subject"
+    ],
+    "friend_one": [
+      "battle_friend_v1"
+    ],
+    "friend_two": [
+      "battle_friend_v2"
+    ],
+    "friend_three": [
+      "battle_friend_v3"
+    ]
+  },
+  "scout_names": {
+    "scrap_imp": "拾荒机仆",
+    "scrap_press": "报废压床",
+    "frost_fae": "冰精灵",
+    "frost_mass": "冰元素",
+    "cold_bot": "冷凝机仆",
+    "frost_king": "冰精灵王",
+    "permafrost": "永冻构造体",
+    "icicle": "冰柱",
+    "arm_bot": "自动化组装机仆",
+    "tri_forge": "元素构造体",
+    "mother_seven": "第七装配母机",
+    "assembly_red": "半成品·攻",
+    "assembly_blue": "半成品·守",
+    "spark_fae": "雷精灵",
+    "spark_mass": "雷元素",
+    "rod_forge": "引雷构造体",
+    "rod": "引雷针",
+    "spark_king": "雷精灵王",
+    "volt_coil": "雷击线圈",
+    "bomb_coil": "轰击线圈",
+    "saw_bug": "试刃履带虫",
+    "shield_car": "盾靶拖车",
+    "slaughter": "屠戮构造体",
+    "culture": "逃逸培养团",
+    "copy_dummy": "拟态假人",
+    "chimera": "失败的合成兽实验体",
+    "twin_red": "双生体·红",
+    "twin_green": "双生体·青",
+    "punch_construct": "拳击构装体",
+    "cubex_construct": "方柱构装体",
+    "fabricator": "组装师",
+    "zapbot": "电击机器人",
+    "stabbot": "戳刺机器人",
+    "guardbot": "守护机器人",
+    "noisebot": "噪音机器人",
+    "globe_head": "电球头",
+    "axebot": "巨斧机器人",
+    "mecha_knight": "机甲骑士",
+    "test_subject": "实验体",
+    "battle_friend_v1": "战斗好伙伴 V1.0",
+    "battle_friend_v2": "战斗好伙伴 V2.0",
+    "battle_friend_v3": "战斗好伙伴 V3.0"
+  },
+  "craft": {
+    "relic": {
+      "chemical_x": {
+        "serum": 1,
+        "battery": 1
+      },
+      "helical_dart": {
+        "stinger": 1,
+        "spring": 1
+      },
+      "intimidating_helmet": {
+        "plating": 1,
+        "plate": 1
+      },
+      "kusarigama": {
+        "axe": 1,
+        "track": 1
+      },
+      "rime_pick": {
+        "ice_core": 1,
+        "axe": 1
+      },
+      "cryo_timer": {
+        "ice_core": 1,
+        "slow_sand": 1
+      },
+      "cold_magnet": {
+        "magnet": 1,
+        "ice_core": 1
+      },
+      "gear_raven": {
+        "gripper": 1,
+        "stinger": 1
+      },
+      "spare_arm": {
+        "plate": 1,
+        "gripper": 1
+      },
+      "forge_hammer": {
+        "drive": 1,
+        "piston": 1
+      },
+      "storm_circlet": {
+        "arrester": 1,
+        "volt_core": 1
+      },
+      "cap_band": {
+        "coil": 1,
+        "battery": 1
+      },
+      "volt_spear": {
+        "arrester": 1,
+        "stinger": 1
+      },
+      "track_belt": {
+        "track": 1,
+        "plate": 1
+      },
+      "fire_gauge": {
+        "valve": 1,
+        "chip": 1
+      },
+      "palm_gun": {
+        "valve": 1,
+        "chip": 1
+      },
+      "green_vial": {
+        "serum": 1,
+        "flesh_sample": 1
+      },
+      "helix": {
+        "adaptive": 1,
+        "flesh_sample": 1
+      },
+      "spring_punch": {
+        "spring": 1,
+        "calibration": 1
+      }
+    },
+    "potion": {
+      "crystalline_euphoria": {
+        "adaptive": 1,
+        "serum": 1
+      }
+    },
+    "catalysts": {
+      "chemical_x": "adaptive",
+      "helical_dart": "axis",
+      "intimidating_helmet": "magnet",
+      "kusarigama": "chip",
+      "rime_pick": "coolant",
+      "cryo_timer": "coolant",
+      "cold_magnet": "axis",
+      "gear_raven": "drive",
+      "spare_arm": "axis",
+      "forge_hammer": "pressure_core",
+      "storm_circlet": "battery",
+      "cap_band": "volt_core",
+      "volt_spear": "coil",
+      "track_belt": "plating",
+      "fire_gauge": "axe",
+      "palm_gun": "plating",
+      "green_vial": "adaptive",
+      "helix": "serum",
+      "spring_punch": "membrane"
+    },
+    "values": {
+      "crystalline_euphoria": [
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  },
+  "relics": {
+    "chemical_x": [
+      "化学物X",
+      "X费牌的效果增加{n}。",
+      [
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    "helical_dart": [
+      "螺线飞镖",
+      "每打出一张小刀，本回合获得{n}点敏捷。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "intimidating_helmet": [
+      "骇人头盔",
+      "打出耗能至少2点的牌时获得{n}点格挡。",
+      [
+        4,
+        6,
+        8,
+        11
+      ]
+    ],
+    "kusarigama": [
+      "锁镰",
+      "同回合每打出3张攻击牌，对随机敌人造成{n}点伤害。",
+      [
+        5,
+        8,
+        12,
+        16
+      ]
+    ]
+  },
+  "potions": {
+    "crystalline_euphoria": [
+      "幸福结晶",
+      "将{n}张喜悦加入手牌，用悲伤填满手牌。",
+      3
+    ]
+  },
+  "harbor_text": {
+    "chemical_x": "X费牌的效果增加{n}。",
+    "helical_dart": "每打出一张小刀，本回合获得{n}点敏捷。",
+    "intimidating_helmet": "打出耗能至少2点的牌时获得{n}点格挡。",
+    "kusarigama": "同回合每打出3张攻击牌，对随机敌人造成{n}点伤害。",
+    "crystalline_euphoria": "将{n}张喜悦加入手牌，用悲伤填满手牌。"
+  },
+  "potion_extra": {}
+}

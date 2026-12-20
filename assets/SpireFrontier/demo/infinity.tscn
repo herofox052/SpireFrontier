@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[node name="Foundry" type="Control"]
+mouse_filter = 2
+
+[node name="Seat0" type="Marker2D" parent="."]
+position = Vector2(960, 603)
+
+[node name="Seat1" type="Marker2D" parent="."]
+position = Vector2(1060, 455)
+
+[node name="Seat2" type="Marker2D" parent="."]
+position = Vector2(1280, 540)
+
+[node name="Seat3" type="Marker2D" parent="."]
+position = Vector2(1530, 743)
+
+[node name="Seat4" type="Marker2D" parent="."]
+position = Vector2(1732, 615)
+
+[node name="Seat5" type="Marker2D" parent="."]
+position = Vector2(1590, 455)
+
+[node name="Seat6" type="Marker2D" parent="."]
+position = Vector2(1370, 556)
+
+[node name="Seat7" type="Marker2D" parent="."]
+position = Vector2(1110, 773)

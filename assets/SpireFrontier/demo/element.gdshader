@@ -1,4 +1,6 @@
 shader_type canvas_item;
+uniform bool ice=false;
+uniform bool volt=false;
 uniform bool earth=false;
 uniform bool fire=false;
 uniform bool solar=false;
@@ -33,6 +35,14 @@ void fragment(){
 	}else if(toxin && (water||gale)){
 		bright=mix(water?vec3(.13,.39,1.):vec3(.12,.91,1.),vec3(.63,1.,.09),smoothstep(.22,.55,l));
 	}else if(water && gale){bright=mix(vec3(.06,.32,1.),vec3(.32,1.,.89),smoothstep(.21,.54,l));}
+	if (ice||volt) {
+		vec3 accent=ice?vec3(.57,.95,1.):vec3(1.,.86,.12);
+		if(ice&&volt) accent=mix(accent,vec3(1.,.83,.10),step(.5,UV.x));
+		if(!(fire||water||earth||shadow||gale||toxin)||UV.y>.42) {
+			dark=ice?vec3(.08,.34,.57):vec3(.52,.21,.02);
+			bright=accent;
+		}
+	}
 	vec3 c=mix(dark,bright,smoothstep(.09,.62,l));
 	c=mix(c,vec3(1.,1.,.90),.85*smoothstep(.64,.95,l));
 	COLOR=vec4(c,COLOR.a);

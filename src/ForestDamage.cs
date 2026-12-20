@@ -15,7 +15,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 namespace SpireFrontier;
 
 [Flags]
-public enum ForestElement { Physical=0, Wind=1, Poison=2, Water=4, Dark=8, Doom=16, Light=32, Stardust=64, Earth=128, Fire=256 }
+public enum ForestElement { Physical=0, Wind=1, Poison=2, Water=4, Dark=8, Doom=16, Light=32, Stardust=64, Earth=128, Fire=256, Ice=512, Volt=1024 }
 public sealed record DamageMark(ForestElement Element, bool IsAttack);
 
 // Attach provenance to the native result. Only the explicit attack branch can
@@ -70,6 +70,12 @@ public static class ForestDamage
 
     internal static string IntentElement(Creature c)
     {
+        if(EngineSession.Current is {Region:"factory" or "ruins"}) {
+            if(c.Monster is FoundryMonster f && f.Announced is {} a)return f.Effective(a).Element;
+            if(c.Monster is not ForestMonster)return c.Monster?.GetType().Name switch {
+                "Zapbot" or "GlobeHead"=>"volt","TheLost" or "TheForgotten"=>"doom",
+                "FlailKnight" or "SpectralKnight" or "MagiKnight" or "Queen" or "TorchHeadAmalgam"=>"fire",_=>"" };
+        }
         if(EngineSession.Current is {Mirage:true} && c.IsEnemy)return "water+wind";
         if(EngineSession.Current is {Region:"dune"} && c.Monster is not ForestMonster)
             return c.Monster?.GetType().Name switch {
@@ -90,6 +96,7 @@ public static class ForestDamage
 
     private static DamageMark Classify(Creature? target,Creature? dealer,ValueProp props,CardModel? card)
     {
+        if (dealer==null && target!=null && FoundryElements.Pulse.Value.Target==target)return new(FoundryElements.Pulse.Value.Type,false);
         if (SfScorch.IsTick(target,dealer,card)) return new(ForestElement.Fire,false);
         if (IsTick(target,dealer,props,card)) return new(ForestElement.Poison,false);
         if (IsExtra(target,dealer,props,card)) return new(ForestElement.Wind,false);
@@ -115,7 +122,7 @@ public static class ForestDamage
                 "wind+doom"=>ForestElement.Wind | ForestElement.Doom,
                 "wind+doom+dark"=>ForestElement.Wind | ForestElement.Dark | ForestElement.Doom,
                 "water"=>ForestElement.Water, "dark"=>ForestElement.Dark, "wind"=>ForestElement.Wind,
-                "poison"=>ForestElement.Poison, _=>ForestElement.Physical },true);
+                "poison"=>ForestElement.Poison, _=>FoundryElements.Parse(type) },true);
         }
         if (dealer!=null && dealer!=target && dealer.GetPowerAmount<SfMasteryPower>()>0)
             return new(ForestElement.Poison,attack);
@@ -130,10 +137,12 @@ public static class ForestDamage
         if (__result<=0 || !modifyDamageHookType.HasFlag(ModifyDamageHookType.Multiplicative) ||
             EngineSession.Current is not {} session || !ReferenceEquals((target??dealer)?.CombatState?.RunState,session.State)) return;
         var element=Classify(target,dealer,props,cardSource).Element;
+        if(target?.Monster is SfMobius segment && !segment.Active && cardSource!=null){__result=0;return;}
         if (element!=ForestElement.Physical && target?.GetPowerAmount<SfBarrierPower>()>0) { __result=0; return; }
         if (target?.Monster is WasteMonster {Protected:true}) { __result=0; return; }
         if(dealer!=null)
         {
+            if(dealer.HasPower<SfRecall>())__result*=1.2m;
             __result*=Math.Max(0,1m-.1m*dealer.GetPowerAmount<SfBurden>());
             if(element.HasFlag(ForestElement.Fire)) __result*=1m+.1m*dealer.GetPowerAmount<SfHeat>();
             if(element.HasFlag(ForestElement.Earth)) __result*=1m+.1m*dealer.GetPowerAmount<SfBedrock>();
@@ -152,6 +161,7 @@ public static class ForestDamage
     [HarmonyPostfix, HarmonyPatch(typeof(Hook),nameof(Hook.ModifyBlock))]
     private static void WetBlock(Creature target,ref decimal __result)
     {
+        if (EngineSession.Active && target.HasPower<SfRecall>())__result*=1.2m;
         if (EngineSession.Active && target.GetPowerAmount<SfBurden>() is >0 and var weight)
             __result*=1m+.1m*weight;
         if (EngineSession.Active && target.GetPowerAmount<SfWet>() is >0 and var layers)
@@ -191,7 +201,7 @@ public static class ForestDamage
             __result=Math.Round(__result*2m/3,MidpointRounding.AwayFromZero);
         if (amount>0 && __result>0 && power is StrengthPower && target?.IsEnemy==true &&
             giver.IsEnemy && giver.Monster is { IsPerformingMove:true } and not ForestMonster &&
-            EngineSession.Current is {IsHarbor:false,Region:not ("hive" or "dune")} session && ReferenceEquals(combatState.RunState,session.State))
+            EngineSession.Current is {IsHarbor:false,Region:not ("hive" or "dune" or "factory" or "ruins")} session && ReferenceEquals(combatState.RunState,session.State))
             __result+=1;
     }
 
@@ -236,7 +246,7 @@ public static class ForestDamage
         var source=tick ? target.GetPower<PoisonPower>()?.Applier : dealer;
         if (results.UnblockedDamage<=0 || source==null || source==results.Receiver) return;
         int bonus=IsExtra(target,dealer,props,cardSource) ? 0 : source.GetPowerAmount<SfImbuePower>();
-        if (bonus>0 || mark.Element!=ForestElement.Physical || target.HasPower<SfMalleable>())
+        if (bonus>0 || target.HasPower<SfShock>() || mark.Element!=ForestElement.Physical || target.HasPower<SfMalleable>())
             __result=Inflict(__result,choiceContext,mark,results.Receiver,source,bonus,results.UnblockedDamage);
     }
 
@@ -248,6 +258,10 @@ public static class ForestDamage
         if (!target.IsAlive) return;
         if (mark.IsAttack && target.CanReceivePowers)
         {
+            if(mark.Element.HasFlag(ForestElement.Ice))await FoundryElements.Stack(context,target,source,false,1);
+            if(mark.Element.HasFlag(ForestElement.Volt))await FoundryElements.Stack(context,target,source,true,1);
+            else if(target.GetPower<SfShock>() is {} electric)await electric.Trigger(context);
+            if(!target.IsAlive)return;
             if(mark.Element.HasFlag(ForestElement.Earth))await PowerCmd.Apply<SfBurden>(context,target,1,source,null);
             if(mark.Element.HasFlag(ForestElement.Fire))await PowerCmd.Apply<SfScorch>(context,target,1,source,null);
             if(mark.Element.HasFlag(ForestElement.Light))await PowerCmd.Apply<SfOverflow>(context,target,1,source,null);

@@ -46,7 +46,7 @@ func configure(id,span):
 	key=id
 	kind=data.style
 	px=float(span)
-	var boxes=data.boxes if data.has("boxes") else BOX[id]
+	var boxes=data.boxes if data.has("boxes") else BOX["sylph_crown" if id=="echo_wind" else id]
 	ratio=px/maxf(boxes[0][2],boxes[0][3])
 	var lift=px*.19 if kind=="float" else 0.
 	anchor=Vector2(0,-lift)
@@ -137,7 +137,7 @@ func _process(dt):
 	if kind=="float":pos+=Vector2(4.*sin(phase*1.9),7.*cos(phase*2.45))
 	if event=="Dead":
 		var r=clampf(t/.44,0.,1.)
-		art.modulate.a=1.-r
+		art.modulate.a=1.-r*(.65 if key=="mobius" else 1.)
 		shadow.modulate.a=1.-r
 		turn=.27*r
 		pos+=Vector2(18*r,px*.19*r*r)
@@ -164,7 +164,7 @@ func _process(dt):
 		change(1 if t>=windup and r<.79 else 0)
 		if r>=1.:event=""
 	elif event=="Cast":
-		if models[key].sheet.begins_with("waste") or models[key].sheet.begins_with("astral") or models[key].sheet.begins_with("hive") or models[key].sheet.begins_with("dune") or models[key].sheet in ["frigate","flagship"]:change(1 if t>.09 and t<.41 else 0)
+		if models[key].sheet.begins_with("waste") or models[key].sheet.begins_with("astral") or models[key].sheet.begins_with("hive") or models[key].sheet.begins_with("dune") or models[key].sheet.begins_with("factory") or models[key].sheet.begins_with("ruins") or models[key].sheet in ["frigate","flagship"]:change(1 if t>.09 and t<.41 else 0)
 		turn=-.045*sin(PI*clampf(t/.52,0.,1.))
 		flash=.38*sin(PI*clampf(t/.52,0.,1.))
 		if t>=.52:event=""
@@ -180,9 +180,11 @@ func _process(dt):
 
 var signals=0
 var bite=false
+var edict=""
 
 func tell(hits,move):
-	if key=="choir_newt":
+	if key=="court_clerk":edict=move
+	elif key=="choir_newt":
 		signals=clampi(hits-1,0,3) if move.begins_with("惊涛") else 0
 	elif key in ["crystal_mantis","mirage_blade"]:
 		signals=clampi(hits-1,0,2)
@@ -191,6 +193,11 @@ func tell(hits,move):
 	queue_redraw()
 
 func _draw():
+	if edict and event!="Dead":
+		var font=ThemeDB.fallback_font
+		var at=Vector2(-70,-px*.92)
+		draw_string_outline(font,at,edict,HORIZONTAL_ALIGNMENT_CENTER,140,18,6,Color("180f20"))
+		draw_string(font,at,edict,HORIZONTAL_ALIGNMENT_CENTER,140,18,Color("ffe092"))
 	if event!="Dead" and signals>0:
 		for j in signals:
 			var p=Vector2((j-(signals-1)*.5)*24.,9.)

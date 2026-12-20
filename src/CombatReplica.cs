@@ -295,6 +295,7 @@ internal sealed partial class EngineSession
             _moveKeys[id]=keyName;
             monster.SetMoveImmediate(move,true);
         }
+        if(unit.Monster is FoundryMonster machine)machine.Display(row);
         if(unit.Monster is MegaCrit.Sts2.Core.Models.Monsters.ToughEgg {IsHatched:false} egg &&
             row.TryGetProperty("hatched",out var hatched) && hatched.GetBoolean())
         {

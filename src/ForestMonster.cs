@@ -29,15 +29,15 @@ internal sealed record WildMove(string Name, int Damage = 0, string Element = ""
         if (Summon > 0) list.Add(new SummonIntent());
         switch (Effect)
         {
-            case "weave" or "spawn" or "clay" or "torch" or "flames" or "restore" or "project" or "awaken" or "repairs" or "rescue" or "call" or "watch" or "court" or "walkers" or "plant" or "toad" or "serpent" or "bones" or "ferry" or "beasts":
+            case "belt" or "finish" or "pillars" or "three" or "escort" or "rods" or "coils" or "weave" or "spawn" or "clay" or "torch" or "flames" or "restore" or "project" or "awaken" or "repairs" or "rescue" or "call" or "watch" or "court" or "walkers" or "plant" or "toad" or "serpent" or "bones" or "ferry" or "beasts":
                 list.Add(new SummonIntent()); break;
-            case "guard" or "mask" or "armor" or "cover" or "rib": list.Add(new DefendIntent()); break;
+            case "stele" or "guard" or "mask" or "armor" or "cover" or "rib": list.Add(new DefendIntent()); break;
             case "infection" or "curse": list.Add(new DebuffIntent()); break;
             case "feed" or "patch" or "mend" or "pulse": list.Add(new HealIntent()); break;
             case "royal" or "bless": list.Add(new DefendIntent()); list.Add(new BuffIntent()); break;
             case "open" or "flag" or "shine" or "stoke" or "hone" or "charge" or "reinforce" or "agility" or "surge" or "empower" or "build": list.Add(new BuffIntent()); break;
             case "silk": list.Add(new StatusIntent(1)); break;
-            case "hunt" or "idle": list.Add(new UnknownIntent()); break;
+            case "reflect" or "leave" or "heal" or "hunt" or "idle": list.Add(new UnknownIntent()); break;
         }
         return list.ToArray();
     }
@@ -106,6 +106,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var rotations = Moves.Select((m,i) => new MoveState(MoveId(i), targets => Act(m,targets), m.Intents())).ToArray();
+        if (this is FoundryMonster foundry) return foundry.Rotation(rotations);
         if (this is BurrowMonster burrow) return burrow.Rotation(rotations);
         if (this is AstralMonster astral) return astral.Rotation(rotations);
         if (this is WasteMonster waste) return waste.Rotation(rotations);
@@ -144,6 +145,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
 
     private async Task Act(WildMove move,IReadOnlyList<Creature> targets)
     {
+        if(this is FoundryMonster foundry)move=foundry.Effective(move);
         if (move.Damage > 0)
         {
             Strike = EngineSession.Current?.Mirage==true ? "water+wind" : move.Element;
@@ -159,6 +161,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         else await CreatureCmd.TriggerAnim(Creature, "Cast", .32f);
         if (!Creature.IsAlive) return;
         if (move.Disrupt!=null) await move.Disrupt.Apply(Creature,targets);
+        if (this is FoundryMonster factory) await factory.Resolve(move,targets);
         if (this is BurrowMonster burrow) await burrow.Resolve(move,targets);
         if (this is AstralMonster astral) await astral.Resolve(move);
         if (this is WasteMonster waste) await waste.Resolve(move);
@@ -219,16 +222,18 @@ internal static class ForestPresentation
     [HarmonyPostfix, HarmonyPatch(typeof(NIntent),nameof(NIntent.UpdateIntent))]
     private static void Tint(NIntent __instance, AbstractIntent intent, Creature owner)
     {
-        if (owner.Monster is not ForestMonster && EngineSession.Current is not ({IsHarbor:true} or {Region:"dune"})) return;
+        if (owner.Monster is not ForestMonster && EngineSession.Current is not ({IsHarbor:true} or {Region:"dune" or "factory" or "ruins"})) return;
         if(EngineSession.Current?.Mirage==true && owner.GetCreatureNode()?.Visuals is {} figure)
             figure.Modulate=new Color(.54f,1.12f,1.27f,.79f);
-        if (owner.Monster is BurrowMonster burrow && owner.GetCreatureNode()?.Visuals.Body is {} actor &&
+        if (owner.Monster is ForestMonster burrow && (burrow is BurrowMonster || burrow.Key=="court_clerk") && owner.GetCreatureNode()?.Visuals.Body is {} actor &&
             actor.HasMethod("tell") && burrow.Announced is {} next)
             actor.Call("tell",next.Hits,next.Name);
         var icon = __instance.GetNode<Sprite2D>("%Intent");
         string tag = intent is AttackIntent ? ForestDamage.IntentElement(owner) : "";
         if (tag=="") { icon.Material=null; return; }
         var fx=new ShaderMaterial { Shader=ResourceLoader.Load<Shader>(ForestMonster.ArtRoot+"element.gdshader") };
+        fx.SetShaderParameter("ice",tag.Contains("ice"));
+        fx.SetShaderParameter("volt",tag.Contains("volt"));
         fx.SetShaderParameter("solar",tag.Contains("light"));
         fx.SetShaderParameter("stardust",tag.Contains("dust"));
         fx.SetShaderParameter("fire",tag.Contains("fire"));

@@ -54,8 +54,8 @@ func landscape():
 	layer.clip_contents=true
 	layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	v.put(layer,0,60,1440,660)
-	var columns=3 if v.g.s.map in ["underdocks","wastes","astral","hive","dune"] else 4
-	var art=v.texture("res://SpireFrontier/demo/art/"+(v.g.s.map+"_biomes.png" if v.g.s.map in ["astral","hive","dune"] else "waste_biomes.png" if v.g.s.map=="wastes" else "harbor_biomes.png" if columns==3 else "biomes.png"))
+	var columns=3 if v.g.s.map in ["underdocks","wastes","astral","hive","dune","factory","ruins"] else 4
+	var art=v.texture("res://SpireFrontier/demo/art/"+(v.g.s.map+"_biomes.png" if v.g.s.map in ["astral","hive","dune","factory","ruins"] else "waste_biomes.png" if v.g.s.map=="wastes" else "harbor_biomes.png" if columns==3 else "biomes.png"))
 	if not art:return
 	for z in 7:
 		var bounds=Rect2()

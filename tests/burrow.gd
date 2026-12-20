@@ -13,7 +13,7 @@ func check(ok,what):
 func _initialize():
 	g.native_engine=true
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","campaign")
-	check(g.world.maps.size()==6,"six maps")
+	check(g.world.maps.size()==8,"eight maps")
 	for code in ["hive","dune"]:exercise(code)
 	print("BURROW_DONE failures=",failures)
 	quit(int(failures>0))
