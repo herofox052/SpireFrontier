@@ -398,9 +398,9 @@ internal static class EngineProbe
             await Send("event",2,"map");
             GD.Print("SF_TEST EVENT PASS");
             await Send("field_store",0,"map");
-            if(Data["deck"].AsGodotArray().Count!=17)throw new Exception("guest field store");
+            if(Data["deck"].AsGodotArray().Count!=21)throw new Exception("guest field store");
             await Send("field_add",2,"map");
-            if(Data["deck"].AsGodotArray().Count!=18)throw new Exception("guest field add");
+            if(Data["deck"].AsGodotArray().Count!=22)throw new Exception("guest field add");
             GD.Print("SF_TEST FIELD CHANGE PASS");
             await Send("move",0,"map");
             await AllyTest();
@@ -704,7 +704,7 @@ internal static class EngineProbe
             await Send("field_wear",bag.IndexOf("vajra:1"),"map");
             if(!Data["relics"].AsGodotArray().Contains("vajra:1")) throw new Exception("field wear");
             await Send("field_stow",Data["relics"].AsGodotArray().IndexOf("vajra:1"),"map");
-            if(Tag.Contains("quad") && (Data["relics"].AsGodotArray().Count!=(Tag.Contains("gear")?3:2) || G.Call("bonus","初始格挡").AsInt32()!=15)) throw new Exception("field anchors");
+            if(Tag.Contains("quad") && (Data["relics"].AsGodotArray().Count!=(Tag.Contains("gear")?3:2) || G.Call("bonus","初始格挡").AsInt32()!=17)) throw new Exception("field anchors");
             View.Call("act","fire_repair","deck/0");
             await Until(()=>Net.Get("pending").AsInt64()==0 && Data["fire"].AsInt32()==1,"fire repair",350);
             if(G.Call("carried","stone").AsInt32()!=9-Peer*3 ||
@@ -1638,6 +1638,51 @@ internal static class EngineProbe
                 Act("move",1);
                 return;
             }
+            if(Tag=="ascent33")
+            {
+                var models=Loadout.Models();
+                int checkedFaces=0;
+                foreach(var row in G.Get("cards").AsGodotDictionary().Values)
+                {
+                    var record=row.AsGodotDictionary();
+                    if(!record.ContainsKey("frame") || record["frame"].AsString()!="游荡者")continue;
+                    var id=record["id"].AsString();
+                    var rows=record["v"].AsGodotArray();
+                    var spec=new CardSpec(id,record["tier"].AsInt32(),rows[0].AsInt32Array(),rows[1].AsInt32Array());
+                    foreach(bool plus in new[]{false,true})
+                    {
+                        var c=(ElementCard)models[id].ToMutable();
+                        Loadout.Configure(c,spec,plus,false,false);
+                        var values=plus?spec.Up:spec.Base;
+                        if(c.Pool is not WandererPool || ResourceLoader.Load<Texture2D>(c.PortraitPath)==null ||
+                            (c.Type==CardType.Attack && c.Element==ForestElement.Physical) ||
+                            (values[1]>0 && c.DynamicVars.Damage.IntValue!=values[1]) ||
+                            (values[3]>0 && c.DynamicVars.Block.IntValue!=values[3]) ||
+                            (values[14]>0 && c.DynamicVars["Essence"].IntValue!=values[14]))
+                            throw new Exception("card face "+id);
+                        _=c.GetDescriptionForPile(PileType.Deck);
+                        checkedFaces++;
+                    }
+                }
+                if(checkedFaces!=448)throw new Exception($"checked {checkedFaces}");
+                var extras=G.Get("world").AsGodotDictionary()["journey"].AsGodotDictionary();
+                foreach(var entry in extras)
+                {
+                    var row=entry.Value.AsGodotDictionary();
+                    var model=ModelDb.AllRelics.First(r=>r.Id.Entry.ToLowerInvariant()==entry.Key.AsString());
+                    if(!ResourceLoader.Exists(model.IconPath) || model.Rarity.ToString()=="Ancient")throw new Exception(model.Id.Entry);
+                    if(row.TryGetValue("scale",out var fields))
+                        foreach(var k in fields.AsGodotArray())_=model.DynamicVars[k.AsString()];
+                }
+                GD.Print($"SF_TEST ASCENT faces={checkedFaces} relics={extras.Count}");
+                Data["lv"]=10;
+                Data["relics"]=new Godot.Collections.Array {"mango:0","divine_right:0","cracked_core:0","burning_blood:0","ring_of_the_snake:0"};
+                Act("launch");
+                FixturePool("grove_warden");
+                Data["deck"]=new Godot.Collections.Array {"SfRipcurrent:0","SfEelSnare:0","SfBeaconVolley:0+","SfFrostCircuit:1+","SfPinprick:0","SfRedline:0","SfGateFang:0"};
+                Act("move",1);
+                return;
+            }
             if(Tag=="mentor31")
             {
                 var models=Loadout.Models();
@@ -1818,7 +1863,7 @@ internal static class EngineProbe
                 Data["stash"]=new Godot.Collections.Array {"CrushingSweep:2", "CrushingSweep:2~2+","Whirlwind:3","Backflip:3","DemonForm:3"};
                 view.Call("go","deck");
                 await Capture("invDeck");
-                view.Call("begin_fusion","deck/16");
+                view.Call("begin_fusion","deck/20");
                 await Delay(.4);
                 await Click(961,439);
                 await Delay(.5);
@@ -1826,7 +1871,7 @@ internal static class EngineProbe
                 await Capture("invFusion");
                 await Click(1135,679);
                 await Delay(.6);
-                if(Data["deck"].AsGodotArray()[16].AsString()!="CrushingSweep:3~i" || Data["stash"].AsGodotArray().Count!=3) throw new Exception($"fusion {Data["deck"]} stash={Data["stash"]} note={Net.Get("note")}");
+                if(Data["deck"].AsGodotArray()[20].AsString()!="CrushingSweep:3~i" || Data["stash"].AsGodotArray().Count!=3) throw new Exception($"fusion {Data["deck"]} stash={Data["stash"]} note={Net.Get("note")}");
                 view.Call("go","stash");
                 await Capture("invMythic");
                 view.Call("visit","铁甲战士");
@@ -1856,7 +1901,7 @@ internal static class EngineProbe
             }
             if(Tag.StartsWith("ancient"))
             {
-                for(int i=0;i<18;i++)Data["deck"].AsGodotArray()[i]="CrushingSweep:3~i";
+                for(int i=0;i<22;i++)Data["deck"].AsGodotArray()[i]="CrushingSweep:3~i";
                 Act("launch");
                 FixturePool("shrinker_beetle");
                 Act("move",1);
@@ -1980,7 +2025,7 @@ internal static class EngineProbe
             }
             if (Tag.StartsWith("wander"))
             {
-                if (Data["deck"].AsGodotArray().Count!=18 || Data["stash"].AsGodotArray().Count!=12)
+                if (Data["deck"].AsGodotArray().Count!=22 || Data["stash"].AsGodotArray().Count!=12)
                     throw new Exception("starter");
                 if (Tag.Contains("img"))
                 {
@@ -2594,6 +2639,33 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag=="ascent33")
+            {
+                var hero=player.Creature;
+                var target=state.HittableEnemies.First();
+                GD.Print($"SF_TEST ASCENT hand={hand.Count} max={hero.MaxHp} stars={pc.Stars} str={hero.GetPowerAmount<StrengthPower>()} guard={hero.Block}");
+                if(hand.Count!=7 || hero.MaxHp!=G.Call("maxhp").AsInt32() || pc.Stars!=3 ||
+                    hero.GetPowerAmount<StrengthPower>()!=1 || hero.Block!=2)throw new Exception("level and starting relics");
+                await PlayerCmd.GainEnergy(16,player);
+                async Task Play<T>(bool aim=false) where T:CardModel
+                {
+                    var card=hand.Single(c=>c is T);
+                    queue.RequestEnqueue(new PlayCardAction(card,aim?target:null));
+                    await Until(()=>!hand.Contains(card),card.Title);
+                    await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                    await Delay(.3);
+                }
+                await Play<SfRipcurrent>(true);
+                var energy=pc.Energy;
+                await Play<SfEelSnare>(true);
+                if(pc.Energy!=energy || target.GetPowerAmount<SfWet>()!=2 || target.GetPowerAmount<SfBlind>()!=1)throw new Exception("wet setup");
+                await Play<SfFrostCircuit>();
+                await Play<SfBeaconVolley>();
+                if(hero.GetPowerAmount<SfIceSphere>()!=3 || target.GetPowerAmount<SfStarDust>()!=3 || target.GetPowerAmount<SfOverflow>()!=3)
+                    throw new Exception("dual and ice effects");
+                GD.Print("SF_TEST ASCENT PASS");
+                View.GetTree().Quit();return;
+            }
             if(Tag.StartsWith("crew31"))
             {
                 await Until(()=>state.Players.Where(session.IsCompanion).All(p=>CombatManager.Instance.IsPlayerReadyToEndTurn(p)),"story actors");
@@ -3399,7 +3471,7 @@ internal static class EngineProbe
                 }
                 else
                 {
-                    if (player.Deck.Cards.Count!=18 || player.Deck.Cards.Any(c=>c.Pool is not WandererPool))
+                    if (player.Deck.Cards.Count!=22 || player.Deck.Cards.Any(c=>c.Pool is not WandererPool))
                         throw new Exception("native starting deck");
                     if (Tag.Contains("fresh"))
                     {
@@ -3610,7 +3682,7 @@ internal static class EngineProbe
                     return;
                 }
                 if(result["awakened"]?.GetValue<bool>()!=true || Stage!="camp" || tide.Get("mode").AsString()!="hall" ||
-                    Data["deck"].AsGodotArray().Count!=18 || Data["stash"].AsGodotArray().Count!=12 ||
+                    Data["deck"].AsGodotArray().Count!=22 || Data["stash"].AsGodotArray().Count!=12 ||
                     Data["wins"].AsInt32()!=(Tag.Contains("replay") ? 4 : 0) || Data["xp"].AsInt32()!=0 || Data["potions"].AsGodotArray().Count!=2)
                     throw new Exception("story settlement");
                 await Delay(.7);

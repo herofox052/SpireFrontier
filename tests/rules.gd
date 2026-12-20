@@ -14,7 +14,7 @@ func _initialize():
 		printerr(err)
 		quit(1)
 		return
-	check(g.cards.size()==701+15*4+1662,"table size")
+	check(g.cards.size()==701+(15+56)*4+1662,"table size")
 	var priced=Model.new()
 	var test_lines=csv.replace("\r","").split("\n")
 	var columns=test_lines[1].split(",")

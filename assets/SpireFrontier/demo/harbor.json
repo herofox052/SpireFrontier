@@ -4,14 +4,6 @@
       "title": "暗港",
       "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
       "back": "res://images/rooms/underdocks/underdocks_00.png",
-      "min": 15,
-      "max": 20,
-      "limit": [
-        20,
-        4,
-        2,
-        1
-      ],
       "nodes": [],
       "edges": [],
       "pools": {

@@ -204,6 +204,7 @@ func perks():
 			check(g.act(op,id),"unlock "+op+" "+id)
 			if j:check(C.tide_key(id) in g.s.relics+g.s.vault,"owned")
 	stock()
+	check(g.act("bless","prismatic_gem"),"choose patron after testing all patrons")
 	g.s.relics=["booming_conch:3","anchor:0","bone_drum:0"]
 	check(g.restore(JSON.stringify(g.s)) and g.act("launch"),"perks persisted")
 	check(g.act("move",1),"combat")

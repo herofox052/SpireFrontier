@@ -37,7 +37,7 @@ func test():
 	await fresh_ui()
 	check(launches.size()==1 and ui.inside_engine and ui.s.quest=="offered","straight into first battle")
 	var first=launches[0]
-	check(first.encounter=="SfFirstTideFight" and first.deck.size()==18 and first.percent==100 and first.relics.is_empty() and first.potions.is_empty(),"solo scene")
+	check(first.encounter=="SfFirstTideFight" and first.deck.size()==22 and first.percent==100 and first.relics.is_empty() and first.potions.is_empty(),"solo scene")
 	var before=ui.s.duplicate(true)
 	ui.engine_return(JSON.stringify({"retry":true}))
 	check(ui.s==before and ui.tide.mode=="retry" and not ui.inside_engine,"manual quit")

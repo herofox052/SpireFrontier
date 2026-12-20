@@ -4,14 +4,6 @@
       "title": "灼热沙漠",
       "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
       "back": "res://SpireFrontier/demo/art/dune_field.png",
-      "min": 15,
-      "max": 20,
-      "limit": [
-        20,
-        4,
-        2,
-        1
-      ],
       "nodes": [],
       "edges": [],
       "pools": {
@@ -85,8 +77,8 @@
         "brimstone",
         "sword_of_jade",
         "bellows",
-        "throwing_axe",
-        "spiked_gauntlets",
+        "festive_popper",
+        "sparkling_rouge",
         "the_boot",
         "stone_cracker",
         "snecko_skull",
@@ -981,14 +973,14 @@
       },
       "relic_pools": {
         "": [
-          "throwing_axe",
+          "festive_popper",
           "the_boot",
           "bellows"
         ],
         "倒悬沙海": [
           "pocketwatch",
           "art_of_war",
-          "throwing_axe"
+          "festive_popper"
         ],
         "千面石窟": [
           "sword_of_jade",
@@ -996,7 +988,7 @@
           "pocketwatch"
         ],
         "落日关隘": [
-          "spiked_gauntlets",
+          "sparkling_rouge",
           "art_of_war",
           "bellows"
         ],
@@ -1006,14 +998,14 @@
           "the_boot"
         ],
         "琉璃沙原": [
-          "throwing_axe",
+          "festive_popper",
           "sword_of_jade",
           "stone_cracker"
         ],
         "火元素圣所": [
           "candelabra",
           "brimstone",
-          "spiked_gauntlets"
+          "sparkling_rouge"
         ]
       },
       "trophy_multiplier": {}
@@ -1693,11 +1685,11 @@
         "lizard_skin": 1,
         "shell_case": 1
       },
-      "throwing_axe": {
+      "festive_popper": {
         "lion_jaw": 1,
         "weapon": 1
       },
-      "spiked_gauntlets": {
+      "sparkling_rouge": {
         "sand_fang": 1,
         "shield_plate": 1
       },
@@ -1820,8 +1812,8 @@
       "brimstone": "prism_heart",
       "sword_of_jade": "stone_tools",
       "bellows": "ember_plume",
-      "throwing_axe": "scope",
-      "spiked_gauntlets": "lion_jaw",
+      "festive_popper": "scope",
+      "sparkling_rouge": "lion_jaw",
       "dawn_hand": "old_bell",
       "second_grain": "keeper_mask",
       "clock_gong": "time_glass",
@@ -1969,19 +1961,19 @@
         10
       ]
     ],
-    "throwing_axe": [
-      "投斧",
-      "战斗首张牌额外打出一次。开战额外获得{n}点格挡。",
+    "festive_popper": [
+      "节日拉炮",
+      "开战对全体敌人造成{n}点伤害。",
       [
-        0,
-        3,
-        6,
-        10
+        9,
+        13,
+        18,
+        24
       ]
     ],
-    "spiked_gauntlets": [
-      "带刺手甲",
-      "每回合额外获得{n}点能量，能力牌多耗1点。",
+    "sparkling_rouge": [
+      "闪亮口红",
+      "第3回合获得{n}点力量和敏捷。",
       [
         1,
         2,
@@ -2045,8 +2037,8 @@
     "brimstone": "每回合开始获得{n}点力量，敌人获得1点力量。",
     "sword_of_jade": "战斗开始获得{n}点力量。",
     "bellows": "开战时升级起始手牌。开战额外获得{n}点格挡。",
-    "throwing_axe": "战斗首张牌额外打出一次。开战额外获得{n}点格挡。",
-    "spiked_gauntlets": "每回合额外获得{n}点能量，能力牌多耗1点。",
+    "festive_popper": "开战对全体敌人造成{n}点伤害。",
+    "sparkling_rouge": "第3回合获得{n}点力量和敏捷。",
     "droplet_of_precognition": "从抽牌堆选1张加入手牌。",
     "duplicator": "本回合下一张牌额外打出一次。",
     "colorless_potion": "从3张随机无色牌中选1张，本回合免费。",

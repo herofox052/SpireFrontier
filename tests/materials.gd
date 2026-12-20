@@ -41,7 +41,7 @@ func _initialize():
 			if def.has("relic"):
 				check(g.s.stage=="loot" and g.s.floor.size()==1 and g.s.floor[0].get_slice(":",0)==def.relic and g.act("pass"),"story relic")
 			if def.has("local_relic"):
-				check(g.s.stage=="loot" and g.s.floor.size()==1 and g.s.floor[0].get_slice(":",0) in g.world.local_pools[def.local_relic] and g.act("pass"),"local prize")
+				check(g.s.stage=="loot" and g.s.floor.size()==1 and g.s.floor[0].get_slice(":",0) in g.local_relic_pool(def.local_relic) and g.act("pass"),"local prize")
 			if def.has("material"):
 				check(g.s.stage=="loot" and g.s.floor==[g.stack(def.material,def.count)] and g.act("pass"),"story reward")
 			check(g.act("move",0) and g.act("move",14) and g.s.stage=="map","no repeat event")
@@ -82,7 +82,7 @@ func _initialize():
 				var id=g.material_id(key)
 				if g.is_plan(key):totals[2]+=1
 				elif g.is_relic(key):
-					check(key.get_slice(":",0) in g.world.local_pools[zone],"regional relic "+zone)
+					check(key.get_slice(":",0) in g.local_relic_pool(zone),"regional relic "+zone)
 					totals[1]+=1
 					special+=1
 				elif id in map.basic_cache:totals[3]+=g.amount(key)

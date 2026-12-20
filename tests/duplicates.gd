@@ -28,7 +28,7 @@ func _initialize():
 	var pkt={"on":true,"deck":g.s.deck,"crew":g.s.crew,"potions":g.s.potions,"relics":g.s.relics.duplicate(),"vault":[],"level":1,"armor":0}
 	for i in 20:pkt.vault.append("anchor:0")
 	check(link.receive_loadout(pkt,c) and c.player.bonus("初始格挡")==21 and c.player.s.vault.size()==20,"duplicate net")
-	for j in 7:pkt.relics.append("anchor:1")
+	for j in 7:pkt.relics.append("anchor:0")
 	check(link.receive_loadout(pkt,c) and c.player.s.relics.size()==10,"ten camp slots")
 	pkt.relics.append("anchor:1")
 	check(not link.receive_loadout(pkt,c),"eleventh gear denied")

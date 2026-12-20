@@ -93,7 +93,7 @@ func _initialize():
 				check(g.my().hp==1 and g.s.floor[0].get_slice(":",0) in g.world.local_pools[event.biome],"local relic")
 				g.act("pass")
 			else:check(g.my().hp==9 and g.s.stage=="map","leave safely")
-	check(dock.relics.size()==30 and dock.potions.size()==12,"items")
+	check(dock.relics.size()==40 and dock.potions.size()==12,"items")
 	var used={}
 	for cat in ["relic","potion"]:
 		for id in dock[cat+"s"]:
@@ -118,5 +118,5 @@ func _initialize():
 			check("{n}" not in g.describe(key) and g.restore(JSON.stringify(g.s)),"save "+key)
 	for mat in drops:check(mat in used,"unused "+mat)
 	g.fresh()
-	print("ASTRAL_DONE seeds=64 encounters=",keys.size()," materials=",drops.size()," blueprints=42 failures=",failures)
+	print("ASTRAL_DONE seeds=64 encounters=",keys.size()," materials=",drops.size()," recipes=",dock.relics.size()+12," failures=",failures)
 	quit(int(failures>0))

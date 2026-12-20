@@ -66,7 +66,7 @@ func test():
 	check(ui.fusion==["deck/0","stash/0","stash/1"] and ui.tutorial.step==4,"materials")
 	click(1101,678)
 	await show_page("hearth")
-	check(ui.s.deck[0]=="WanderStrike:1~i" and ui.s.stash.size()==10 and ui.s.deck.size()==18 and ui.tutorial.step==5,"promoted once")
+	check(ui.s.deck[0]=="WanderStrike:1~i" and ui.s.stash.size()==10 and ui.s.deck.size()==22 and ui.tutorial.step==5,"promoted once")
 	ui.close_game()
 	ui.queue_free()
 	await process_frame

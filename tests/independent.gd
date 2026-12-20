@@ -30,7 +30,7 @@ func _initialize():
 	check(a.act("launch") and b.act("launch"),"launch")
 	check(a.act("move",1) and a.in_engine(),"native host")
 	var entry=a.engine_request()
-	check(entry.encounter!="" and entry.potions.size()==2 and entry.deck.size()==18,"loadout")
+	check(entry.encounter!="" and entry.potions.size()==2 and entry.deck.size()==22,"loadout")
 	check(not a.act("end") and not a.act("use",1) and not a.act("play",0),"vanilla owns combat")
 	check(b.act("move",1) and b.in_engine() and a.in_engine() and not a.together(),"same point independent")
 	check(b.s.battle_key!=a.s.battle_key and b.settle({"key":b.s.battle_key,"win":true,"used":[],"hp":52,"growth":0,"hunt":0}),"guest win")
@@ -122,7 +122,7 @@ func cooperative(mode):
 			if r.win:
 				check(late.s.pos==1 and not late.s.has("steps") and late.my().hp==23,"committed arrival")
 				check(late.s.stage=="loot" and late.s.bag==["blood_potion"] and late.uses(late.s.deck[0])==34,"separate reward and wear")
-			else:check(late.s.stage=="report" and late.s.deck.size()==17 and first.s.deck.size()==18 and not "DaggerThrow:0" in late.s.deck,"only fallen ally loses ordinary card")
+			else:check(late.s.stage=="report" and late.s.deck.size()==21 and first.s.deck.size()==22 and not "DaggerThrow:0" in late.s.deck,"only fallen ally loses ordinary card")
 	check(not late.s.has("assist") and not first.s.has("reinforcement"),"remove reservation")
 	if mode in ["early","abort","disconnect"]:
 		for k in ["pos","deck","bag","visited","party","stage"]:

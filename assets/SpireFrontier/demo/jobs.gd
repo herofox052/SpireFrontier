@@ -159,7 +159,7 @@ static func interact(g,op,arg):
 			var t=g.grade(key)
 			if rep<trade_need(name):return g.refuse("声望不足")
 			if not g.pay(2+t,0,1+2*t):return false
-			var worn=s.relics.size()<g.RELIC_LIMIT
+			var worn=g.wear_issue(key)==""
 			g.equip(key)
 			s.news=("已装备 " if worn else "已入藏 ")+g.item_title(key)
 		_:return false

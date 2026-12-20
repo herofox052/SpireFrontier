@@ -362,7 +362,7 @@ func card_face(par,k,fee):
 		color=Color.WHITE
 		pigment=ShaderMaterial.new()
 		pigment.shader=preload("res://SpireFrontier/demo/origin.gdshader")
-		pigment.set_shader_parameter("beast",c.who=="怪物")
+		pigment.set_shader_parameter("beast",c.get("frame",c.who)=="怪物")
 	var grade=Color(["e5e5de","75c5ff","ffcd65","e5a9ff"][c.tier])
 	var tint=ShaderMaterial.new()
 	tint.shader=v.texture("res://shaders/hsv.gdshader")

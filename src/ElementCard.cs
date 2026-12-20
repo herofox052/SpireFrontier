@@ -13,7 +13,8 @@ namespace SpireFrontier;
 
 // One data file supplies the camp, the deck serializer and native card models.
 internal sealed record EssenceSpec(string Name,string Kind,string Element,int Cost,string Text,
-    int[] Damage,int Hits,int[] Block,int[] Amount,bool Aoe,bool Exhaust,string Art)
+    int[] Damage,int Hits,int[] Block,int[] Amount,bool Aoe,bool Exhaust,string Art,
+    string? Region=null,string? Effect=null)
 {
     private static readonly Dictionary<string,EssenceSpec> All=Read();
     private static Dictionary<string,EssenceSpec> Read()
@@ -32,8 +33,8 @@ public abstract class ElementCard : CustomCardModel
     private readonly EssenceSpec _spec;
     private protected ElementCard(string id) : this(EssenceSpec.Get(id)) { }
     private ElementCard(EssenceSpec spec) : base(spec.Cost,spec.Type,CardRarity.Common,spec.Target,false,false) => _spec=spec;
-    internal ForestElement Element => _spec.Element=="wind" ? ForestElement.Wind : ForestElement.Poison;
-    public override CardPoolModel Pool => ModelDb.CardPool<BeastPool>();
+    internal ForestElement Element => FoundryElements.Parse(_spec.Element);
+    public override CardPoolModel Pool => _spec.Region is null ? ModelDb.CardPool<BeastPool>() : ModelDb.CardPool<WandererPool>();
     public override string CustomPortraitPath => ForestMonster.ArtRoot+"art/"+_spec.Art;
     public override IEnumerable<CardKeyword> CanonicalKeywords => _spec.Exhaust ? [CardKeyword.Exhaust] : [];
     public override List<(string,string)> Localization =>
@@ -52,6 +53,13 @@ public abstract class ElementCard : CustomCardModel
     {
         var self=Owner.Creature;
         var n=_spec.Amount[0]>0 ? DynamicVars["Essence"].IntValue : 0;
+        // Conditions refer to marks already on the enemy before this play.
+        bool marked=_spec.Effect switch
+        {
+            "wet"=>play.Target!.HasPower<SfWet>(), "dust"=>play.Target!.HasPower<SfStarDust>(),
+            "scorch"=>play.Target!.HasPower<SfScorch>(), "plague"=>play.Target!.HasPower<PoisonPower>(),
+            _=>false
+        };
         if (this is SfGust or SfDust) await PowerCmd.Apply<SfSway>(ctx,play.Target!,n,self,this);
         if (_spec.Damage[0]>0)
         {
@@ -61,6 +69,28 @@ public abstract class ElementCard : CustomCardModel
             await attack.WithHitFx("vfx/vfx_attack_slash").Execute(ctx);
         }
         if (_spec.Block[0]>0) await CreatureCmd.GainBlock(self,DynamicVars.Block,play);
+        // Bonus effects resolve once per play, after all hits and block.
+        switch (_spec.Effect)
+        {
+            case "frost": await PowerCmd.Apply<SfIceSphere>(ctx,self,n,self,this); break;
+            case "exchange": await CardPileCmd.Draw(ctx,n,Owner); await PlayerCmd.GainEnergy(1,Owner); break;
+            case "plague" or "scorch" when marked: await CreatureCmd.GainBlock(self,n,ValueProp.Move,play); break;
+            case "wet" when marked: await PlayerCmd.GainEnergy(n,Owner); break;
+            case "dust" when marked: await CardPileCmd.Draw(ctx,n,Owner); break;
+            case "draw": await CardPileCmd.Draw(ctx,n,Owner); break;
+            case "energy": await PlayerCmd.GainEnergy(n,Owner); break;
+            case "weak": await PowerCmd.Apply<WeakPower>(ctx,CombatState!.HittableEnemies,n,self,this); break;
+            case "expose": await PowerCmd.Apply<VulnerablePower>(ctx,CombatState!.HittableEnemies,n,self,this); break;
+            case "venom": await PowerCmd.Apply<PoisonPower>(ctx,CombatState!.HittableEnemies,n,self,this); break;
+            case "thorns": await PowerCmd.Apply<ThornsPower>(ctx,self,n,self,this); break;
+            case "plate": await PowerCmd.Apply<PlatingPower>(ctx,self,n,self,this); break;
+            case "artifact": await PowerCmd.Apply<ArtifactPower>(ctx,self,n,self,this); break;
+            case "surge": await PowerCmd.Apply<SfDarkSurge>(ctx,self,n,self,this); break;
+            case "heat": await PowerCmd.Apply<SfHeat>(ctx,self,n,self,this); break;
+            case "stone": await PowerCmd.Apply<SfBedrock>(ctx,self,n,self,this); break;
+            case "dex": await PowerCmd.Apply<DexterityPower>(ctx,self,n,self,this); break;
+            case "str": await PowerCmd.Apply<StrengthPower>(ctx,self,n,self,this); break;
+        }
         switch (this)
         {
             case SfBarrier: await PowerCmd.Apply<SfBarrierPower>(ctx,self,1,self,this); break;
@@ -91,6 +121,62 @@ public abstract class ElementCard : CustomCardModel
         yield return ModelDb.Card<SfCloud>();
         yield return ModelDb.Card<SfCoat>();
         yield return ModelDb.Card<SfSac>();
+        yield return ModelDb.Card<SfUndertow>();
+        yield return ModelDb.Card<SfEelSnare>();
+        yield return ModelDb.Card<SfShearWake>();
+        yield return ModelDb.Card<SfDustCharge>();
+        yield return ModelDb.Card<SfPestBeak>();
+        yield return ModelDb.Card<SfTitanShell>();
+        yield return ModelDb.Card<SfSolarArc>();
+        yield return ModelDb.Card<SfStarTrail>();
+        yield return ModelDb.Card<SfLoomOfStars>();
+        yield return ModelDb.Card<SfBroodWings>();
+        yield return ModelDb.Card<SfSoftCarapace>();
+        yield return ModelDb.Card<SfHiveCall>();
+        yield return ModelDb.Card<SfOilScatter>();
+        yield return ModelDb.Card<SfQuench>();
+        yield return ModelDb.Card<SfMirageSkin>();
+        yield return ModelDb.Card<SfIceStorm>();
+        yield return ModelDb.Card<SfFlashWeld>();
+        yield return ModelDb.Card<SfFrostCircuit>();
+        yield return ModelDb.Card<SfFadeMark>();
+        yield return ModelDb.Card<SfRunicEcho>();
+        yield return ModelDb.Card<SfScaleBalance>();
+        yield return ModelDb.Card<SfRipcurrent>();
+        yield return ModelDb.Card<SfPearlVeil>();
+        yield return ModelDb.Card<SfInkBank>();
+        yield return ModelDb.Card<SfBlackWake>();
+        yield return ModelDb.Card<SfReefSkin>();
+        yield return ModelDb.Card<SfOssuary>();
+        yield return ModelDb.Card<SfPaleFare>();
+        yield return ModelDb.Card<SfGreySeed>();
+        yield return ModelDb.Card<SfNightFurnace>();
+        yield return ModelDb.Card<SfLastToll>();
+        yield return ModelDb.Card<SfPinprick>();
+        yield return ModelDb.Card<SfWireHull>();
+        yield return ModelDb.Card<SfLastPost>();
+        yield return ModelDb.Card<SfGuidingLamp>();
+        yield return ModelDb.Card<SfBeaconVolley>();
+        yield return ModelDb.Card<SfBroodSting>();
+        yield return ModelDb.Card<SfTightWeb>();
+        yield return ModelDb.Card<SfRockJaw>();
+        yield return ModelDb.Card<SfMoltAgain>();
+        yield return ModelDb.Card<SfEarthNest>();
+        yield return ModelDb.Card<SfScaldFeather>();
+        yield return ModelDb.Card<SfBurialMask>();
+        yield return ModelDb.Card<SfRippleShade>();
+        yield return ModelDb.Card<SfLostNoon>();
+        yield return ModelDb.Card<SfAshSun>();
+        yield return ModelDb.Card<SfArcLance>();
+        yield return ModelDb.Card<SfColdPress>();
+        yield return ModelDb.Card<SfSpareCell>();
+        yield return ModelDb.Card<SfBraceRig>();
+        yield return ModelDb.Card<SfRedline>();
+        yield return ModelDb.Card<SfGateFang>();
+        yield return ModelDb.Card<SfWaxSeal>();
+        yield return ModelDb.Card<SfVacantVerdict>();
+        yield return ModelDb.Card<SfOldFoundation>();
+        yield return ModelDb.Card<SfEchoChorus>();
     }
 }
 
@@ -108,3 +194,61 @@ public sealed class SfFangs() : ElementCard(nameof(SfFangs));
 public sealed class SfCloud() : ElementCard(nameof(SfCloud));
 public sealed class SfCoat() : ElementCard(nameof(SfCoat));
 public sealed class SfSac() : ElementCard(nameof(SfSac));
+
+public sealed class SfRipcurrent() : ElementCard(nameof(SfRipcurrent));
+public sealed class SfPearlVeil() : ElementCard(nameof(SfPearlVeil));
+public sealed class SfInkBank() : ElementCard(nameof(SfInkBank));
+public sealed class SfBlackWake() : ElementCard(nameof(SfBlackWake));
+public sealed class SfReefSkin() : ElementCard(nameof(SfReefSkin));
+public sealed class SfOssuary() : ElementCard(nameof(SfOssuary));
+public sealed class SfPaleFare() : ElementCard(nameof(SfPaleFare));
+public sealed class SfGreySeed() : ElementCard(nameof(SfGreySeed));
+public sealed class SfNightFurnace() : ElementCard(nameof(SfNightFurnace));
+public sealed class SfLastToll() : ElementCard(nameof(SfLastToll));
+public sealed class SfPinprick() : ElementCard(nameof(SfPinprick));
+public sealed class SfWireHull() : ElementCard(nameof(SfWireHull));
+public sealed class SfLastPost() : ElementCard(nameof(SfLastPost));
+public sealed class SfGuidingLamp() : ElementCard(nameof(SfGuidingLamp));
+public sealed class SfBeaconVolley() : ElementCard(nameof(SfBeaconVolley));
+public sealed class SfBroodSting() : ElementCard(nameof(SfBroodSting));
+public sealed class SfTightWeb() : ElementCard(nameof(SfTightWeb));
+public sealed class SfRockJaw() : ElementCard(nameof(SfRockJaw));
+public sealed class SfMoltAgain() : ElementCard(nameof(SfMoltAgain));
+public sealed class SfEarthNest() : ElementCard(nameof(SfEarthNest));
+public sealed class SfScaldFeather() : ElementCard(nameof(SfScaldFeather));
+public sealed class SfBurialMask() : ElementCard(nameof(SfBurialMask));
+public sealed class SfRippleShade() : ElementCard(nameof(SfRippleShade));
+public sealed class SfLostNoon() : ElementCard(nameof(SfLostNoon));
+public sealed class SfAshSun() : ElementCard(nameof(SfAshSun));
+public sealed class SfArcLance() : ElementCard(nameof(SfArcLance));
+public sealed class SfColdPress() : ElementCard(nameof(SfColdPress));
+public sealed class SfSpareCell() : ElementCard(nameof(SfSpareCell));
+public sealed class SfBraceRig() : ElementCard(nameof(SfBraceRig));
+public sealed class SfRedline() : ElementCard(nameof(SfRedline));
+public sealed class SfGateFang() : ElementCard(nameof(SfGateFang));
+public sealed class SfWaxSeal() : ElementCard(nameof(SfWaxSeal));
+public sealed class SfVacantVerdict() : ElementCard(nameof(SfVacantVerdict));
+public sealed class SfOldFoundation() : ElementCard(nameof(SfOldFoundation));
+public sealed class SfEchoChorus() : ElementCard(nameof(SfEchoChorus));
+
+public sealed class SfUndertow() : ElementCard(nameof(SfUndertow));
+public sealed class SfEelSnare() : ElementCard(nameof(SfEelSnare));
+public sealed class SfShearWake() : ElementCard(nameof(SfShearWake));
+public sealed class SfDustCharge() : ElementCard(nameof(SfDustCharge));
+public sealed class SfPestBeak() : ElementCard(nameof(SfPestBeak));
+public sealed class SfTitanShell() : ElementCard(nameof(SfTitanShell));
+public sealed class SfSolarArc() : ElementCard(nameof(SfSolarArc));
+public sealed class SfStarTrail() : ElementCard(nameof(SfStarTrail));
+public sealed class SfLoomOfStars() : ElementCard(nameof(SfLoomOfStars));
+public sealed class SfBroodWings() : ElementCard(nameof(SfBroodWings));
+public sealed class SfSoftCarapace() : ElementCard(nameof(SfSoftCarapace));
+public sealed class SfHiveCall() : ElementCard(nameof(SfHiveCall));
+public sealed class SfOilScatter() : ElementCard(nameof(SfOilScatter));
+public sealed class SfQuench() : ElementCard(nameof(SfQuench));
+public sealed class SfMirageSkin() : ElementCard(nameof(SfMirageSkin));
+public sealed class SfIceStorm() : ElementCard(nameof(SfIceStorm));
+public sealed class SfFlashWeld() : ElementCard(nameof(SfFlashWeld));
+public sealed class SfFrostCircuit() : ElementCard(nameof(SfFrostCircuit));
+public sealed class SfFadeMark() : ElementCard(nameof(SfFadeMark));
+public sealed class SfRunicEcho() : ElementCard(nameof(SfRunicEcho));
+public sealed class SfScaleBalance() : ElementCard(nameof(SfScaleBalance));

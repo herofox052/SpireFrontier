@@ -42,9 +42,9 @@ func _initialize():
 	check(g.act("upgrade",0) and g.act("fuse","deck/0,stash/0,stash/1") and g.s.deck[0]=="WanderStrike:1~i+" and g.val(g.s.deck[0])[1]==11,"plus before fuse")
 	g.fresh()
 	g.s.rep[g.Chronicle.N]=32
-	g.s.deck[6]="WanderStrike:2~i"
-	for i in range(7,14):g.s.deck[i]+="+"
-	check(g.act("bless","neows_talisman") and g.act("launch") and g.s.loan_upgrades==[6] and g.val(g.s.deck[6])[1]==13,"one loan even below bench")
-	check(g.restore(JSON.stringify(g.s)) and g.act("abandon") and g.act("camp") and g.s.deck[6]=="WanderStrike:2~i" and g.s.deck[7].ends_with("+"),"remove only loan")
+	g.s.deck[8]="WanderStrike:2~i"
+	for i in range(9,18):g.s.deck[i]+="+"
+	check(g.act("bless","neows_talisman") and g.act("launch") and g.s.loan_upgrades==[8] and g.val(g.s.deck[8])[1]==13,"one loan even below bench")
+	check(g.restore(JSON.stringify(g.s)) and g.act("abandon") and g.act("camp") and g.s.deck[8]=="WanderStrike:2~i" and g.s.deck[9].ends_with("+"),"remove only loan")
 	print("UPGRADE_DONE failures=",failures)
 	quit(int(failures>0))

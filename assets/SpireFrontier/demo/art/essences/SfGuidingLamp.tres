@@ -1,0 +1,9 @@
+[gd_resource type="AtlasTexture" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://SpireFrontier/demo/art/wildlife/astral8.png" id="1"]
+
+[resource]
+atlas = ExtResource("1")
+region = Rect2(17, 693, 323, 394)
+margin = Rect2(117, 8, 234, 16)
+filter_clip = true

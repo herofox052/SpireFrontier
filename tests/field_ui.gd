@@ -88,12 +88,12 @@ func test():
 	await create_timer(.32).timeout
 	click(Vector2(123,252))
 	await process_frame
-	verify(ui.s.deck.size()==17 and ui.s.stash.size()==13,"direct camp store")
+	verify(ui.s.deck.size()==21 and ui.s.stash.size()==13,"direct camp store")
 	verify(ui.book.has_node("Scroll_compare_stash") and ui.book.has_node("Scroll_compare_deck"),"two independent lists")
 	await create_timer(.32).timeout
 	click(Vector2(820,282))
 	await process_frame
-	verify(ui.s.deck.size()==18 and ui.s.stash.size()==12,"direct camp add")
+	verify(ui.s.deck.size()==22 and ui.s.stash.size()==12,"direct camp add")
 	ui.go("")
 	ui.s.crew.append("药师·芦苇")
 	ui.change_zone(1)
@@ -307,7 +307,7 @@ func test():
 	await create_timer(.35).timeout
 	click(Vector2(122,286))
 	await process_frame
-	verify(ui.s.deck.size()==17,"field store click")
+	verify(ui.s.deck.size()==21,"field store click")
 	await create_timer(.2).timeout
 	click(Vector2(881,385))
 	await process_frame

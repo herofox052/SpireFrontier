@@ -246,6 +246,10 @@ func battle_map():
 	book=prev
 
 func _input(event):
+	if opened and not inside_engine and s.get("stage") in ["camp","report"] and g.advances and event is InputEventKey:
+		if event.pressed and not event.echo and event.keycode in [KEY_ENTER,KEY_ESCAPE,KEY_SPACE]:accept_advances()
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(reveal) and reveal.visible and event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_SPACE,KEY_ENTER]:
 		reveal.dismiss()
 		get_viewport().set_input_as_handled()
@@ -450,7 +454,15 @@ func edit(value,placeholder,x,y,w):
 	return put(a,x,y,w,50)
 func texture(path):
 	if not tex_cache.has(path):
-		tex_cache[path]=load(path) if ResourceLoader.exists(path) else null
+		var source=path
+		# Some native relics ship outside the packed atlas.
+		if path.begins_with("res://images/atlases/relic_atlas.sprites/") and not ResourceLoader.exists(path):
+			var png=path.get_file().get_basename()+".png"
+			for dir in ["res://images/relics/","res://images/relics/beta/"]:
+				if ResourceLoader.exists(dir+png):
+					source=dir+png
+					break
+		tex_cache[path]=load(source) if ResourceLoader.exists(source) else null
 	return tex_cache[path]
 func image(path,x,y,w,h):
 	var res=texture(path)
@@ -545,7 +557,9 @@ func ribbon(name,x,y,w,h,cb,tip="",tone="91b1ba"):
 	var b=Native.new(self).hit(name,x,y,w,h,cb,tip)
 	Motion.bind(b,base,1.032)
 	return b
+var imprint_area=""
 func go(name,initial_category=0,query=""):
+	if name=="imprint":imprint_area=""
 	if name!=tab or name=="shop":
 		search=query
 		category=initial_category
@@ -787,7 +801,46 @@ func render():
 	book=surface
 	footer()
 	tutorial.draw()
+	if g.advances and s.stage in ["camp","report"]:advancement_receipt()
 	refreshing=false
+
+func accept_advances():
+	g.advances.clear()
+	card_scroll.erase("advance")
+	render()
+
+func advancement_receipt():
+	var shade=ColorRect.new()
+	shade.name="LevelRewards"
+	shade.color=Color("050911ce")
+	put(shade,-200,-300,1840,1410)
+	var rows=[]
+	for receipt in g.advances:
+		var who=receipt[0]
+		for lv in range(receipt[1]+1,receipt[2]+1):
+			var rewards=diary.unlocks(who,lv) if who else g.Growth.differences(g,lv)
+			rows.append([lv,rewards,who])
+	var heights=mini(416,rows.size()*130)
+	var top=roundi(405-(heights+220)/2.)
+	panel(282,top,876,heights+220,"102330","cd985d",18)
+	panel(291,top+9,858,heights+202,"0e1d2a","574f43",14)
+	var first=g.advances[0]
+	var caption=first[0]+"  ·  声望提升" if first[0] else "游荡者  ·  等级提升"
+	if g.advances.size()>1:caption="成长与声望"
+	tx(caption,318,top+18,804,53,31,GOLD,1)
+	ornament(720,top+82,462)
+	var prev=begin_scroll("advance",318,top+99,815,heights,rows.size()*130)
+	for i in rows.size():
+		var y=130*i
+		var r=rows[i]
+		panel(1,y+2,789,120,"19343f","40616a",11)
+		tx("Lv. %d"%r[0],9,y+6,119,108,25,GOLD,1)
+		panel(133,y+20,2,83,"98774c","98774c",1)
+		var prefix=(r[2] if r[2] else "游荡者")+"    " if g.advances.size()>1 else ""
+		tx(prefix+r[1][0],154,y+6,621,47,19,IVORY,0,true)
+		tx(r[1][1] if r[1][1] else "物资已存入仓库",154,y+50,621,67,17,TEAL,0,true)
+	book=prev
+	button("继续",597,top+heights+135,246,55,accept_advances,1,21)
 
 func header():
 	var top=Motion.sprite(book,texture(Motion.UI+"top_bar/top_bar.tres"),Vector2(720,31),Vector2(1440,62))
@@ -798,6 +851,9 @@ func header():
 	native.caption("游荡者   Lv.%d"%s.lv,52,6,140,39,18,GOLD)
 	native.caption("%d / %d"%[s.xp,60*s.lv],194,10,100,32,15,IVORY)
 	panel(207,44,74,3,"0e2129","0e2129",1)
+	var growth=Control.new()
+	growth.tooltip_text=g.Growth.summary(g)
+	put(growth,10,3,278,46)
 	if s.xp:panel(207,44,74.*s.xp/(60*s.lv),3,"ecc17e","ecc17e",1)
 	if s.stage in ["camp","report"]:
 		stock_line(500 if tab=="" and district!=4 else 515,11,[],62 if tab=="" and district!=4 else 81)
@@ -914,7 +970,7 @@ func camp():
 		button("‹ 返回营地总览",37,78,185,45,change_zone.bind(4),0,17).name="BackToCamp"
 	elif district==4 and tutorial.step<0:reset_control()
 	var y=748
-	tutorial.remember("manage",button("整备牌组    %d  /  %d"%[s.deck.size(),g.region().max],42,y,272,40,go.bind("deck"),0,17))
+	tutorial.remember("manage",button("整备牌组    %d 张"%s.deck.size(),42,y,272,40,go.bind("deck"),0,17))
 	button("行囊",318,y,106,40,go.bind("bag"),0,17)
 	button("居民",428,y,106,40,go.bind("crew"),0,17)
 	button("任务",538,y,106,40,diary.open,1 if s.clue or s.quest=="return" else 0,17)
@@ -1101,7 +1157,7 @@ func deck():
 			var tip="选择左侧要替换的牌" if swap_from>=0 else "点击加入牌组    ·    ⇄ 交换"
 			tx(tip,x+286,142,360,45,16,GOLD if swap_from>=0 else DIM,2)
 		else:
-			tx("最少 %d   ·   最多 %d"%[g.minimum(),g.region().max],x+345,142,306,45,16,DIM,2)
+			tx("至少 %d 张    ·    总数不限"%g.minimum(),x+345,142,306,45,16,DIM,2)
 		panel(x+18,188,644,1,"6b604e","6b604e",0)
 		var root=begin_scroll("compare_"+zone,x+10,194,664,510,ceili(found.size()/4.)*249+6)
 		var container=book
@@ -1154,7 +1210,10 @@ func deck():
 				rank.tooltip_text="消耗两张同名同品质的牌"
 				if ref=="deck/0":tutorial.remember("rank",rank)
 		book=root
-	for t in 4:tx("%s  %d / %d"%[g.TIERS[t],g.count_tier(t),g.limit(t)],57+t*163,720,158,34,16,C[t] if g.count_tier(t)<=g.limit(t) else RED)
+	for t in 4:
+		var count=g.count_tier(t)
+		var label="普通  %d"%count if not t else "%s  %d / %d"%[g.TIERS[t],count,g.limit(t)]
+		tx(label,57+t*163,720,158,34,16,C[t] if not t or count<=g.limit(t) else RED)
 	tx(g.restriction() if g.restriction() else "悬停放大卡牌    ·    点击在两侧移动",746,720,630,34,16,RED if g.restriction() else DIM,2)
 
 func study_cards():
@@ -1315,14 +1374,25 @@ func bench_header(index,perk):
 	action.disabled=not allowed
 	action.tooltip_text="解锁更复杂的兽印" if index==5 else "营地修复少用 1 石材，最低 1 石材"
 
+func cycle_imprints(area):
+	imprint_area=area
+	card_scroll.erase("monster")
+	inspect_power(0)
+
 func imprint():
 	var ids=g.imprints()
+	var areas=[""]
+	for key in ids:
+		var area=g.world.monster_cards[key].get("region","overgrowth")
+		if area not in areas:areas.append(area)
+	if imprint_area not in areas:imprint_area=""
+	if imprint_area:ids=ids.filter(func(key):return g.world.monster_cards[key].get("region","overgrowth")==imprint_area)
 	bench_header(5,"已辨认   %d 种力量"%ids.size())
 	if ids.is_empty():
 		panel(248,244,944,354,"10212cf1","97714b",16)
 		ornament(720,311,355)
 		tx("尚未辨认出兽印",326,349,788,56,28,GOLD,1)
-		tx("在密林里收集怪物掉落的材料，兽印便会显现。",316,420,808,45,19,IVORY,1)
+		tx("在远征中收集怪物掉落的材料，兽印便会显现。",316,420,808,45,19,IVORY,1)
 		ornament(720,524,355)
 		return
 	chosen=clampi(chosen,0,ids.size()-1)
@@ -1332,7 +1402,11 @@ func imprint():
 	var key=id+":"+str(tier)
 	var native=Native.new(self)
 	panel(78,184,373,535,"10212cf1","97714b")
-	var previous=begin_scroll("monster",88,198,350,504,ids.size()*59+6)
+	var pos=areas.find(imprint_area)
+	button("‹",92,195,47,41,cycle_imprints.bind(areas[pos-1]),0,23).disabled=areas.size()==1
+	button("›",389,195,47,41,cycle_imprints.bind(areas[(pos+1)%areas.size()]),0,23).disabled=areas.size()==1
+	tx(g.world.maps[imprint_area].title if imprint_area else "全部地图",144,193,240,45,20,GOLD,1)
+	var previous=begin_scroll("monster",88,245,350,459,ids.size()*59+6)
 	for i in ids.size():
 		var k=ids[i]+":0"
 		var def=g.world.monster_cards[ids[i]]
@@ -1341,7 +1415,8 @@ func imprint():
 		var tone={"wind":"89e7ed","poison":"b6df72"}.get(def.get("element",""),GOLD)
 		var line=panel(4,y,319,53,"34474b" if selected else "1b313e",GOLD if selected else "425769",9)
 		image(g.card_art(k),10,y+6,63,41)
-		tx(def.name,84,y+2,143,47,19,GOLD if selected else IVORY)
+		tx(def.name,84,y+1,144,29,18,GOLD if selected else IVORY)
+		tx(g.world.maps[def.get("region","overgrowth")].title,84,y+28,145,22,14,DIM)
 		tx(g.card(k).kind,224,y+3,62,45,15,tone,1)
 		if g.can_learn(ids[i]):tx("◆",286,y+3,31,44,15,TEAL,1)
 		var area=native.hit(def.name,4,y,319,53,inspect_power.bind(i))
@@ -1354,7 +1429,9 @@ func imprint():
 	piece.position=Vector2(675,462)
 	piece.scale=Vector2.ONE*.85
 	Motion.bind(native.hit(g.cname(key),540,264,270,389,func():pass,g.describe(key)),piece,1.055)
-	tx("普通牌由材料学习，升阶消耗两张同名同品质牌",452,674,449,44,16,DIM,1)
+	if data.has("boost"):
+		tx("升级后  ·  "+g.describe(key+"+").replace("\n","  "),456,654,443,72,16,TEAL,1,true)
+	else:tx("普通牌由材料学习，升阶消耗两张同名同品质牌",452,674,449,44,16,DIM,1)
 	panel(914,184,449,535,"10212cf1","97714b")
 	tx("学习材料",940,203,391,44,23,GOLD,1)
 	ornament(1138,259,316)
@@ -1410,7 +1487,7 @@ func repair():
 		tx(g.item_title(k),x+118,y+9,301,40,21,C[g.grade(k)])
 		tx(("出战" if data[1]==0 else "仓库")+"    "+g.label_wear(k),x+118,y+54,300,36,18,TEAL if g.uses(k) else RED)
 		var cost=g.camp_repair_cost(k)
-		button("修复 · %d 石材"%cost,x+438,y+28,185,51,act.bind("repair",data[1]*100+data[2]),1).disabled=s.metal<cost
+		button("修复 · %d 石材"%cost,x+438,y+28,185,51,act.bind("repair",["deck","stash"][data[1]]+"/"+str(data[2])),1).disabled=s.metal<cost
 	book=saved
 func select_bag(i):
 	swap_from=i if i!=swap_from else -1

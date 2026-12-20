@@ -1,0 +1,9 @@
+[gd_resource type="AtlasTexture" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://SpireFrontier/demo/art/wildlife/ruins7.png" id="1"]
+
+[resource]
+atlas = ExtResource("1")
+region = Rect2(353, 443, 369, 223)
+margin = Rect2(7, 29, 15, 59)
+filter_clip = true

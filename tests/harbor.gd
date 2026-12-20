@@ -73,7 +73,7 @@ func _initialize():
 				check(g.my().hp==1 and g.s.floor[0].get_slice(":",0) in g.local_relic_pool(event.biome),"local relic")
 				g.act("pass")
 			else:check(g.my().hp==9 and g.s.stage=="map","leave safely")
-	check(dock.relics.size()==30 and dock.potions.size()==12,"items")
+	check(dock.relics.size()==42 and dock.potions.size()==12,"items")
 	var used={}
 	for cat in ["relic","potion"]:
 		for id in dock[cat+"s"]:
@@ -113,5 +113,5 @@ func _initialize():
 	var hp=g.s.enemy.hp
 	g.strike(h,5,3)
 	check(hp-g.s.enemy.hp==9 and not h.has("blind"),"3 hit reduction")
-	print("HARBOR_DONE seeds=64 encounters=",keys.size()," materials=",drops.size()," blueprints=42 failures=",failures)
+	print("HARBOR_DONE seeds=64 encounters=",keys.size()," materials=",drops.size()," recipes=",dock.relics.size()+12," failures=",failures)
 	quit(int(failures>0))

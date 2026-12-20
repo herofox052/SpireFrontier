@@ -38,14 +38,14 @@ func _initialize():
 	g.fresh()
 	check(g.act("launch"),"launch")
 	g.s.stage="loot"
-	g.s.deck.append("Malaise:0!hearth~2@18+")
+	g.s.deck.append("Malaise:0!hearth~2@22+")
 	g.s.departure.append("Malaise:0!hearth~2+")
 	g.s.floor=["Corruption:1"]
 	g.s.offers=[["Cascade:3","Mirage:2","PommelStrike:0"]]
 	g.s.bag.append("Dominate:3~4+")
 	for pass_num in 2:
 		check(g.restore(JSON.stringify(g.s)),"field restore "+str(pass_num))
-		check(g.s.deck.back()=="Malaise:2!hearth~2@18+" and g.s.departure.back()=="Malaise:2!hearth~2+","deck indices")
+		check(g.s.deck.back()=="Malaise:2!hearth~2@22+" and g.s.departure.back()=="Malaise:2!hearth~2+","deck indices")
 		check(g.s.floor==["Corruption:3"] and g.s.bag.back()=="Dominate:2~4+","loot")
 		check(g.s.offers==[["Cascade:2","Mirage:1","PommelStrike:0"]],"rewards")
 	var player=g.migrate_tiers({"mods":{"Malaise:0#17":3},"hand":["Malaise:0#17+"]})

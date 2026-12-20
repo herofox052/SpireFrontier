@@ -66,6 +66,10 @@ func attach(view):
 		if extra:
 			v.ornament(483,427,694)
 			v.tx(("遗物收藏" if base else "背包遗物") if relics else "药水储备",128,442,260,39,19,v.GOLD)
+			if relics and base:
+				var caps=[]
+				for t in range(1,4):caps.append("%s %d/%d"%[g.TIERS[t],g.worn_count(t),g.Growth.relics(s.lv,t)])
+				v.tx("    ".join(caps),322,442,403,39,16,v.TEAL,1)
 			var stock=s.bag.filter(g.is_relic) if not base else s.vault if relics else s.bottles
 			v.tx("%d 件"%stock.size(),650,442,182,39,17,v.DIM,2)
 			section("spares" if not base else "vault" if relics else "bottles",stock,492,166,8,0)

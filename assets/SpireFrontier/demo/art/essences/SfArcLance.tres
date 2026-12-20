@@ -1,0 +1,9 @@
+[gd_resource type="AtlasTexture" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://SpireFrontier/demo/art/wildlife/factory4.png" id="1"]
+
+[resource]
+atlas = ExtResource("1")
+region = Rect2(325, 737, 364, 330)
+margin = Rect2(51, 6, 103, 13)
+filter_clip = true

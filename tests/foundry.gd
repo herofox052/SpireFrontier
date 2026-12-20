@@ -77,7 +77,7 @@ func exercise(code):
 				check(g.my().hp==1 and g.s.floor[0].get_slice(":",0) in g.world.local_pools[event.biome],"local relic")
 				g.act("pass")
 			else:check(g.my().hp==9 and g.s.stage=="map","leave safely")
-	check(dock.relics.size()==(27 if code=="factory" else 30) and dock.potions.size()==12,"items")
+	check(dock.relics.size()==(37 if code=="factory" else 41) and dock.potions.size()==12,"items")
 	var used={}
 	for cat in ["relic","potion"]:
 		for id in dock[cat+"s"]:

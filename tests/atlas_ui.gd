@@ -135,7 +135,7 @@ func test():
 	for item in m.relics+m.potions:
 		if item in g.world.active:continue
 		var path="relic" if item in m.relics else "potion"
-		verify(ResourceLoader.exists("res://images/atlases/"+path+"_atlas.sprites/"+item+".tres"),"item art "+item)
+		verify(ui.texture("res://images/atlases/"+path+"_atlas.sprites/"+item+".tres") is Texture2D,"item art "+item)
 	g.s.stage="event"
 	g.s.event_id=19
 	ui.render()

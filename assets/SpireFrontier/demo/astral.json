@@ -4,14 +4,6 @@
       "title": "星界坟场",
       "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
       "back": "res://SpireFrontier/demo/art/astral_field.png",
-      "min": 15,
-      "max": 20,
-      "limit": [
-        20,
-        4,
-        2,
-        1
-      ],
       "nodes": [],
       "edges": [],
       "pools": {
@@ -81,12 +73,12 @@
         "happy_flower",
         "gorget",
         "power_cell",
-        "radiant_pearl",
+        "lunar_pastry",
         "regalite",
         "shuriken",
         "stone_calendar",
         "the_abacus",
-        "diamond_diadem",
+        "sturdy_clamp",
         "kunai",
         "ornamental_fan",
         "meteor_glass",
@@ -1045,12 +1037,12 @@
         ],
         "光元素圣所": [
           "happy_flower",
-          "radiant_pearl",
+          "lunar_pastry",
           "power_cell"
         ],
         "星神陨落处": [
           "galactic_dust",
-          "diamond_diadem",
+          "sturdy_clamp",
           "regalite"
         ],
         "先子星古舰队覆没之地": [
@@ -1064,7 +1056,7 @@
           "kunai"
         ],
         "眺望星海之桥": [
-          "radiant_pearl",
+          "lunar_pastry",
           "kunai",
           "ornamental_fan"
         ]
@@ -1750,7 +1742,7 @@
         "parts": 1,
         "sun_core": 1
       },
-      "radiant_pearl": {
+      "lunar_pastry": {
         "spirit_heart": 1,
         "sun_core": 1
       },
@@ -1770,7 +1762,7 @@
         "fleet_tag": 1,
         "parts": 1
       },
-      "diamond_diadem": {
+      "sturdy_clamp": {
         "attendant_seal": 1,
         "star_iron": 1
       },
@@ -1856,12 +1848,12 @@
       "happy_flower": "sun_core",
       "gorget": "star_iron",
       "power_cell": "black_box",
-      "radiant_pearl": "divine_vial",
+      "lunar_pastry": "divine_vial",
       "regalite": "living_star",
       "shuriken": "hammer_chip",
       "stone_calendar": "divine_vial",
       "the_abacus": "black_box",
-      "diamond_diadem": "spirit_heart",
+      "sturdy_clamp": "spirit_heart",
       "kunai": "hammer_chip",
       "ornamental_fan": "spent_lamp"
     },
@@ -1981,9 +1973,9 @@
         5
       ]
     ],
-    "radiant_pearl": [
-      "发光珍珠",
-      "开战时将{n}张冷光加入手牌。",
+    "lunar_pastry": [
+      "月亮糕点",
+      "回合结束时获得{n}颗蓝星。",
       [
         1,
         2,
@@ -2031,14 +2023,14 @@
         18
       ]
     ],
-    "diamond_diadem": [
-      "钻石头冠",
-      "战斗开始获得{n}点格挡，进入第2回合时保留格挡。",
+    "sturdy_clamp": [
+      "坚固钳子",
+      "最多保留{n}点格挡到下回合。",
       [
-        20,
-        26,
-        33,
-        42
+        10,
+        14,
+        19,
+        25
       ]
     ],
     "kunai": [
@@ -2129,12 +2121,12 @@
     "happy_flower": "每3回合获得{n}点能量。",
     "gorget": "战斗开始时获得{n}层覆甲。",
     "power_cell": "开战时将抽牌堆中{n}张0费牌放入手中。",
-    "radiant_pearl": "开战时将{n}张冷光加入手牌。",
+    "lunar_pastry": "回合结束时获得{n}颗蓝星。",
     "regalite": "每回合首次生成牌时获得{n}点格挡。",
     "shuriken": "每回合每打出3张攻击牌获得{n}点力量。",
     "stone_calendar": "第7回合结束时对所有敌人造成{n}点伤害。",
     "the_abacus": "每次洗牌获得{n}点格挡。",
-    "diamond_diadem": "战斗开始获得{n}点格挡，进入第2回合时保留格挡。",
+    "sturdy_clamp": "最多保留{n}点格挡到下回合。",
     "kunai": "每回合每打出3张攻击牌获得{n}点敏捷。",
     "ornamental_fan": "每回合每打出3张攻击牌获得{n}点格挡。",
     "star_potion": "获得{n}点蓝星。",

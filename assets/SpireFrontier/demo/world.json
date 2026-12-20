@@ -4,14 +4,6 @@
       "title": "密林",
       "paper": "res://images/packed/map/map_bgs/overgrowth/map_middle_overgrowth.png",
       "back": "res://images/rooms/overgrowth/overgrowth_00.png",
-      "min": 15,
-      "max": 20,
-      "limit": [
-        20,
-        4,
-        2,
-        1
-      ],
       "nodes": [
         [
           "南岸渡口",
@@ -256,7 +248,25 @@
         "blood_vial",
         "strawberry",
         "lantern",
-        "bag_of_marbles"
+        "bag_of_marbles",
+        "ink_lotus",
+        "ink_mask",
+        "ink_shell",
+        "seed_heart",
+        "thorn_coil",
+        "bark_gate",
+        "bone_fang",
+        "bone_drum",
+        "bone_horn",
+        "grove_lamp",
+        "grove_crown",
+        "grove_bow",
+        "gale_rotor",
+        "gale_conch",
+        "gale_boot",
+        "bog_sting",
+        "bog_cap",
+        "bog_spider"
       ],
       "potions": [
         "blood_potion",
@@ -1876,7 +1886,25 @@
       "blood_vial": "venom",
       "lantern": "wind",
       "bag_of_marbles": "parts",
-      "strawberry": "spores"
+      "strawberry": "spores",
+      "ink_lotus": "skin",
+      "ink_mask": "spirit",
+      "ink_shell": "ink",
+      "seed_heart": "branch",
+      "thorn_coil": "venom",
+      "bark_gate": "shale",
+      "bone_fang": "bone",
+      "bone_drum": "weapon",
+      "bone_horn": "mawler_tooth",
+      "grove_lamp": "branch",
+      "grove_crown": "vine",
+      "grove_bow": "wind",
+      "gale_rotor": "shale",
+      "gale_conch": "spirit",
+      "gale_boot": "parts",
+      "bog_sting": "spores",
+      "bog_cap": "spores",
+      "bog_spider": "venom"
     },
     "relic": {
       "anchor": {
@@ -1910,6 +1938,78 @@
       "strawberry": {
         "sap": 2,
         "fungus": 1
+      },
+      "ink_lotus": {
+        "ink": 1,
+        "sap": 1
+      },
+      "ink_mask": {
+        "ink": 1,
+        "token": 1
+      },
+      "ink_shell": {
+        "slime": 1,
+        "beetle_shell": 1
+      },
+      "seed_heart": {
+        "sap": 1,
+        "vine": 1
+      },
+      "thorn_coil": {
+        "vine": 1,
+        "fang": 1
+      },
+      "bark_gate": {
+        "branch": 1,
+        "beetle_shell": 1
+      },
+      "bone_fang": {
+        "mawler_tooth": 1,
+        "nibbit_tooth": 1
+      },
+      "bone_drum": {
+        "bone": 1,
+        "skin": 1
+      },
+      "bone_horn": {
+        "bone": 1,
+        "wind": 1
+      },
+      "grove_lamp": {
+        "spirit": 1,
+        "sap": 1
+      },
+      "grove_crown": {
+        "branch": 1,
+        "spirit": 1
+      },
+      "grove_bow": {
+        "branch": 1,
+        "weapon": 1
+      },
+      "gale_rotor": {
+        "wind": 1,
+        "parts": 1
+      },
+      "gale_conch": {
+        "wind": 1,
+        "beetle_shell": 1
+      },
+      "gale_boot": {
+        "wind": 1,
+        "skin": 1
+      },
+      "bog_sting": {
+        "fang": 1,
+        "venom": 1
+      },
+      "bog_cap": {
+        "fungus": 1,
+        "venom": 1
+      },
+      "bog_spider": {
+        "parasite": 1,
+        "insect_tissue": 1
       }
     },
     "potion": {

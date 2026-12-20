@@ -24,6 +24,9 @@ func test():
 		for key in m[cat+"s"].slice(0,12):
 			check(ui.texture("res://images/atlases/"+cat+"_atlas.sprites/"+key+".tres") is Texture2D,"original "+key)
 	for id in m.relics.slice(12):
+		if not id in g.world.active:
+			check(ui.texture("res://images/atlases/relic_atlas.sprites/"+id+".tres") is Texture2D,"native "+id)
+			continue
 		ui.gear_ui.icon(id+":2",12,12,64)
 	for tex in ["waste_biomes","waste_field","waste_relics"]:
 		check(ui.texture("res://SpireFrontier/demo/art/"+tex+".png") is Texture2D,tex)

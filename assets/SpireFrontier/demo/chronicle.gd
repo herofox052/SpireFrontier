@@ -32,9 +32,13 @@ const TIDES={
 	"very_hot_cocoa":["烫嘴可可",3,"第一回合额外获得 4 点能量。",0,6,10,16,{"energy":16,"ore":20,"ember_plume":3},{"ember_plume":8,"fuel":5}],
 	"toasty_mittens":["烘焙手套",3,"每回合消耗手牌中的一张牌，获得 1 点力量。",0,18,22,28,{"energy":16,"ore":20,"lizard_skin":3},{"lizard_skin":8,"fire_core":5}],
 	"sand_castle":["沙堡",3,"拾起时随机升级 6 张可升级的牌。",0,6,10,16,{"energy":16,"ore":20,"star_slag":3},{"star_slag":8,"stardust":5}],
-	"prismatic_gem":["棱彩宝石",3,"能量上限 +1，野外随机卡牌奖励可来自其他职业。",0,18,22,28,{"energy":16,"ore":20,"sun_core":3},{"sun_core":8,"star_iron":5}]
+	"prismatic_gem":["棱彩宝石",3,"能量上限 +1，野外随机卡牌奖励可来自其他职业。",0,18,22,28,{"energy":16,"ore":20,"sun_core":3},{"sun_core":8,"star_iron":5}],
+	"diamond_diadem":["钻石头冠",3,"开战获得20点格挡，第2回合开始时保留格挡。",0,12,16,22,{"ore":16,"energy":12,"attendant_seal":2},{"attendant_seal":4,"star_iron":5,"spirit_heart":2}],
+	"radiant_pearl":["发光珍珠",3,"战斗开始时获得一张冷光。",0,12,16,22,{"essence":12,"ore":10,"pearl":2},{"pearl":5,"sun_core":3,"spirit_heart":2}],
+	"throwing_axe":["投斧",3,"战斗中打出的第一张牌额外打出一次。",0,12,16,22,{"ore":16,"energy":12,"lion_jaw":2},{"lion_jaw":5,"weapon":6,"scope":2}],
+	"spiked_gauntlets":["带刺手甲",3,"每回合额外获得1点能量，能力牌费用增加1。",0,14,18,24,{"ore":18,"energy":16,"shield_plate":2},{"sand_fang":6,"shield_plate":5,"lion_jaw":2}]
 }
-const PATRON={"runic_pyramid":"达弗","snecko_eye":"达弗","brilliant_scarf":"诺奴佩普","blessed_antler":"诺奴佩普","music_box":"瓦库","jeweled_mask":"瓦库","sai":"坦克斯","crossbow":"坦克斯","paels_blood":"佩尔","paels_flesh":"佩尔","very_hot_cocoa":"特兹卡塔拉","toasty_mittens":"特兹卡塔拉","sand_castle":"欧洛巴斯","prismatic_gem":"欧洛巴斯"}
+const PATRON={"diamond_diadem":"欧洛巴斯","radiant_pearl":"诺奴佩普","throwing_axe":"坦克斯","spiked_gauntlets":"坦克斯","runic_pyramid":"达弗","snecko_eye":"达弗","brilliant_scarf":"诺奴佩普","blessed_antler":"诺奴佩普","music_box":"瓦库","jeweled_mask":"瓦库","sai":"坦克斯","crossbow":"坦克斯","paels_blood":"佩尔","paels_flesh":"佩尔","very_hot_cocoa":"特兹卡塔拉","toasty_mittens":"特兹卡塔拉","sand_castle":"欧洛巴斯","prismatic_gem":"欧洛巴斯"}
 const COOK="特兹卡塔拉"
 const WITCH="瓦库"
 const EYE="欧洛巴斯"
@@ -83,15 +87,18 @@ static func capacity(s,k):return mini(7,3+int(level(s,k)/3))
 static func box_size(s):return int(level(s,N)>=1)+int(level(s,N)>=7)
 static func strength(s):return 1+int(level(s,I)/4)
 static func tide_key(id):return id+":"+str(TIDES[id][1])
+const Journey=preload("res://SpireFrontier/demo/journey.gd")
+const Growth=preload("res://SpireFrontier/demo/advancement.gd")
 static func bonus(s,tag):
-	var n=strength(s) if s.get("charm",false) and tag=="力量" else 0
+	var n=Journey.boost(s,tag)
+	if s.get("charm",false) and tag=="力量":n+=strength(s)
 	for row in [RECIPES.get(s.get("meal","")),PACTS.get(s.get("hex",""))]:
 		if row and row[2]==tag:n+=row[3]
 	var rank=level(s,"坦克斯")
 	match tag:
-		"力量":n+=int(rank>=4)+int(rank>=20)
+		"力量":n+=Growth.strength(s.lv)+int(rank>=4)+int(rank>=20)
 		"敏捷":n+=int(rank>=9)+int(rank>=25)
-		"初始格挡":n+=3*int(rank/7)+2*int(level(s,"铁匠·烬锤")/6)
+		"初始格挡":n+=Growth.guard(s.lv)+3*int(rank/7)+2*int(level(s,"铁匠·烬锤")/6)
 		"背包":n+=int(level(s,"巡林人·萨因")/5)
 		"战后回血":n+=int(level(s,"药师·芦苇")/9)
 	return n
@@ -303,6 +310,7 @@ static func gain(g,k,value,skip=""):
 		s[g.world.materials[gift.stock].stock]+=gift.amount
 		if gift.has("plan"):s.plans.append(gift.plan)
 	if level(s,k)>prev:
+		g.advances.append([k,prev,level(s,k)])
 		g.remember_materials()
 		draw(g,k,false,skip)
 	return k+"声望 +"+str(s.rep[k]-start)+("   ·   升至 %d 级"%level(s,k) if level(s,k)>prev else "")
@@ -607,7 +615,7 @@ static func restore(g):
 		if not s.has(f):return false
 	if not s.get("loan_upgrades",[]) is Array or not s.get("rest_hp",0) is int:return false
 	if s.stage in ["camp","report"] and (s.get("loan","") or s.get("rest_hp",0) or s.get("loan_upgrades",[])):return false
-	if s.get("rest_hp",0)<0 or s.get("loan_upgrades",[]).size()>6:return false
+	if s.get("rest_hp",0)<0 or s.get("loan_upgrades",[]).size()>s.get("departure",[]).size():return false
 	for i in s.get("loan_upgrades",[]):
 		if not i is int or i<0 or i>=s.get("departure",[]).size():return false
 	if not s.get("loan","") is String:return false

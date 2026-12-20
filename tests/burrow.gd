@@ -71,7 +71,7 @@ func exercise(code):
 				check(g.my().hp==1 and g.s.floor[0].get_slice(":",0) in g.world.local_pools[event.biome],"local relic")
 				g.act("pass")
 			else:check(g.my().hp==9 and g.s.stage=="map","leave safely")
-	check(dock.relics.size()==30 and dock.potions.size()==12,"items")
+	check(dock.relics.size()==41 and dock.potions.size()==12,"items")
 	var used={}
 	for cat in ["relic","potion"]:
 		for id in dock[cat+"s"]:
@@ -95,7 +95,7 @@ func exercise(code):
 				key=next
 			for mat in g.recipe_cost(key):used[mat]=true
 			check("{n}" not in g.describe(key) and g.restore(JSON.stringify(g.s)),"save "+key)
-	print(code," seeds=64 encounters=",keys.size()," drops=",drops.size()," blueprints=42 failures=",failures)
+	print(code," seeds=64 encounters=",keys.size()," drops=",drops.size()," recipes=",dock.relics.size()+12," failures=",failures)
 	if code=="hive":
 		g.fresh()
 		g.s.map=code

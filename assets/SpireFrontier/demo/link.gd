@@ -268,7 +268,7 @@ func prepare():
 	trace_step("request ready="+str(not ready)+" seq="+str(ready_seq))
 	inform("等待队长确认…")
 	send_obj({"t":"ready","seq":ready_seq,"on":not ready,"deck":game.s.deck,"potions":game.s.potions,"relics":game.s.relics,
-		"chronicle":game.Chronicle.pack(game.s),"vault":game.s.vault,"invite":game.s.invite,"clue":game.s.clue,"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"fed":game.s.get("fed",0),"armor":game.s.armor})
+		"chronicle":game.Chronicle.pack(game.s),"vault":game.s.vault,"invite":game.s.invite,"clue":game.s.clue,"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"xp":game.s.xp,"fed":game.s.get("fed",0),"armor":game.s.armor})
 
 func receive_loadout(d,c):
 	c.ready=false
@@ -284,7 +284,7 @@ func receive_loadout(d,c):
 	m.s.map=game.s.map
 	m.s.stash=[]
 	for tag in ["deck","relics","potions","crew"]:
-		if not d.get(tag) is Array or d[tag].size()>64:return false
+		if not d.get(tag) is Array or (tag in ["crew","relics"] and d[tag].size()>64):return false
 		for k in d[tag]:
 			if not k is String:return false
 			match tag:
@@ -313,7 +313,10 @@ func receive_loadout(d,c):
 	m.s.armor=clampi(int(d.armor),0,8)
 	m.s.fed=clampi(int(str(d.get("fed",0))),0,10000)
 	for mat in m.world.materials.values():m.s[mat.stock]=0
-	m.s.xp=0
+	# The host settles the guest's new level before applying returning gear caps.
+	if not str(d.get("xp",0)).is_valid_int():return false
+	m.s.xp=int(d.get("xp",0))
+	if m.s.xp<0 or m.s.xp>=60*m.s.lv:return false
 	m.s.wins=0
 	if m.launch_issue()!="":return false
 	c.player=m
@@ -324,7 +327,8 @@ func receive_state(d):
 	var incoming_state=game.integers(d.s)
 	if not incoming_state.get("stage") in ["battle","map","loot","report","rescue","event","camp"]:return
 	if not running:
-		if incoming_state.stage!="map" or not ready:
+		var opening_offer=incoming_state.stage=="loot" and incoming_state.get("pos",-1)==0 and not incoming_state.get("offers",[]).is_empty()
+		if (incoming_state.stage!="map" and not opening_offer) or not ready:
 			disconnect_peer("未能同步出发状态，请返回营地重新组队")
 			return
 		running=true
@@ -335,11 +339,8 @@ func receive_state(d):
 	if old.has("receipt") and old.get("battle_key")==incoming_state.get("battle_key"):
 		incoming_state.receipt=old.receipt
 	if old.stage!="report" and incoming_state.stage=="report":
-		for key in game.stock_keys()+["xp","wins"]:incoming_state[key]+=old[key]
+		for key in game.stock_keys()+["wins"]:incoming_state[key]+=old[key]
 		incoming_state.stash=old.stash+incoming_state.stash
-		while incoming_state.xp>=60*incoming_state.lv:
-			incoming_state.xp-=60*incoming_state.lv
-			incoming_state.lv+=1
 	else:
 		for key in game.stock_keys()+["xp","wins","stash","lv"]:incoming_state[key]=old[key]
 	# The guest keeps a personal bestiary. Never reveal a teammate's sightings.
@@ -365,6 +366,7 @@ func receive_state(d):
 	if incoming_state.serial!=old.serial:pending=0
 	if not incoming_state.has("assist") and not incoming_state.has("reinforcement"):clear_link()
 	game.s=incoming_state
+	if old.stage!="report" and incoming_state.stage=="report":game.notify_levels(old.lv)
 	if awaiting_map:
 		awaiting_map=false
 		trace_step("map applied seat="+str(me))
@@ -639,7 +641,7 @@ func decode(d,src=0):
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
 				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
 				steam("mismatch")
-				disconnect_peer("版本或数据不同，请双方安装完整的 v0.32.0 并重启游戏")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.33.0 并重启游戏")
 				return
 			me=int(d.slot)
 			trace_step("hello matched seat="+str(me))

@@ -122,6 +122,9 @@ func test():
 	click(Vector2(1180,650))
 	await process_frame
 	verify(g.s.tales[a.N]==1 and ui.diary.closing,"hand in")
+	verify(ui.book.has_node("LevelRewards") and g.advances[0][0]==a.N,"reputation receipt")
+	await snap("rank_rewards")
+	ui.accept_advances()
 	await snap("turnin")
 	ui.diary.done()
 	verify(ui.diary.entry_list().has(a.N) and not ui.diary.entry_list().has("past/"+a.N+"/0"),"hide finished chapters by default")
@@ -143,22 +146,22 @@ func test():
 	verify(ui.tab=="journal" and ui.diary.person==a.N and ui.diary.section==3,"rewards entry")
 	ui.diary.page(1)
 	for key in g.stock_keys():g.s[key]=100
-	g.s.deck[6]="WanderStrike:1~i"
+	g.s.deck[8]="WanderStrike:1~i"
 	ui.render()
 	await create_timer(.35).timeout
 	click(Vector2(1207,374))
 	await create_timer(.50).timeout
 	await snap("talisman")
-	verify(titles()==["打击+","防御+"] and g.s.deck[6]=="WanderStrike:1~i+" and g.s.deck[13]=="WanderDefend:0~i+","mixed tiers when purchased")
+	verify(titles()==["打击+","防御+"] and g.s.deck[8]=="WanderStrike:1~i+" and g.s.deck[17]=="WanderDefend:0~i+","mixed tiers when purchased")
 	await create_timer(1.25).timeout
 	verify(not is_instance_valid(ui.reveal),"auto dismiss")
-	for i in 7:g.s.deck[i]=g.upgrade(g.s.deck[i])
+	for i in 9:g.s.deck[i]=g.upgrade(g.s.deck[i])
 	ui.act("tide_forge","neows_talisman")
 	await create_timer(.75).timeout
 	verify(titles()==["防御+"],"only the remaining card")
 	ui.reveal.dismiss()
 	await process_frame
-	for i in range(7,14):g.s.deck[i]=g.upgrade(g.s.deck[i])
+	for i in range(9,18):g.s.deck[i]=g.upgrade(g.s.deck[i])
 	ui.act("tide_buy","neows_talisman")
 	verify(not is_instance_valid(ui.reveal),"no phantom pair")
 	ui.open_work(1)
@@ -167,7 +170,7 @@ func test():
 	ui.go("deck")
 	await create_timer(.28).timeout
 	var plus=ui.book.find_children("*","Button",true,false).filter(func(b):return b.text=="升级")
-	verify(plus.size()==18 and not plus[0].disabled and plus[-1].disabled and "刻印台 3 级" in plus[-1].tooltip_text,"deck gates and tooltip")
+	verify(plus.size()==22 and not plus[0].disabled and plus[-1].disabled and "刻印台 3 级" in plus[-1].tooltip_text,"deck gates and tooltip")
 	plus[0].pressed.emit()
 	await create_timer(.75).timeout
 	verify(titles()==["打击+"],"workshop reveal")
@@ -239,6 +242,23 @@ func test():
 		var visible=PackedStringArray(ui.book.find_children("*","Label",true,false).map(func(item):return item.text))
 		for j in [1,2]:
 			verify((route[j].prompt in " ".join(visible))==(j==step),"only current lead shown")
+	g.fresh()
+	g.s.lv=5
+	g.notify_levels(1)
+	a.gain(g,a.N,32)
+	ui.go("deck")
+	await process_frame
+	verify(g.advances.size()==2 and ui.book.has_node("LevelRewards"),"combined unlock receipt")
+	ui.accept_advances()
+	verify(g.advances.is_empty() and not ui.book.has_node("LevelRewards"),"receipt dismissed")
+	for id in g.world.journey:
+		verify(ui.texture("res://images/atlases/relic_atlas.sprites/"+id+".tres") is Texture2D,"native icon "+id)
+	for key in g.stock_keys():g.s[key]=200
+	g.s.bench[5]=4
+	ui.open_work(5)
+	ui.cycle_imprints("factory")
+	await process_frame
+	verify(ui.imprint_area=="factory" and ui.chosen==0,"regional imprint tab")
 	print("CHRONICLE_UI_DONE failures=",errors)
 	fixture.release()
 	quit(int(errors>0))

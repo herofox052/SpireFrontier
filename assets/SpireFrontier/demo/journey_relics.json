@@ -1,0 +1,2196 @@
+{
+  "burning_blood": {
+    "name": "燃烧之血",
+    "map": "overgrowth",
+    "recipe": {
+      "bone": 1,
+      "weapon": 1
+    },
+    "text": "战斗胜利后恢复{n}点生命。",
+    "route": "win",
+    "power": [
+      6,
+      9,
+      13,
+      18
+    ],
+    "catalyst": "sap",
+    "zone": "兽骨荒野"
+  },
+  "black_blood": {
+    "name": "黑暗之血",
+    "map": "overgrowth",
+    "recipe": {
+      "mawler_tooth": 1,
+      "venom": 1
+    },
+    "text": "战斗胜利后恢复{n}点生命。",
+    "route": "win",
+    "power": [
+      12,
+      15,
+      19,
+      24
+    ],
+    "catalyst": "rite"
+  },
+  "ring_of_the_snake": {
+    "name": "蛇之戒指",
+    "map": "overgrowth",
+    "recipe": {
+      "fang": 1,
+      "skin": 1
+    },
+    "text": "首回合多抽{n}张牌。",
+    "scale": [
+      "Cards"
+    ],
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "venom",
+    "zone": "毒瘴灌木林"
+  },
+  "ring_of_the_drake": {
+    "name": "长蛇戒指",
+    "map": "overgrowth",
+    "recipe": {
+      "skin": 1,
+      "mawler_tooth": 1
+    },
+    "text": "前3回合各多抽{n}张牌。",
+    "scale": [
+      "Cards"
+    ],
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "venom"
+  },
+  "big_mushroom": {
+    "name": "大蘑菇",
+    "map": "overgrowth",
+    "recipe": {
+      "fungus": 1,
+      "spores": 1
+    },
+    "text": "出发时本次远征生命上限增加{n}，每场战斗首回合少抽2张。",
+    "route": "start",
+    "power": [
+      20,
+      25,
+      31,
+      40
+    ],
+    "catalyst": "parasite",
+    "zone": "蔓生林地"
+  },
+  "fragrant_mushroom": {
+    "name": "芳香蘑菇",
+    "map": "overgrowth",
+    "recipe": {
+      "fungus": 1,
+      "sap": 1
+    },
+    "text": "出发时失去15点生命，本次远征随机升级{n}张牌。",
+    "route": "start",
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "spores",
+    "zone": "墨灵沼泽"
+  },
+  "mango": {
+    "name": "芒果",
+    "map": "overgrowth",
+    "recipe": {
+      "sap": 1,
+      "branch": 1
+    },
+    "text": "出发时本次远征生命上限增加{n}。",
+    "route": "start",
+    "power": [
+      14,
+      18,
+      23,
+      29
+    ],
+    "catalyst": "vine",
+    "zone": ""
+  },
+  "pear": {
+    "name": "梨子",
+    "map": "overgrowth",
+    "recipe": {
+      "branch": 1,
+      "vine": 1
+    },
+    "text": "出发时本次远征生命上限增加{n}。",
+    "route": "start",
+    "power": [
+      10,
+      13,
+      17,
+      22
+    ],
+    "catalyst": "sap",
+    "zone": "精灵之森"
+  },
+  "war_paint": {
+    "name": "战纹涂料",
+    "map": "overgrowth",
+    "recipe": {
+      "ink": 1,
+      "rite": 1
+    },
+    "text": "出发时随机升级{n}张技能牌，持续本次远征。",
+    "route": "start",
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "venom",
+    "zone": ""
+  },
+  "whetstone": {
+    "name": "磨刀石",
+    "map": "overgrowth",
+    "recipe": {
+      "shale": 1,
+      "weapon": 1
+    },
+    "text": "出发时随机升级{n}张攻击牌，持续本次远征。",
+    "route": "start",
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "fang",
+    "zone": "兽骨荒野"
+  },
+  "red_mask": {
+    "name": "红面具",
+    "map": "overgrowth",
+    "recipe": {
+      "token": 1,
+      "rite": 1
+    },
+    "text": "战斗开始时对所有敌人施加{n}层虚弱。",
+    "scale": [
+      "WeakPower"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "ink",
+    "zone": "墨灵沼泽"
+  },
+  "ninja_scroll": {
+    "name": "忍术卷轴",
+    "map": "overgrowth",
+    "recipe": {
+      "weapon": 1,
+      "fang": 1
+    },
+    "text": "起手获得{n}张小刀。",
+    "scale": [
+      "Shivs"
+    ],
+    "power": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "catalyst": "token",
+    "zone": "毒瘴灌木林"
+  },
+  "daughter_of_the_wind": {
+    "name": "风的女儿",
+    "map": "overgrowth",
+    "recipe": {
+      "wind": 1,
+      "spirit": 1
+    },
+    "text": "每打出一张攻击牌，获得{n}点格挡。",
+    "scale": [
+      "Block"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "branch",
+    "zone": "风元素圣所"
+  },
+  "paper_phrog": {
+    "name": "纸蛙",
+    "map": "overgrowth",
+    "recipe": {
+      "slime": 1,
+      "vine": 1
+    },
+    "text": "易伤使敌人受到的伤害提高75%。",
+    "zone": "精灵之森",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "skin"
+  },
+  "white_beast_statue": {
+    "name": "白兽雕像",
+    "map": "overgrowth",
+    "recipe": {
+      "bone": 1,
+      "shale": 1
+    },
+    "text": "每次战斗胜利额外掉落一瓶当地药水。",
+    "route": "win",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "spirit"
+  },
+  "dream_catcher": {
+    "name": "捕梦网",
+    "map": "overgrowth",
+    "recipe": {
+      "vine": 1,
+      "spirit": 1
+    },
+    "text": "营火休息时可额外选择一次卡牌奖励。",
+    "route": "rest",
+    "zone": "蔓生林地",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "wind"
+  },
+  "fake_lees_waffle": {
+    "name": "李家华夫饼？？？",
+    "map": "underdocks",
+    "recipe": {
+      "fog_dew": 1,
+      "jiao_meat": 1
+    },
+    "text": "出发时回复生命上限的{n}%，在出发失血后结算。",
+    "route": "start",
+    "power": [
+      10,
+      15,
+      20,
+      30
+    ],
+    "catalyst": "clam_shell",
+    "zone": ""
+  },
+  "potion_belt": {
+    "name": "药水腰带",
+    "map": "underdocks",
+    "recipe": {
+      "sail_mucus": 1,
+      "kelp": 1
+    },
+    "text": "出发时背包容量增加{n}，持续至本次远征结束。",
+    "route": "bag",
+    "power": [
+      2,
+      3,
+      4,
+      6
+    ],
+    "catalyst": "broken_hook",
+    "zone": ""
+  },
+  "bath_towel": {
+    "name": "浴巾",
+    "map": "underdocks",
+    "recipe": {
+      "kelp": 1,
+      "gills": 1
+    },
+    "text": "战斗开始时恢复{n}点生命。",
+    "scale": [
+      "Heal"
+    ],
+    "power": [
+      8,
+      10,
+      13,
+      17
+    ],
+    "catalyst": "fog_dew",
+    "zone": "水元素圣所"
+  },
+  "bath_robes": {
+    "name": "浴袍",
+    "map": "underdocks",
+    "recipe": {
+      "fog_dew": 1,
+      "kelp": 1
+    },
+    "text": "本次远征首次首领战开始前回满生命。",
+    "route": "boss",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "sea_soul"
+  },
+  "fake_anchor": {
+    "name": "锚？？？",
+    "map": "underdocks",
+    "recipe": {
+      "keel": 1,
+      "piston": 1
+    },
+    "text": "战斗开始时获得{n}点格挡。",
+    "scale": [
+      "Block"
+    ],
+    "power": [
+      4,
+      6,
+      9,
+      12
+    ],
+    "catalyst": "broken_hook",
+    "zone": "断瀑船闸"
+  },
+  "fake_blood_vial": {
+    "name": "小血瓶？？？",
+    "map": "underdocks",
+    "recipe": {
+      "pitch": 1,
+      "clam_shell": 1
+    },
+    "text": "战斗开始时恢复{n}点生命。",
+    "scale": [
+      "Heal"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "jiao_meat",
+    "zone": "雾葬船坞"
+  },
+  "fake_mango": {
+    "name": "芒果？？？",
+    "map": "underdocks",
+    "recipe": {
+      "jiao_meat": 1,
+      "kelp": 1
+    },
+    "text": "出发时本次远征生命上限增加{n}。",
+    "route": "start",
+    "power": [
+      3,
+      5,
+      7,
+      10
+    ],
+    "catalyst": "pearl",
+    "zone": "白骨礁庭"
+  },
+  "fake_happy_flower": {
+    "name": "开心小花？？？",
+    "map": "underdocks",
+    "recipe": {
+      "echo_stone": 1,
+      "kelp": 1
+    },
+    "text": "每5回合获得{n}点能量。",
+    "scale": [
+      "Energy"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "water_core",
+    "zone": "漩涡中心的遗迹"
+  },
+  "fake_orichalcum": {
+    "name": "奥利哈钢？？？",
+    "map": "underdocks",
+    "recipe": {
+      "clam_shell": 1,
+      "mask_shard": 1
+    },
+    "text": "回合结束时若没有格挡，获得{n}点格挡。",
+    "scale": [
+      "Block"
+    ],
+    "power": [
+      3,
+      5,
+      7,
+      10
+    ],
+    "catalyst": "piston",
+    "zone": "断瀑船闸"
+  },
+  "fake_snecko_eye": {
+    "name": "异蛇之眼？？？",
+    "map": "underdocks",
+    "recipe": {
+      "ghost_barbel": 1,
+      "mask_shard": 1
+    },
+    "text": "战斗开始时获得混乱。",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "dark_core"
+  },
+  "fake_strike_dummy": {
+    "name": "打击木偶？？？",
+    "map": "underdocks",
+    "recipe": {
+      "rat_tendon": 1,
+      "fossil_claw": 1
+    },
+    "text": "名称带有“打击”的牌额外造成{n}点伤害。",
+    "scale": [
+      "ExtraDamage"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "broken_hook",
+    "zone": "白骨礁庭"
+  },
+  "fake_venerable_tea_set": {
+    "name": "古茶具套装？？？",
+    "map": "underdocks",
+    "recipe": {
+      "clam_shell": 1,
+      "fog_dew": 1
+    },
+    "text": "营火后的下一场战斗起手能量增加{n}。",
+    "route": "rest",
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "pearl",
+    "zone": "雾葬船坞"
+  },
+  "belt_buckle": {
+    "name": "腰带扣",
+    "map": "underdocks",
+    "recipe": {
+      "broken_hook": 1,
+      "sail_mucus": 1
+    },
+    "text": "未持有药水时，敏捷增加{n}点。",
+    "scale": [
+      "DexterityPower"
+    ],
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "piston",
+    "zone": "漩涡中心的遗迹"
+  },
+  "demon_tongue": {
+    "name": "恶魔之舌",
+    "map": "underdocks",
+    "recipe": {
+      "tentacle": 1,
+      "sucker": 1
+    },
+    "text": "每回合首次损失生命时，回复等量生命。",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "dark_core"
+  },
+  "gambling_chip": {
+    "name": "赌博筹码",
+    "map": "underdocks",
+    "recipe": {
+      "pearl": 1,
+      "merc_whistle": 1
+    },
+    "text": "战斗开始时可丢弃任意张手牌，补抽等量牌。",
+    "perk": "敏捷",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "vortex_badge"
+  },
+  "reptile_trinket": {
+    "name": "爬行动物饰品",
+    "map": "underdocks",
+    "recipe": {
+      "jiao_scale": 1,
+      "jiao_meat": 1
+    },
+    "text": "每使用一瓶药水，本回合增加{n}点力量。",
+    "scale": [
+      "StrengthPower"
+    ],
+    "power": [
+      3,
+      4,
+      6,
+      9
+    ],
+    "catalyst": "tadpole_spine",
+    "zone": "水元素圣所"
+  },
+  "wongos_mystery_ticket": {
+    "name": "旺购神秘券",
+    "map": "underdocks",
+    "recipe": {
+      "merc_whistle": 1,
+      "echo_stone": 1
+    },
+    "text": "本次远征赢下第5场战斗时，额外掉落3件随机遗物。",
+    "route": "win",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "sea_soul"
+  },
+  "bound_phylactery": {
+    "name": "缚魂命匣",
+    "map": "wastes",
+    "recipe": {
+      "rot_lantern": 1,
+      "ghost_soul": 1
+    },
+    "text": "回合开始时召唤{n}。",
+    "scale": [
+      "Summon"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "rot_bone",
+    "zone": "亡者诡城"
+  },
+  "phylactery_unbound": {
+    "name": "无界命匣",
+    "map": "wastes",
+    "recipe": {
+      "ghost_soul": 1,
+      "rot_crown": 1
+    },
+    "text": "开战召唤5，随后每回合开始召唤{n}。",
+    "scale": [
+      "StartOfTurn"
+    ],
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "heart_tissue"
+  },
+  "bone_flute": {
+    "name": "骨笛",
+    "map": "wastes",
+    "recipe": {
+      "rot_bone": 1,
+      "rot_staff": 1
+    },
+    "text": "奥斯提每次攻击时获得{n}点格挡。",
+    "scale": [
+      "Block"
+    ],
+    "power": [
+      2,
+      3,
+      4,
+      6
+    ],
+    "catalyst": "hex_branch",
+    "zone": "巨人安息之所"
+  },
+  "book_repair_knife": {
+    "name": "修书小刀",
+    "map": "wastes",
+    "recipe": {
+      "scythe_piece": 1,
+      "rot_bone": 1
+    },
+    "text": "非爪牙敌人死于灾厄时，恢复{n}点生命。",
+    "scale": [
+      "Heal"
+    ],
+    "power": [
+      3,
+      5,
+      7,
+      10
+    ],
+    "catalyst": "hex_branch",
+    "zone": "幽魂渡口"
+  },
+  "undying_sigil": {
+    "name": "不死符文",
+    "map": "wastes",
+    "recipe": {
+      "rot_staff": 1,
+      "ghost_soul": 1
+    },
+    "text": "敌人的灾厄达到其当前生命时，它造成的伤害减半。",
+    "zone": "幽魂渡口",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "scythe_piece"
+  },
+  "bizarre_lamp": {
+    "name": "奇怪的灯",
+    "map": "wastes",
+    "recipe": {
+      "rot_lantern": 1,
+      "infected_seed": 1
+    },
+    "text": "每场战斗起手加入喜悦与悲伤各一张。",
+    "zone": "暗元素圣所",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "hex_branch"
+  },
+  "fertilizer": {
+    "name": "肥料",
+    "map": "wastes",
+    "recipe": {
+      "infected_seed": 1,
+      "serpent_seed": 1
+    },
+    "text": "生成悲伤时获得{n}点力量。",
+    "scale": [
+      "StrengthPower"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "plague_source",
+    "zone": "瘟疫修道院"
+  },
+  "forgotten_soul": {
+    "name": "遗忘之魂",
+    "map": "wastes",
+    "recipe": {
+      "ghost_soul": 1,
+      "pale_sail": 1
+    },
+    "text": "每消耗一张牌，随机对一名敌人造成{n}点伤害。",
+    "scale": [
+      "Damage"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      5
+    ],
+    "catalyst": "obol",
+    "zone": ""
+  },
+  "lost_wisp": {
+    "name": "迷失鬼火",
+    "map": "wastes",
+    "recipe": {
+      "rot_lantern": 1,
+      "charged_beak": 1
+    },
+    "text": "每打出一张能力牌，对所有敌人造成{n}点伤害。",
+    "scale": [
+      "Damage"
+    ],
+    "power": [
+      8,
+      11,
+      15,
+      21
+    ],
+    "catalyst": "dark_furnace",
+    "zone": "暗元素圣所"
+  },
+  "ghost_seed": {
+    "name": "幽灵种子",
+    "map": "wastes",
+    "recipe": {
+      "serpent_seed": 1,
+      "ghost_soul": 1
+    },
+    "text": "战斗内打击与防御获得虚无。",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "infected_seed"
+  },
+  "bone_tea": {
+    "name": "骨茶",
+    "map": "wastes",
+    "recipe": {
+      "rot_bone": 1,
+      "rot_powder": 1
+    },
+    "text": "本次远征第一场战斗开始时升级起手牌。",
+    "route": "tea",
+    "zone": "巨人安息之所",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "ghost_soul"
+  },
+  "tormentous_collar": {
+    "name": "苦痛项圈",
+    "map": "wastes",
+    "recipe": {
+      "wolf_tooth": 1,
+      "hex_branch": 1
+    },
+    "text": "精英战开始时对所有敌人施加{n}层虚弱。",
+    "route": "elite",
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "rot_crown",
+    "zone": ""
+  },
+  "obsidian_vice": {
+    "name": "黑曜石钳子",
+    "map": "wastes",
+    "recipe": {
+      "dark_furnace": 1,
+      "titan_remains": 1
+    },
+    "text": "回合结束时，每张手牌对随机敌人造成{n}点伤害。",
+    "scale": [
+      "Damage"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "signal_core",
+    "zone": "黑森林"
+  },
+  "toxic_egg": {
+    "name": "毒素之蛋",
+    "map": "wastes",
+    "recipe": {
+      "infected_seed": 1,
+      "plague_source": 1
+    },
+    "text": "选牌奖励中的技能牌自动升级。",
+    "route": "egg",
+    "perk": "力量",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "serpent_seed"
+  },
+  "darkstone_periapt": {
+    "name": "黑石护符",
+    "map": "wastes",
+    "recipe": {
+      "obol": 1,
+      "hex_branch": 1
+    },
+    "text": "出发时若借用了诅咒牌，本次远征生命上限增加{n}。",
+    "route": "start",
+    "power": [
+      6,
+      9,
+      13,
+      18
+    ],
+    "catalyst": "ghost_soul",
+    "zone": "黑森林"
+  },
+  "beating_remnant": {
+    "name": "律动残余",
+    "map": "wastes",
+    "recipe": {
+      "heart_tissue": 1,
+      "dark_furnace": 1
+    },
+    "text": "每回合最多失去20点生命。",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "titan_remains"
+  },
+  "divine_right": {
+    "name": "天赋君权",
+    "map": "astral",
+    "recipe": {
+      "star_token": 1,
+      "sun_core": 1
+    },
+    "text": "开战时获得{n}颗蓝星。",
+    "scale": [
+      "Stars"
+    ],
+    "power": [
+      3,
+      5,
+      7,
+      10
+    ],
+    "catalyst": "attendant_seal",
+    "zone": "星神陨落处"
+  },
+  "divine_destiny": {
+    "name": "天命所归",
+    "map": "astral",
+    "recipe": {
+      "attendant_seal": 1,
+      "divine_vial": 1
+    },
+    "text": "开战时获得{n}颗蓝星。",
+    "scale": [
+      "Stars"
+    ],
+    "power": [
+      7,
+      10,
+      14,
+      19
+    ],
+    "catalyst": "spirit_heart"
+  },
+  "mini_regent": {
+    "name": "迷你储君",
+    "map": "astral",
+    "recipe": {
+      "guard_badge": 1,
+      "fleet_tag": 1
+    },
+    "text": "每回合首次花费蓝星时获得{n}点力量。",
+    "scale": [
+      "StrengthPower"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "sun_core",
+    "zone": "星神陨落处"
+  },
+  "vitruvian_minion": {
+    "name": "维特鲁威仆从",
+    "map": "astral",
+    "recipe": {
+      "stellar_tissue": 1,
+      "star_token": 1
+    },
+    "text": "名称带有“仆从”的牌，伤害和格挡翻倍。",
+    "zone": "先子星古舰队覆没之地",
+    "perk": "力量",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "star_gland"
+  },
+  "white_star": {
+    "name": "白星",
+    "map": "astral",
+    "recipe": {
+      "stardust": 1,
+      "living_star": 1
+    },
+    "text": "击败精英时额外获得一组传说卡牌奖励。",
+    "route": "win",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "spirit_heart"
+  },
+  "planisphere": {
+    "name": "活动星图",
+    "map": "astral",
+    "recipe": {
+      "stardust": 1,
+      "spent_lamp": 1
+    },
+    "text": "初次进入事件点回复{n}点生命。",
+    "route": "event",
+    "power": [
+      5,
+      7,
+      10,
+      14
+    ],
+    "catalyst": "star_token",
+    "zone": "陨星平原"
+  },
+  "tiny_mailbox": {
+    "name": "小邮箱",
+    "map": "astral",
+    "recipe": {
+      "lost_mail": 1,
+      "ship_plate": 1
+    },
+    "text": "营火休息时获得2瓶当地药水，背包满时停止。",
+    "route": "rest",
+    "zone": "眺望星海之桥",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "fleet_tag"
+  },
+  "orrery": {
+    "name": "星系仪",
+    "map": "astral",
+    "recipe": {
+      "black_box": 1,
+      "living_star": 1
+    },
+    "text": "出发时获得5次卡牌三选一。",
+    "route": "start",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "stardust"
+  },
+  "chandelier": {
+    "name": "吊灯",
+    "map": "astral",
+    "recipe": {
+      "sun_core": 1,
+      "star_iron": 1
+    },
+    "text": "第3回合开始时获得{n}点能量。",
+    "scale": [
+      "Energy"
+    ],
+    "power": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "catalyst": "spent_lamp",
+    "zone": "光元素圣所"
+  },
+  "ivory_tile": {
+    "name": "象牙麻将牌",
+    "map": "astral",
+    "recipe": {
+      "star_slag": 1,
+      "attendant_seal": 1
+    },
+    "text": "打出耗能至少3的牌时获得{n}点能量。",
+    "scale": [
+      "Energy"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "hammer_chip",
+    "zone": "先子星古舰队覆没之地"
+  },
+  "joss_paper": {
+    "name": "金纸",
+    "map": "astral",
+    "recipe": {
+      "lost_mail": 1,
+      "star_slag": 1
+    },
+    "text": "每消耗5张牌，抽{n}张牌。",
+    "scale": [
+      "Cards"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "sun_core",
+    "zone": ""
+  },
+  "rainbow_ring": {
+    "name": "彩虹戒指",
+    "map": "astral",
+    "recipe": {
+      "spirit_heart": 1,
+      "stardust": 1
+    },
+    "text": "每回合首次集齐攻击、技能和能力三类出牌时，力量和敏捷各增加{n}点。",
+    "scale": [
+      "StrengthPower",
+      "DexterityPower"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "living_star",
+    "zone": "星辰熔炉"
+  },
+  "pantograph": {
+    "name": "缩放仪",
+    "map": "astral",
+    "recipe": {
+      "hammer_chip": 1,
+      "fleet_tag": 1
+    },
+    "text": "进入首领战前恢复{n}点生命。",
+    "route": "boss",
+    "power": [
+      25,
+      32,
+      40,
+      50
+    ],
+    "catalyst": "star_iron",
+    "zone": ""
+  },
+  "song_bow": {
+    "name": "歌曲之弓",
+    "map": "hive",
+    "recipe": {
+      "silk": 1,
+      "wingfilm": 1
+    },
+    "text": "战斗开始时获得{n}点瞄准。",
+    "scale": [
+      "AimPower"
+    ],
+    "power": [
+      6,
+      9,
+      13,
+      18
+    ],
+    "catalyst": "knight_pin",
+    "zone": "蛙鸣暗潭"
+  },
+  "storyteller": {
+    "name": "说书人",
+    "map": "hive",
+    "recipe": {
+      "choir_cord": 1,
+      "silk": 1
+    },
+    "text": "开战获得{n}点瞄准，回合结束时再获得3点。",
+    "scale": [
+      "AimPower"
+    ],
+    "power": [
+      12,
+      16,
+      21,
+      27
+    ],
+    "catalyst": "knight_pin"
+  },
+  "conductors_baton": {
+    "name": "指挥棒",
+    "map": "hive",
+    "recipe": {
+      "throat": 1,
+      "choir_cord": 1
+    },
+    "text": "集齐所有旋律后，直到下回合开始，受到的伤害降低25%。",
+    "zone": "蛙鸣暗潭",
+    "perk": "敏捷",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "knight_pin"
+  },
+  "twine": {
+    "name": "合股线",
+    "map": "hive",
+    "recipe": {
+      "silk": 1,
+      "eggcase": 1
+    },
+    "text": "每次让箭矢松脱时获得{n}点格挡。",
+    "scale": [
+      "Block"
+    ],
+    "power": [
+      4,
+      6,
+      9,
+      13
+    ],
+    "catalyst": "noose",
+    "zone": "悬茧林"
+  },
+  "ocarina": {
+    "name": "陶笛",
+    "map": "hive",
+    "recipe": {
+      "throat": 1,
+      "chitin": 1
+    },
+    "text": "开战获得随机一张哇、啾或叽。",
+    "zone": "虫蚀书库",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "choir_cord"
+  },
+  "pollinous_core": {
+    "name": "花粉核心",
+    "map": "hive",
+    "recipe": {
+      "moth_dust": 1,
+      "wingfilm": 1
+    },
+    "text": "每4回合多抽{n}张牌。",
+    "scale": [
+      "Cards"
+    ],
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "pheromone",
+    "zone": ""
+  },
+  "chosen_cheese": {
+    "name": "天选芝士",
+    "map": "hive",
+    "recipe": {
+      "hive_honey": 1,
+      "regen_gland": 1
+    },
+    "text": "每次胜利，本次远征生命上限增加{n}。",
+    "route": "win",
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "bug_egg",
+    "zone": "琥珀王庭"
+  },
+  "book_of_five_rings": {
+    "name": "五轮书",
+    "map": "hive",
+    "recipe": {
+      "circle_fang": 1,
+      "silk": 1
+    },
+    "text": "每从选牌奖励中取得5张牌，恢复{n}点生命。",
+    "route": "offer",
+    "power": [
+      20,
+      25,
+      32,
+      42
+    ],
+    "catalyst": "bite_gear",
+    "zone": "虫蚀书库"
+  },
+  "molten_egg": {
+    "name": "熔火之蛋",
+    "map": "hive",
+    "recipe": {
+      "bug_egg": 1,
+      "blue_ash": 1
+    },
+    "text": "选牌奖励中的攻击牌自动升级。",
+    "route": "egg",
+    "perk": "力量",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "nozzle"
+  },
+  "frozen_egg": {
+    "name": "冻结之蛋",
+    "map": "hive",
+    "recipe": {
+      "bug_egg": 1,
+      "refraction": 1
+    },
+    "text": "选牌奖励中的能力牌自动升级。",
+    "route": "egg",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "prism_shard"
+  },
+  "vambrace": {
+    "name": "臂甲",
+    "map": "hive",
+    "recipe": {
+      "chitin": 1,
+      "crab_claw": 1
+    },
+    "text": "每场战斗首次从卡牌获得的格挡翻倍。",
+    "zone": "千足陷坑",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "louse_plate"
+  },
+  "mighty_wings": {
+    "name": "强悍翅膀",
+    "map": "hive",
+    "recipe": {
+      "wingfilm": 1,
+      "rage_gland": 1
+    },
+    "text": "单次攻击命中造成至少30点伤害时获得{n}点力量。",
+    "scale": [
+      "StrengthPower"
+    ],
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "nozzle",
+    "zone": "悬茧林"
+  },
+  "lasting_candy": {
+    "name": "吃不完的糖",
+    "map": "hive",
+    "recipe": {
+      "hive_honey": 1,
+      "soft_slime": 1
+    },
+    "text": "每赢下两场战斗，下一次选牌保证有一张能力牌。",
+    "route": "offer",
+    "zone": "琥珀王庭",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "pheromone"
+  },
+  "eternal_feather": {
+    "name": "永恒羽毛",
+    "map": "hive",
+    "recipe": {
+      "wingfilm": 1,
+      "mite_fur": 1
+    },
+    "text": "每5张出战牌让营火额外回复{n}点生命。",
+    "route": "rest",
+    "power": [
+      3,
+      4,
+      5,
+      7
+    ],
+    "catalyst": "regen_gland",
+    "zone": ""
+  },
+  "bread": {
+    "name": "面包",
+    "map": "dune",
+    "recipe": {
+      "fur": 1,
+      "water_pouch": 1
+    },
+    "text": "首回合少2点能量，其后每回合多1点。",
+    "zone": "",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "sand_fang"
+  },
+  "ember_tea": {
+    "name": "余烬茶",
+    "map": "dune",
+    "recipe": {
+      "ember_plume": 1,
+      "water_pouch": 1
+    },
+    "text": "本次远征前5场战斗起手获得2点力量。",
+    "route": "tea",
+    "zone": "火元素圣所",
+    "perk": "敏捷",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "fire_core"
+  },
+  "girya": {
+    "name": "壶铃",
+    "map": "dune",
+    "recipe": {
+      "shield_plate": 1,
+      "lion_jaw": 1
+    },
+    "text": "每处营火使本次远征的初始力量增加1，最多3次。",
+    "route": "rest",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "shell_case"
+  },
+  "lees_waffle": {
+    "name": "李家华夫饼",
+    "map": "dune",
+    "recipe": {
+      "fuel": 1,
+      "water_pouch": 1
+    },
+    "text": "出发时本次远征生命上限增加{n}，回复所有生命。",
+    "route": "start",
+    "power": [
+      7,
+      10,
+      14,
+      19
+    ],
+    "catalyst": "ember_plume",
+    "zone": "绿洲"
+  },
+  "miniature_tent": {
+    "name": "微型帐篷",
+    "map": "dune",
+    "recipe": {
+      "fur": 1,
+      "lizard_skin": 1
+    },
+    "text": "每处营火可修理所有损坏的牌，照常支付石材。",
+    "route": "rest",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "old_banner"
+  },
+  "regal_pillow": {
+    "name": "皇家枕头",
+    "map": "dune",
+    "recipe": {
+      "fur": 1,
+      "keeper_mask": 1
+    },
+    "text": "营火休整时额外回复{n}点生命。",
+    "route": "rest",
+    "power": [
+      15,
+      20,
+      26,
+      34
+    ],
+    "catalyst": "old_banner",
+    "zone": "绿洲"
+  },
+  "venerable_tea_set": {
+    "name": "古茶具套装",
+    "map": "dune",
+    "recipe": {
+      "gnomon": 1,
+      "water_pouch": 1
+    },
+    "text": "营火后的下一场战斗起手能量增加{n}。",
+    "route": "rest",
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "old_bell",
+    "zone": "倒悬沙海"
+  },
+  "exercise_mat": {
+    "name": "健身垫",
+    "map": "dune",
+    "recipe": {
+      "lizard_skin": 1,
+      "shield_plate": 1
+    },
+    "text": "战斗开始时获得{n}层拉伸。",
+    "scale": [
+      "StretchPower"
+    ],
+    "power": [
+      6,
+      9,
+      12,
+      16
+    ],
+    "catalyst": "lion_jaw",
+    "zone": ""
+  },
+  "ruined_helmet": {
+    "name": "损毁头盔",
+    "map": "dune",
+    "recipe": {
+      "shell_case": 1,
+      "shield_plate": 1
+    },
+    "text": "每场战斗首次获得的力量翻倍。",
+    "zone": "落日关隘",
+    "perk": "力量",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "lion_jaw"
+  },
+  "razor_tooth": {
+    "name": "剃刀牙",
+    "map": "dune",
+    "recipe": {
+      "sand_fang": 1,
+      "edge": 1
+    },
+    "text": "打出的攻击和技能牌会在本场战斗中升级。",
+    "zone": "琉璃沙原",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "lion_jaw"
+  },
+  "burning_sticks": {
+    "name": "燃烧木棍",
+    "map": "dune",
+    "recipe": {
+      "ember_plume": 1,
+      "fuel": 1
+    },
+    "text": "每场战斗首次消耗技能牌时，一张复制品回到手中。",
+    "zone": "火元素圣所",
+    "perk": "力量",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "fire_core"
+  },
+  "screaming_flagon": {
+    "name": "尖叫酒壶",
+    "map": "dune",
+    "recipe": {
+      "old_bell": 1,
+      "water_pouch": 1
+    },
+    "text": "空手结束回合时，对所有敌人造成{n}点伤害。",
+    "scale": [
+      "Damage"
+    ],
+    "power": [
+      20,
+      26,
+      34,
+      45
+    ],
+    "catalyst": "scope",
+    "zone": "落日关隘"
+  },
+  "shovel": {
+    "name": "铲子",
+    "map": "dune",
+    "recipe": {
+      "chisel": 1,
+      "stone_tools": 1
+    },
+    "text": "每处新营火挖出一件当地遗物，背包须有空位。",
+    "route": "rest",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "shield_plate"
+  },
+  "lizard_tail": {
+    "name": "蜥蜴尾巴",
+    "map": "dune",
+    "recipe": {
+      "lizard_skin": 1,
+      "mirage_pearl": 1
+    },
+    "text": "本次远征首次受到致命伤害时，恢复一半生命。",
+    "route": "rescue",
+    "zone": "千面石窟",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "lake_shell"
+  },
+  "cracked_core": {
+    "name": "破损核心",
+    "map": "factory",
+    "recipe": {
+      "coil": 1,
+      "volt_core": 1
+    },
+    "text": "开战生成{n}颗闪电充能球。",
+    "scale": [
+      "Lightning"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "battery",
+    "zone": "雷元素圣所"
+  },
+  "infused_core": {
+    "name": "注能核心",
+    "map": "factory",
+    "recipe": {
+      "battery": 1,
+      "volt_core": 1
+    },
+    "text": "开战生成3颗闪电充能球，闪电伤害增加{n}点。",
+    "scale": [
+      "ExtraDamage"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "chip"
+  },
+  "data_disk": {
+    "name": "数据磁盘",
+    "map": "factory",
+    "recipe": {
+      "chip": 1,
+      "plate": 1
+    },
+    "text": "战斗开始时获得{n}点集中。",
+    "scale": [
+      "FocusPower"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "calibration",
+    "zone": ""
+  },
+  "gold_plated_cables": {
+    "name": "镀金缆线",
+    "map": "factory",
+    "recipe": {
+      "coil": 1,
+      "plating": 1
+    },
+    "text": "最右侧充能球额外触发一次被动。",
+    "zone": "雷元素圣所",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "stinger"
+  },
+  "runic_capacitor": {
+    "name": "符文电容器",
+    "map": "factory",
+    "recipe": {
+      "battery": 1,
+      "membrane": 1
+    },
+    "text": "开战获得{n}个额外充能球栏位。",
+    "scale": [
+      "Repeat"
+    ],
+    "power": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "catalyst": "volt_core",
+    "zone": "构造体组装区"
+  },
+  "symbiotic_virus": {
+    "name": "共生病毒",
+    "map": "factory",
+    "recipe": {
+      "serum": 1,
+      "adaptive": 1
+    },
+    "text": "开战生成{n}颗黑暗充能球。",
+    "scale": [
+      "Dark"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "flesh_sample",
+    "zone": "零号试验区"
+  },
+  "emotion_chip": {
+    "name": "情感芯片",
+    "map": "factory",
+    "recipe": {
+      "chip": 1,
+      "flesh_sample": 1
+    },
+    "text": "上回合受伤时，回合开始触发所有充能球被动。",
+    "zone": "零号试验区",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "serum"
+  },
+  "metronome": {
+    "name": "节拍器",
+    "map": "factory",
+    "recipe": {
+      "axis": 1,
+      "spring": 1
+    },
+    "text": "每场首次累计生成7个充能球时，对全体敌人造成{n}点伤害。",
+    "scale": [
+      "Damage"
+    ],
+    "power": [
+      30,
+      40,
+      52,
+      68
+    ],
+    "catalyst": "calibration",
+    "zone": "构造体组装区"
+  },
+  "permafrost": {
+    "name": "永冻冰晶",
+    "map": "factory",
+    "recipe": {
+      "coolant": 1,
+      "ice_core": 1
+    },
+    "text": "每场首次打出能力牌时获得{n}点格挡。",
+    "scale": [
+      "Block"
+    ],
+    "power": [
+      7,
+      11,
+      16,
+      23
+    ],
+    "catalyst": "plating",
+    "zone": "冰元素圣所"
+  },
+  "thumbscrew": {
+    "name": "拇指夹",
+    "map": "factory",
+    "recipe": {
+      "gripper": 1,
+      "axis": 1
+    },
+    "text": "多段攻击牌多命中一次。",
+    "perk": "力量",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "chip"
+  },
+  "toolbox": {
+    "name": "工具箱",
+    "map": "factory",
+    "recipe": {
+      "gripper": 1,
+      "drive": 1
+    },
+    "text": "战斗开始时从3张随机无色牌中选择1张加入手牌。",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "plate"
+  },
+  "vexing_puzzlebox": {
+    "name": "烦人机关盒",
+    "map": "factory",
+    "recipe": {
+      "magnet": 1,
+      "drive": 1
+    },
+    "text": "每场战斗起手获得一张本回合免费的随机牌。",
+    "zone": "",
+    "perk": "敏捷",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "calibration"
+  },
+  "ringing_triangle": {
+    "name": "三角铃鼓",
+    "map": "factory",
+    "recipe": {
+      "spring": 1,
+      "membrane": 1
+    },
+    "text": "第一个回合结束时保留手牌。",
+    "zone": "兵装试验场",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "coil"
+  },
+  "bookmark": {
+    "name": "书签",
+    "map": "ruins",
+    "recipe": {
+      "paper_fang": 1,
+      "wax": 1
+    },
+    "text": "回合结束时随机一张保留牌减费1，直到打出。",
+    "zone": "万卷法庭",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "archive"
+  },
+  "cauldron": {
+    "name": "大锅",
+    "map": "ruins",
+    "recipe": {
+      "cracked": 1,
+      "weight": 1
+    },
+    "text": "出发时获得5瓶当地药水，背包满时停止。",
+    "route": "start",
+    "zone": "炼金学院遗址",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "powder"
+  },
+  "prayer_wheel": {
+    "name": "转经轮",
+    "map": "ruins",
+    "recipe": {
+      "archive": 1,
+      "sentence": 1
+    },
+    "text": "普通战斗胜利后额外进行一次卡牌三选一。",
+    "route": "offer",
+    "zone": "万卷法庭",
+    "perk": "战后回血",
+    "power": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "catalyst": "verdict"
+  },
+  "game_piece": {
+    "name": "棋子",
+    "map": "ruins",
+    "recipe": {
+      "ring_grip": 1,
+      "diadem": 1
+    },
+    "text": "打出能力牌时抽{n}张牌。",
+    "scale": [
+      "Cards"
+    ],
+    "power": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "catalyst": "strings",
+    "zone": "失落回廊"
+  },
+  "history_course": {
+    "name": "历史课",
+    "map": "ruins",
+    "recipe": {
+      "archive": 1,
+      "quill": 1
+    },
+    "text": "回合开始时重放上回合最后一张攻击牌。",
+    "zone": "失落回廊",
+    "perk": "敏捷",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "hall_key"
+  },
+  "mr_struggles": {
+    "name": "抱抱先生",
+    "map": "ruins",
+    "recipe": {
+      "strings": 1,
+      "lost_eye": 1
+    },
+    "text": "回合开始时对全体敌人造成等同当前回合数的伤害。",
+    "zone": "千炬王宫",
+    "perk": "力量",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "diadem"
+  },
+  "orange_dough": {
+    "name": "橙色团块",
+    "map": "ruins",
+    "recipe": {
+      "powder": 1,
+      "wax": 1
+    },
+    "text": "开战获得{n}张随机无色牌。",
+    "scale": [
+      "Cards"
+    ],
+    "power": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "catalyst": "cracked",
+    "zone": "炼金学院遗址"
+  },
+  "royal_poison": {
+    "name": "王室猛毒",
+    "map": "ruins",
+    "recipe": {
+      "powder": 1,
+      "diadem": 1
+    },
+    "text": "战斗开始时失去{n}点生命。",
+    "scale": [
+      "Damage"
+    ],
+    "power": [
+      4,
+      3,
+      2,
+      1
+    ],
+    "catalyst": "cracked"
+  },
+  "tea_of_discourtesy": {
+    "name": "无礼之茶",
+    "map": "ruins",
+    "recipe": {
+      "mist": 1,
+      "cracked": 1
+    },
+    "text": "本次远征首场战斗开始时往抽牌堆加入2张晕眩。",
+    "route": "tea",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "sealing_wax"
+  },
+  "unsettling_lamp": {
+    "name": "不安油灯",
+    "map": "ruins",
+    "recipe": {
+      "wick": 1,
+      "mist": 1
+    },
+    "text": "每场战斗首次用牌施加的减益翻倍。",
+    "zone": "千炬王宫",
+    "perk": "敏捷",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "lost_eye"
+  },
+  "whittling_knife": {
+    "name": "削木刀",
+    "map": "ruins",
+    "recipe": {
+      "beak_shard": 1,
+      "paper_fang": 1
+    },
+    "text": "每次洗牌时获得{n}点瞄准。",
+    "scale": [
+      "AimPower"
+    ],
+    "power": [
+      5,
+      7,
+      10,
+      14
+    ],
+    "catalyst": "quill",
+    "zone": ""
+  },
+  "sword_of_stone": {
+    "name": "石之剑",
+    "map": "ruins",
+    "recipe": {
+      "dog_fang": 1,
+      "nullstone": 1
+    },
+    "text": "本次远征累计战胜5次精英后，变为同阶玉之剑。",
+    "route": "win",
+    "zone": "",
+    "perk": "力量",
+    "power": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "catalyst": "flail"
+  },
+  "petrified_toad": {
+    "name": "石化蟾蜍",
+    "map": "ruins",
+    "recipe": {
+      "cracked": 1,
+      "nullstone": 1
+    },
+    "text": "每场战斗开始时获得一瓶药水形状的石头。",
+    "zone": "鲸歌泉眼",
+    "perk": "初始格挡",
+    "power": [
+      0,
+      3,
+      6,
+      10
+    ],
+    "catalyst": "powder"
+  },
+  "bing_bong": {
+    "name": "宾邦",
+    "map": "ruins",
+    "recipe": {
+      "verdict": 1,
+      "archive": 1
+    },
+    "text": "从奖励中选择一张牌时，额外获得一张相同的牌。",
+    "route": "offer",
+    "perk": "生命上限",
+    "power": [
+      0,
+      4,
+      9,
+      15
+    ],
+    "catalyst": "ring_grip"
+  }
+}

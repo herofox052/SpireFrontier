@@ -101,6 +101,6 @@ func _initialize():
 			check(g.is_plan(key) and g.item_title(key).begins_with("蓝图") and g.describe(key).length()>4,"plan text")
 		var expected={"normal":0,"cache":100,"elite":160,"boss":300}[kind]
 		check(abs(count-expected)<54 and (kind!="normal" or count==0),"rate "+kind)
-	check(types.size()==14,"all recipes in pool")
+	check(types.size()==48 and types.size()==g.plan_pool().size(),"all recipes in pool")
 	print("BLUEPRINTS_DONE types=",types.size()," failures=",failures)
 	quit(1 if failures else 0)

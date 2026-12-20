@@ -4,14 +4,6 @@
       "title": "构装体工厂",
       "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
       "back": "res://SpireFrontier/demo/art/factory_field.png",
-      "min": 15,
-      "max": 20,
-      "limit": [
-        20,
-        4,
-        2,
-        1
-      ],
       "nodes": [],
       "edges": [],
       "pools": {
@@ -83,7 +75,7 @@
         "power_cell",
         "hand_drill",
         "orichalcum",
-        "spiked_gauntlets",
+        "sparkling_rouge",
         "bellows",
         "tungsten_rod",
         "miniature_cannon",

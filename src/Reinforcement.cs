@@ -407,7 +407,7 @@ internal sealed partial class EngineSession
             foreach (var (bottle,index) in _allyBottles)
                 if (!p.Potions.Contains(bottle)) used.Add(index);
             return new JsonObject { ["key"]=_key, ["win"]=win, ["hp"]=win ? p.Creature.CurrentHp : 0,
-                ["relicUses"]=JsonSerializer.SerializeToNode(battle.RelicUses(p)),
+                ["tail"]=Loadout.TailUsed(p), ["relicUses"]=JsonSerializer.SerializeToNode(battle.RelicUses(p)),
                 ["growth"]=Math.Max(0,p.Creature.MaxHp-_allyMax), ["used"]=used, ["participants"]=JsonSerializer.SerializeToNode(battle._seen), ["observed"]=JsonSerializer.SerializeToNode(battle.Mirage?Seen.Append("mirage_blade"):Seen), ["hunt"]=_allyHunt };
         }
 

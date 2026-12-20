@@ -79,6 +79,7 @@ internal static class FoundryElements
     {
         ForestElement value=0;
         foreach(string v in tag.Split('+'))value|=v switch {
+            "light"=>ForestElement.Light,"dust"=>ForestElement.Stardust,
             "wind"=>ForestElement.Wind,"dark"=>ForestElement.Dark,"earth"=>ForestElement.Earth,
             "ice"=>ForestElement.Ice,"volt"=>ForestElement.Volt,"water"=>ForestElement.Water,
             "fire"=>ForestElement.Fire,"poison"=>ForestElement.Poison,"doom"=>ForestElement.Doom,_=>0 };

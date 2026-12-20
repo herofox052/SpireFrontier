@@ -59,11 +59,22 @@ public static class ExpeditionKeywords
 internal static class Loadout
 {
     // Pickups, rest sites and post-combat rewards span transient engine runs.
+    private static readonly Dictionary<string,string[]> JourneyStats=ReadStats();
+    private static Dictionary<string,string[]> ReadStats()
+    {
+        using var data=typeof(Loadout).Assembly.GetManifestResourceStream("journey_relics.json")!;
+        using var file=JsonDocument.Parse(data);
+        return file.RootElement.EnumerateObject().ToDictionary(r=>r.Name,r=>
+            r.Value.TryGetProperty("scale",out var scale)?scale.Deserialize<string[]>()! : []);
+    }
+
+    internal static bool TailUsed(Player player) => player.Relics.Any(r=>r.Id.Entry=="LIZARD_TAIL" && r.IsUsedUp);
+
     // The conch uses its unmodified combat hooks and both original dynamic vars.
     private static bool NeowRelic(Player player, string id)
     {
         if (id is "fishing_rod" or "lava_rock" or "sand_castle") return true;
-        if (id is not ("booming_conch" or "neows_talisman" or "nutritious_oyster" or "stone_humidifier"
+        if (id is not ("diamond_diadem" or "spiked_gauntlets" or "throwing_axe" or "radiant_pearl" or "booming_conch" or "neows_talisman" or "nutritious_oyster" or "stone_humidifier"
             or "runic_pyramid" or "snecko_eye" or "brilliant_scarf" or "blessed_antler" or "music_box" or "jeweled_mask" or "sai" or "crossbow" or "paels_blood" or "paels_flesh" or "very_hot_cocoa" or "toasty_mittens" or "prismatic_gem"))
             return false;
         var relic = ModelDb.AllRelics.First(r => r.Id.Entry.Equals(id,StringComparison.OrdinalIgnoreCase));
@@ -151,6 +162,9 @@ internal static class Loadout
             // contribution while the expedition keeps the physical items.
             var id = relic.GetProperty("id").GetString()!;
             if (BiomeRelic.Known(id)) continue;
+            if (relic.TryGetProperty("dormant",out var dormant) && dormant.GetBoolean()) continue;
+            if (id is "cracked_core" or "infused_core" or "runic_capacitor" or "symbiotic_virus")
+                player.BaseOrbSlotCount=Math.Max(3,player.BaseOrbSlotCount);
             if (NeowRelic(player,id)) continue;
             bonuses[id] = bonuses.GetValueOrDefault(id) + relic.GetProperty("amount").GetInt32();
         }
@@ -164,6 +178,12 @@ internal static class Loadout
         foreach (var (key, amount) in bonuses)
         {
             var relic = ModelDb.AllRelics.First(r => r.Id.Entry.Equals(key, StringComparison.OrdinalIgnoreCase)).ToMutable();
+            if (JourneyStats.TryGetValue(key,out var fields))
+            {
+                foreach (var field in fields) relic.DynamicVars[field].BaseValue=amount;
+                player.AddRelicInternal(relic,silent:true);
+                continue;
+            }
             // Scale the reward, never the turn, skill count or guard threshold.
             foreach (var (name,variable) in relic.DynamicVars)
             {
