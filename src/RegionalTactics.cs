@@ -26,6 +26,10 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         "slimed"=>"黏液","debris"=>"碎屑","dazed"=>"晕眩","void"=>"虚空",
         "soot"=>"煤灰","wither"=>"凋萎","beckon"=>"呼唤",
         "drowning"=>"溺水","eclipse"=>"噬光","pod"=>"孢囊","lost"=>"迷途",
+        "drift"=>"浮尘",
+        "glare"=>"残照",
+        "searing"=>"过热",
+        "farewell"=>"失联",
         _=>throw new ArgumentException(Card)
     };
     private string CardHint => Card switch
@@ -34,6 +38,10 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         "eclipse"=>SfEclipse.Text,
         "pod"=>"可用 1 点能量消耗。"+SfSporePod.Text,
         "lost"=>SfLostTrail.Text,
+        "drift"=>"可用1点能量消耗。"+SfDrift.Text,
+        "glare"=>SfGlare.Text,
+        "searing"=>SfSearing.Text,
+        "farewell"=>SfFarewell.Text,
         _=>""
     };
     internal IEnumerable<AbstractIntent> Intents(string name)
@@ -60,6 +68,10 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
             Shuffle?PileType.Draw:PileType.Discard,1,null,Shuffle?CardPilePosition.Random:CardPilePosition.Bottom);
         switch(Card)
         {
+            case "drift":await Deal<SfDrift>();break;
+            case "glare":await Deal<SfGlare>();break;
+            case "searing":await Deal<SfSearing>();break;
+            case "farewell":await Deal<SfFarewell>();break;
             case "slimed":await Deal<Slimed>();break;
             case "debris":await Deal<Debris>();break;
             case "dazed":await Deal<Dazed>();break;

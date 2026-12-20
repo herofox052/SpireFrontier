@@ -89,6 +89,10 @@ internal static class Loadout
         models[nameof(SfEclipse)] = ModelDb.Card<SfEclipse>();
         models[nameof(SfSporePod)] = ModelDb.Card<SfSporePod>();
         models[nameof(SfLostTrail)] = ModelDb.Card<SfLostTrail>();
+        models[nameof(SfDrift)] = ModelDb.Card<SfDrift>();
+        models[nameof(SfGlare)] = ModelDb.Card<SfGlare>();
+        models[nameof(SfSearing)] = ModelDb.Card<SfSearing>();
+        models[nameof(SfFarewell)] = ModelDb.Card<SfFarewell>();
         return models;
     }
 
@@ -143,7 +147,9 @@ internal static class Loadout
             // Scale the reward, never the turn, skill count or guard threshold.
             foreach (var (name,variable) in relic.DynamicVars)
             {
-                if ((key=="letter_opener" && name=="Cards") || (key is "red_skull" or "meat_on_the_bone" && name=="HpThreshold") ||
+                if ((key is "shuriken" or "ornamental_fan" or "kunai" or "letter_opener" && name=="Cards") ||
+                    (key=="stone_calendar" && name=="DamageTurn") || (key=="galactic_dust" && name=="Stars") ||
+                    (key=="happy_flower" && name=="Turns") || (key is "red_skull" or "meat_on_the_bone" && name=="HpThreshold") ||
                     (key=="pendulum" && name=="Turns") || (key=="tuning_fork" && name=="Cards") ||
                     (key=="parrying_shield" && name=="Block")) continue;
                 variable.BaseValue = amount;
@@ -159,11 +165,16 @@ internal static class Loadout
             var potion = ModelDb.AllPotions.First(p => p.Id.Entry.Equals(key, StringComparison.OrdinalIgnoreCase)).ToMutable();
             if (item.TryGetProperty("amount",out var amount))
             {
-                if (key is "gamblers_brew" or "fortifier" or "ashwater")
+                if (key is "gamblers_brew" or "fortifier" or "ashwater" or "glowwater_potion" or "blessing_of_the_forge")
                     HarborPotion.Register(potion, amount.GetInt32());
                 else
                     foreach (var (name,variable) in potion.DynamicVars)
-                        if(key!="cure_all" || name=="Cards") variable.BaseValue=amount.GetInt32();
+                        if(key switch {
+                            "cure_all" or "clarity"=>name=="Cards",
+                            "radiant_tincture"=>name=="RadiancePower",
+                            "beetle_juice"=>name=="Repeat",
+                            _=>true
+                        }) variable.BaseValue=amount.GetInt32();
             }
             player.AddPotionInternal(potion, silent: true);
             bottles.Add(potion, item.GetProperty("index").GetInt32());

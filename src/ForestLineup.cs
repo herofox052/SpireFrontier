@@ -32,7 +32,7 @@ internal static class ForestLineup
         nameof(SfWispBear) => ModelDb.Encounter<SfWispBear>(),
         nameof(SfTwinAir) => ModelDb.Encounter<SfTwinAir>(),
         nameof(SfMarshTrio) => ModelDb.Encounter<SfMarshTrio>(),
-        _ => WasteLineup.Resolve(name) ?? HarborLineup.Resolve(name)
+        _ => AstralLineup.Resolve(name) ?? WasteLineup.Resolve(name) ?? HarborLineup.Resolve(name)
     };
 }
 

@@ -15,7 +15,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 namespace SpireFrontier;
 
 [Flags]
-public enum ForestElement { Physical=0, Wind=1, Poison=2, Water=4, Dark=8, Doom=16 }
+public enum ForestElement { Physical=0, Wind=1, Poison=2, Water=4, Dark=8, Doom=16, Light=32, Stardust=64 }
 public sealed record DamageMark(ForestElement Element, bool IsAttack);
 
 // Attach provenance to the native result. Only the explicit attack branch can
@@ -95,6 +95,8 @@ public static class ForestDamage
         {
             string type=dealer.Monster is ForestMonster {Strike.Length:>0} m ? m.Strike : IntentElement(dealer);
             if (type!="") return new(type switch {
+                "light+dust"=>ForestElement.Light | ForestElement.Stardust,
+                "light"=>ForestElement.Light, "dust"=>ForestElement.Stardust,
                 "doom"=>ForestElement.Doom, "dark+doom"=>ForestElement.Dark | ForestElement.Doom,
                 "wind+doom"=>ForestElement.Wind | ForestElement.Doom,
                 "wind+doom+dark"=>ForestElement.Wind | ForestElement.Dark | ForestElement.Doom,
@@ -221,6 +223,8 @@ public static class ForestDamage
         if (!target.IsAlive) return;
         if (mark.IsAttack && target.CanReceivePowers)
         {
+            if(mark.Element.HasFlag(ForestElement.Light))await PowerCmd.Apply<SfOverflow>(context,target,1,source,null);
+            if(mark.Element.HasFlag(ForestElement.Stardust))await PowerCmd.Apply<SfStarDust>(context,target,1,source,null);
             if(mark.Element.HasFlag(ForestElement.Doom)) await PowerCmd.Apply<DoomPower>(context,target,unblocked,source,null);
             if(target.GetPower<SfMalleable>() is {} skin)
             {

@@ -17,7 +17,7 @@ namespace SpireFrontier;
 
 internal sealed record WildMove(string Name, int Damage = 0, string Element = "", int Hits = 1,
     int Block = 0, int Strength = 0, int Dexterity = 0, int Summon = 0, string Effect = "",
-    Disruption? Disrupt = null, WildMove? First = null)
+    Disruption? Disrupt = null, WildMove? First = null, int BlockHits = 1)
 {
     internal AbstractIntent[] Intents()
     {
@@ -29,13 +29,13 @@ internal sealed record WildMove(string Name, int Damage = 0, string Element = ""
         if (Summon > 0) list.Add(new SummonIntent());
         switch (Effect)
         {
-            case "call" or "watch" or "court" or "walkers" or "plant" or "toad" or "serpent" or "bones" or "ferry" or "beasts":
+            case "project" or "awaken" or "repairs" or "rescue" or "call" or "watch" or "court" or "walkers" or "plant" or "toad" or "serpent" or "bones" or "ferry" or "beasts":
                 list.Add(new SummonIntent()); break;
             case "armor" or "cover" or "rib": list.Add(new DefendIntent()); break;
             case "infection" or "curse": list.Add(new DebuffIntent()); break;
-            case "mend" or "pulse": list.Add(new HealIntent()); break;
+            case "patch" or "mend" or "pulse": list.Add(new HealIntent()); break;
             case "royal" or "bless": list.Add(new DefendIntent()); list.Add(new BuffIntent()); break;
-            case "agility" or "surge" or "empower" or "build": list.Add(new BuffIntent()); break;
+            case "charge" or "reinforce" or "agility" or "surge" or "empower" or "build": list.Add(new BuffIntent()); break;
             case "idle": list.Add(new UnknownIntent()); break;
         }
         return list.ToArray();
@@ -96,9 +96,16 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         MotionElement = action=="Attack" ? (EngineSession.Current?.IsReplica==true ? ReplayElement : Strike) : "";
     }
 
+    public override async Task AfterAddedToRoom()
+    {
+        await base.AfterAddedToRoom();
+        if(EngineSession.Current is {IsReplica:false} && Constructs.Built(Key))await Constructs.Grant(Creature);
+    }
+
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var rotations = Moves.Select((m,i) => new MoveState(MoveId(i), targets => Act(m,targets), m.Intents())).ToArray();
+        if (this is AstralMonster astral) return astral.Rotation(rotations);
         if (this is WasteMonster waste) return waste.Rotation(rotations);
         var states = new List<MonsterState>(rotations);
         int boundary = Spec.Moves.Length;
@@ -150,6 +157,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         else await CreatureCmd.TriggerAnim(Creature, "Cast", .32f);
         if (!Creature.IsAlive) return;
         if (move.Disrupt!=null) await move.Disrupt.Apply(Creature,targets);
+        if (this is AstralMonster astral) await astral.Resolve(move);
         if (this is WasteMonster waste) await waste.Resolve(move);
         for (int i=0; i<move.Summon; i++)
         {
@@ -168,7 +176,8 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         }
         if (move.Dexterity>0) await PowerCmd.Apply<DexterityPower>(new ThrowingPlayerChoiceContext(),
             Creature,move.Dexterity,Creature,null);
-        if (move.Block>0) await CreatureCmd.GainBlock(Creature, move.Block, ValueProp.Move, null);
+        if (move.Block>0) for(int part=0;part<move.BlockHits;part++)
+            await CreatureCmd.GainBlock(Creature,move.Block,ValueProp.Move,null);
         if (move.Strength>0) await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(),
             Creature, move.Strength, Creature, null);
     }
@@ -179,6 +188,13 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         unit.Call("configure", Key, Spec.Size);
         var height = Spec.Size + (Spec.Style=="float" ? 46 : 0);
         var width = Spec.Size * (Spec.Style=="float" ? .84f : 1.06f);
+        // Ship width is the long axis. A square bounding box would put
+        // the flagship intent above the top edge of the combat scene.
+        if(Key=="homesick" || Spec.Sheet=="frigate")
+        {
+            width=Spec.Size;
+            height=(int)Math.Ceiling(Spec.Size*(Key=="homesick"?.54:.77));
+        }
         return PaintedActor.Build("ForestBody",unit,width,height);
     }
 }
@@ -205,6 +221,8 @@ internal static class ForestPresentation
         string tag = intent is AttackIntent ? ForestDamage.IntentElement(owner) : "";
         if (tag=="") { icon.Material=null; return; }
         var fx=new ShaderMaterial { Shader=ResourceLoader.Load<Shader>(ForestMonster.ArtRoot+"element.gdshader") };
+        fx.SetShaderParameter("solar",tag.Contains("light"));
+        fx.SetShaderParameter("stardust",tag.Contains("dust"));
         fx.SetShaderParameter("toxin",tag=="poison");
         fx.SetShaderParameter("water",tag=="water");
         fx.SetShaderParameter("shadow",tag.Contains("dark"));

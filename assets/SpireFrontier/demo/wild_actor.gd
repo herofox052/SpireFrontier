@@ -149,14 +149,16 @@ func _process(dt):
 		var windup=.105
 		var r=clampf((t-windup)/.41,0.,1.)
 		var thrust=sin(PI*pow(r,.65))
-		pos.x+=px*(.068*sin(PI*clampf(t/windup,0.,1.))-thrust*(.31 if kind=="heavy" else .53))
+		if models[key].sheet in ["flagship","frigate"]:
+			pos.x+=px*.05*thrust
+		else:pos.x+=px*(.068*sin(PI*clampf(t/windup,0.,1.))-thrust*(.31 if kind=="heavy" else .53))
 		if kind=="jump":pos.y-=px*.39*4.*r*(1.-r)
 		if kind=="float":pos.y+=thrust*px*.09
 		turn=(.09 if t<windup else -.035)*sin(PI*clampf(t/.5,0.,1.))
 		change(1 if t>=windup and r<.79 else 0)
 		if r>=1.:event=""
 	elif event=="Cast":
-		if models[key].sheet.begins_with("waste"):change(1 if t>.09 and t<.41 else 0)
+		if models[key].sheet.begins_with("waste") or models[key].sheet.begins_with("astral") or models[key].sheet in ["frigate","flagship"]:change(1 if t>.09 and t<.41 else 0)
 		turn=-.045*sin(PI*clampf(t/.52,0.,1.))
 		flash=.38*sin(PI*clampf(t/.52,0.,1.))
 		if t>=.52:event=""
@@ -194,7 +196,7 @@ func _draw():
 			draw_circle(pt,1.9,Color(.64,1.,.93,.7*sin(PI*time)),true,-1.,true)
 	if event=="":return
 	var t=clampf((elapsed-.085)/.36,0.,1.)
-	var tone=Color("ff506a") if "doom" in element else Color("548bff") if element=="water" else Color("c276ff") if element=="dark" else Color("65e7fa") if element=="wind" else Color("c1ff52") if element=="poison" else Color("ffdb92")
+	var tone=Color("fff087") if element=="light" else Color("9787ff") if element=="dust" else Color("ff506a") if "doom" in element else Color("548bff") if element=="water" else Color("c276ff") if element=="dark" else Color("65e7fa") if element=="wind" else Color("c1ff52") if element=="poison" else Color("ffdb92")
 	if event=="Attack" and t>0. and t<1.:
 		var src=Vector2(-.28,-.48)*px
 		if element in ["wind","water"]:
@@ -204,9 +206,10 @@ func _draw():
 					var u=a/17.
 					trace.append(src+Vector2(-2.1*t-.35*sin(PI*u)-.1*j,-.42+.78*u-.1*j)*px)
 				draw_polyline(trace,Color(tone,sin(PI*t)*(.83-.21*j)),maxf(1.,px*.022-j),true)
-		elif element in ["poison","dark"] or "doom" in element:
+		elif element in ["poison","dark","dust","light","light+dust"] or "doom" in element:
 			for j in 7:
 				var center=src+Vector2(-(1.65+.2*sin(j*1.7))*t,-(.6+.085*j)*t+.97*t*t)*px
+				if element=="light+dust":tone=Color("fff087") if j%2==0 else Color("8a9fff")
 				var radius=px*(.019+.006*(j%3))
 				draw_circle(center,radius,Color(tone,sin(PI*t)),true,-1.,true)
 				draw_circle(center-Vector2.ONE*radius*.29,radius*.34,Color(1.,1.,.75,sin(PI*t)))

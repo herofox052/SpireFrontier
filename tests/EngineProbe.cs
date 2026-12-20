@@ -299,6 +299,7 @@ internal static class EngineProbe
 
     private static async Task PairedStart()
     {
+        if(Tag.Contains("stellar"))Data["map"]="astral";
         Net.Set("transport",Callable.From<string,string,byte[],Dict>(Bridge));
         if(Tag.Contains("outfit"))
         {
@@ -326,7 +327,7 @@ internal static class EngineProbe
             else Net.Call("connect_friend","test");
             await Until(() => Net.Get("peer_ready").AsBool(), "ready",400);
             Act("launch");
-            FixturePool(Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
+            FixturePool(Tag.Contains("stellar")?"homesick":Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
             if (Tag.Contains("tooth"))FixturePool("mawler");
             if (Tag.Contains("element"))FixturePool("wisp_bear");
             if(Tag.Contains("raiders"))
@@ -367,6 +368,7 @@ internal static class EngineProbe
                 return;
             }
             await Until(() => Stage=="map" && Mate=="battle","launch",220);
+            if(Tag.Contains("stellar")){await AllyTest();return;}
             await Send("move",2,"map");
             await Send("search_cache",0,"loot");
             await Send("take",0,"loot");
@@ -458,6 +460,13 @@ internal static class EngineProbe
         }
         var hand=Frame["hand"].AsGodotArray();
         var target=Frame["foes"].AsGodotArray()[0].AsGodotDictionary();
+        if(Tag.Contains("stellar"))
+        {
+            if(target["name"].AsString()!="homesick" || target["element"].AsString()!="light+dust" ||
+                !target["intent"].AsString().Contains("光·星尘") || EngineSession.Current?.IsAstral!=true)
+                throw new Exception("flagship frame");
+            GD.Print("SF_TEST DUAL INTENT SYNC PASS");
+        }
         if (Tag.Contains("wild"))
         {
             if (target["name"].AsString()!="sylph_crown" || target["element"].AsString()!="wind" ||
@@ -583,6 +592,13 @@ internal static class EngineProbe
         else RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(seat,seat.PlayerCombatState!.TurnNumber));
         await Until(()=>Active && Frame["turn"].AsInt32()==2,"shared turn",400);
         GD.Print("SF_TEST SHARED END PASS");
+        if(Tag.Contains("stellar"))
+        {
+            await Until(()=>seat.PlayerCombatState!.Stars==1,"replica star");
+            if(seat.PlayerCombatState!.Energy!=4 || seat.Creature.GetPowerAmount<StrengthPower>()!=1)
+                throw new Exception("replica overflow");
+            GD.Print("SF_TEST STARS SYNC PASS");
+        }
         if(Tag.Contains("chain"))
         {
             await Until(()=>seat.PlayerCombatState!.TurnNumber==2 && fight.RoundNumber==3,"resync round three");
@@ -851,6 +867,199 @@ internal static class EngineProbe
         await CombatManager.Instance.CheckWinCondition();
     }
 
+    private static readonly string[] AstralPacks=["broken_frigate","homesick","light_lamp","awakened_spirit",
+        "guide_swarm","plankton_swarm","last_wish","old_turret","star_eater","light_golem","reflection",
+        "forge_core","lighthouse","repair_swarm","star_bloom","crew_ghost","smith_bee",
+        "gale_sentinel","cyclone_engine","bygone_effigy","waterfall_giant_boss","punch_construct_normal",
+        "vortex_engine","night_machine","dark_beacon","black_golem"];
+    private static void StartAstral()
+    {
+        G.Call("fresh");
+        if(Round<17)Data["map"]="astral";
+        if(Round is >=20 and <=22)Data["map"]="underdocks";
+        if(Round>=23)Data["map"]="wastes";
+        Act("launch");
+        FixturePool(AstralPacks[Round]);
+        Data["relics"]=new Godot.Collections.Array();
+        var region=G.Call("region").AsGodotDictionary();
+        if(Round==8)
+        {
+            Data["relics"]=new Godot.Collections.Array(region["relics"].AsGodotArray().Take(12).Select(id=>(Variant)(id.AsString()+":0")));
+            Data["bag"]=region["potions"].AsGodotArray().Duplicate();
+        }
+        if(Round is 10 or 11)
+        {
+            var active=G.Get("world").AsGodotDictionary()["active"].AsGodotDictionary();
+            var gear=new Godot.Collections.Array();
+            foreach(var (id,spec) in active)
+            {
+                var row=spec.AsGodotDictionary();
+                if(row.ContainsKey("astral") && row["passive"].AsBool()==(Round==11))gear.Add(id.AsString()+":0");
+            }
+            Data["relics"]=gear;
+        }
+        Act("move",1);
+    }
+
+    private static async Task CheckAstral(EngineSession session,CombatState state)
+    {
+        var player=session.Player!;
+        var hero=player.Creature;
+        var pc=player.PlayerCombatState!;
+        var ctx=new ThrowingPlayerChoiceContext();
+        var queue=RunManager.Instance.ActionQueueSynchronizer;
+        var key=AstralPacks[Round];
+        var lead=state.Enemies[0];
+        void Check(bool ok,string msg)
+        {
+            if(!ok)throw new Exception(key+" "+msg+" / "+string.Join(",",state.Enemies.Select(c=>c.Name+"="+c.CurrentHp)));
+        }
+        async Task Next()
+        {
+            int prev=pc.TurnNumber;
+            queue.RequestEnqueue(new EndPlayerTurnAction(player,prev));
+            await Until(()=>pc.TurnNumber>prev && queue.CombatState.ToString()=="PlayPhase",key+" turn",400);
+        }
+        async Task Step(MonsterModel actor)
+        {
+            await actor.PerformMove();
+            actor.RollMove([hero]);
+        }
+        GD.Print($"SF_TEST ASTRO START {Round} {key}");
+        await Capture("astral-"+key);
+        Check(session.IsAstral==(Round<17),"map");
+        if(Round==0)
+        {
+            var models=G.Get("world").AsGodotDictionary()["native_encounters"].AsGodotDictionary();
+            foreach(var id in G.Call("region").AsGodotDictionary()["trophies"].AsGodotDictionary().Keys)
+                Check(ForestLineup.Resolve(models[id].AsString())!=null,id.AsString());
+            Check(state.Enemies.Count==3 && state.Enemies.All(c=>c.GetPowerAmount<ArtifactPower>()==1),"artifact");
+            var nose=state.Enemies.Single(c=>c.Monster is SfFrigateBow);
+            var stern=state.Enemies.Single(c=>c.Monster is SfFrigateStern);
+            await PowerCmd.Apply<WeakPower>(ctx,nose,1,hero,null);
+            Check(!nose.HasPower<WeakPower>() && !nose.HasPower<ArtifactPower>(),"one charge");
+            for(int i=0;i<5;i++)await Step(nose.Monster!);
+            Check(state.Enemies.Count==7 && ((ForestMonster)nose.Monster!).Announced!.Effect=="armor","repair limit");
+            var bees=state.Enemies.Where(c=>c.Monster is SfHullBee).ToArray();
+            Check(bees.All(b=>b.HasPower<ArtifactPower>() && b.HasPower<MinionPower>()),"bee flags");
+            nose.LoseBlockInternal(nose.Block);
+            await CreatureCmd.Damage(ctx,nose,7,ValueProp.Unpowered,hero,null,null);
+            await Step(bees[0].Monster!);
+            Check(nose.CurrentHp==nose.MaxHp-4,"repair");
+            await Capture("astral-repair");
+            int hp=hero.CurrentHp;
+            await CreatureCmd.Kill(stern,force:true);
+            Check(hero.CurrentHp==hp && nose.CurrentHp==nose.MaxHp-34 && bees.All(c=>!c.IsAlive),"explosion");
+            for(int i=0;i<3;i++)await Step(nose.Monster!);
+            var replacements=state.Enemies.Where(c=>c.IsAlive && c.Monster is SfHullBee).ToArray();
+            Check(replacements.Length==2 && replacements.All(b=>b.SlotName is "Seat3" or "Seat4" or "Seat5" or "Seat6"),"reserve hull seats");
+        }
+        if(Round==1)
+        {
+            hero.GainBlockInternal(500);
+            for(int i=0;i<3;i++)await Step(lead.Monster!);
+            Check(state.Enemies.Count==5 && state.Enemies.Count(c=>c.HasPower<MinionPower>())==4,"distress");
+            await Capture("astral-rescue");
+            var drone=state.Enemies.First(c=>c.Monster is SfRepairBee);
+            await CreatureCmd.Kill(drone,force:true);
+            for(int i=0;i<6;i++)await Step(lead.Monster!);
+            Check(state.Enemies.Count==5 && state.Enemies.All(c=>c.HasPower<ArtifactPower>()),"refill");
+        }
+        if(Round==2)
+        {
+            hero.GainBlockInternal(500);
+            for(int i=0;i<11;i++)await Step(lead.Monster!);
+            Check(state.Enemies.Count==6 && state.Enemies.Count(c=>c.HasPower<MinionPower>())==5,"projections");
+        }
+        if(Round==3)
+        {
+            await Next();
+            Check(state.Enemies.Count==4 && state.Enemies.All(c=>!c.HasPower<MinionPower>()) &&
+                state.Enemies.Count(c=>c.Monster is SfLastWish)==2,"wish");
+        }
+        if(Round is 4 or 5)
+        {
+            int hp=hero.CurrentHp,energy=pc.Energy,stars=pc.Stars;
+            bool sun=Round==4;
+            Check(state.Enemies.Count==(sun?8:6),"swarm");
+            hero.GainBlockInternal(state.Enemies.Count-2);
+            await Next();
+            GD.Print($"SF_TEST turn hp={hp}->{hero.CurrentHp} energy={energy}->{pc.Energy} stars={stars}->{pc.Stars}");
+            await Capture("astral-turn-"+key);
+            Check(hero.CurrentHp==hp-(sun?6:4),"tick and partial block");
+            if(sun)Check(!hero.HasPower<SfOverflow>() && pc.Energy==energy+1 && hero.GetPowerAmount<StrengthPower>()==1,"overflow");
+            else Check(hero.GetPowerAmount<SfStarDust>()==1 && pc.Stars==stars+1,"stardust");
+            await Next();
+            Check(sun?hero.GetPowerAmount<StrengthPower>()==1 && pc.Energy==energy:!hero.HasPower<SfStarDust>() && pc.Stars==stars+2,"decay");
+        }
+        if(Round is 6 or 7)
+        {
+            if(Round==7)await Step(lead.Monster!);
+            await Step(lead.Monster!);
+            GD.Print("SF_TEST split "+lead.Block);
+            Check(lead.GetPowerAmount<StrengthPower>()==1 && lead.GetPowerAmount<DexterityPower>()==1 &&
+                lead.Block==(Round==6?9:8),"split block");
+        }
+        if(Round==8)Check(player.Potions.Count()==12 && player.Relics.Count()==12,"inventory");
+        if(Round==10)
+        {
+            for(int i=0;i<6;i++)
+            {
+                Check(session.ClickRelic(i),"activate "+i);
+                await Until(()=>session.GearLocked(i),"spent");
+                await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+            }
+            Check(hero.Block>0 && lead.HasPower<VulnerablePower>() && lead.HasPower<SfOverflow>(),"relics");
+        }
+        if(Round==11)
+        {
+            Check(pc.Stars>=2 && hero.HasPower<ArtifactPower>() && hero.HasPower<PlatingPower>(),"passives");
+            await Next();await Next();
+            Check(pc.Stars>=3 && hero.HasPower<VigorPower>(),"rotating relics");
+        }
+        if(Round==12)
+        {
+            int start=hero.CurrentHp;
+            Check(ForestDamage.IntentElement(lead)=="light+dust","dual intent");
+            hero.GainBlockInternal(6);
+            await Step(lead.Monster!);
+            Check(hero.CurrentHp==start-4 && hero.GetPowerAmount<SfOverflow>()==1 &&
+                hero.GetPowerAmount<SfStarDust>()==1,"dual attack block and single damage");
+            // The second move is interference. Advance to the next double-element attack.
+            await Step(lead.Monster!);
+            int hp=hero.CurrentHp;
+            await Step(lead.Monster!);
+            Check(hero.CurrentHp==hp-12 && hero.GetPowerAmount<SfOverflow>()==4 &&
+                hero.GetPowerAmount<SfStarDust>()==4,"dual multi-hit");
+        }
+        if(Round==13)Check(state.Enemies.Count==6 && state.Enemies.All(c=>c.HasPower<ArtifactPower>()),"drones");
+        if(Round is 9 or 14 or 15 or 16)
+        {
+            var monster=(AstralMonster)lead.Monster!;
+            while(monster.Announced!.Disrupt==null)await Step(monster);
+            await Step(monster);
+            var card=pc.DrawPile.Cards.OfType<ExpeditionStatus>().Single();
+            Check(card.Portrait is AtlasTexture && card.Keywords.Contains(CardKeyword.Ethereal) && Loadout.Models().ContainsKey(card.GetType().Name),"status");
+            await CardPileCmd.Add(card,pc.DiscardPile);
+            await CardPileCmd.Add(card,pc.DrawPile,CardPilePosition.Top);
+            int hp=hero.CurrentHp,glow=hero.GetPowerAmount<SfOverflow>(),dust=hero.GetPowerAmount<SfStarDust>();
+            await CardPileCmd.Draw(ctx,player);
+            if(card.HasTurnEndInHandEffect)await card.OnTurnEndInHandWrapper(ctx);
+            Check(card switch {
+                SfGlare=>hero.GetPowerAmount<SfOverflow>()==glow+1,
+                SfDrift=>hero.GetPowerAmount<SfStarDust>()==dust+1,
+                SfFarewell=>hero.GetPowerAmount<SfBlind>()==1,
+                SfSearing=>hero.CurrentHp==hp-3,
+                _=>false
+            },"regional status");
+        }
+        if(Round>=17)Check(state.Enemies.All(c=>c.GetPowerAmount<ArtifactPower>()==1),"legacy artifact");
+        GD.Print($"SF_TEST ASTRO PASS {Round} {key}");
+        if(Round is 1 or 2 or 23 or 24)await CreatureCmd.Kill(lead,force:true);
+        else await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+        await CombatManager.Instance.CheckWinCondition();
+    }
+
     private static readonly string[] WastePacks={"giant_heart","night_machine","plague_bishop","dark_beacon","death_envoy","bone_king",
         "gun_squad","ghost_skiff","chaos_caller","night_watch","schism_bloom","dusk_king","giant_shade","tainted_bear","black_golem","giant_skull"};
     private static void StartWaste()
@@ -966,6 +1175,13 @@ internal static class EngineProbe
                 Engine.TimeScale=4;
                 Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
                 StartTactic();
+                return;
+            }
+            if(Tag.StartsWith("astral"))
+            {
+                Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
+                Engine.TimeScale=4;
+                StartAstral();
                 return;
             }
             if(Tag.StartsWith("waste"))
@@ -1855,6 +2071,11 @@ internal static class EngineProbe
             if(Tag.StartsWith("tactic"))
             {
                 await CheckTactic(session,state);
+                return;
+            }
+            if(Tag.StartsWith("astral"))
+            {
+                await CheckAstral(session,state);
                 return;
             }
             if(Tag.StartsWith("waste"))
@@ -2819,6 +3040,17 @@ internal static class EngineProbe
                     StartTactic();
                 }
                 else {GD.Print("SF_TEST TACTICS COMPLETE");view.GetTree().Quit();}
+                return;
+            }
+            if(Tag.StartsWith("astral"))
+            {
+                if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("astral settlement");
+                if(Tag.Contains("tour") && ++Round<AstralPacks.Length)
+                {
+                    await Delay(.9);
+                    StartAstral();
+                }
+                else {GD.Print("SF_TEST ASTRAL TOUR PASS");view.GetTree().Quit();}
                 return;
             }
             if(Tag.StartsWith("waste"))

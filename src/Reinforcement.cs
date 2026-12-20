@@ -68,7 +68,7 @@ internal sealed partial class EngineSession
         var targets=combat.Players.Select(p=>p.Creature).Where(p=>p.IsAlive).ToArray();
         string label = ForestDamage.IntentElement(c) switch
         {
-            "doom"=>"灾厄 ", "dark+doom"=>"暗·厄 ", "wind+doom"=>"风·厄 ", "wind+doom+dark"=>"风·厄·暗 ",
+            "light+dust"=>"光·星尘 ", "light"=>"光攻 ", "dust"=>"星尘 ", "doom"=>"灾厄 ", "dark+doom"=>"暗·厄 ", "wind+doom"=>"风·厄 ", "wind+doom+dark"=>"风·厄·暗 ",
             "water" => "水攻 ", "dark" => "暗攻 ", "wind" => "风攻 ", "poison" => "毒攻 ", _ => "攻击 "
         };
         return string.Join(" · ",c.Monster!.NextMove.Intents.Select(i=>i is Disruption.IDetail tip ? tip.Label : i is AttackIntent a ?
@@ -312,7 +312,7 @@ internal sealed partial class EngineSession
                     draw=pc.DrawPile.Cards.Count, discard=pc.DiscardPile.Cards.Count,
                     choice=_choiceId, pick=_options.Select((c,i)=>new {id=i,key=battle.CardName(c),fee=c.EnergyCost.GetWithModifiers(CostModifiers.All),
                         title=c.Title,chosen=_chosen.Contains(i)}), min=_min,max=_limit,count=_chosen.Count,
-                    team=combat.Players.OrderBy(p=>p==battle.Player?0:p==Support?1:battle.IsCompanion(p)?3:2).Select(p=>new {seat=battle._roster.GetValueOrDefault(p,-1),escort=battle.IsCompanion(p),id=p.Creature.CombatId,effects=Effects(p.Creature),energy=p.PlayerCombatState?.Energy??0,hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
+                    team=combat.Players.OrderBy(p=>p==battle.Player?0:p==Support?1:battle.IsCompanion(p)?3:2).Select(p=>new {seat=battle._roster.GetValueOrDefault(p,-1),escort=battle.IsCompanion(p),id=p.Creature.CombatId,effects=Effects(p.Creature),energy=p.PlayerCombatState?.Energy??0,stars=p.PlayerCombatState?.Stars??0,hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
                         seq=battle.HeroMotions.GetValueOrDefault(p).Seq, motion=battle.HeroMotions.GetValueOrDefault(p).Motion ?? "",
                         powers=Powers(p.Creature),done=cm.IsPlayerReadyToEndTurn(p)}),
                     foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),

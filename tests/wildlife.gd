@@ -11,7 +11,7 @@ func _initialize():
 	var g=Game.new()
 	check(g.setup(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))=="","setup")
 	var spec=g.world.wildlife
-	check(spec.size()==69,"69 unique enemies")
+	check(spec.size()==105,"105 unique enemies")
 	var moves=0
 	g.rng.seed=307
 	g.act("launch")
@@ -38,7 +38,7 @@ func _initialize():
 				if pattern=="moves" and unit.get("syncPhase",false) and step==unit.moves.back():e.hp=1
 				var base=e.str
 				g.enemy_turn()
-				check(e.block==(step.block+e.get("dex",0) if step.has("block") else 0) and e.str-base==step.get("strength",0),"buff "+id)
+				check(e.block==((step.block+e.get("dex",0))*step.get("blockHits",1) if step.has("block") else 0) and e.str-base==step.get("strength",0),"buff "+id)
 				check(g.my().hp==g.maxhp() and g.my().tempdex==0 and g.my().poison==0,"full block")
 		if unit.moves.any(func(m):return m.get("element")=="wind"):
 			check_wind(g,original,id,unit)

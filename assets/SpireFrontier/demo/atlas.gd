@@ -54,8 +54,8 @@ func landscape():
 	layer.clip_contents=true
 	layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	v.put(layer,0,60,1440,660)
-	var columns=3 if v.g.s.map in ["underdocks","wastes"] else 4
-	var art=v.texture("res://SpireFrontier/demo/art/"+("waste_biomes.png" if v.g.s.map=="wastes" else "harbor_biomes.png" if columns==3 else "biomes.png"))
+	var columns=3 if v.g.s.map in ["underdocks","wastes","astral"] else 4
+	var art=v.texture("res://SpireFrontier/demo/art/"+("astral_biomes.png" if v.g.s.map=="astral" else "waste_biomes.png" if v.g.s.map=="wastes" else "harbor_biomes.png" if columns==3 else "biomes.png"))
 	if not art:return
 	for z in 7:
 		var bounds=Rect2()
@@ -280,7 +280,8 @@ func scout_pool(i):
 				a.scale=Vector2.ONE*minf(83./maxf(1.,box.size.y),(width-27)/maxf(1.,box.size.x))
 				a.position=Vector2(width*.5-4,51)-box.get_rect().get_center()*a.scale
 		var label=g.world.scout_names[id] if g.world.scout_names.has(id) else g.world.monsters[id][0]
-		v.tx(label,cx-width*.5,y+96,width,31,15,v.IVORY,1)
+		var label_size=clampi(floori((width-12)/maxi(1,label.length())),12,15)
+		v.tx(label,cx-width*.5,y+96,width,31,label_size,v.IVORY,1)
 	v.book=previous
 	v.Motion.appear(scout,0.,5)
 func select(i):

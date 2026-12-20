@@ -58,9 +58,9 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
             if (!passive) return;
             int t=++_turns;
             bool due=id switch {
-                "gate_gauge" or "moon_sail" or "passage" or "rib_fork"=>t==2,
-                "ossuary" or "cyst_censer"=>t%2==0,
-                "wolf_mantle" or "soul_dial" or "black_prism"=>t%3==0,
+                "eclipse_veil" or "sky_post" or "gate_gauge" or "moon_sail" or "passage" or "rib_fork"=>t==2,
+                "hawk_talon" or "wing_censer" or "ossuary" or "cyst_censer"=>t%2==0,
+                "fleet_key" or "star_pot" or "guiding_light" or "wolf_mantle" or "soul_dial" or "black_prism"=>t%3==0,
                 "eddy_compass"=>t==3,
                 "night_veil" or "sluice_gate"=>t%2==0,
                 "lotus_bowl" or "lure_lamp" or "red_chain"=>t%3==0,
@@ -87,6 +87,40 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
             }
             switch(id)
             {
+                case "meteor_glass":await PlayerCmd.GainStars(n,player);break;
+                case "hawk_talon":await PowerCmd.Apply<VigorPower>(ctx,self,n,self,null);break;
+                case "star_maw":await Hit(foes.MaxBy(c=>c.CurrentHp)!,n+2*Math.Min(5,player.PlayerCombatState!.Stars));break;
+                case "dawn_halo":await PowerCmd.Apply<ArtifactPower>(ctx,self,n,self,null);break;
+                case "wing_censer":await CreatureCmd.GainBlock(self,n+(self.HasPower<SfOverflow>()?4:0),ValueProp.Unpowered,null);break;
+                case "sun_dial":
+                    if(self.GetPower<SfOverflow>() is {} glow)await PowerCmd.Remove(glow);
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
+                case "deity_tear":await PowerCmd.Apply<PlatingPower>(ctx,self,n,self,null);break;
+                case "eclipse_veil":await PowerCmd.Apply<WeakPower>(ctx,foes,n,self,null);break;
+                case "prism_eye":await Sweep(n,ForestElement.Light);break;
+                case "fleet_key":await CreatureCmd.GainBlock(self,n+2*foes.Length,ValueProp.Unpowered,null);break;
+                case "captain_mark":await CreatureCmd.GainBlock(self,n*foes.Length,ValueProp.Unpowered,null);break;
+                case "rescue_call":
+                    foreach(var foe in foes)if(foe.GetPower<ArtifactPower>() is {} plate)await PowerCmd.Decrement(plate);
+                    await PowerCmd.Apply<VulnerablePower>(ctx,foes,n,self,null);break;
+                case "star_pot":await PlayerCmd.GainStars(n,player);await PlayerCmd.GainEnergy(1,player);break;
+                case "comet_hammer":await PowerCmd.Apply<StrengthPower>(ctx,self,n,self,null);break;
+                case "red_anvil":
+                    int stars=Math.Min(3,player.PlayerCombatState!.Stars);
+                    if(stars>0)await PlayerCmd.LoseStars(stars,player);
+                    await Sweep(n+stars*4);break;
+                case "sky_post":await CardPileCmd.Draw(ctx,n,player);break;
+                case "guiding_light":
+                    if(self.GetPower<SfStarDust>() is {} mote)await PowerCmd.Decrement(mote);
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
+                case "return_bridge":
+                    if(self.GetPower<SfStarDust>() is {} dust)
+                    {
+                        int stored=dust.Amount;
+                        await PowerCmd.Remove(dust);
+                        await PlayerCmd.GainStars(stored,player);
+                    }
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
                 case "last_bell":await PowerCmd.Apply<DoomPower>(ctx,foes,n,self,null);break;
                 case "ossuary":await CreatureCmd.GainBlock(self,n*foes.Length,ValueProp.Unpowered,null);break;
                 case "kings_pistol":await Hit(foes.MinBy(c=>c.CurrentHp)!,n,ForestElement.Doom);break;

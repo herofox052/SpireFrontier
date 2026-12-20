@@ -10,7 +10,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SpireFrontier;
 
-// These three models have no scalable DynamicVars. Attach the expedition
+// These models have no scalable DynamicVars. Attach the expedition
 // bonus to the actual bottle, leaving selection and base effects native.
 [HarmonyPatch(typeof(Hook), nameof(Hook.AfterPotionUsed))]
 internal static class HarborPotion
@@ -37,6 +37,10 @@ internal static class HarborPotion
         {
             case Fortifier:await CreatureCmd.GainBlock(target,n,ValueProp.Unpowered,null);break;
             case GamblersBrew:await CardPileCmd.Draw(new ThrowingPlayerChoiceContext(),n,recipient);break;
+            case BlessingOfTheForge:
+                await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(new ThrowingPlayerChoiceContext(),target,n,target,null);
+                break;
+            case GlowwaterPotion:
             case Ashwater:await PlayerCmd.GainEnergy(n,recipient);break;
         }
     }

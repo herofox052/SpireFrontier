@@ -21,6 +21,7 @@ namespace SpireFrontier;
 internal sealed partial class EngineSession
 {
     internal static EngineSession? Current { get; private set; }
+    internal bool IsAstral { get; private set; }
     internal bool IsWastes { get; private set; }
     internal bool IsHarbor { get; private set; }
     internal static bool Active => Current != null;
@@ -104,6 +105,7 @@ internal sealed partial class EngineSession
             if(!IsReplica)EngineProbe.PrepareStory(this);
 #endif
             IsHarbor = request.TryGetProperty("map",out var region) && region.GetString()=="underdocks";
+            IsAstral = region.ValueKind==JsonValueKind.String && region.GetString()=="astral";
             IsWastes = region.ValueKind==JsonValueKind.String && region.GetString()=="wastes";
             var act = IsHarbor ? ModelDb.Act<Underdocks>().ToMutable() : ModelDb.Act<Overgrowth>().ToMutable();
             State = RunState.CreateForNewRun([Player,.._companions.Keys], [act], [],

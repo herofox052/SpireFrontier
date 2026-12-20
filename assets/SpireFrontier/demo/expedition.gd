@@ -73,7 +73,7 @@ func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
 	world = integers(JSON.parse_string(raw))
 	if not world is Dictionary: return "地图配置无法读取"
-	for region_file in ["harbor","waste"]:
+	for region_file in ["harbor","waste","astral"]:
 		var region_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/"+region_file+".json")
 		var pack=integers(JSON.parse_string(region_data))
 		if not pack is Dictionary:return "远征配置无法读取 "+region_file
@@ -2607,7 +2607,7 @@ func enemy_turn():
 	e.turn+=1
 	if move:
 		e.dex=e.get("dex",0)+move.get("dexterity",0)
-		if move.has("block"):e.block=maxi(0,roundi(move.block*danger(s.pos)/100.)+e.dex-e.get("wind",0))
+		if move.has("block"):e.block=maxi(0,roundi(move.block*danger(s.pos)/100.)+e.dex-e.get("wind",0))*move.get("blockHits",1)
 		if move.get("strength",0)>0 and world.wildlife[e.id].moves.any(func(a):return a.get("element")=="poison"):
 			e.venom=e.get("venom",0)+1
 		e.str+=move.get("strength",0)

@@ -1,0 +1,2157 @@
+{
+  "maps": {
+    "astral": {
+      "title": "星界坟场",
+      "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
+      "back": "res://SpireFrontier/demo/art/astral_field.png",
+      "min": 15,
+      "max": 20,
+      "limit": [
+        20,
+        4,
+        2,
+        1
+      ],
+      "nodes": [],
+      "edges": [],
+      "pools": {
+        "weak": [
+          "light_fae"
+        ],
+        "normal": [
+          "old_turret",
+          "last_wish",
+          "sun_pair"
+        ],
+        "elite": [
+          "astral_elite"
+        ],
+        "boss": []
+      },
+      "drops": {
+        "weak": [
+          74,
+          24,
+          2,
+          0
+        ],
+        "normal": [
+          60,
+          37,
+          3,
+          0
+        ],
+        "elite": [
+          50,
+          40,
+          10,
+          0
+        ],
+        "boss": [
+          0,
+          0,
+          99,
+          1
+        ],
+        "cache": [
+          64,
+          30,
+          6,
+          0
+        ]
+      },
+      "npc": [
+        "铁甲战士",
+        "静默猎手",
+        "储君",
+        "亡灵契约师",
+        "愚者",
+        "观者",
+        "故障机器人",
+        "药师·芦苇",
+        "巡林人·萨因"
+      ],
+      "pool": [
+        "战士",
+        "猎人",
+        "游荡者"
+      ],
+      "relics": [
+        "galactic_dust",
+        "happy_flower",
+        "gorget",
+        "power_cell",
+        "radiant_pearl",
+        "regalite",
+        "shuriken",
+        "stone_calendar",
+        "the_abacus",
+        "diamond_diadem",
+        "kunai",
+        "ornamental_fan",
+        "meteor_glass",
+        "hawk_talon",
+        "star_maw",
+        "dawn_halo",
+        "wing_censer",
+        "sun_dial",
+        "deity_tear",
+        "eclipse_veil",
+        "prism_eye",
+        "fleet_key",
+        "captain_mark",
+        "rescue_call",
+        "star_pot",
+        "comet_hammer",
+        "red_anvil",
+        "sky_post",
+        "guiding_light",
+        "return_bridge"
+      ],
+      "potions": [
+        "star_potion",
+        "radiant_tincture",
+        "cosmic_concoction",
+        "glowwater_potion",
+        "kings_courage",
+        "bottled_potential",
+        "beetle_juice",
+        "clarity",
+        "stable_serum",
+        "lucky_tonic",
+        "cunning_potion",
+        "blessing_of_the_forge"
+      ],
+      "generator": {
+        "raiders": false,
+        "places": {
+          "0": [
+            "归航锚点",
+            "exit"
+          ],
+          "1": [
+            "光尘浅滩",
+            "weak"
+          ],
+          "2": [
+            "遗落货舱",
+            "cache"
+          ],
+          "3": [
+            "陨石走廊",
+            "normal"
+          ],
+          "4": [
+            "避风营火",
+            "rest"
+          ],
+          "5": [
+            "旧航标",
+            "plain"
+          ],
+          "8": [
+            "断轨",
+            "normal"
+          ],
+          "12": [
+            "裂隙仓库",
+            "cache"
+          ],
+          "13": [
+            "返航舱",
+            "exit"
+          ],
+          "16": [
+            "失联信箱",
+            "cache"
+          ],
+          "36": [
+            "余晖之门",
+            "exit"
+          ],
+          "14": [
+            "无人坐标",
+            "event"
+          ],
+          "15": [
+            "真空断层",
+            "plain"
+          ]
+        },
+        "radius": 11,
+        "biomes": [
+          {
+            "name": "陨星平原",
+            "weak": [
+              "plankton_swarm"
+            ],
+            "normal": [
+              "star_falcon",
+              "star_bloom",
+              "hawk_pair",
+              "hawk_bloom",
+              "bloom_cluster"
+            ],
+            "elite": [
+              "fallen_acolyte"
+            ],
+            "boss": [
+              "star_eater"
+            ],
+            "site": "星雨坠坑",
+            "elite_site": "碎星祭坛",
+            "cache_site": "陨坑内壁",
+            "color": "775cba",
+            "landmarks": [
+              "玻璃草原",
+              "陨铁山脊",
+              "星砂丘"
+            ],
+            "names": [
+              "玻璃草原",
+              "陨铁山脊",
+              "星砂丘",
+              "碎星祭坛",
+              "陨坑内壁"
+            ]
+          },
+          {
+            "name": "光元素圣所",
+            "weak": [
+              "light_fae"
+            ],
+            "normal": [
+              "light_elemental",
+              "light_lamp",
+              "light_trio",
+              "solar_duo"
+            ],
+            "elite": [
+              "light_golem"
+            ],
+            "boss": [
+              "awakened_spirit"
+            ],
+            "site": "万镜穹顶",
+            "elite_site": "曦光回廊",
+            "cache_site": "镜背暗格",
+            "color": "d7a347",
+            "landmarks": [
+              "日晷台",
+              "白昼之阶",
+              "天光穹门"
+            ],
+            "names": [
+              "日晷台",
+              "白昼之阶",
+              "天光穹门",
+              "曦光回廊",
+              "镜背暗格"
+            ]
+          },
+          {
+            "name": "星神陨落处",
+            "weak": [
+              "attendants"
+            ],
+            "normal": [
+              "stigma_worm",
+              "light_moth",
+              "sacred_procession",
+              "eclipse_moths"
+            ],
+            "elite": [
+              "star_saint"
+            ],
+            "boss": [
+              "reflection"
+            ],
+            "site": "倒悬神座",
+            "elite_site": "圣徒祷台",
+            "cache_site": "遗侍密室",
+            "color": "944c99",
+            "landmarks": [
+              "断指山",
+              "诸神泪池",
+              "神骸阶梯"
+            ],
+            "names": [
+              "断指山",
+              "诸神泪池",
+              "神骸阶梯",
+              "圣徒祷台",
+              "遗侍密室"
+            ]
+          },
+          {
+            "name": "先子星古舰队覆没之地",
+            "weak": [
+              "repair_swarm"
+            ],
+            "normal": [
+              "loose_gun",
+              "crew_ghost",
+              "defense_battery"
+            ],
+            "elite": [
+              "broken_frigate"
+            ],
+            "boss": [
+              "homesick"
+            ],
+            "site": "旗舰最后坐标",
+            "elite_site": "断裂编队",
+            "cache_site": "应急物资舱",
+            "color": "497d9e",
+            "landmarks": [
+              "静默航道",
+              "撤离气闸",
+              "残骸带"
+            ],
+            "names": [
+              "静默航道",
+              "撤离气闸",
+              "残骸带",
+              "断裂编队",
+              "应急物资舱"
+            ]
+          },
+          {
+            "name": "星辰熔炉",
+            "weak": [
+              "slag_twins"
+            ],
+            "normal": [
+              "molten_iron",
+              "smith_bee",
+              "ore_feast"
+            ],
+            "elite": [
+              "star_smith"
+            ],
+            "boss": [
+              "forge_core"
+            ],
+            "site": "恒星炉心",
+            "elite_site": "巨人锻台",
+            "cache_site": "未冷却的坩埚",
+            "color": "c45832",
+            "landmarks": [
+              "渣池",
+              "引火道",
+              "燃烧阀门"
+            ],
+            "names": [
+              "渣池",
+              "引火道",
+              "燃烧阀门",
+              "巨人锻台",
+              "未冷却的坩埚"
+            ]
+          },
+          {
+            "name": "眺望星海之桥",
+            "weak": [
+              "guide_swarm"
+            ],
+            "normal": [
+              "mail_gull",
+              "lamp_beast",
+              "mail_flock",
+              "lamp_convoy"
+            ],
+            "elite": [
+              "bridge_guard"
+            ],
+            "boss": [
+              "lighthouse"
+            ],
+            "site": "星海尽头",
+            "elite_site": "最后一道关卡",
+            "cache_site": "旧邮袋",
+            "color": "268787",
+            "landmarks": [
+              "望乡长廊",
+              "萤光中庭",
+              "流星驿站"
+            ],
+            "names": [
+              "望乡长廊",
+              "萤光中庭",
+              "流星驿站",
+              "最后一道关卡",
+              "旧邮袋"
+            ]
+          }
+        ],
+        "weak_bias": {
+          "center": [
+            84,
+            84,
+            70,
+            56,
+            42,
+            28,
+            14
+          ],
+          "edge": [
+            0,
+            20,
+            40,
+            60,
+            75,
+            80,
+            80
+          ]
+        },
+        "weights": {
+          "weak": 6,
+          "normal": 13,
+          "elite": 4,
+          "cache": 26,
+          "event": 10,
+          "plain": 36,
+          "rest": 5
+        },
+        "cluster_size": [
+          20,
+          25
+        ],
+        "woods": [
+          "银辉",
+          "坍塌",
+          "无声",
+          "远航",
+          "沉眠",
+          "流萤",
+          "逆光",
+          "破晓"
+        ],
+        "surge": {
+          "chance": 5,
+          "min": 40,
+          "max": 75
+        },
+        "echo_count": 6,
+        "echoes": [
+          {
+            "name": "赤色尾迹",
+            "event": 4
+          },
+          {
+            "name": "无声轨迹",
+            "event": 5
+          }
+        ],
+        "biome_weights": {
+          "weak": 14,
+          "normal": 26,
+          "elite": 6,
+          "cache": 18,
+          "event": 9,
+          "plain": 22,
+          "rest": 5
+        },
+        "exits": [
+          "跃迁井",
+          "返航门",
+          "锚点"
+        ],
+        "suffix": {
+          "weak": "微尘",
+          "normal": "环礁",
+          "cache": "残箱",
+          "rest": "营火",
+          "elite": "禁域",
+          "event": "遗迹",
+          "plain": "星野"
+        },
+        "outer_elite": "白昼裂口"
+      },
+      "reward_weights": [
+        65,
+        20,
+        15
+      ],
+      "mythic_per_10000": 10,
+      "sight": 2,
+      "blueprint_percent": {
+        "cache": 5,
+        "elite": 8,
+        "boss": 15
+      },
+      "basic_cache": {
+        "stone": [
+          100,
+          1,
+          2
+        ],
+        "herb": [
+          60,
+          1,
+          2
+        ],
+        "essence": [
+          22,
+          1,
+          1
+        ],
+        "ore": [
+          40,
+          1,
+          2
+        ],
+        "energy": [
+          25,
+          1,
+          1
+        ]
+      },
+      "cache_materials": {
+        "陨星平原": [
+          "stardust",
+          "astral_beak",
+          "stellar_tissue"
+        ],
+        "光元素圣所": [
+          "sun_core",
+          "spirit",
+          "parts"
+        ],
+        "星神陨落处": [
+          "stardust",
+          "attendant_seal",
+          "star_gland"
+        ],
+        "先子星古舰队覆没之地": [
+          "parts",
+          "fleet_tag",
+          "ghost_soul"
+        ],
+        "星辰熔炉": [
+          "star_iron",
+          "star_slag",
+          "parts"
+        ],
+        "眺望星海之桥": [
+          "lost_mail",
+          "bone",
+          "insect_tissue"
+        ]
+      },
+      "cache_special_percent": 40,
+      "cache_relic_percent": 10,
+      "cache_relic_per_mille": [
+        750,
+        235,
+        10,
+        5
+      ],
+      "events": [
+        {
+          "name": "无重力泉",
+          "portrait": "wellspring",
+          "text": "漂浮的水珠串成一条银河，倒映着你来时的路。",
+          "choices": [
+            {
+              "label": "饮下泉水",
+              "hp": 24
+            },
+            {
+              "label": "收集药草",
+              "material": "herb",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "报废的探测器",
+          "portrait": "sunken_statue",
+          "text": "探针下方的贮藏舱尚未开启，电池还热着。",
+          "choices": [
+            {
+              "label": "拆下矿物",
+              "material": "ore",
+              "count": 8
+            },
+            {
+              "label": "取下电池",
+              "material": "energy",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "失准的历表",
+          "portrait": "slippery_bridge",
+          "text": "几块石片在半空转动。要让它们归位，得伸手穿过高速旋转的外环。",
+          "choices": [
+            {
+              "label": "校准历表",
+              "hp": -8,
+              "relic": "stone_calendar"
+            },
+            {
+              "label": "绕路"
+            }
+          ]
+        },
+        {
+          "name": "破裂的铠甲",
+          "portrait": "unrest_site",
+          "text": "一块护甲卡在锋利的残骸之间。",
+          "choices": [
+            {
+              "label": "取出护甲",
+              "hp": -8,
+              "relic": "gorget"
+            },
+            {
+              "label": "回收石材",
+              "material": "stone",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "赤色尾迹",
+          "portrait": "grave_of_the_forgotten",
+          "text": "铁甲战士将长剑竖在面前，迎向一颗坠星。",
+          "choices": [
+            {
+              "label": "领悟剑招",
+              "mentor": "战士"
+            },
+            {
+              "label": "调息",
+              "hp": 18
+            }
+          ]
+        },
+        {
+          "name": "无声轨迹",
+          "portrait": "dense_vegetation",
+          "text": "静默猎手的匕首划过一片真空，星尘照出了它的轨迹。",
+          "choices": [
+            {
+              "label": "追随残影",
+              "mentor": "猎人"
+            },
+            {
+              "label": "采集药草",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "坠落之前",
+          "biome": "陨星平原",
+          "painting": 0,
+          "atlas": "astral",
+          "portrait": "sunken_statue",
+          "text": "流星悬在你指尖。它在等一个人，替它走完最后一寸。",
+          "choices": [
+            {
+              "label": "接住流星",
+              "hp": -8,
+              "local_relic": "陨星平原",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "第二道影子",
+          "biome": "光元素圣所",
+          "painting": 1,
+          "atlas": "astral",
+          "portrait": "sunken_statue",
+          "text": "在没有阴影的圣所，你的脚下却多出一道跪着的影子。",
+          "choices": [
+            {
+              "label": "与它重合",
+              "hp": -8,
+              "local_relic": "光元素圣所",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "神的最后一眼",
+          "biome": "星神陨落处",
+          "painting": 2,
+          "atlas": "astral",
+          "portrait": "sunken_statue",
+          "text": "神像的瞳孔深处嵌着一面镜子。它还记得天塌下来的模样。",
+          "choices": [
+            {
+              "label": "直视镜中",
+              "hp": -8,
+              "local_relic": "星神陨落处",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "无人应答",
+          "biome": "先子星古舰队覆没之地",
+          "painting": 3,
+          "atlas": "astral",
+          "portrait": "sunken_statue",
+          "text": "失压的舰桥里，红灯每隔三秒闪一次。「请确认，先子星是否仍在接收？」",
+          "choices": [
+            {
+              "label": "代故乡应答",
+              "hp": -8,
+              "local_relic": "先子星古舰队覆没之地",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "借一缕火",
+          "biome": "星辰熔炉",
+          "painting": 4,
+          "atlas": "astral",
+          "portrait": "sunken_statue",
+          "text": "巨人留下的铁钳握着一颗幼小的恒星。再过片刻，它就要熄灭了。",
+          "choices": [
+            {
+              "label": "捧起炉火",
+              "hp": -8,
+              "local_relic": "星辰熔炉",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "无字回信",
+          "biome": "眺望星海之桥",
+          "painting": 5,
+          "atlas": "astral",
+          "portrait": "sunken_statue",
+          "text": "一封家书沿着桥面滑到脚下。收件人的名字早就被磨去了。",
+          "choices": [
+            {
+              "label": "按下指印",
+              "hp": -8,
+              "local_relic": "眺望星海之桥",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        }
+      ],
+      "common_battle": {
+        "potion_percent": 40,
+        "materials": [
+          "stone",
+          "herb",
+          "ore",
+          "energy",
+          "essence"
+        ]
+      },
+      "trophies": {
+        "light_fae": [
+          "sun_core",
+          "spirit"
+        ],
+        "last_wish": [
+          "sun_core"
+        ],
+        "old_turret": [
+          "sun_core",
+          "parts"
+        ],
+        "light_elemental": [
+          "sun_core",
+          "stardust"
+        ],
+        "plankton": [
+          "stardust"
+        ],
+        "star_falcon": [
+          "stardust",
+          "astral_beak"
+        ],
+        "star_bloom": [
+          "stardust",
+          "stellar_tissue"
+        ],
+        "fallen_acolyte": [
+          "stardust",
+          "star_token"
+        ],
+        "star_eater": [
+          "stardust",
+          "beast_heart"
+        ],
+        "light_lamp": [
+          "sun_core",
+          "parts"
+        ],
+        "light_golem": [
+          "sun_core",
+          "parts"
+        ],
+        "awakened_spirit": [
+          "sun_core",
+          "stardust",
+          "spirit_heart"
+        ],
+        "divine_attendant": [
+          "stardust",
+          "attendant_seal"
+        ],
+        "stigma_worm": [
+          "stardust",
+          "star_gland"
+        ],
+        "light_moth": [
+          "sun_core"
+        ],
+        "star_saint": [
+          "sun_core",
+          "stardust"
+        ],
+        "reflection": [
+          "divine_vial"
+        ],
+        "repair_bee": [
+          "parts"
+        ],
+        "loose_gun": [
+          "sun_core",
+          "parts"
+        ],
+        "crew_ghost": [
+          "ghost_soul",
+          "fleet_tag"
+        ],
+        "frigate_bow": [
+          "parts",
+          "ship_plate"
+        ],
+        "frigate_deck": [
+          "parts",
+          "ship_plate"
+        ],
+        "frigate_stern": [
+          "parts",
+          "ship_plate"
+        ],
+        "homesick": [
+          "parts",
+          "black_box"
+        ],
+        "slag_eater": [
+          "insect_tissue",
+          "star_slag"
+        ],
+        "molten_iron": [
+          "stardust",
+          "star_iron"
+        ],
+        "smith_bee": [
+          "parts"
+        ],
+        "star_smith": [
+          "titan_remains",
+          "hammer_chip"
+        ],
+        "forge_core": [
+          "sun_core",
+          "living_star"
+        ],
+        "guide_bug": [
+          "sun_core",
+          "insect_tissue"
+        ],
+        "mail_gull": [
+          "stardust",
+          "lost_mail"
+        ],
+        "lamp_beast": [
+          "sun_core",
+          "bone"
+        ],
+        "bridge_guard": [
+          "star_iron",
+          "guard_badge"
+        ],
+        "lighthouse": [
+          "stardust",
+          "spent_lamp"
+        ],
+        "hull_bee": [
+          "parts"
+        ],
+        "sun_pair": [
+          "sun_core",
+          "spirit"
+        ],
+        "astral_elite": [
+          "sun_core",
+          "stardust"
+        ],
+        "plankton_swarm": [
+          "stardust"
+        ],
+        "hawk_pair": [
+          "stardust",
+          "astral_beak"
+        ],
+        "hawk_bloom": [
+          "stardust",
+          "astral_beak",
+          "stellar_tissue"
+        ],
+        "bloom_cluster": [
+          "stardust",
+          "stellar_tissue"
+        ],
+        "light_trio": [
+          "sun_core",
+          "spirit"
+        ],
+        "solar_duo": [
+          "sun_core",
+          "stardust"
+        ],
+        "attendants": [
+          "stardust",
+          "attendant_seal"
+        ],
+        "sacred_procession": [
+          "stardust",
+          "star_gland",
+          "attendant_seal"
+        ],
+        "eclipse_moths": [
+          "sun_core",
+          "stardust",
+          "star_gland"
+        ],
+        "repair_swarm": [
+          "parts"
+        ],
+        "defense_battery": [
+          "sun_core",
+          "parts"
+        ],
+        "broken_frigate": [
+          "parts",
+          "ship_plate"
+        ],
+        "slag_twins": [
+          "insect_tissue",
+          "star_slag"
+        ],
+        "ore_feast": [
+          "stardust",
+          "star_iron",
+          "insect_tissue",
+          "star_slag"
+        ],
+        "guide_swarm": [
+          "sun_core",
+          "insect_tissue"
+        ],
+        "mail_flock": [
+          "stardust",
+          "lost_mail",
+          "sun_core",
+          "insect_tissue"
+        ],
+        "lamp_convoy": [
+          "sun_core",
+          "bone",
+          "stardust",
+          "lost_mail"
+        ]
+      },
+      "trophy_chances": [
+        30,
+        30,
+        25,
+        10,
+        5
+      ],
+      "potion_pools": {
+        "": [
+          "star_potion",
+          "bottled_potential",
+          "stable_serum"
+        ],
+        "陨星平原": [
+          "star_potion",
+          "cosmic_concoction",
+          "beetle_juice"
+        ],
+        "光元素圣所": [
+          "radiant_tincture",
+          "glowwater_potion",
+          "clarity"
+        ],
+        "星神陨落处": [
+          "cosmic_concoction",
+          "lucky_tonic",
+          "stable_serum"
+        ],
+        "先子星古舰队覆没之地": [
+          "glowwater_potion",
+          "bottled_potential",
+          "cunning_potion"
+        ],
+        "星辰熔炉": [
+          "kings_courage",
+          "beetle_juice",
+          "blessing_of_the_forge"
+        ],
+        "眺望星海之桥": [
+          "star_potion",
+          "clarity",
+          "lucky_tonic"
+        ]
+      },
+      "relic_pools": {
+        "": [
+          "happy_flower",
+          "gorget",
+          "the_abacus"
+        ],
+        "陨星平原": [
+          "galactic_dust",
+          "stone_calendar",
+          "shuriken"
+        ],
+        "光元素圣所": [
+          "happy_flower",
+          "radiant_pearl",
+          "power_cell"
+        ],
+        "星神陨落处": [
+          "galactic_dust",
+          "diamond_diadem",
+          "regalite"
+        ],
+        "先子星古舰队覆没之地": [
+          "gorget",
+          "the_abacus",
+          "power_cell"
+        ],
+        "星辰熔炉": [
+          "regalite",
+          "shuriken",
+          "kunai"
+        ],
+        "眺望星海之桥": [
+          "radiant_pearl",
+          "kunai",
+          "ornamental_fan"
+        ]
+      },
+      "trophy_multiplier": {}
+    }
+  },
+  "monsters": {
+    "sun_pair": [
+      "残愿与光",
+      52,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "astral_elite": [
+      "凝光的光元素",
+      34,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "plankton_swarm": [
+      "浮游星群",
+      36,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "hawk_pair": [
+      "掠食星群",
+      56,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "hawk_bloom": [
+      "隼与花",
+      50,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "bloom_cluster": [
+      "繁星花圃",
+      74,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "light_trio": [
+      "光精灵小队",
+      57,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "solar_duo": [
+      "双生光元素",
+      68,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "attendants": [
+      "遗侍双人组",
+      28,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "sacred_procession": [
+      "圣痕行列",
+      63,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "eclipse_moths": [
+      "噬光群",
+      79,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "repair_swarm": [
+      "维修蜂群",
+      48,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "defense_battery": [
+      "离舰炮组",
+      51,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "broken_frigate": [
+      "断成三截的护卫舰",
+      153,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "slag_twins": [
+      "炉渣食客",
+      30,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "ore_feast": [
+      "星铁盛宴",
+      69,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "guide_swarm": [
+      "引航萤群",
+      32,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "mail_flock": [
+      "星海邮路",
+      54,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "lamp_convoy": [
+      "驮灯信使",
+      88,
+      [
+        4,
+        6,
+        8
+      ]
+    ]
+  },
+  "native_encounters": {
+    "sun_pair": "SfSunPairFight",
+    "astral_elite": "SfAstralEliteFight",
+    "plankton_swarm": "SfPlanktonSwarmFight",
+    "hawk_pair": "SfHawkPairFight",
+    "hawk_bloom": "SfHawkBloomFight",
+    "bloom_cluster": "SfBloomClusterFight",
+    "light_trio": "SfLightTrioFight",
+    "solar_duo": "SfSolarDuoFight",
+    "attendants": "SfAttendantsFight",
+    "sacred_procession": "SfSacredProcessionFight",
+    "eclipse_moths": "SfEclipseMothsFight",
+    "repair_swarm": "SfRepairSwarmFight",
+    "defense_battery": "SfDefenseBatteryFight",
+    "broken_frigate": "SfBrokenFrigateFight",
+    "slag_twins": "SfSlagTwinsFight",
+    "ore_feast": "SfOreFeastFight",
+    "guide_swarm": "SfGuideSwarmFight",
+    "mail_flock": "SfMailFlockFight",
+    "lamp_convoy": "SfLampConvoyFight"
+  },
+  "materials": {
+    "sun_core": {
+      "name": "光元素核",
+      "art": "astral/sun_core.tres",
+      "stock": "loot_sun_core",
+      "stack": 5,
+      "source": "光精灵、星灵的遗愿、破旧的星舰自动防御系统、光元素、光元素照明装置、光明构造体、苏醒的星灵、噬光蛾、向星神祈祷的圣徒、脱离舰体的自动炮台、熔炉核心、引航萤、驮灯兽"
+    },
+    "stardust": {
+      "name": "星尘碎片",
+      "art": "astral/stardust.tres",
+      "stock": "loot_stardust",
+      "stack": 5,
+      "source": "星界浮游生物、逐星隼、吐星花、残星信徒、吞星巨兽、光元素、苏醒的星灵、星神遗侍、圣痕蠕虫、向星神祈祷的圣徒、熔融的星铁、衔信的星海鸥、星界灯塔"
+    },
+    "astral_beak": {
+      "name": "被星尘覆盖的喙",
+      "art": "astral/astral_beak.tres",
+      "stock": "loot_astral_beak",
+      "stack": 5,
+      "source": "逐星隼"
+    },
+    "stellar_tissue": {
+      "name": "被星尘侵蚀的植物组织",
+      "art": "astral/stellar_tissue.tres",
+      "stock": "loot_stellar_tissue",
+      "stack": 5,
+      "source": "吐星花"
+    },
+    "star_token": {
+      "name": "破败的星界信物",
+      "art": "astral/star_token.tres",
+      "stock": "loot_star_token",
+      "stack": 5,
+      "source": "残星信徒"
+    },
+    "beast_heart": {
+      "name": "被星尘覆盖的巨兽心脏",
+      "art": "astral/beast_heart.tres",
+      "stock": "loot_beast_heart",
+      "stack": 5,
+      "source": "吞星巨兽"
+    },
+    "spirit_heart": {
+      "name": "星灵之心",
+      "art": "astral/spirit_heart.tres",
+      "stock": "loot_spirit_heart",
+      "stack": 5,
+      "source": "苏醒的星灵"
+    },
+    "attendant_seal": {
+      "name": "遗侍的圣印",
+      "art": "astral/attendant_seal.tres",
+      "stock": "loot_attendant_seal",
+      "stack": 5,
+      "source": "星神遗侍"
+    },
+    "star_gland": {
+      "name": "被星尘侵蚀的腺体",
+      "art": "astral/star_gland.tres",
+      "stock": "loot_star_gland",
+      "stack": 5,
+      "source": "圣痕蠕虫"
+    },
+    "divine_vial": {
+      "name": "蕴含星神之力的能量瓶",
+      "art": "astral/divine_vial.tres",
+      "stock": "loot_divine_vial",
+      "stack": 5,
+      "source": "星神的倒影"
+    },
+    "fleet_tag": {
+      "name": "先子星军牌",
+      "art": "astral/fleet_tag.tres",
+      "stock": "loot_fleet_tag",
+      "stack": 5,
+      "source": "古老的先子星舰员幽灵"
+    },
+    "ship_plate": {
+      "name": "星舰装甲板",
+      "art": "astral/ship_plate.tres",
+      "stock": "loot_ship_plate",
+      "stack": 5,
+      "source": "断成三截的护卫舰"
+    },
+    "black_box": {
+      "name": "旗舰的黑匣子",
+      "art": "astral/black_box.tres",
+      "stock": "loot_black_box",
+      "stack": 5,
+      "source": "仍在求救的旗舰「望乡号」"
+    },
+    "star_slag": {
+      "name": "星铁炉渣",
+      "art": "astral/star_slag.tres",
+      "stock": "loot_star_slag",
+      "stack": 5,
+      "source": "啃食废渣的星界生物"
+    },
+    "star_iron": {
+      "name": "星铁",
+      "art": "astral/star_iron.tres",
+      "stock": "loot_star_iron",
+      "stack": 5,
+      "source": "熔融的星铁、星桥守卫"
+    },
+    "hammer_chip": {
+      "name": "铸星锤的碎片",
+      "art": "astral/hammer_chip.tres",
+      "stock": "loot_hammer_chip",
+      "stack": 5,
+      "source": "铸造星辰的巨人"
+    },
+    "living_star": {
+      "name": "仍在燃烧的星核",
+      "art": "astral/living_star.tres",
+      "stock": "loot_living_star",
+      "stack": 5,
+      "source": "熔炉核心"
+    },
+    "lost_mail": {
+      "name": "未能送达的家书",
+      "art": "astral/lost_mail.tres",
+      "stock": "loot_lost_mail",
+      "stack": 5,
+      "source": "衔信的星海鸥"
+    },
+    "guard_badge": {
+      "name": "守桥人的徽章",
+      "art": "astral/guard_badge.tres",
+      "stock": "loot_guard_badge",
+      "stack": 5,
+      "source": "星桥守卫"
+    },
+    "spent_lamp": {
+      "name": "熄灭的引航灯",
+      "art": "astral/spent_lamp.tres",
+      "stock": "loot_spent_lamp",
+      "stack": 5,
+      "source": "星界灯塔"
+    }
+  },
+  "scouts": {
+    "light_fae": [
+      "light_fae"
+    ],
+    "last_wish": [
+      "last_wish"
+    ],
+    "old_turret": [
+      "old_turret"
+    ],
+    "light_elemental": [
+      "light_elemental"
+    ],
+    "plankton": [
+      "plankton"
+    ],
+    "star_falcon": [
+      "star_falcon"
+    ],
+    "star_bloom": [
+      "star_bloom"
+    ],
+    "fallen_acolyte": [
+      "fallen_acolyte"
+    ],
+    "star_eater": [
+      "star_eater"
+    ],
+    "light_lamp": [
+      "light_lamp"
+    ],
+    "light_golem": [
+      "light_golem"
+    ],
+    "awakened_spirit": [
+      "awakened_spirit"
+    ],
+    "spirit_shard": [
+      "spirit_shard"
+    ],
+    "divine_attendant": [
+      "divine_attendant"
+    ],
+    "stigma_worm": [
+      "stigma_worm"
+    ],
+    "light_moth": [
+      "light_moth"
+    ],
+    "star_saint": [
+      "star_saint"
+    ],
+    "reflection": [
+      "reflection"
+    ],
+    "repair_bee": [
+      "repair_bee"
+    ],
+    "loose_gun": [
+      "loose_gun"
+    ],
+    "crew_ghost": [
+      "crew_ghost"
+    ],
+    "frigate_bow": [
+      "frigate_bow"
+    ],
+    "frigate_deck": [
+      "frigate_deck"
+    ],
+    "frigate_stern": [
+      "frigate_stern"
+    ],
+    "homesick": [
+      "homesick"
+    ],
+    "slag_eater": [
+      "slag_eater"
+    ],
+    "molten_iron": [
+      "molten_iron"
+    ],
+    "smith_bee": [
+      "smith_bee"
+    ],
+    "star_smith": [
+      "star_smith"
+    ],
+    "forge_core": [
+      "forge_core"
+    ],
+    "guide_bug": [
+      "guide_bug"
+    ],
+    "mail_gull": [
+      "mail_gull"
+    ],
+    "lamp_beast": [
+      "lamp_beast"
+    ],
+    "bridge_guard": [
+      "bridge_guard"
+    ],
+    "lighthouse": [
+      "lighthouse"
+    ],
+    "hull_bee": [
+      "hull_bee"
+    ],
+    "sun_pair": [
+      "light_fae",
+      "last_wish"
+    ],
+    "astral_elite": [
+      "light_elemental"
+    ],
+    "plankton_swarm": [
+      "plankton",
+      "plankton",
+      "plankton",
+      "plankton",
+      "plankton",
+      "plankton"
+    ],
+    "hawk_pair": [
+      "star_falcon",
+      "star_falcon",
+      "plankton",
+      "plankton"
+    ],
+    "hawk_bloom": [
+      "star_falcon",
+      "star_bloom"
+    ],
+    "bloom_cluster": [
+      "star_bloom",
+      "star_bloom",
+      "plankton",
+      "plankton",
+      "plankton"
+    ],
+    "light_trio": [
+      "light_fae",
+      "light_fae",
+      "light_fae"
+    ],
+    "solar_duo": [
+      "light_elemental",
+      "light_elemental"
+    ],
+    "attendants": [
+      "divine_attendant",
+      "divine_attendant"
+    ],
+    "sacred_procession": [
+      "stigma_worm",
+      "divine_attendant",
+      "divine_attendant"
+    ],
+    "eclipse_moths": [
+      "light_moth",
+      "light_moth",
+      "stigma_worm"
+    ],
+    "repair_swarm": [
+      "repair_bee",
+      "repair_bee",
+      "repair_bee",
+      "repair_bee",
+      "repair_bee",
+      "repair_bee"
+    ],
+    "defense_battery": [
+      "loose_gun",
+      "repair_bee",
+      "repair_bee"
+    ],
+    "broken_frigate": [
+      "frigate_bow",
+      "frigate_deck",
+      "frigate_stern"
+    ],
+    "slag_twins": [
+      "slag_eater",
+      "slag_eater"
+    ],
+    "ore_feast": [
+      "molten_iron",
+      "slag_eater",
+      "slag_eater"
+    ],
+    "guide_swarm": [
+      "guide_bug",
+      "guide_bug",
+      "guide_bug",
+      "guide_bug",
+      "guide_bug",
+      "guide_bug",
+      "guide_bug",
+      "guide_bug"
+    ],
+    "mail_flock": [
+      "mail_gull",
+      "mail_gull",
+      "guide_bug",
+      "guide_bug",
+      "guide_bug"
+    ],
+    "lamp_convoy": [
+      "lamp_beast",
+      "mail_gull",
+      "mail_gull"
+    ]
+  },
+  "scout_names": {
+    "light_fae": "光精灵",
+    "last_wish": "星灵的遗愿",
+    "old_turret": "破旧的星舰自动防御系统",
+    "light_elemental": "光元素",
+    "plankton": "星界浮游生物",
+    "star_falcon": "逐星隼",
+    "star_bloom": "吐星花",
+    "fallen_acolyte": "残星信徒",
+    "star_eater": "吞星巨兽",
+    "light_lamp": "光元素照明装置",
+    "light_golem": "光明构造体",
+    "awakened_spirit": "苏醒的星灵",
+    "spirit_shard": "敌人名称",
+    "divine_attendant": "星神遗侍",
+    "stigma_worm": "圣痕蠕虫",
+    "light_moth": "噬光蛾",
+    "star_saint": "向星神祈祷的圣徒",
+    "reflection": "星神的倒影",
+    "repair_bee": "星舰维修蜂",
+    "loose_gun": "脱离舰体的自动炮台",
+    "crew_ghost": "古老的先子星舰员幽灵",
+    "frigate_bow": "护卫舰·舰首",
+    "frigate_deck": "护卫舰·主甲板",
+    "frigate_stern": "护卫舰·舰尾",
+    "homesick": "仍在求救的旗舰「望乡号」",
+    "slag_eater": "啃食废渣的星界生物",
+    "molten_iron": "熔融的星铁",
+    "smith_bee": "铸星工蜂",
+    "star_smith": "铸造星辰的巨人",
+    "forge_core": "熔炉核心",
+    "guide_bug": "引航萤",
+    "mail_gull": "衔信的星海鸥",
+    "lamp_beast": "驮灯兽",
+    "bridge_guard": "星桥守卫",
+    "lighthouse": "星界灯塔",
+    "hull_bee": "星舰维修蜂"
+  },
+  "craft": {
+    "relic": {
+      "meteor_glass": {
+        "stardust": 1,
+        "star_token": 1
+      },
+      "hawk_talon": {
+        "astral_beak": 1,
+        "bone": 1
+      },
+      "star_maw": {
+        "beast_heart": 1,
+        "stardust": 1
+      },
+      "dawn_halo": {
+        "sun_core": 1,
+        "parts": 1
+      },
+      "wing_censer": {
+        "spirit": 1,
+        "sun_core": 1
+      },
+      "sun_dial": {
+        "spirit_heart": 1,
+        "star_iron": 1
+      },
+      "deity_tear": {
+        "divine_vial": 1,
+        "stardust": 1
+      },
+      "eclipse_veil": {
+        "star_gland": 1,
+        "insect_tissue": 1
+      },
+      "prism_eye": {
+        "attendant_seal": 1,
+        "sun_core": 1
+      },
+      "fleet_key": {
+        "parts": 1,
+        "ship_plate": 1
+      },
+      "captain_mark": {
+        "fleet_tag": 1,
+        "ghost_soul": 1
+      },
+      "rescue_call": {
+        "black_box": 1,
+        "parts": 1
+      },
+      "star_pot": {
+        "star_slag": 1,
+        "star_iron": 1
+      },
+      "comet_hammer": {
+        "hammer_chip": 1,
+        "titan_remains": 1
+      },
+      "red_anvil": {
+        "living_star": 1,
+        "star_iron": 1
+      },
+      "sky_post": {
+        "lost_mail": 1,
+        "astral_beak": 1
+      },
+      "guiding_light": {
+        "spent_lamp": 1,
+        "sun_core": 1
+      },
+      "return_bridge": {
+        "guard_badge": 1,
+        "star_iron": 1
+      },
+      "galactic_dust": {
+        "stardust": 1,
+        "star_gland": 1
+      },
+      "happy_flower": {
+        "stellar_tissue": 1,
+        "spirit": 1
+      },
+      "gorget": {
+        "ship_plate": 1,
+        "bone": 1
+      },
+      "power_cell": {
+        "parts": 1,
+        "sun_core": 1
+      },
+      "radiant_pearl": {
+        "spirit_heart": 1,
+        "sun_core": 1
+      },
+      "regalite": {
+        "star_iron": 1,
+        "star_token": 1
+      },
+      "shuriken": {
+        "star_iron": 1,
+        "astral_beak": 1
+      },
+      "stone_calendar": {
+        "stardust": 1,
+        "attendant_seal": 1
+      },
+      "the_abacus": {
+        "fleet_tag": 1,
+        "parts": 1
+      },
+      "diamond_diadem": {
+        "attendant_seal": 1,
+        "star_iron": 1
+      },
+      "kunai": {
+        "star_iron": 1,
+        "guard_badge": 1
+      },
+      "ornamental_fan": {
+        "stellar_tissue": 1,
+        "lost_mail": 1
+      }
+    },
+    "potion": {
+      "star_potion": {
+        "stardust": 1,
+        "spirit": 1
+      },
+      "radiant_tincture": {
+        "sun_core": 1,
+        "stellar_tissue": 1
+      },
+      "cosmic_concoction": {
+        "star_gland": 1,
+        "stardust": 1
+      },
+      "glowwater_potion": {
+        "sun_core": 1,
+        "ghost_soul": 1
+      },
+      "kings_courage": {
+        "hammer_chip": 1,
+        "star_iron": 1
+      },
+      "bottled_potential": {
+        "star_token": 1,
+        "ghost_soul": 1
+      },
+      "beetle_juice": {
+        "insect_tissue": 1,
+        "star_slag": 1
+      },
+      "clarity": {
+        "spent_lamp": 1,
+        "spirit": 1
+      },
+      "stable_serum": {
+        "star_gland": 1,
+        "bone": 1
+      },
+      "lucky_tonic": {
+        "beast_heart": 1,
+        "sun_core": 1
+      },
+      "cunning_potion": {
+        "astral_beak": 1,
+        "star_iron": 1
+      },
+      "blessing_of_the_forge": {
+        "star_slag": 1,
+        "hammer_chip": 1
+      }
+    },
+    "catalysts": {
+      "meteor_glass": "beast_heart",
+      "hawk_talon": "star_token",
+      "star_maw": "astral_beak",
+      "dawn_halo": "spirit_heart",
+      "wing_censer": "spirit_heart",
+      "sun_dial": "sun_core",
+      "deity_tear": "attendant_seal",
+      "eclipse_veil": "divine_vial",
+      "prism_eye": "divine_vial",
+      "fleet_key": "black_box",
+      "captain_mark": "ship_plate",
+      "rescue_call": "fleet_tag",
+      "star_pot": "living_star",
+      "comet_hammer": "living_star",
+      "red_anvil": "hammer_chip",
+      "sky_post": "guard_badge",
+      "guiding_light": "guard_badge",
+      "return_bridge": "spent_lamp",
+      "galactic_dust": "divine_vial",
+      "happy_flower": "sun_core",
+      "gorget": "star_iron",
+      "power_cell": "black_box",
+      "radiant_pearl": "divine_vial",
+      "regalite": "living_star",
+      "shuriken": "hammer_chip",
+      "stone_calendar": "divine_vial",
+      "the_abacus": "black_box",
+      "diamond_diadem": "spirit_heart",
+      "kunai": "hammer_chip",
+      "ornamental_fan": "spent_lamp"
+    },
+    "values": {
+      "star_potion": [
+        3,
+        5,
+        8,
+        12
+      ],
+      "radiant_tincture": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "cosmic_concoction": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "glowwater_potion": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "kings_courage": [
+        15,
+        21,
+        29,
+        39
+      ],
+      "bottled_potential": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "beetle_juice": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "clarity": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "stable_serum": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "lucky_tonic": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "cunning_potion": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "blessing_of_the_forge": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "relics": {
+    "galactic_dust": [
+      "星系尘埃",
+      "每消耗10点蓝星获得{n}点格挡。",
+      [
+        10,
+        14,
+        19,
+        25
+      ]
+    ],
+    "happy_flower": [
+      "开心小花",
+      "每3回合获得{n}点能量。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "gorget": [
+      "护喉甲",
+      "战斗开始时获得{n}层覆甲。",
+      [
+        4,
+        6,
+        9,
+        12
+      ]
+    ],
+    "power_cell": [
+      "能量电池",
+      "开战时将抽牌堆中{n}张0费牌放入手中。",
+      [
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    "radiant_pearl": [
+      "发光珍珠",
+      "开战时将{n}张冷光加入手牌。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "regalite": [
+      "君王矿石",
+      "每回合首次生成牌时获得{n}点格挡。",
+      [
+        4,
+        6,
+        9,
+        13
+      ]
+    ],
+    "shuriken": [
+      "手里剑",
+      "每回合每打出3张攻击牌获得{n}点力量。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "stone_calendar": [
+      "历石",
+      "第7回合结束时对所有敌人造成{n}点伤害。",
+      [
+        52,
+        70,
+        95,
+        126
+      ]
+    ],
+    "the_abacus": [
+      "算盘",
+      "每次洗牌获得{n}点格挡。",
+      [
+        6,
+        9,
+        13,
+        18
+      ]
+    ],
+    "diamond_diadem": [
+      "钻石头冠",
+      "战斗开始获得{n}点格挡，进入第2回合时保留格挡。",
+      [
+        20,
+        26,
+        33,
+        42
+      ]
+    ],
+    "kunai": [
+      "苦无",
+      "每回合每打出3张攻击牌获得{n}点敏捷。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "ornamental_fan": [
+      "精致折扇",
+      "每回合每打出3张攻击牌获得{n}点格挡。",
+      [
+        4,
+        6,
+        9,
+        13
+      ]
+    ]
+  },
+  "potions": {
+    "star_potion": [
+      "星星药水",
+      "获得{n}点蓝星。",
+      3
+    ],
+    "radiant_tincture": [
+      "明耀酊剂",
+      "获得1点能量，随后{n}回合各额外获得1点能量。",
+      3
+    ],
+    "cosmic_concoction": [
+      "宇宙药剂",
+      "获得{n}张已升级的无色牌。",
+      3
+    ],
+    "glowwater_potion": [
+      "发光水",
+      "消耗手牌并抽10张牌。",
+      0
+    ],
+    "kings_courage": [
+      "王之勇气",
+      "铸造{n}。",
+      15
+    ],
+    "bottled_potential": [
+      "瓶装潜能",
+      "将所有牌洗入抽牌堆并抽{n}张牌。",
+      5
+    ],
+    "beetle_juice": [
+      "甲虫汁",
+      "使目标的攻击伤害降低30%，持续{n}回合。",
+      4
+    ],
+    "clarity": [
+      "明晰提取物",
+      "抽{n}张牌，随后3回合各多抽1张。",
+      1
+    ],
+    "stable_serum": [
+      "稳定血清",
+      "保留手牌{n}回合。",
+      2
+    ],
+    "lucky_tonic": [
+      "幸运补剂",
+      "获得{n}层缓冲。",
+      1
+    ],
+    "cunning_potion": [
+      "狡诈药水",
+      "获得{n}张小刀+。",
+      3
+    ],
+    "blessing_of_the_forge": [
+      "熔炉的祝福",
+      "本场战斗升级手牌。",
+      0
+    ]
+  },
+  "harbor_text": {
+    "galactic_dust": "每消耗10点蓝星获得{n}点格挡。",
+    "happy_flower": "每3回合获得{n}点能量。",
+    "gorget": "战斗开始时获得{n}层覆甲。",
+    "power_cell": "开战时将抽牌堆中{n}张0费牌放入手中。",
+    "radiant_pearl": "开战时将{n}张冷光加入手牌。",
+    "regalite": "每回合首次生成牌时获得{n}点格挡。",
+    "shuriken": "每回合每打出3张攻击牌获得{n}点力量。",
+    "stone_calendar": "第7回合结束时对所有敌人造成{n}点伤害。",
+    "the_abacus": "每次洗牌获得{n}点格挡。",
+    "diamond_diadem": "战斗开始获得{n}点格挡，进入第2回合时保留格挡。",
+    "kunai": "每回合每打出3张攻击牌获得{n}点敏捷。",
+    "ornamental_fan": "每回合每打出3张攻击牌获得{n}点格挡。",
+    "star_potion": "获得{n}点蓝星。",
+    "radiant_tincture": "获得1点能量，随后{n}回合各额外获得1点能量。",
+    "cosmic_concoction": "获得{n}张已升级的无色牌。",
+    "glowwater_potion": "消耗手牌并抽10张牌。",
+    "kings_courage": "铸造{n}。",
+    "bottled_potential": "将所有牌洗入抽牌堆并抽{n}张牌。",
+    "beetle_juice": "使目标的攻击伤害降低30%，持续{n}回合。",
+    "clarity": "抽{n}张牌，随后3回合各多抽1张。",
+    "stable_serum": "保留手牌{n}回合。",
+    "lucky_tonic": "获得{n}层缓冲。",
+    "cunning_potion": "获得{n}张小刀+。",
+    "blessing_of_the_forge": "本场战斗升级手牌。"
+  },
+  "potion_extra": {
+    "glowwater_potion": "额外获得{n}点能量。",
+    "blessing_of_the_forge": "额外获得{n}点力量。"
+  }
+}

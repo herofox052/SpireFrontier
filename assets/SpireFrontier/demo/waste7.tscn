@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[node name="Astral" type="Control"]
+mouse_filter = 2
+
+[node name="Seat0" type="Marker2D" parent="."]
+position = Vector2(956, 570)
+
+[node name="Seat1" type="Marker2D" parent="."]
+position = Vector2(1288, 574)
+
+[node name="Seat2" type="Marker2D" parent="."]
+position = Vector2(1621, 570)
+
+[node name="Seat3" type="Marker2D" parent="."]
+position = Vector2(924, 825)
+
+[node name="Seat4" type="Marker2D" parent="."]
+position = Vector2(1166, 795)
+
+[node name="Seat5" type="Marker2D" parent="."]
+position = Vector2(1446, 812)
+
+[node name="Seat6" type="Marker2D" parent="."]
+position = Vector2(1710, 802)

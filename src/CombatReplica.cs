@@ -254,6 +254,8 @@ internal sealed partial class EngineSession
         int id=row.GetProperty("id").GetInt32();
         var unit=_actors[id];
         var node=room.GetCreatureNode(unit);
+        if(unit.Player?.PlayerCombatState is {} combat && row.TryGetProperty("stars",out var stars))
+            combat.Stars=stars.GetInt32();
         int hp=row.GetProperty("hp").GetInt32(),max=row.GetProperty("max").GetInt32();
         int block=row.GetProperty("block").GetInt32();
         if(unit.MaxHp!=max)unit.SetMaxHpInternal(max);
