@@ -101,7 +101,7 @@ func bar():
 	only(right,["Map","Deck","PauseButton"])
 	hide_all(right,["Map/Control/HotkeyIcon","Deck/HotkeyIcon","PauseButton/HotkeyIcon"])
 	label(right.get_node("Deck/DeckCardCount"),s.deck.size(),22)
-	var bag_label=caption("背包 %d / %d"%[g.occupied(),g.capacity()],265,7,125,45,17)
+	var bag_label=caption("背包 %d / %d"%[g.occupied(),g.capacity()],258,7,137,45,16 if g.capacity()>=100 else 17)
 	hot(hit("背包",254,4,145,54,v.go.bind("bag"),"查看战利品或使用药水"),bag_label)
 	var slot=0
 	for i in s.bag.size():

@@ -57,6 +57,10 @@ func attach(view):
 				var tip=Control.new()
 				tip.tooltip_text=g.describe(gift)
 				v.put(tip,287,188,350,42)
+		else:
+			var progress=v.tx(g.capacity_progress(),321,188,318,46,17,v.DIM,1)
+			progress.mouse_filter=Control.MOUSE_FILTER_PASS
+			progress.tooltip_text="初始 24 格，每 %d 级增加 %d 格，至 %d 级。\n储君回营增加 6 格。巡林人声望每 5 级增加 1 格，28 级再加 1 格。\n常驻上限 %d 格。出发时佩戴的药水腰带可在远征中额外扩容。"%[g.BAG_INTERVAL,g.BAG_GROWTH,g.BAG_LEVEL_CAP,g.BAG_LIMIT]
 		v.tx("不限   ·   %d 件"%used if total<0 else "%d  /  %d"%[used,total],632,188,201,46,19,v.TEAL if total<0 or used<total else v.GOLD,2)
 		v.panel(128,239,704,5,"253b46","253b46",2)
 		if used and total>0:v.panel(128,239,maxf(3,704.*minf(1.,float(used)/total)),5,"ebbe78" if relics else "69cfbe","6da3a5",2)

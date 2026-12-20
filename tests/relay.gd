@@ -35,6 +35,14 @@ func _initialize():
 		g.s.rep[g.Chronicle.N]=230
 		for k in 9:g.equip("lantern:0")
 		check(g.act("bless","booming_conch"),"select independent blessing")
+		if i==3:
+			# 108 from level, 6 from the Regent, 4 reputation, 2 from a belt.
+			g.s.lv=42
+			g.s.crew.append_array(["储君","巡林人·萨因"])
+			g.s.rep["巡林人·萨因"]=g.Chronicle.XP[20]
+			g.s.relics[-1]="potion_belt:0"
+			g.s.potions.resize(118)
+			g.s.potions.fill("block_potion")
 		var net=Link.new(g)
 		net.transport=pipe.bind(i)
 		clients.append(net)
@@ -52,6 +60,16 @@ func _initialize():
 	cycle()
 	check(clients.all(func(c):return c.roster.size()==4 and c.game.s.stage=="map"),"map all")
 	check(clients.all(func(c):return c.game.s.relics.size()==10 and c.game.s.loan=="booming_conch:3"),"full equipment plus blessing on every client")
+	var porter=clients[3]
+	check(porter.game.capacity()==120 and hub.peers[3].player.capacity()==120 and hub.game.capacity()==24,"personal bag sizes")
+	var first=porter.game.s.deck[0]
+	var other=porter.game.s.deck[10]
+	porter.action("field_store",0)
+	cycle()
+	check(porter.game.occupied()==120 and porter.game.s.bag.back()==first,"guest filled last two spaces")
+	porter.action("swap","9/118")
+	cycle()
+	check(porter.game.s.deck[9]==first and porter.game.s.bag.back()==other and hub.peers[3].player.s.bag==porter.game.s.bag,"guest exchanged high slot")
 	clients[1].action("move",1)
 	cycle()
 	for i in [0,2,3]:clients[i].action("move",1)

@@ -304,10 +304,8 @@ func wear_down():
 			s.departure[id]=value+plus
 			value+="@"+str(id)
 		s.deck[i]=value+plus
-func field_change(op,i):
+func field_change(op,index,bag_index):
 	var before=s.deck.duplicate()
-	var index=int(i/100) if op=="swap" else i
-	var bag_index=i%100 if op=="swap" else i
 	if op!="field_add" and (index<0 or index>=s.deck.size()):return false
 	if op!="field_store" and (bag_index<0 or bag_index>=s.bag.size() or not is_card(s.bag[bag_index])):return false
 	if op=="field_store":
@@ -521,7 +519,9 @@ func restore(text):
 		if not valid_relic(k):return false
 	for k in s.bag+s.get("floor",[]):
 		if is_relic(k) and not valid_relic(k):return false
-	if s.stage in ["camp","report"]:store_extra_relics()
+	if s.stage in ["camp","report"]:
+		store_extra_relics()
+		store_extra_potions()
 	s.duo=false
 	# A saved battle keeps its chosen enemy and receipt. Other old pre-rolls
 	# and grid coordinates are obsolete. Only caches can be claimed once.
@@ -641,13 +641,43 @@ func merge_material(items,id,n,free):
 		if free>0:free-=1
 	return n
 func contents():return s.potions if s.stage in ["camp","report"] else s.bag
-func capacity_at(lv):return mini(36+Chronicle.bonus(s,"背包"),24+bonus("背包")+6*int(lv/3))
-func capacity():
-	var n=capacity_at(s.lv)
-	var equipped=s.relics if s.stage in ["camp","report"] else s.get("brought",s.relics)
+const BAG_LIMIT=120
+const BAG_LEVEL_CAP=42
+const BAG_INTERVAL=3
+const BAG_GROWTH=6
+func capacity_at(lv):
+	# 24 base + 84 from level + 6 from the Regent + 6 from ranger reputation.
+	var levels=mini(lv,BAG_LEVEL_CAP)
+	return mini(BAG_LIMIT,24+BAG_GROWTH*int(levels/BAG_INTERVAL)+bonus("背包"))
+
+func belt_slots():
+	# Preview worn belts in camp. Only the departure snapshot affects a live trip.
+	var equipped=s.relics if s.stage in ["camp","report"] else s.get("brought",[])
+	var extra=0
 	for key in equipped:
-		if key.get_slice(":",0)=="potion_belt":n+=relic_power(key)
-	return n
+		if key.get_slice(":",0)=="potion_belt":extra+=relic_power(key)
+	return extra
+
+func capacity():
+	return capacity_at(s.lv)+(0 if s.stage in ["camp","report"] else belt_slots())
+
+func capacity_progress():
+	var belt=belt_slots()
+	if belt:
+		return "常驻 %d 格    ·    %s +%d 格"%[capacity_at(s.lv),"出发" if s.stage=="camp" else "腰带",belt]
+	if capacity_at(s.lv)>=BAG_LIMIT:return "常驻容量已满级"
+	if s.lv>=BAG_LEVEL_CAP:return "等级扩容已完成"
+	var lv=s.lv+BAG_INTERVAL-s.lv%BAG_INTERVAL
+	return "%d 级扩容至 %d 格"%[lv,capacity_at(lv)]
+
+func store_extra_potions():
+	var keep=capacity_at(s.lv)
+	if s.potions.size()<=keep:return 0
+	var extra=s.potions.slice(keep)
+	s.bottles.append_array(extra)
+	s.potions.resize(keep)
+	return extra.size()
+
 func volume(k):
 	if is_plan(k):return 1
 	if world.potions.has(k) or material_id(k)!="":return 1
@@ -1390,6 +1420,8 @@ func finish(win):
 	remember_materials()
 	if win and s.clue:s.report+="\n已带回"+s.invite+"的线索   ·   回营后打开任务簿"
 	store_extra_relics()
+	var stored=store_extra_potions()
+	if stored:s.report+="\n已存入营地药水储备    %d 瓶"%stored
 	if s.quest=="talk":s.quest="search"
 	s.stage="report"
 	s.erase("event_id")
@@ -1918,8 +1950,13 @@ func dispatch(op,arg,who):
 	if s.stage in ["map","loot"] and op in ["field_wear","field_stow"]:
 		return arg.is_valid_int() and field_relic(op,i)
 	if s.stage=="map" and op in ["field_add","field_store","swap"]:
+		if op=="swap":
+			# A bag can now have more than 100 entries. Keep both indices explicit.
+			var slots=arg.split("/")
+			if slots.size()!=2 or not slots[0].is_valid_int() or not slots[1].is_valid_int():return false
+			return field_change(op,int(slots[0]),int(slots[1]))
 		if not arg.is_valid_int() or i<0:return false
-		return field_change(op,i)
+		return field_change(op,i,i)
 	if s.stage=="map" and op=="search_cache":
 		if not at_cache():return false
 		s.stage="loot"

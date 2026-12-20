@@ -403,7 +403,7 @@ func unlocks(k,l):
 		if l in [9,25]:info.append("敏捷 +1")
 		if l and l%7==0:info.append("初始格挡 +3")
 	if k=="铁匠·烬锤" and l and l%6==0:info.append("初始格挡 +2")
-	if k=="巡林人·萨因" and l and l%5==0:info.append("背包 +1")
+	if k=="巡林人·萨因" and l in C.RANGER_PACK_RANKS:info.append("常驻背包 +1 格")
 	if k=="药师·芦苇" and l and l%9==0:info.append("战后回血 +1")
 	return ["    ".join(loot) if loot else "营地相遇","    ".join(info)]
 

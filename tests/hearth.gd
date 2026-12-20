@@ -21,7 +21,7 @@ func _initialize():
 	check(g.at_risk()==1 and g.act("launch") and g.act("field_store",0),"upgraded starter to bag")
 	g.s.bag.append_array(["FeralBite:0","Backflip:0","Backflip:0+"])
 	check(g.grant_keyword("bag",3,g.HEARTH) and not g.grant_keyword("bag",1,g.HEARTH),"bag grant")
-	check(g.act("swap",4) and g.at_risk()==3,"ordinary loot in deck and normal duplicate in bag")
+	check(g.act("swap","0/4") and g.at_risk()==3,"ordinary loot in deck and normal duplicate in bag")
 	check(g.restore(JSON.stringify(g.s)) and g.act("move",1),"save and resume before death")
 	var request=g.engine_request()
 	check(request.deck[22].hearth and not request.deck[21].hearth,"native flags")

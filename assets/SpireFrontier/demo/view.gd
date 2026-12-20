@@ -862,7 +862,7 @@ func header():
 		native.caption("%d / %d"%[s.party[0].hp,g.maxhp()],570,7,96,39,17,RED)
 		if tab!="bag" and s.stage!="loot":
 			image("res://images/relics/bag_of_preparation.png",709,10,34,34)
-			native.caption("%d / %d"%[g.occupied(),g.capacity()],747,7,89,39,17,TEAL)
+			native.caption("%d / %d"%[g.occupied(),g.capacity()],747,7,108,39,17,TEAL)
 	if s.stage=="camp" and tab=="":
 		native.caption(Camp.ZONES[district],319,5,198,40,21,GOLD)
 
@@ -1175,7 +1175,7 @@ func deck():
 			face.position=Vector2(cx,cy)
 			var cb=act.bind("field_add" if field_mode else "add",i) if side else act.bind("field_store" if field_mode else "store",i)
 			if swap_from>=0 and not side:
-				cb=act.bind("swap",i*100+swap_from) if field_mode else act.bind("camp_swap",str(i)+"/"+str(swap_from))
+				cb=act.bind("swap" if field_mode else "camp_swap",str(i)+"/"+str(swap_from))
 			var hit=native.hit(g.cname(k),cx-69,cy-86,138,174,cb)
 			hit.mouse_filter=Control.MOUSE_FILTER_PASS
 			hit.mouse_entered.connect(preview_card.bind(hit,k,container,root))

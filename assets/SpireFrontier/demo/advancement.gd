@@ -27,4 +27,4 @@ static func differences(g,lv):
 
 static func summary(g):
 	var lv=g.s.lv
-	return "生命上限 +%d    初始力量 +%d    初始格挡 +%d\n牌组最低 %d 张，普通牌不限，初始赠牌另计\n卡牌名额    稀有 %d    传说 %d    神话 %d\n出发遗物    稀有 %d    传说 %d    神话 %d\n\n下一级    %s\n%s"%[health(lv),strength(lv),guard(lv),minimum(lv),cards(lv,1),cards(lv,2),cards(lv,3),relics(lv,1),relics(lv,2),relics(lv,3),differences(g,lv+1)[0],differences(g,lv+1)[1]]
+	return "生命上限 +%d    初始力量 +%d    初始格挡 +%d\n常驻背包    %d / %d 格\n牌组最低 %d 张，普通牌不限，初始赠牌另计\n卡牌名额    稀有 %d    传说 %d    神话 %d\n出发遗物    稀有 %d    传说 %d    神话 %d\n\n下一级    %s\n%s"%[health(lv),strength(lv),guard(lv),g.capacity_at(lv),g.BAG_LIMIT,minimum(lv),cards(lv,1),cards(lv,2),cards(lv,3),relics(lv,1),relics(lv,2),relics(lv,3),differences(g,lv+1)[0],differences(g,lv+1)[1]]

@@ -133,21 +133,70 @@ func journey():
 	g.s.relics=["throwing_axe:1"]
 	check(g.restore(JSON.stringify(g.s)) and g.s.relics==["throwing_axe:3"] and g.s.plans==["plan/relic/festive_popper"],"old ancient")
 
+func pack_growth():
+	g.fresh()
+	for lv in range(1,61):
+		g.s.lv=lv
+		check(g.capacity()==mini(108,24+int(lv/3)*6),"bag growth "+str(lv))
+		var unlock=g.Growth.differences(g,lv)[0]
+		check(("背包 +6" in unlock)==(lv%3==0 and lv<=42),"bag receipt "+str(lv))
+	g.s.lv=9
+	g.s.crew.append_array(["储君","巡林人·萨因"])
+	check(g.capacity()==48,"recruit above old cap")
+	for rank in range(29):
+		g.s.rep["巡林人·萨因"]=g.Chronicle.XP[rank]
+		check(g.capacity()==48+int(rank/5)+int(rank==28),"ranger "+str(rank))
+	g.s.lv=42
+	g.s.rep["巡林人·萨因"]=g.Chronicle.XP[27]
+	check(g.capacity()==119 and g.capacity_at(100)==119,"last ranger milestone required")
+	g.Chronicle.gain(g,"巡林人·萨因",100)
+	check(g.capacity()==120 and g.capacity_at(41)==114 and g.capacity_at(100)==120,"permanent cap")
+	g.s.crew.erase("储君")
+	check(g.capacity()==114,"regent required")
+	g.s.crew.append("储君")
+	g.s.relics=["potion_belt:3"]
+	check(g.capacity()==120 and g.belt_slots()==6 and "背包" not in g.Growth.differences(g,45)[0],"camp limit")
+	g.s.potions.resize(121)
+	g.s.potions.fill("block_potion")
+	check(not g.act("launch"),"refuse overflow")
+	check(g.act("bottle_out",120) and not g.act("bottle_in",0) and g.act("launch"),"depart 120")
+	check(g.capacity()==126 and g.occupied()==120,"belt on departure")
+	g.s.floor.resize(6)
+	g.s.floor.fill("fire_potion")
+	check(g.take_all() and g.occupied()==126 and not g.fits("fire_potion") and not g.act("field_store",1),"full field pack")
+	check(g.restore(JSON.stringify(g.s)) and g.occupied()==126 and g.capacity()==126,"save full pack")
+	check(g.act("move",1) and g.engine_request().potions.back().index==125,"native last bottle")
+	var result={"key":g.s.battle_key,"win":true,"used":[125,124],"hp":42,"growth":0,"hunt":0}
+	check(g.settle(result) and g.occupied()==124,"last two bottles used")
+	g.s.floor=["Backflip:0","fire_potion"]
+	check(g.act("take",0) and not g.act("take",0) and g.occupied()==126 and g.act("pass"),"use last two spaces")
+	var old=g.s.deck[12]
+	for bad in ["12/-1","-1/124","12/125","12/124/2","x/124","/124"]:
+		check(not g.act("swap",bad) and g.s.deck[12]==old,"bad swap "+bad)
+	check(g.act("swap","12/124") and g.s.deck[12]=="Backflip:0" and g.s.bag[124]==old,"late swap")
+	check(g.occupied()==126 and g.restore(JSON.stringify(g.s)) and g.s.bag[124]==old,"save late swap")
+	check(g.finish(true) and g.capacity()==120 and g.s.potions.size()==120 and g.s.bottles.count("fire_potion")==4,"belt expires and overflow banked")
+	check(g.restore(JSON.stringify(g.s)) and g.s.bottles.size()==5,"overflow once")
+
 func guest():
 	g.fresh()
 	g.s.xp=55
 	var link=Link.new(g)
 	var client={}
-	var ready={"on":true,"deck":g.s.deck,"potions":[],"relics":[],"crew":g.s.crew,"armor":0,"level":1,"xp":55}
+	g.s.bottles=["block_potion"]
+	var ready={"on":true,"deck":g.s.deck,"potions":[],"relics":["potion_belt:3"],"crew":g.s.crew,"armor":0,"level":1,"xp":55}
 	check(link.receive_loadout(ready.duplicate(true),client),"guest loadout")
 	var host=client.player
 	link.running=true
 	check(host.act("launch"),"guest launch")
 	link.receive_state({"s":host.s.duplicate(true)})
 	host.s.cleared=1
+	host.s.bag.resize(30)
+	host.s.bag.fill("fire_potion")
 	check(host.finish(true),"guest returns")
 	for i in 2:link.receive_state({"s":host.s.duplicate(true)})
 	check(g.s.lv==2 and g.s.xp==10 and g.advances==[["",1,2]],"guest xp once")
+	check(g.capacity()==24 and g.occupied()==24 and g.s.bottles.size()==7 and g.s.bottles.count("fire_potion")==6,"guest overflow merged once")
 	ready.xp=60
 	check(not link.receive_loadout(ready,client),"invalid guest xp")
 
@@ -158,6 +207,7 @@ func _initialize():
 	pools()
 	beasts()
 	levels()
+	pack_growth()
 	journey()
 	guest()
 	print("ASCENT_DONE failures=",failures)

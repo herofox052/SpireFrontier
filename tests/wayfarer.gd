@@ -63,8 +63,8 @@ func _initialize():
 	g.s.floor=["Backflip:0","Backflip:3"]
 	check(g.act("take",0) and g.act("take",0) and g.act("pass"),"field loot")
 	var snapshot=g.s.duplicate(true)
-	check(not g.act("swap",103) and g.s==snapshot,"rarity rollback")
-	check(g.act("swap",102) and g.s.deck[1]=="Backflip:0" and g.uses(g.s.bag[2])==-1,"swap")
+	check(not g.act("swap","1/3") and g.s==snapshot,"rarity rollback")
+	check(g.act("swap","1/2") and g.s.deck[1]=="Backflip:0" and g.uses(g.s.bag[2])==-1,"swap")
 	check(g.act("move",0) and g.act("exit") and "Backflip:0" in g.s.deck and "WanderStrike:0~i" in g.s.stash,"keep swap")
 	g.fresh()
 	g.rng.seed=2751

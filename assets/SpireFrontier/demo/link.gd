@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf33-1-field"
+const PROTOCOL="sf33-2-field"
 const INVITE_MS=300000
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
@@ -352,7 +352,9 @@ func receive_state(d):
 		if id not in incoming_state.known_materials:incoming_state.known_materials.append(id)
 	incoming_state.plans=old.plans+incoming_state.plans if old.stage!="report" and incoming_state.stage=="report" else old.plans
 	incoming_state.bench=old.bench
-	incoming_state.bottles=old.bottles
+	# The host starts each guest with an empty reserve. Merge only newly banked
+	# bottles once, on the first settlement after the temporary belt expires.
+	incoming_state.bottles=old.bottles+incoming_state.bottles if old.stage!="report" and incoming_state.stage=="report" else old.bottles
 	incoming_state.rep=old.rep
 	incoming_state.shortcut=old.shortcut
 	incoming_state.contracts=old.contracts
@@ -641,7 +643,7 @@ func decode(d,src=0):
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
 				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
 				steam("mismatch")
-				disconnect_peer("版本或数据不同，请双方安装完整的 v0.33.1 并重启游戏")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.33.2 并重启游戏")
 				return
 			me=int(d.slot)
 			trace_step("hello matched seat="+str(me))
@@ -728,7 +730,7 @@ func decode(d,src=0):
 	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>8:return
 	if d.op=="fire_repair":
 		if d.a.count("/")!=1 or d.a.get_slice("/",0) not in ["deck","bag"] or not d.a.get_slice("/",1).is_valid_int():return
-	elif d.a!="" and not d.a.is_valid_int():return
+	elif d.op!="swap" and d.a!="" and not d.a.is_valid_int():return
 	if d.get("seq")!=person.s.serial:
 		publish()
 		send_obj({"t":"error","msg":"队伍状态刚更新，请重新选择"},src)

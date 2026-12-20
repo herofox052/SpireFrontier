@@ -433,6 +433,26 @@ func test():
 	click(Vector2(758,378))
 	await process_frame
 	verify(ui.s.relics.size()==29 and ui.s.bag.back()=="bone_drum:0","last row clickable")
+	ui.s.lv=42
+	ui.s.crew.append_array(["储君","巡林人·萨因"])
+	ui.s.rep["巡林人·萨因"]=ui.g.Chronicle.XP[28]
+	verify("常驻背包 +1 格" in ui.diary.unlocks("巡林人·萨因",28)[1],"last ranger reward")
+	ui.s.brought.append("potion_belt:3")
+	ui.s.bag.resize(126)
+	ui.s.bag.fill("fire_potion")
+	ui.s.bag[125]="blood_potion"
+	ui.g.my().hp=10
+	ui.go("bag")
+	await process_frame
+	await process_frame
+	verify(ui.pack_ui.tiles.size()==126 and ui.g.capacity()==126,"entire pack including expedition bonus")
+	var bag=ui.book.find_child("Scroll_bag",true,false)
+	bag.scroll_vertical=10000
+	await snap("full-backpack")
+	var last=ui.pack_ui.tiles[125]
+	click(ui.book.get_global_transform_with_canvas().affine_inverse()*(last.get_global_transform_with_canvas()*(last.size*.5)))
+	await process_frame
+	verify(ui.g.my().hp>10 and ui.s.bag.size()==125 and not "blood_potion" in ui.s.bag,"last bag entry clickable")
 	print("FIELD_UI_DONE failures=",failures)
 	fixture.release()
 	quit(1 if failures else 0)

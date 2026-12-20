@@ -83,6 +83,7 @@ static func level(s,k):
 	while n+1<XP.size() and s.get("rep",{}).get(k,0)>=XP[n+1]:n+=1
 	return n
 
+const RANGER_PACK_RANKS=[5,10,15,20,25,28]
 static func capacity(s,k):return mini(7,3+int(level(s,k)/3))
 static func box_size(s):return int(level(s,N)>=1)+int(level(s,N)>=7)
 static func strength(s):return 1+int(level(s,I)/4)
@@ -99,7 +100,10 @@ static func bonus(s,tag):
 		"力量":n+=Growth.strength(s.lv)+int(rank>=4)+int(rank>=20)
 		"敏捷":n+=int(rank>=9)+int(rank>=25)
 		"初始格挡":n+=Growth.guard(s.lv)+3*int(rank/7)+2*int(level(s,"铁匠·烬锤")/6)
-		"背包":n+=int(level(s,"巡林人·萨因")/5)
+		"背包":
+			var ranger=level(s,"巡林人·萨因")
+			for milestone in RANGER_PACK_RANKS:
+				if ranger>=milestone:n+=1
 		"战后回血":n+=int(level(s,"药师·芦苇")/9)
 	return n
 
