@@ -52,6 +52,13 @@ func _initialize():
 		check(clients[i].connect_friend(),"join")
 	cycle()
 	check(hub.roster.size()==4,"four in lobby")
+	var scout=clients[2]
+	scout.game.s.lv=6
+	for i in 6:check(scout.action("store",0),"edit guest deck")
+	scout.prepare()
+	cycle()
+	check(not scout.ready and not hub.peers[2].ready and not hub.can_start(),"short guest cannot ready")
+	check(scout.action("add",0) and scout.game.s.deck.size()==17,"guest refills to personal minimum")
 	for i in [3,2,1]:
 		clients[i].prepare()
 		cycle()
@@ -60,6 +67,10 @@ func _initialize():
 	cycle()
 	check(clients.all(func(c):return c.roster.size()==4 and c.game.s.stage=="map"),"map all")
 	check(clients.all(func(c):return c.game.s.relics.size()==10 and c.game.s.loan=="booming_conch:3"),"full equipment plus blessing on every client")
+	var initial=scout.game.s.deck.duplicate()
+	scout.action("field_store",0)
+	cycle()
+	check(initial.size()==17 and scout.game.s.deck==initial and hub.peers[2].player.s.deck==initial,"host enforces guest minimum in field")
 	var porter=clients[3]
 	check(porter.game.capacity()==120 and hub.peers[3].player.capacity()==120 and hub.game.capacity()==24,"personal bag sizes")
 	var first=porter.game.s.deck[0]

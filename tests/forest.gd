@@ -243,6 +243,7 @@ func ancients():
 	check(g.s.deck.all(func(c):return not c.ends_with("+")),"loan expiration")
 	check(g.act("tide_forge","neows_talisman") and g.s.deck.filter(func(c):return c.ends_with("+")).size()==2,"pickup")
 	var prev=g.maxhp()
+	var prev_growth=mini(40,g.s.lv-1)
 	check(g.act("tide_buy","nutritious_oyster") and g.maxhp()==prev+11,"oyster")
 	check(g.act("bless","nutritious_oyster") and g.act("launch") and g.maxhp()==prev+22,"extra blessing")
 	g.s.relics=["stone_humidifier:3","fishing_rod:3","lava_rock:3"]
@@ -265,7 +266,7 @@ func ancients():
 	C.after_battle(g)
 	check(g.s.floor.size()==2,"single lava trigger")
 	back()
-	check(g.maxhp()==prev+11+2*(g.s.lv-1) and not g.s.has("rest_hp"),"end trip max hp")
+	check(g.maxhp()==prev+11+mini(40,g.s.lv-1)-prev_growth and not g.s.has("rest_hp"),"end trip max hp")
 	home()
 	g.s.rep[C.N]=230
 	g.s.rep[C.I]=C.XP[-1]

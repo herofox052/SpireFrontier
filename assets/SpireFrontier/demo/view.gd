@@ -1214,7 +1214,8 @@ func deck():
 		var count=g.count_tier(t)
 		var label="普通  %d"%count if not t else "%s  %d / %d"%[g.TIERS[t],count,g.limit(t)]
 		tx(label,57+t*163,720,158,34,16,C[t] if not t or count<=g.limit(t) else RED)
-	tx(g.restriction() if g.restriction() else "悬停放大卡牌    ·    点击在两侧移动",746,720,630,34,16,RED if g.restriction() else DIM,2)
+	var issue=g.restriction()
+	tx(issue if issue else "悬停放大卡牌    ·    点击在两侧移动",746,720,630,34,16,RED if issue else DIM,2)
 
 func study_cards():
 	if resident not in g.Jobs.MENTORS or not g.Jobs.present(s,resident):return

@@ -23,14 +23,23 @@ func _initialize():
 	if g.restriction()=="":quit(15);return
 	g.s.deck.pop_back()
 	if not g.act("upgrade",0):quit(16);return
-	g.fresh()
-	for i in 4:
-		if not g.act("store",0):quit(4);return
-	if g.s.deck.size()!=18 or g.act("store",0) or not g.act("launch") or g.act("field_store",0):quit(5);return
-	if g.s.deck.size()!=18 or g.s.bag.size()!=2:quit(6);return
-	g.fresh()
-	g.s.deck.resize(17)
-	if g.act("launch"):quit(7);return
+	for level in [1,6,36]:
+		g.fresh()
+		g.s.lv=level
+		var all_cards=g.s.stash+g.s.deck
+		while not g.s.deck.is_empty():
+			if not g.act("store",0):quit(4);return
+		if not g.restore(JSON.stringify(g.s)) or not g.s.deck.is_empty() or g.s.stash!=all_cards or g.act("launch"):quit(19);return
+		for i in g.minimum()-1:
+			if not g.act("add",g.s.stash.size()-1):quit(20);return
+		var camp=g.s.duplicate(true)
+		if g.deck_shortfall()!=1 or g.act("launch") or g.s!=camp:quit(7);return
+		if not g.act("add",g.s.stash.size()-1) or not g.act("launch"):quit(5);return
+		var field=g.s.duplicate(true)
+		if g.act("field_store",0) or g.act("store",0) or g.s!=field:quit(6);return
+		g.s.bag.append("PommelStrike:0")
+		if not g.act("swap","0/2") or g.s.deck.size()!=g.minimum():quit(21);return
+		if not g.act("field_add",2) or not g.act("field_store",0) or g.act("field_store",0):quit(22);return
 	if args.size()>1:
 		var raw=FileAccess.get_file_as_string(args[1])
 		var old=JSON.parse_string(raw)
@@ -51,5 +60,5 @@ func _initialize():
 		var file=FileAccess.open(args[2],FileAccess.WRITE)
 		file.store_string(fresh)
 		file.close()
-	print("PROFILE_OK camp=18 field=18 starter=22")
+	print("PROFILE_OK camp=0 departure_and_field=18/17/12 starter=22")
 	quit()

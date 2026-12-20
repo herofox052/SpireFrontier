@@ -359,7 +359,7 @@ func equip_kit():
 		next.append_array(gifts.slice(0,KIT_COUNTS[j]))
 		spare.append_array(gifts.slice(KIT_COUNTS[j]))
 	while next.size()<starter().size() and not spare.is_empty():next.append(spare.pop_front())
-	if next.size()<minimum():return refuse("初始牌数量不符，原配装未改变。")
+	if next.is_empty():return refuse("没有可装备的初始赠牌。")
 	for k in next:all_cards.erase(k)
 	s.deck=next
 	s.stash=all_cards
@@ -731,6 +731,7 @@ func take_all():
 	return true
 func maxhp():return 60+s.get("rest_hp",0)+s.get("fed",0)+s.armor*5+bonus("生命上限")+Growth.health(s.lv)
 func minimum():return Growth.minimum(s.lv)
+func deck_shortfall():return maxi(0,minimum()-s.deck.size())
 func limit(t):
 	if t==0:return -1
 	var slots=Growth.cards(s.lv,t)
@@ -772,7 +773,7 @@ func restriction():
 	for k in s.deck:
 		if card(k).get("inactive",false):return "请启用 Watcher 模组或将观者的卡牌放回仓库"
 		if requires_ally(k):return "独立战斗暂不支持同场联机牌，请将「"+cname(k)+"」放回仓库"
-	if s.deck.size()<minimum():return "至少携带 %d 张牌"%minimum()
+	if deck_shortfall()>0:return "牌组至少需要 %d 张，还缺 %d 张"%[minimum(),deck_shortfall()]
 	for t in range(1,4):
 		if count_tier(t)>limit(t):return "%s牌超出上限 %d 张"%[TIERS[t],limit(t)]
 	if not s.deck.any(func(k):return uses(k)!=0 and val(k)[1]+val(k)[7]+val(k)[13]>0):return "至少携带一张未损坏的伤害牌"
@@ -1580,10 +1581,10 @@ func fuse(refs):
 		slots[z].sort()
 		slots[z].reverse()
 		for i in slots[z]:next[z].remove_at(i)
-	if next.deck.size()<minimum():return refuse("升阶后出战不足 %d 张，请先补牌"%minimum())
+	# Protect the total supply of reusable cards, not the current camp deck.
 	var before=(s.deck+s.stash).filter(func(k):return uses(k)<0).size()
 	var after=(next.deck+next.stash).filter(func(k):return uses(k)<0).size()
-	if after<mini(minimum(),before):return refuse("至少保留 %d 张初始赠牌，以便阵亡后重新出发"%minimum())
+	if after<mini(minimum(),before):return refuse("牌组和仓库合计须保留 %d 张初始赠牌，以便阵亡后重新出发"%minimum())
 	s.deck=next.deck
 	s.stash=next.stash
 	if s.get("intro")=="rank":s.intro="hearth"
@@ -1921,7 +1922,6 @@ func dispatch(op,arg,who):
 				var a=s.deck if op=="store" else s.stash
 				var b=s.stash if op=="store" else s.deck
 				if i<0 or i>=a.size():return false
-				if op=="store" and s.deck.size()<=minimum():return refuse("牌组至少保留 %d 张牌"%minimum())
 				if op=="add" and requires_ally(a[i]):return refuse("这张牌需要同场队友")
 				b.append(a.pop_at(i))
 			"salvage":

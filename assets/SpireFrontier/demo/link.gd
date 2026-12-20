@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf33-2-field"
+const PROTOCOL="sf33-3-field"
 const INVITE_MS=300000
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
@@ -62,7 +62,7 @@ func trace_step(step):
 	print("[SpireFrontier][Party] %dms "%now()+step)
 
 func can_start():
-	return hosting and live and not running and failure=="" and peer_ready and not peers.is_empty() and peers.values().all(func(c):return c.live and c.ready and c.player!=null and not c.stale)
+	return hosting and live and not running and failure=="" and game.deck_shortfall()==0 and peer_ready and not peers.is_empty() and peers.values().all(func(c):return c.live and c.ready and c.player!=null and not c.stale)
 
 func inform(t):
 	note=t
@@ -495,12 +495,12 @@ func action(op,arg="",actor=0):
 		inform("先取消准备再更换配装")
 		return false
 	if op=="launch" and hosting:
-		if not can_start():
-			inform("等待所有队友入队并准备，或取消未接受的邀请")
-			return false
 		var blocked=game.launch_issue()
 		if blocked!="":
 			inform(blocked)
+			return false
+		if not can_start():
+			inform("等待所有队友入队并准备，或取消未接受的邀请")
 			return false
 		for c in peers.values():
 			c.player.s.map=game.s.map
@@ -643,7 +643,7 @@ func decode(d,src=0):
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
 				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
 				steam("mismatch")
-				disconnect_peer("版本或数据不同，请双方安装完整的 v0.33.2 并重启游戏")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.33.3 并重启游戏")
 				return
 			me=int(d.slot)
 			trace_step("hello matched seat="+str(me))

@@ -75,6 +75,10 @@ func launch_button(x,y,w,h):
 	elif net.hosting:
 		blocked=not net.can_start()
 		text="队长进入"+v.g.region().title if not blocked else "等待队友入队" if net.peers.values().any(func(c):return not c.live) else "等待队友准备"
+	var missing=v.g.deck_shortfall()
+	if missing>0 and not net.running and (not net.guest or (net.live and not net.ready and not net.preparing)):
+		text="牌组还缺 %d 张"%missing
+		blocked=true
 	var b=v.button(text,x,y,w,h,v.act.bind("launch"),3 if net.guest and net.ready else 1,19)
 	b.name="PartyLaunch"
 	b.disabled=blocked
@@ -94,7 +98,7 @@ func copy_invite(slot):
 	v.render()
 
 func network():
-	v.title("多人远征",account_line()+"     /     v0.33.2")
+	v.title("多人远征",account_line()+"     /     v0.33.3")
 	if net.guest or net.running:
 		guest_panel()
 		return

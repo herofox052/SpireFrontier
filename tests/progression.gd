@@ -70,7 +70,12 @@ func _initialize():
 	check(g.act("fuse","deck/20,stash/3,deck/21") and g.s.deck[20]=="CrushingSweep:3~i" and g.valid_card(g.s.deck[20]),"cross inventory")
 	check(g.act("equip_kit") and g.s.deck.size()==21 and g.s.deck.has("CrushingSweep:3~i"),"no regenerated copies")
 	check(g.act("fuse","deck/0,deck/1,deck/2") and g.s.deck.size()==19,"starter fusion")
-	check(not g.act("fuse","deck/5,deck/6,deck/7") and g.act("launch"),"minimum")
+	check(not g.act("fuse","deck/1,deck/2,deck/3"),"preserve total starter supply")
+	g.s.stash.append("WanderDefend:0~i")
+	check(g.act("fuse","deck/1,deck/2,deck/3") and g.s.deck.size()==17 and not g.act("launch"),"camp fusion below departure minimum")
+	g.s.stash.append_array(["PommelStrike:0","PommelStrike:0","PommelStrike:0"])
+	check(g.act("fuse","stash/4,stash/5,stash/6") and g.s.deck.size()==17,"stash fusion with short deck")
+	check(g.act("add",3) and g.act("launch"),"refill to depart")
 	check(g.act("move",1) and g.engine_request().deck.any(func(c):return c.tier==3 and c.hearth),"equipment")
 	g.s=home.duplicate(true)
 	for k in ["vajra:1","lantern:0","oddly_smooth_stone:1"]:g.equip(k)
@@ -81,6 +86,9 @@ func _initialize():
 	check(g.act("begin_story",g.Chronicle.N),"remote quest")
 	var d={"on":true,"quest":"done","chronicle":g.Chronicle.pack(g.s),"invite":"","clue":false,"level":1,"armor":0,"crew":g.s.crew,"deck":g.s.deck,"relics":g.s.relics,"vault":g.s.vault,"potions":g.s.potions}
 	link.peers[1]=link.connection(1,"mock","mock","")
+	var short_loadout=d.duplicate(true)
+	short_loadout.deck.resize(17)
+	check(not link.receive_loadout(short_loadout,link.peers[1]) and not link.peers[1].ready,"host rejects short guest loadout")
 	check(link.receive_loadout(d,link.peers[1]),"loadout")
 	var other=link.remote
 	check(other.act("launch") and other.Chronicle.target(other,other.Chronicle.N)>0,"remote clue")

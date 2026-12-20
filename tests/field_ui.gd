@@ -94,6 +94,18 @@ func test():
 	click(Vector2(820,282))
 	await process_frame
 	verify(ui.s.deck.size()==22 and ui.s.stash.size()==12,"direct camp add")
+	for i in 21:verify(ui.g.act("store",0),"store down to last card")
+	ui.render()
+	await create_timer(.32).timeout
+	click(Vector2(123,252))
+	await process_frame
+	verify(ui.s.deck.is_empty() and ui.s.stash.size()==34,"empty camp deck by click")
+	await create_timer(.32).timeout
+	click(Vector2(820,282))
+	await process_frame
+	verify(ui.s.deck.size()==1 and ui.s.stash.size()==33,"add from empty camp deck")
+	ui.act("equip_kit")
+	verify(ui.s.deck.size()==22 and ui.s.stash.size()==12,"recover starter")
 	ui.go("")
 	ui.s.crew.append("药师·芦苇")
 	ui.change_zone(1)
