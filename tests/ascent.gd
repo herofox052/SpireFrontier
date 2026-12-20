@@ -94,7 +94,9 @@ func levels():
 	g.s.relics=[]
 	g.s.deck.resize(17)
 	check(g.restriction()!="","minimum")
-	g.s.lv=4
+	g.s.lv=5
+	check(g.restriction()!="" and g.minimum()==18,"before first reduction")
+	g.s.lv=6
 	check(g.restriction()=="" and g.minimum()==17,"compressed")
 	for i in 105:g.s.deck.append("WanderStrike:0")
 	g.s.deck[100]="WanderStrike:0~1"
@@ -102,10 +104,15 @@ func levels():
 	check(g.restriction()=="" and g.limit(0)==-1 and g.act("launch"),"no size cap")
 	g.fresh()
 	g.s.relics=[]
-	for lv in [1,5,10,15,20,25,30,32,60]:
+	for lv in range(1,61):
 		g.s.lv=lv
-		check(g.maxhp()==60+2*(lv-1) and g.minimum()==maxi(10,18-int(lv/4)),"progression "+str(lv))
+		var thresholds=[6,12,18,24,30,36]
+		var minimum=18-thresholds.filter(func(level):return lv>=level).size()
+		check(g.maxhp()==mini(59+lv,100) and g.minimum()==minimum,"progression "+str(lv))
 		check(g.bonus("力量")==mini(3,int(lv/10)) and g.bonus("初始格挡")==mini(6,2*int((lv+5)/10)),"milestones")
+	check("生命上限 +1" in g.Growth.differences(g,41)[0] and "已达上限" in g.Growth.differences(g,42)[0],"health cap receipt")
+	g.s.relics=["strawberry:1"]
+	check(g.maxhp()==111,"unrelated health bonus survives cap")
 	g.fresh()
 	check(g.act("launch"),"xp departure")
 	g.s.cleared=12

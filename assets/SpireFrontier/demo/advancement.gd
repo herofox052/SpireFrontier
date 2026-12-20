@@ -2,8 +2,8 @@ extends RefCounted
 
 # Permanent rewards are derived from level. Loading an old profile, changing
 # maps and receiving a second settlement can never stack a milestone twice.
-static func health(lv):return 2*(lv-1)
-static func minimum(lv):return maxi(10,18-int(lv/4))
+static func health(lv):return clampi(lv-1,0,40)
+static func minimum(lv):return maxi(12,18-int(lv/6))
 static func strength(lv):return mini(3,int(lv/10))
 static func guard(lv):return 2*mini(3,int((lv+5)/10))
 static func cards(lv,t):
@@ -12,7 +12,8 @@ static func relics(lv,t):
 	return mini(10,[-1,3+int(lv/3),2+int(lv/4),1+int(lv/6)][t])
 
 static func differences(g,lv):
-	var lines=["生命上限 +%d"%(health(lv)-health(lv-1))]
+	var gain=health(lv)-health(lv-1)
+	var lines=["生命上限 +%d"%gain if gain else "升级获得的生命加成已达上限"]
 	var caps=[]
 	if guard(lv)>guard(lv-1):lines.append("初始格挡 +2")
 	if strength(lv)>strength(lv-1):lines.append("初始力量 +1")
