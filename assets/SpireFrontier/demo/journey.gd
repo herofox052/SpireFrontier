@@ -55,6 +55,7 @@ static func boost(s,tag):
 	return 0
 
 static func bottles(g,n):
+	if has(g,"sozu"):return
 	for j in n:
 		var key=g.regional_potion(g.region())
 		if not g.fits(key):break

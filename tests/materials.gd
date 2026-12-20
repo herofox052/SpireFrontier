@@ -68,7 +68,7 @@ func _initialize():
 		g.loot("cache")
 		check(g.material_id(g.s.floor[0])=="stone","guaranteed material")
 		for key in g.s.floor:
-			check(g.material_id(key) in g.region().basic_cache and g.amount(key)<=2,"small basic bundles only")
+			check(g.material_id(key) in g.region().basic_cache and g.amount(key)<=g.region().basic_cache[g.material_id(key)][2],"small basic bundles only")
 			neutral+=g.amount(key)
 	var totals=[0,0,0,0]
 	var map=g.region()

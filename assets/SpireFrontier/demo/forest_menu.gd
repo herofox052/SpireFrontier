@@ -49,7 +49,7 @@ func trade(k,x,y,w):
 	v.icon(key,x,y,49)
 	v.tx(g.item_title(key),x+63,y-4,w-68,31,18,v.C[t])
 	v.tx(g.compact_text(key),x+63,y+24,w-68,30,16,v.DIM)
-	if ok:v.button("购买    石材 ×%d    精华 ×%d"%[2+t,1+2*t],x,y+62,w,41,v.act.bind("trade",k),3,16)
+	if ok:v.button("购买   "+materials(g.Jobs.trade_cost(t)),x,y+62,w,41,v.act.bind("trade",k),3,15)
 	else:
 		v.ornament(x+w*.5,y+60,w)
 		v.tx("声望达到 %d 解锁购买"%need,x,y+64,w,36,16,v.DIM,1)
@@ -96,7 +96,7 @@ func talk():
 	var cat=0 if k==C.N else 1
 	var title="寻找铁甲战士" if intro else row.get("title","本章已完成")
 	var ready=s.quest=="return" if intro else C.ready(g,focus)
-	var status="可交付" if ready else "进行中" if focus in s.taking or intro else "可接取" if row else "回顾"
+	var status="可交付" if ready else "已接取" if focus in s.taking or (intro and s.quest!="offered") else "可接取" if row else "回顾"
 	if k!=C.N and not row and C.required_rank(g,k)>lv:
 		title="声望 %d 级续写"%C.required_rank(g,k)
 	objective("主线任务" if cat==0 else "支线任务",title,status,open.bind(cat,k,"opening" if intro else focus))
@@ -137,14 +137,14 @@ func objective(kind,title,status,cb):
 	var parent=v.book
 	action_group("查看任务   "+title,914,222,443,125,cb)
 	var ready=status=="可交付"
-	var accent="98edc5" if ready else "f3c46b"
-	v.panel(10,5,423,115,"183733" if ready else "34271f",accent,12)
+	var accent="98edc5" if ready else "89caff" if status=="已接取" else "f3c46b"
+	v.panel(10,5,423,115,"183733" if ready else "183353" if status=="已接取" else "34271f",accent,12)
 	v.panel(15,10,413,105,"00000000","63917a" if ready else "7c593c",9)
 	var glow=v.Motion.sprite(v.book,v.texture("res://images/packed/vfx/generic/round_glow.png"),Vector2(64,61),Vector2(153,134))
 	glow.modulate=Color(Color(accent),0.42)
 	v.image(RELIC+"golden_compass.tres",23,22,80,80)
 	v.tx(kind,122,20,166,34,17,accent)
-	v.panel(319,21,87,31,"216351" if ready else "543c24",accent,6)
+	v.panel(319,21,87,31,"216351" if ready else "234e79" if status=="已接取" else "543c24",accent,6)
 	v.tx(status,319,21,87,31,16,accent,1)
 	v.tx(title,121,54,298,48,23,v.IVORY)
 	v.book=parent
@@ -224,8 +224,7 @@ func chapter(k):
 	v.tx(text if text else "交付下列物资",566,404,748,69,18,v.TEAL,0,true)
 	pay_block(row,480)
 	reward_line(row)
-	var status="尚未接取" if k not in s.taking else "可提交" if C.ready(g,k) else "进行中"
-	v.tx(status,565,631,408,50,18,v.TEAL)
+	status_badge("可接取" if k not in s.taking else "可交付" if C.ready(g,k) else "已接取",566,637,125)
 	if row.has("step"):
 		v.tx("连续行动  ·  中途离开须重来",713,631,330,50,15,v.GOLD)
 	if s.stage!="camp":return
@@ -242,6 +241,7 @@ func contract(key):
 	var signed=key in s.contracts
 	heading(row.title,k+"    ·    普通委托",row.prompt)
 	v.tx("交付物资",566,404,480,40,18,v.GOLD)
+	status_badge("可接取" if not signed else "可交付" if C.funded(g,row) else "已接取",1182,404,125)
 	pay_block(row,446)
 	var sources=[]
 	for id in row.cost:
@@ -253,16 +253,22 @@ func contract(key):
 		v.tx("安全撤离后回营交付",568,627,600,48,18,v.TEAL)
 		return
 	if signed:
-		v.button("放弃委托",567,633,166,47,v.act.bind("resign",key),4,16)
+		v.button("放弃委托",567,633,166,47,v.act.bind("resign",key),2,16)
 		v.button("交付物资",1046,631,260,51,close_out.bind("turn_in",key,k,row),1,18).disabled=not C.funded(g,row)
 	else:
 		var full=s.contracts.size()>=3
 		var cap=C.level(s,k)==C.MAX_RANK
 		v.button("声望已满" if cap else "委托已满" if full else "接取委托",1046,631,260,51,v.act.bind("sign",key),1,18).disabled=cap or full
+func status_badge(state,x,y,w):
+	var ink={"已完成":"9eacb4","可交付":"87f1ba","已接取":"93d6ff","可接取":"ffda7b"}[state]
+	var fill={"已完成":"222f3d","可交付":"124c38","已接取":"173f68","可接取":"563b18"}[state]
+	v.panel(x,y,w,33,fill,ink,7)
+	v.tx(state,x,y,w,33,16,ink,1)
+
 func entry_list():
 	var items={}
 	if section<2:
-		if section==0 and s.quest!="done":items["opening"]=["寻找铁甲战士","捏奥    ·    "+("可交付" if s.quest=="return" else "序章")]
+		if section==0 and s.quest!="done":items["opening"]=["寻找铁甲战士","捏奥",("可交付" if s.quest=="return" else "可接取" if s.quest=="offered" else "已接取")]
 		var history={}
 		for k in C.LINES:
 			var meta=g.world.story.meta[k]
@@ -270,19 +276,21 @@ func entry_list():
 			if C.unlocked(g,k):
 				var row=C.story(g,k)
 				var status="可交付" if C.ready(g,k) else "已接取" if k in s.taking else "可接取"
-				items[k]=[row.title,(meta.label if section==0 else meta.owner)+"    ·    "+status]
+				items[k]=[row.title,meta.label if section==0 else meta.owner,status]
 			if not archive:continue
 			for j in range(s.tales[k]-1,-1,-1):
 				if k in s.shortcut and j>=(7 if k==C.N else 2) and j<g.world.story.lines[k].size()-1:continue
 				var row=g.world.story.lines[k][j]
-				history["past/"+k+"/"+str(j)]=[row.title,meta.owner+"    ·    已完成"]
+				history["past/"+k+"/"+str(j)]=[row.title,meta.owner,"已完成"]
 		if archive:return history
 	elif section==2:
 		for key in s.contracts.filter(func(c):return c in s.boards[person])+s.boards[person]:
 			if key in items:continue
 			var row=C.task(g,key)
-			var tag=("可交付" if C.funded(g,row) else "已接取") if key in s.contracts else "声望 +"+str(row.xp)
-			items[key]=[row.title,key.get_slice("/",0)+"    ·    "+tag]
+			var tag=("可交付" if C.funded(g,row) else "已接取") if key in s.contracts else "可接取"
+			var detail=key.get_slice("/",0)
+			if tag=="可接取":detail+="    ·    声望 +"+str(row.xp)
+			items[key]=[row.title,detail,tag]
 	return items
 
 func toggle_archive():
@@ -320,8 +328,13 @@ func board():
 		var b=v.button("",2,y,367,72,choose.bind(key),3 if hot else 5,16)
 		b.mouse_filter=Control.MOUSE_FILTER_PASS
 		if hot:v.panel(19,y+16,4,42,"fbd285","fbd285",2)
-		v.tx(jobs[key][0],40,y+6,316,35,19,v.GOLD if hot else v.IVORY)
-		v.tx(jobs[key][1],40,y+36,316,29,15,v.TEAL if hot else v.DIM)
+		var details=jobs[key][1]
+		var state=jobs[key][2]
+		status_badge(state,270,y+19,84)
+		var label=v.tx(jobs[key][0],33,y+6,232,35,18 if jobs[key][0].length()<13 else 15,v.GOLD if hot else v.IVORY)
+		label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.tooltip_text=jobs[key][0]+"    "+state
+		v.tx(details,33,y+36,234,29,15,v.IVORY if hot else v.DIM)
 		i+=1
 	v.book=saved
 	var tip="普通委托    %d / 3      ·      撤离后刷新"%s.contracts.size() if section==2 else "安全撤离，带回线索" if section==1 else "捏奥    ·    多条线索可同时追寻"

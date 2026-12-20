@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Gifts=preload("res://SpireFrontier/demo/ancient_gifts.gd")
 const Journey=preload("res://SpireFrontier/demo/journey.gd")
 const Growth=preload("res://SpireFrontier/demo/advancement.gd")
 # UI receipts belong to the local player, never to a save or a network snapshot.
@@ -127,7 +128,15 @@ func setup(sheet):
 	if not world.story is Dictionary:return "密林委托数据无法读取"
 	var journey=FileAccess.get_file_as_string("res://SpireFrontier/demo/journey_relics.json")
 	Journey.register(self,integers(JSON.parse_string(journey)))
-	raw+=journey
+	raw+=journey+str(Chronicle.TIDES)
+	# Regional drops stay in the map data. Common inputs are shared by all workshops.
+	for map in world.maps.values():
+		map.basic_cache.water=[82,2,5]
+		map.common_battle.materials.append_array(["water","water"])
+	for cost in world.craft.potion.values():
+		cost.herb=maxi(1,cost.get("herb",0))
+		cost.water=2
+	for cost in world.craft.relic.values():cost.ore=maxi(2,cost.get("ore",0))
 	Chronicle.register(self)
 	var lessons=FileAccess.get_file_as_string("res://SpireFrontier/demo/lessons.json")
 	raw+=wildlife+element_data+catalog+stories+lessons+str(watcher)
@@ -409,7 +418,7 @@ func objective():
 func fresh(opening=false):
 	advances.clear()
 	s={"schema":2,"seen":[],"kit":true,"kit_version":KIT_VERSION,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":reserve_gifts(),
-	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"dust":2,"armor":0,"bench":[1,1,1,1,1,1,1],"plans":[],"recipes":[],"known_materials":[],"crew":["捏奥"],
+	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"water":6,"dust":2,"armor":0,"bench":[1,1,1,1,1,1,1],"plans":[],"recipes":[],"known_materials":[],"crew":["捏奥"],
 	"invite":"","clue":false,"vault":[],"bottles":[],"energy":3,"quest":"offered" if opening else "search","rep":{},"errands":{},"bag":[],"news":"捏奥的委托 · 寻找铁甲战士","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
 	for key in stock_keys():
 		if not s.has(key):s[key]=0
@@ -576,7 +585,7 @@ func integers(x):
 func region():
 	var config=world.maps[s.map]
 	var map=config.merged(s.layout,true) if s.has("layout") else config.duplicate()
-	map.sight=config.get("sight",2)+Chronicle.telescope(s)
+	map.sight=config.get("sight",2)+Chronicle.telescope(s)+int(Chronicle.count(s,"golden_compass")>0)
 	return map
 const TOKENS={"Shiv":["小刀",0,4,2,"消耗",0],"InkShiv":["墨影小刀",0,4,2,"消耗",1],"GiantRock":["巨石",1,20,4,"无",0]}
 func card(key):
@@ -606,6 +615,9 @@ func buyback_price(key):
 	if not cards.has(simple(key)):return null
 	return card(key).prices[int(key.ends_with("+"))]
 func relic(key):return world.relics[key.get_slice(":",0)]
+# The hive's 棱光眼 already owns glass_eye in saved equipment and blueprints.
+# Resolve the new ancient item to its original model only at the resource boundary.
+func relic_model(id):return "glass_eye" if id=="orobas_glass_eye" else id
 func relic_power(key):
 	var id=key.get_slice(":",0)
 	var extra=Chronicle.RUNES[id][2] if id in s.get("runes",[]) else 0
@@ -653,7 +665,7 @@ func capacity_at(lv):
 func belt_slots():
 	# Preview worn belts in camp. Only the departure snapshot affects a live trip.
 	var equipped=s.relics if s.stage in ["camp","report"] else s.get("brought",[])
-	var extra=0
+	var extra=s.get("gift",{}).get("slots",0)
 	for key in equipped:
 		if key.get_slice(":",0)=="potion_belt":extra+=relic_power(key)
 	return extra
@@ -703,6 +715,7 @@ func remove_item(i):return contents().pop_at(i)
 func take(i):
 	if i<0 or i>=s.floor.size():return false
 	var k=s.floor[i]
+	if k in world.potions and Chronicle.count(s,"sozu"):return refuse("添水阻止了药水获取")
 	if not fits(k):return refuse("背包空间不足")
 	var id=material_id(k)
 	if id!="":
@@ -721,13 +734,19 @@ func take_all():
 	var previous=s.bag.duplicate()
 	var ground=s.floor.duplicate()
 	var known=s.known_materials.duplicate()
+	var blocked=Chronicle.count(s,"sozu")>0
+	var offset=0
 	for item in ground:
+		if blocked and item in world.potions:
+			offset+=1
+			continue
 		var before=s.floor.size()
-		if not take(0) or before==s.floor.size():
+		if not take(offset) or before==s.floor.size():
 			s.bag=previous
 			s.floor=ground
 			s.known_materials=known
 			return refuse("背包空间不足")
+	if offset==ground.size():return refuse("添水阻止了药水获取")
 	return true
 func maxhp():return 60+s.get("rest_hp",0)+s.get("fed",0)+s.armor*5+bonus("生命上限")+Growth.health(s.lv)
 func minimum():return Growth.minimum(s.lv)
@@ -742,10 +761,10 @@ func limit(t):
 	return slots
 # Paid upgrades use the current face, including promoted starter copies.
 const UPGRADE_COSTS=[
-	{"stone":4,"herb":2,"essence":1},
-	{"stone":8,"herb":4,"essence":2},
-	{"stone":14,"herb":7,"essence":4},
-	{"stone":22,"herb":11,"essence":7}
+	{"stone":6,"water":3,"essence":2},
+	{"stone":11,"water":6,"essence":3},
+	{"stone":18,"water":9,"essence":6},
+	{"stone":28,"water":14,"essence":10}
 ]
 func upgrade_cost(k):return UPGRADE_COSTS[grade(k)]
 func upgrade_block(k):
@@ -1046,8 +1065,10 @@ func launch():
 	s.claimed=[]
 	s.cleared=0
 	s.bosses=0
+	s.defeated_bosses=[]
 	s.party=[]
-	var loss=Journey.depart(self)
+	var loss=Gifts.depart(self)+Journey.depart(self)
+	Gifts.card_reward(self)
 	s.party.append({"hp":maxi(1,maxhp()-loss)})
 	s.news=""
 	return true
@@ -1082,11 +1103,18 @@ func ally_place(i):
 		return map.nodes[i][0]
 	return "迷雾中"
 
-func neighbors():
+func adjacent():
 	var a=[]
 	for e in region().edges:
 		if e.has(s.pos):a.append(int(e[1] if e[0]==s.pos else e[0]))
 	return a
+
+func neighbors():
+	var options=adjacent()
+	if s.get("gift",{}).get("charges",0)>0 and Chronicle.count(s,"winged_boots"):
+		for i in Route.sight(region(),s.pos):
+			if i!=s.pos and i not in options:options.append(i)
+	return options
 
 # A preview and its roll consume the same candidate lists. Duplicate entries
 # within a list are weights, e.g. inklets are twice as common as fogmogs.
@@ -1161,6 +1189,12 @@ func share_cache():
 		person.s.serial+=1
 
 func enter_cache():
+	if s.get("gift",{}).get("sealed",false) and Chronicle.count(s,"silver_crucible") and s.pos not in s.claimed:
+		s.gift.sealed=false
+		s.locked_cache=s.pos
+		s.news="白银熔炉吞没了这次搜刮机会。"
+		return
+	if s.get("locked_cache",-1)==s.pos:return
 	var there=cache_neighbors(s.pos)
 	if there:
 		s.floor=there[0].s.floor.duplicate()
@@ -1178,8 +1212,23 @@ func enter_cache():
 	s.cache_node=s.pos
 	s.stage="map"
 
+func boss_cleared(index):
+	return index in s.get("defeated_bosses",[])
+
+func record_boss():
+	var team=[self]
+	for ref in fellow_refs:
+		var member=ref.get_ref()
+		if member and member.s.map==s.map and member.s.stage not in ["camp","report"]:team.append(member)
+	for member in team:
+		var wins=member.s.get("defeated_bosses",[])
+		if s.pos not in wins:
+			wins.append(s.pos)
+			member.s.defeated_bosses=wins
+
 func move(to,who,shared=null):
 	if not neighbors().has(to):return refuse("只能走到相连的地点")
+	if to not in adjacent():s.gift.charges-=1
 	leave_cache()
 	s.erase("fire")
 	s.pos=to
@@ -1190,6 +1239,9 @@ func move(to,who,shared=null):
 		s.visited.append(to)
 		remember_sight(to)
 	s.news=""
+	if kind=="boss" and not shared and boss_cleared(to):
+		s.news="首领已击败，可以安全通过。"
+		return true
 	if kind in BATTLES:
 		if shared:
 			fight(shared.enemy.id,shared.enemy.kind)
@@ -1222,10 +1274,12 @@ func move(to,who,shared=null):
 		"plain":pass
 		"rest":
 			var growth=Chronicle.rest(self)
+			if s.has("gift") and Chronicle.count(s,"pumpkin_candle"):s.gift.fuel=5
 			var hp=my().hp
-			for h in s.party:h.hp=mini(maxhp(),h.hp+18+bonus("营火回复"))
+			for h in s.party:h.hp=mini(maxhp(),h.hp+18+bonus("营火回复")+12*Chronicle.count(s,"meat_cleaver"))
 			s.fire=2
 			Journey.rest(self)
+			Gifts.card_reward(self)
 			s.news="营火休整    生命 +%d"%(my().hp-hp)+("    最大生命 +%d"%growth if growth else "")
 		"exit":s.news=""
 	return true
@@ -1295,7 +1349,9 @@ func loot(kind,enemy_id="",observed=null):
 		if not s.floor.is_empty():return
 		var table=map.common_battle
 		if rng.randi_range(1,100)<=table.potion_percent:s.floor.append(regional_potion(map))
-		else:merge_material(s.floor,random_item(table.materials),1,-1)
+		else:
+			var id=random_item(table.materials)
+			merge_material(s.floor,id,2 if id=="water" else 1,-1)
 		return
 	var special=trophy_relic(locale_at(s.get("pos",-1)),kind)
 	if special!="":
@@ -1331,6 +1387,7 @@ func resolve_event(i):
 		s.floor=[]
 		s.offers=[]
 		offer("normal",choice.mentor)
+		Gifts.card_reward(self)
 		s.stage="loot"
 	if choice.has("relic") or choice.has("local_relic"):
 		if choice.get("original_only",false):
@@ -1364,6 +1421,8 @@ func refill_gifts():
 
 func finish(win):
 	if s.stage=="battle":wear_down()
+	s.erase("gift")
+	s.erase("locked_cache")
 	Chronicle.finish_loan(s)
 	Journey.finish(s)
 	s.erase("departure")
@@ -1468,6 +1527,18 @@ func carried(id):
 func repair_cost(k):return 1+3*grade(k)
 func camp_repair_cost(k):return maxi(1,repair_cost(k)-(s.bench[6]-1))
 
+func repair_water(k):return grade(k)+1
+func use_carried(id,cost):
+	for slot in range(s.bag.size()-1,-1,-1):
+		if material_id(s.bag[slot])!=id:continue
+		var n=amount(s.bag[slot])
+		if n>cost:
+			s.bag[slot]=stack(id,n-cost)
+			break
+		s.bag.remove_at(slot)
+		cost-=n
+		if cost==0:break
+
 func fires_left():
 	return s.get("fire",0) if s.stage=="map" and region().nodes[s.pos][3]=="rest" else 0
 
@@ -1480,7 +1551,7 @@ func fire_repair(ref):
 	var k=s[zone][i]
 	if not is_card(k) or uses(k)<0 or uses(k)>=durability(k):return false
 	var cost=repair_cost(k)
-	if carried("stone")<cost:return refuse("需要随身石材 ×%d"%cost)
+	if carried("stone")<cost or carried("water")<repair_water(k):return refuse("需要随身石材 ×%d 和水 ×%d"%[cost,repair_water(k)])
 	var fixed=instance_id(k)
 	if "@" in k:
 		var slot=int(k.get_slice("@",1).trim_suffix("+"))
@@ -1488,15 +1559,8 @@ func fire_repair(ref):
 		fixed+="@"+str(slot)
 		s.departure[slot]=instance_id(k)+("+" if k.ends_with("+") else "")
 	s[zone][i]=fixed+("+" if k.ends_with("+") else "")
-	for slot in range(s.bag.size()-1,-1,-1):
-		if material_id(s.bag[slot])!="stone":continue
-		var n=amount(s.bag[slot])
-		if n>cost:
-			s.bag[slot]=stack("stone",n-cost)
-			break
-		s.bag.remove_at(slot)
-		cost-=n
-		if cost==0:break
+	use_carried("stone",cost)
+	use_carried("water",repair_water(k))
 	s.fire-=1
 	s.news=cname(k)+" 已修复"
 	return true
@@ -1678,12 +1742,21 @@ func recipe_cost(key):
 	var cat="potion" if world.potions.has(key) else "relic"
 	var cost=world.craft[cat].get(id,{}).duplicate()
 	if cost.is_empty():return {}
-	for mat in cost:cost[mat]*=1+grade(key)
-	if cat=="relic":
-		if grade(key)>0:
-			var catalyst=world.craft.catalysts[id]
-			cost[catalyst]=cost.get(catalyst,0)+maxi(1,grade(key)-int(s.bench[4]==4))
-		elif s.bench[2]<4:cost.essence=4-s.bench[2]
+	var tier=grade(key)
+	if cat=="potion":
+		for mat in cost:cost[mat]*=1+tier
+	elif tier==0:
+		if s.bench[2]<4:cost.essence=4-s.bench[2]
+	else:
+		var catalyst=world.craft.catalysts[id]
+		var discount=int(s.bench[4]==4)
+		if not cost.has(catalyst):cost[catalyst]=1
+		for mat in cost:
+			match tier:
+				1:cost[mat]=1
+				2:cost[mat]=maxi(2,3*cost[mat]-discount)
+				3:cost[mat]=maxi(6,6*cost[mat]+2-discount)
+		if tier==3:cost.ore+=6
 	return cost
 
 func previous_item(key):
@@ -1784,7 +1857,7 @@ func can_learn(id):
 # Cost and yield per cauldron level. Energy is a permanent camp resource,
 # independent of the current turn's combat energy.
 const ENERGY_RATES={
-	"stone":[6,5,4,3],"herb":[6,5,4,3],"ore":[4,4,3,2],
+	"stone":[6,5,4,3],"water":[8,7,6,5],"herb":[6,5,4,3],"ore":[4,4,3,2],
 	"essence":[2,2,1,1],"wind":[1,1,1,1]
 }
 func energy_recipe(id):
@@ -1828,7 +1901,7 @@ func craft(kind,arg):
 			elif i>=100:i-=100
 			if i<0 or i>=list.size() or uses(list[i])<=-1 or uses(list[i])>=durability(list[i]):return false
 			var k=list[i]
-			if not pay(camp_repair_cost(k),0,0):return false
+			if not pay_materials({"stone":camp_repair_cost(k),"water":repair_water(k)}):return false
 			list[i]=instance_id(k)+("+" if k.ends_with("+") else "")
 			s.news=cname(k)+" 已修复，耐久已恢复至 "+str(durability(k))+"。"
 			return true
@@ -1964,6 +2037,7 @@ func dispatch(op,arg,who):
 		return true
 	if s.stage=="map" and op=="move":return move(i,who)
 	if s.stage=="event" and op=="event":return arg.is_valid_int() and resolve_event(i)
+	if s.stage=="loot" and op=="reroll":return Gifts.reroll(self)
 	if s.stage=="loot" and op=="reward" and s.offers.size():
 		if not arg.is_valid_int() or (i!=3 and (i<0 or i>=s.offers[0].size())):return false
 		var choices_now=s.offers.pop_front()
@@ -1976,7 +2050,12 @@ func dispatch(op,arg,who):
 				s.floor.append(chosen)
 				s.news="背包已满"
 			Journey.reward(self,chosen)
+		elif Chronicle.count(s,"paels_wing") and s.has("gift"):
+			s.gift.skips+=1
+			if s.gift.skips%2==0:Gifts.random_relic(self)
+			s.news="献祭给佩尔   ·   %d / 2"%(1 if s.gift.skips%2 else 2)
 		else:s.news="放弃本次选牌。"
+		Gifts.card_reward(self)
 		return true
 	if s.stage=="map" and op=="exit" and region().nodes[s.pos][3]=="exit":
 		if s.visited.size()<2:return refuse("至少先探索一个地点")
@@ -2060,7 +2139,9 @@ func award(relic_uses=[],observed=null):
 	recharge_equipment(relic_uses)
 	wear_down()
 	s.cleared+=1
-	if s.enemy.kind=="boss":s.bosses+=1
+	if s.enemy.kind=="boss":
+		s.bosses+=1
+		record_boss()
 	for h in s.party:
 		h.hp=maxi(1,h.hp)
 		heal(h,bonus("战后回血"))
@@ -2068,8 +2149,10 @@ func award(relic_uses=[],observed=null):
 	loot(s.enemy.kind,s.enemy.id,observed)
 	Chronicle.after_battle(self)
 	Journey.won(self)
+	Gifts.won(self)
 	for n in s.party[0].get("hunt",0):
 		offer(s.enemy.kind)
+	Gifts.card_reward(self)
 	s.news="击败"+s.enemy.name+"！ "+s.news
 
 
@@ -2113,6 +2196,7 @@ func record_species(ids):
 			s.seen.append(id)
 
 func fight(id,kind):
+	Gifts.before_fight(self)
 	Chronicle.entered(self,id)
 	var definition=world.monsters[id]
 	if native_engine:
@@ -2125,7 +2209,7 @@ func fight(id,kind):
 		return
 	record_species(world.scouts.get(id,[id]))
 	my().hp=Journey.hp_at_entry(self,kind)
-	var hp=roundi(definition[1]*danger(s.pos)/100.)
+	var hp=1 if s.pos in s.get("gift",{}).get("marked",[]) else roundi(definition[1]*danger(s.pos)/100.)
 	s.enemy={"id":id,"name":definition[0],"hp":hp,"max":hp,"kind":kind,"poison":0,"weak":0,"vuln":bonus("开场易伤"),"turn":1,"str":0,"temp":0,"burn":0,"strangle":0}
 	s.stage="battle"
 	var h=my()
@@ -2860,7 +2944,7 @@ func engine_request(target=null):
 	var relics=[]
 	for k in s.relics:
 		if k.get_slice(":",0) in Chronicle.TIDES:
-			relics.append({"id":k.get_slice(":",0),"tier":3,"amount":0})
+			relics.append({"id":k.get_slice(":",0),"tier":3,"amount":0,"dormant":true})
 			continue
 		var id=k.get_slice(":",0)
 		var entry={"id":id,"tier":grade(k),"amount":relic_power(k)}
@@ -2884,7 +2968,8 @@ func engine_request(target=null):
 	if target:
 		for npc in Chronicle.allies(self,battle.enemy.id):
 			if npc not in companions:companions.append(npc)
-	return {"map":s.map,"companions":companions,"oath":Chronicle.PACTS[s.hex][1] if s.hex else "","escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":Journey.hp_at_entry(self,battle.enemy.kind),"max":maxhp(),
+	var gifts=Gifts.battle(self,battle,loadout,relics)
+	return {"ancient":gifts,"map":s.map,"companions":companions,"oath":Chronicle.PACTS[s.hex][1] if s.hex else "","escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":Journey.hp_at_entry(self,battle.enemy.kind),"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects,"blessing":s.get("loan","").get_slice(":",0)}
 
 func can_settle(receipt):

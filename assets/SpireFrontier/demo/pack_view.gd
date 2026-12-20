@@ -108,6 +108,10 @@ func section(zone,list,y,height,columns,minimum):
 			continue
 		var k=list[j]
 		var mat=g.material_id(k)
+		if zone=="stock" and mat and not g.knows_material(mat):
+			v.panel(x,top,74,74,"101d29","384957",13)
+			native.caption("?",x,top,74,74,31,"8198a7")
+			continue
 		var i=items.size()
 		var idx=j
 		if zone=="spares":
@@ -194,7 +198,7 @@ func inspect(i):
 				for key in copies:combined+=g.relic_power(key)
 				text+="\n已装备 %d 件   ·   合计 +%d"%[copies.size(),combined]
 		if mat:
-			var tips={"stone":"升级设施、修复卡牌","herb":"酿制药水、升级药房","ore":"升级各类营地设施","essence":"学习力量、锻造遗物","energy":"学习力量、升级设施，也可在炼金釜转化获得","wind":"风系敌人掉落，部分传说与神话卡的学习材料"}
+			var tips={"stone":"升级设施、修复卡牌","herb":"酿制药水、升级药房","water":"修复卡牌、酿制药水","ore":"打造遗物、炼金升阶、升级营地设施","essence":"学习力量、锻造遗物","energy":"学习力量、升级设施，也可在炼金釜转化获得","wind":"风系敌人掉落，部分传说与神话卡的学习材料"}
 			text=tips.get(mat,g.describe(k))
 			text+="\n每格最多 %d 份"%g.world.materials[mat].stack
 		if g.rechargeable(k):v.tx(text,33,338,372,54,16,v.IVORY,1,true)
@@ -268,6 +272,10 @@ func materials():
 		var y=2+int(i/2)*58
 		var n=g.carried(id)
 		v.panel(x,y,576,53,"193b42" if n else "142935","366564" if n else "253e49",8)
+		if not n and not g.knows_material(id):
+			v.tx("?",x+13,y+2,42,48,24,v.DIM,1)
+			v.tx("未发现",x+68,y+2,220,48,17,v.DIM)
+			continue
 		v.material_icon(id,x+13,y+5,42)
 		v.tx(mat.name,x+68,y+2,220,48,17,v.IVORY)
 		v.tx(str(s[mat.stock]),x+293,y+2,132,48,18,v.GOLD,1)

@@ -195,7 +195,7 @@ func perks():
 	for id in C.TIDES:
 		stock()
 		var r=C.TIDES[id]
-		check(r[1]==3 and r[7].keys().any(func(x):return x in ["ore","stone","herb","energy","essence"]) and r[8].keys().all(func(x):return x not in ["ore","stone","herb","energy","essence"]),"tiers and fees")
+		check(r[1]==3 and r[7].keys().any(func(x):return x in ["ore","stone","herb","energy","essence"]) and r[8].get("ore",0)>0 and r[8].keys().any(func(x):return x not in ["ore","stone","herb","energy","essence","water"]),"tiers and fees")
 		for j in 3:
 			var op=["bless","tide_buy","tide_forge"][j]
 			g.s.rep[C.PATRON.get(id,C.N)]=C.XP[r[4+j]]-1

@@ -68,6 +68,7 @@ static func need(card):
 	if card.get("origin","")=="Ancient":lv=maxi(lv,22+slot%7)
 	return Pathways.XP[lv]
 
+static func trade_cost(t):return {"stone":6+4*t,"ore":3+3*t,"essence":3+2*t}
 static func lesson_cost(card):
 	var price=FEES[card.tier]
 	var costs={"essence":price[0],"energy":price[1]}
@@ -158,7 +159,7 @@ static func interact(g,op,arg):
 			var key=job[3]
 			var t=g.grade(key)
 			if rep<trade_need(name):return g.refuse("声望不足")
-			if not g.pay(2+t,0,1+2*t):return false
+			if not g.pay_materials(trade_cost(t)):return false
 			var worn=g.wear_issue(key)==""
 			g.equip(key)
 			s.news=("已装备 " if worn else "已入藏 ")+g.item_title(key)

@@ -31,6 +31,7 @@ internal sealed partial class EngineSession
     internal bool IsHarbor { get; private set; }
     internal static bool Active => Current != null;
     internal readonly Dictionary<CardModel, CardSpec> Cards = new(ReferenceEqualityComparer.Instance);
+    internal bool FragileEncounter { get; private set; }
     internal decimal Scale { get; private set; } = 1m;
     internal Player? Player { get; private set; }
     internal RunState? State { get; private set; }
@@ -79,6 +80,7 @@ internal sealed partial class EngineSession
             using var data = JsonDocument.Parse(_input);
             var request = data.RootElement;
             _key = request.GetProperty("key").GetString()!;
+            FragileEncounter = request.TryGetProperty("ancient", out var gifts) && gifts.GetProperty("fragile").GetBoolean();
             Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 200) / 100m;
             _max = request.GetProperty("max").GetInt32();
             var encounterName = _encounterName = request.GetProperty("encounter").GetString()!;

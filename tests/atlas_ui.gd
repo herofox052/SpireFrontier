@@ -59,12 +59,12 @@ func test():
 	g.rng.seed=426
 	ui.act("launch")
 	ui.act("move",4)
-	g.s.bag.append_array(["Backflip:2~0","vajra:1","FeralBite:3","Anger:0","ShrugItOff:0","anchor:2","mat/stone/10","mat/herb/5","mat/energy/1"])
+	g.s.bag.append_array(["Backflip:2~0","vajra:1","FeralBite:3","Anger:0","ShrugItOff:0","anchor:2","mat/stone/10","mat/water/3","mat/herb/5","mat/energy/1"])
 	ui.go("field_deck")
 	await snap("fire")
 	click(Vector2(285,414))
 	await process_frame
-	verify(g.fires_left()==1 and g.carried("stone")==6 and g.uses(g.s.deck[1])==20,"repair from deck")
+	verify(g.fires_left()==1 and g.carried("stone")==6 and g.carried("water")==1 and g.uses(g.s.deck[1])==20,"repair from deck")
 	ui.go("stores")
 	await snap("materials")
 	ui.go("relics")

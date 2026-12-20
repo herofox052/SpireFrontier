@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
+using Enchants = MegaCrit.Sts2.Core.Models.Enchantments;
 
 namespace SpireFrontier;
 
@@ -70,16 +71,53 @@ internal static class Loadout
 
     internal static bool TailUsed(Player player) => player.Relics.Any(r=>r.Id.Entry=="LIZARD_TAIL" && r.IsUsedUp);
 
-    // The conch uses its unmodified combat hooks and both original dynamic vars.
-    private static bool NeowRelic(Player player, string id)
+    // The trip model owns persistent rewards and counters. The engine owns
+    // per-fight cards, enchantments and combat hooks, including reinforcements.
+    private static bool Mark(CardModel card, EnchantmentModel seal, int amount=1)
     {
-        if (id is "fishing_rod" or "lava_rock" or "sand_castle") return true;
-        if (id is not ("diamond_diadem" or "spiked_gauntlets" or "throwing_axe" or "radiant_pearl" or "booming_conch" or "neows_talisman" or "nutritious_oyster" or "stone_humidifier"
-            or "runic_pyramid" or "snecko_eye" or "brilliant_scarf" or "blessed_antler" or "music_box" or "jeweled_mask" or "sai" or "crossbow" or "paels_blood" or "paels_flesh" or "very_hot_cocoa" or "toasty_mittens" or "prismatic_gem"))
-            return false;
-        var relic = ModelDb.AllRelics.First(r => r.Id.Entry.Equals(id,StringComparison.OrdinalIgnoreCase));
-        player.AddRelicInternal(relic.ToMutable(), silent:true);
+        if(card.Enchantment != null || !seal.CanEnchant(card))return false;
+        var copy=seal.ToMutable();
+        card.EnchantInternal(copy,amount);
+        copy.ModifyCard();
         return true;
+    }
+
+    private static void AncientLoadout(Player player, JsonElement gifts, Dictionary<string,CardModel> pool)
+    {
+        foreach (var list in gifts.GetProperty("seals").EnumerateArray())
+        {
+            var key=list[0].GetString();
+            var remaining=list[1].GetInt32();
+            var type=list[2].GetString();
+            EnchantmentModel seal=key switch {
+                "Goopy"=>ModelDb.Enchantment<Enchants.Goopy>(),
+                "Swift"=>ModelDb.Enchantment<Enchants.Swift>(),
+                "Imbued"=>ModelDb.Enchantment<Enchants.Imbued>(),
+                "Clone"=>ModelDb.Enchantment<Enchants.Clone>(),
+                "Instinct"=>ModelDb.Enchantment<Enchants.Instinct>(),
+                "TezcatarasEmber"=>ModelDb.Enchantment<Enchants.TezcatarasEmber>(),
+                _=>throw new FormatException("Unknown ancient enchantment")
+            };
+            foreach(var card in player.Deck.Cards)
+            {
+                if(type=="攻击" && card.Type!=CardType.Attack || type=="技能" && card.Type!=CardType.Skill)continue;
+                if(type=="防御" && card.GetType().Name is not ("WanderDefend" or "DefendIronclad" or "DefendSilent"))continue;
+                if(type=="打击" && card.GetType().Name is not ("WanderStrike" or "StrikeIronclad" or "StrikeSilent"))continue;
+                if(Mark(card,seal,key=="Swift"?2:1) && --remaining==0)break;
+            }
+        }
+        foreach(var key in gifts.GetProperty("cards").EnumerateArray())
+        {
+            var entry=pool[key.GetString()!].ToMutable();
+            entry.FloorAddedToDeck=1;
+            player.Deck.AddInternal(entry,silent:true);
+        }
+        foreach(var key in gifts.GetProperty("native").EnumerateArray())
+        {
+            var relic=ModelDb.AllRelics.First(r=>r.Id.Entry.Equals(key.GetString(),StringComparison.OrdinalIgnoreCase)).ToMutable();
+            if(relic is MegaCrit.Sts2.Core.Models.Relics.PumpkinCandle candle)candle.KindleCount=1;
+            player.AddRelicInternal(relic,silent:true);
+        }
     }
 
     private static int[] Values(JsonElement item, string key)
@@ -146,6 +184,7 @@ internal static class Loadout
             Configure(card,spec,entry.GetProperty("plus").GetBoolean(),entry.GetProperty("hearth").GetBoolean(),
                 entry.GetProperty("broken").GetBoolean());
             player.Deck.AddInternal(card, silent: true);
+            if(entry.TryGetProperty("glam",out var glam) && glam.GetBoolean())Mark(card,ModelDb.Enchantment<Enchants.Glam>());
         }
         if (request.TryGetProperty("oath", out var oath) && oath.GetString() is "Wound" or "Dazed" or "Doubt" or "Void")
         {
@@ -153,8 +192,8 @@ internal static class Loadout
             drawback.FloorAddedToDeck = 1;
             player.Deck.AddInternal(drawback, silent:true);
         }
-        if (request.TryGetProperty("blessing", out var blessing))
-            NeowRelic(player,blessing.GetString() ?? "");
+        if (request.TryGetProperty("ancient", out var gifts))
+            AncientLoadout(player,gifts,pool);
         var bonuses = new Dictionary<string, int>();
         foreach (var relic in request.GetProperty("relics").EnumerateArray())
         {
@@ -165,7 +204,6 @@ internal static class Loadout
             if (relic.TryGetProperty("dormant",out var dormant) && dormant.GetBoolean()) continue;
             if (id is "cracked_core" or "infused_core" or "runic_capacitor" or "symbiotic_virus")
                 player.BaseOrbSlotCount=Math.Max(3,player.BaseOrbSlotCount);
-            if (NeowRelic(player,id)) continue;
             bonuses[id] = bonuses.GetValueOrDefault(id) + relic.GetProperty("amount").GetInt32();
         }
         foreach (var (buff, key) in new[] { ("力量","vajra"), ("敏捷","oddly_smooth_stone"), ("首轮抽牌","bag_of_preparation"),

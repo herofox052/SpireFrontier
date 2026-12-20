@@ -91,8 +91,8 @@ internal static class EnemyHealth
         if (!__result.IsEnemy || EngineSession.Current is not { } s ||
             !ReferenceEquals(s.State, __instance.RunState)) return;
         var factor=s.EnemyFactor(__result);
-        if(factor==1)return;
-        var hp = Math.Round(__result.MaxHp * factor, MidpointRounding.AwayFromZero);
+        if(factor==1 && !s.FragileEncounter)return;
+        var hp = s.FragileEncounter ? 1m : Math.Round(__result.MaxHp * factor, MidpointRounding.AwayFromZero);
         __result.SetMaxHpInternal(hp);
         __result.SetCurrentHpInternal(hp);
     }

@@ -1899,6 +1899,27 @@ internal static class EngineProbe
                 view.GetTree().Quit();
                 return;
             }
+            if(Tag=="gifts334")
+            {
+                var gifts = G.Get("world").AsGodotDictionary()["relics"].AsGodotDictionary();
+                int models = 0;
+                foreach(var entry in gifts)
+                {
+                    if(entry.Value.AsGodotArray()[1].AsString()!="先古")continue;
+                    var resourceId=G.Call("relic_model",entry.Key).AsString();
+                    var model=ModelDb.AllRelics.FirstOrDefault(r=>r.Id.Entry.ToLowerInvariant()==resourceId);
+                    if(model==null || !ResourceLoader.Exists(model.IconPath))throw new Exception("Ancient icon "+entry.Key.AsString());
+                    models++;
+                }
+                if(models!=95)throw new Exception("Ancient models "+models);
+                Data["lv"]=54;
+                Data["relics"]=new Godot.Collections.Array{"paels_legion:3","iron_club:3","pumpkin_candle:3","paels_claw:3",
+                    "nutritious_soup:3","tanxs_whistle:3","beautiful_bracelet:3","paels_growth:3","philosophers_stone:3"};
+                Act("launch");
+                FixturePool("shrinker_beetle");
+                Act("move",1);
+                return;
+            }
             if(Tag.StartsWith("ancient"))
             {
                 for(int i=0;i<22;i++)Data["deck"].AsGodotArray()[i]="CrushingSweep:3~i";
@@ -2464,7 +2485,11 @@ internal static class EngineProbe
         foreach(var key in world["potions"].AsGodotDictionary().Keys)
             if(!ModelDb.AllPotions.Any(x=>x.Id.Entry==key.AsString().Split(':')[0].ToUpperInvariant())) throw new Exception($"Missing potion {key}");
         foreach(var key in world["relics"].AsGodotDictionary().Keys)
-            if(!ModelDb.AllRelics.Any(x=>x.Id.Entry==key.AsString().Split(':')[0].ToUpperInvariant())) throw new Exception($"Missing relic {key}");
+        {
+            if(world["active"].AsGodotDictionary().ContainsKey(key))continue;
+            var resourceId=G.Call("relic_model",key.AsString().Split(':')[0]).AsString();
+            if(!ModelDb.AllRelics.Any(x=>x.Id.Entry==resourceId.ToUpperInvariant())) throw new Exception($"Missing relic {key}");
+        }
         foreach(var name in world["native_encounters"].AsGodotDictionary().Values)
             if(ForestLineup.Resolve(name.AsString())==null && !ModelDb.AllEncounters.Any(x=>x.GetType().Name==name.AsString())) throw new Exception($"Missing encounter {name}");
         if (count!=items.Count*2) throw new Exception("Missing cards");
@@ -3362,6 +3387,17 @@ internal static class EngineProbe
                 await CombatManager.Instance.CheckWinCondition();
                 return;
             }
+            if(Tag=="gifts334")
+            {
+                var probePlayer=session.Player!;
+                var marks=probePlayer.Deck.Cards.Count(c=>c.Enchantment!=null);
+                if(marks<10 || !probePlayer.Deck.Cards.Any(c=>c.GetType().Name=="Whistle") ||
+                    !probePlayer.Relics.Any(r=>r.Id.Entry=="IRON_CLUB"))throw new Exception("Ancient activation, marks "+marks);
+                GD.Print($"SF_TEST GIFTS PASS models=95 marks={marks}");
+                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if(Tag.StartsWith("ancient"))
             {
                 await Delay(1.5);
@@ -3795,7 +3831,7 @@ internal static class EngineProbe
                 view.GetTree().Quit();
                 return;
             }
-            if(Tag.StartsWith("ancient")) { view.GetTree().Quit();return; }
+            if(Tag=="gifts334" || Tag.StartsWith("ancient")) { view.GetTree().Quit();return; }
             if (Tag.StartsWith("quest"))
             {
                 if(Stage!="loot") throw new Exception("quest outcome");

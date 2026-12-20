@@ -16,7 +16,7 @@ func _initialize():
 		for id in g.world.materials:
 			if id=="energy":continue
 			var stock=g.world.materials[id].stock
-			var cost={"stone":[6,5,4,3],"herb":[6,5,4,3],"ore":[4,4,3,2],"essence":[2,2,1,1],"wind":[1,1,1,1]}.get(id,[4,3,3,2])[level]
+			var cost={"stone":[6,5,4,3],"water":[8,7,6,5],"herb":[6,5,4,3],"ore":[4,4,3,2],"essence":[2,2,1,1],"wind":[1,1,1,1]}.get(id,[4,3,3,2])[level]
 			var gain=[2,2,3,3][level] if id=="wind" else 1
 			g.s[stock]=cost-1
 			var prev=g.s.duplicate(true)

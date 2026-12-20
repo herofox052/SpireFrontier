@@ -75,26 +75,58 @@ static func pulse(node,high=1.1):
 	t.tween_property(node,"scale",node.scale*high,.82)
 	t.tween_property(node,"scale",node.scale,.82)
 
-static func skin(v,btn,kind):
-	var path=["event_button","popup_confirm_button","popup_cancel_button","event_button","ancient_event_option_button","event_button"][kind]
-	var tex=v.texture(UI+path+".tres")
-	if not tex:return
-	for key in ["normal","hover","pressed","disabled"]:
-		var style=StyleBoxTexture.new()
-		style.texture=tex
-		var c=Color(["b9eaff","ffffff","ffffff","93ffcf","fff1c7","cfedff"][kind])
-		if key=="hover":c=c.lightened(.4)
-		if key=="pressed":c=c.darkened(.24)
-		if key=="disabled":c=Color("6e7885b8")
-		style.modulate_color=c
-		for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
-			style.set_content_margin(side,1)
-		btn.add_theme_stylebox_override(key,style)
-	btn.add_theme_color_override("font_color",Color("fff1c8" if kind==1 else "f6f3e6"))
-	btn.add_theme_color_override("font_hover_color",Color("ffedab"))
-	btn.add_theme_color_override("font_pressed_color",Color.WHITE)
-	btn.add_theme_color_override("font_outline_color",Color("172023"))
-	btn.add_theme_constant_override("outline_size",4)
-	if kind==4:
-		for key in ["font_color","font_hover_color","font_pressed_color"]:btn.add_theme_color_override(key,Color("392720"))
-		btn.add_theme_constant_override("outline_size",0)
+# Nine-slice painted rims keep small buttons sharp and wide tabs legible.
+# Navigation, primary, destructive, positive, workshop, quiet.
+const PALETTES=[
+	["345b82","1a314d","78b5dc","eff7ff"],
+	["ffda77","d18a35","ffedac","321f13"],
+	["bb5247","742b32","ff9582","fff3de"],
+	["288878","104b4a","73e6bb","ebfff3"],
+	["73598e","412e5e","d6a5ec","fff1ff"],
+	["233745","14232f","465e69","b3c8ce"],
+	["283139","1c232b","43505b","929fa9"]
+]
+static var plates={}
+static func plate(kind,state):
+	var slot=str(kind)+state
+	if plates.has(slot):return plates[slot]
+	var colors=PALETTES[kind]
+	var top=Color(colors[0])
+	var foot=Color(colors[1])
+	var rim=Color(colors[2])
+	var pressed=state=="pressed"
+	var lit=state=="hover"
+	var texture=Image.create(64,44,false,Image.FORMAT_RGBA8)
+	for y in 44:
+		for x in 64:
+			var edge=mini(x,63-x)
+			var end=mini(y,43-y)
+			var d=minf(mini(edge,end),(edge+end-7)*.707)
+			if d<0:continue
+			var fill=top.lerp(foot,float(y)/43.)
+			if lit:fill=fill.lightened(.16)
+			if pressed:fill=fill.darkened(.19)
+			if d<1:fill=Color("0b141d")
+			elif d<2.1:fill=rim.lightened(.3) if lit else rim
+			elif d<3.5:fill=foot.darkened(.45)
+			elif d<5:fill=fill.lerp(rim,.45 if y<20 else .14)
+			if y>37 and d>=3:fill=fill.darkened(.26)
+			texture.set_pixel(x,y,fill)
+	var style=StyleBoxTexture.new()
+	style.texture=ImageTexture.create_from_image(texture)
+	for side in [SIDE_LEFT,SIDE_RIGHT,SIDE_TOP,SIDE_BOTTOM]:
+		style.set_texture_margin(side,12 if side in [SIDE_LEFT,SIDE_RIGHT] else 9)
+		style.set_content_margin(side,1)
+	plates[slot]=style
+	return style
+
+static func skin(btn,kind):
+	for state in ["normal","hover","pressed"]:
+		btn.add_theme_stylebox_override(state,plate(kind,state))
+	btn.add_theme_stylebox_override("disabled",plate(6,"disabled"))
+	btn.add_theme_color_override("font_color",Color(PALETTES[kind][3]))
+	btn.add_theme_color_override("font_hover_color",Color("281609" if kind==1 else "fff8ce"))
+	btn.add_theme_color_override("font_pressed_color",Color("221608" if kind==1 else "ffffff"))
+	btn.add_theme_color_override("font_disabled_color",Color(PALETTES[6][3]))
+	btn.add_theme_color_override("font_outline_color",Color("0b1324a6"))
+	btn.add_theme_constant_override("outline_size",0 if kind==1 else 2)

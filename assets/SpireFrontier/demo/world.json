@@ -1624,7 +1624,7 @@
       "name": "石材",
       "stack": 10,
       "stock": "metal",
-      "art": "stone.svg",
+      "art": "grove/stone.tres",
       "chance": 100,
       "amount": [
         2,
@@ -1635,18 +1635,27 @@
       "name": "药草",
       "stack": 10,
       "stock": "herb",
-      "art": "herb.svg",
+      "art": "grove/herb.tres",
       "chance": 85,
       "amount": [
         2,
         4
       ]
     },
+    "water": {
+      "name": "水",
+      "stack": 15,
+      "stock": "water",
+      "art": "grove/water.tres",
+      "chance": 94,
+      "amount": [4, 8],
+      "source": "各地搜刮点和普通战斗"
+    },
     "essence": {
       "name": "精华",
       "stack": 5,
       "stock": "dust",
-      "art": "essence.svg",
+      "art": "grove/essence.tres",
       "chance": 35,
       "amount": [
         1,
@@ -1657,7 +1666,7 @@
       "name": "矿物",
       "stack": 10,
       "stock": "ore",
-      "art": "ore.png",
+      "art": "grove/ore.tres",
       "chance": 65,
       "amount": [
         1,
@@ -1668,7 +1677,7 @@
       "name": "能量",
       "stack": 8,
       "stock": "energy",
-      "art": "energy.png",
+      "art": "grove/energy.tres",
       "chance": 50,
       "amount": [
         1,
@@ -1679,168 +1688,168 @@
       "name": "风元素核",
       "stack": 3,
       "stock": "wind",
-      "art": "wind.png",
+      "art": "grove/wind.tres",
       "source": "风系怪物"
     },
     "nibbit_tooth": {
       "name": "小啃兽的牙",
       "stack": 5,
       "stock": "nibbit_tooth",
-      "art": "nibbit_tooth.svg",
+      "art": "grove/nibbit_tooth.tres",
       "source": "小啃兽"
     },
     "mawler_tooth": {
       "name": "蛮兽的牙",
       "stack": 5,
       "stock": "mawler_tooth",
-      "art": "mawler_tooth.svg",
+      "art": "grove/mawler_tooth.tres",
       "source": "蛮兽"
     },
     "beetle_shell": {
       "name": "甲虫壳",
       "stock": "loot_beetle_shell",
       "stack": 5,
-      "art": "essences/beetle_shell.svg",
+      "art": "grove/beetle_shell.tres",
       "source": "缩小甲虫"
     },
     "insect_tissue": {
       "name": "昆虫组织",
       "stock": "loot_insect_tissue",
       "stack": 5,
-      "art": "essences/insect_tissue.svg",
+      "art": "grove/insect_tissue.tres",
       "source": "毛绒伏地虫"
     },
     "fungus": {
       "name": "真菌组织",
       "stock": "loot_fungus",
       "stack": 5,
-      "art": "essences/fungus.svg",
+      "art": "grove/fungus.tres",
       "source": "雾菇、利齿之眼、飞蝇菌子"
     },
     "bone": {
       "name": "兽骨",
       "stock": "loot_bone",
       "stack": 5,
-      "art": "essences/bone.svg",
+      "art": "grove/bone.tres",
       "source": "蛮兽、多尼斯异鸟"
     },
     "sap": {
       "name": "变异营养液",
       "stock": "loot_sap",
       "stack": 5,
-      "art": "essences/sap.svg",
+      "art": "grove/sap.tres",
       "source": "闪光贾克斯果"
     },
     "vine": {
       "name": "藤条",
       "stock": "loot_vine",
       "stack": 5,
-      "art": "essences/vine.svg",
+      "art": "grove/vine.tres",
       "source": "藤蔓蹒跚者"
     },
     "byrd_egg": {
       "name": "多尼斯异鸟蛋（藏品）",
       "stock": "loot_byrd_egg",
       "stack": 1,
-      "art": "essences/byrd_egg.svg",
+      "art": "grove/byrd_egg.tres",
       "source": "多尼斯异鸟"
     },
     "parasite": {
       "name": "未知寄生虫",
       "stock": "loot_parasite",
       "stack": 5,
-      "art": "essences/parasite.svg",
+      "art": "grove/parasite.tres",
       "source": "异蛙寄生虫、扭动虫"
     },
     "ink": {
       "name": "活性墨汁",
       "stock": "loot_ink",
       "stack": 5,
-      "art": "essences/ink.svg",
+      "art": "grove/ink.tres",
       "source": "墨宝、墨影幻灵"
     },
     "shale": {
       "name": "开裂的石块",
       "stock": "loot_shale",
       "stack": 5,
-      "art": "essences/shale.svg",
+      "art": "grove/shale.tres",
       "source": "旧日雕像"
     },
     "slime": {
       "name": "粘液组织",
       "stock": "loot_slime",
       "stack": 5,
-      "art": "essences/slime.svg",
+      "art": "grove/slime.tres",
       "source": "树叶与树枝史莱姆"
     },
     "spirit": {
       "name": "精灵精魄",
       "stock": "loot_spirit",
       "stack": 5,
-      "art": "essences/spirit.svg",
+      "art": "grove/spirit.tres",
       "source": "风精灵、风精灵王"
     },
     "branch": {
       "name": "树枝",
       "stock": "loot_branch",
       "stack": 5,
-      "art": "essences/branch.svg",
+      "art": "grove/branch.tres",
       "source": "树人、熊怪、丛林守护者"
     },
     "parts": {
       "name": "构造体零件",
       "stock": "loot_parts",
       "stack": 5,
-      "art": "essences/parts.svg",
+      "art": "grove/parts.tres",
       "source": "强风构造体、台风发生器"
     },
     "fang": {
       "name": "毒牙",
       "stock": "loot_fang",
       "stack": 5,
-      "art": "essences/fang.svg",
+      "art": "grove/fang.tres",
       "source": "尖牙蛇、黑寡妇"
     },
     "venom": {
       "name": "毒液",
       "stock": "loot_venom",
       "stack": 5,
-      "art": "essences/venom.svg",
+      "art": "grove/venom.tres",
       "source": "尖牙蛇、蛤蟆、王蝎"
     },
     "spores": {
       "name": "剧毒孢子",
       "stock": "loot_spores",
       "stack": 5,
-      "art": "essences/spores.svg",
+      "art": "grove/spores.tres",
       "source": "蛤蟆、被寄生的蜈蚣"
     },
     "weapon": {
       "name": "损坏的武器",
       "stock": "loot_weapon",
       "stack": 5,
-      "art": "essences/weapon.svg",
+      "art": "grove/weapon.tres",
       "source": "红宝石劫掠者"
     },
     "token": {
       "name": "同族信物",
       "stock": "loot_token",
       "stack": 5,
-      "art": "essences/token.svg",
+      "art": "grove/token.tres",
       "source": "同族神官、同族信徒"
     },
     "rite": {
       "name": "仪式用品",
       "stock": "loot_rite",
       "stack": 5,
-      "art": "essences/rite.svg",
+      "art": "grove/rite.tres",
       "source": "仪式兽"
     },
     "skin": {
       "name": "光滑皮层",
       "stock": "loot_skin",
       "stack": 5,
-      "art": "essences/skin.svg",
+      "art": "grove/skin.tres",
       "source": "墨影幻灵"
     }
   },

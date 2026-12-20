@@ -17,6 +17,7 @@ var dragging=false
 var moved=false
 var preview=false
 var pins={}
+var supply_zones=[]
 var hint
 var summary
 var search_button
@@ -120,6 +121,7 @@ func attach(view,inspect):
 	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	v.put(veil,0,60,1440,660)
 	landscape()
+	supply_zones=material_targets()
 	for type in SYMBOL:icons[type]=v.texture(v.MAP+SYMBOL[type]+".tres")
 	v.put(self,0,60,1440,660)
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -130,6 +132,63 @@ func attach(view,inspect):
 		v.zoom=1.
 	clip_contents=true
 	sync_fog()
+
+# Only expose a broad search area, never individual terrain or roaming enemies.
+func material_targets():
+	if not m.has("biomes"):return []
+	var rows=[]
+	for key in g.s.contracts:rows.append(g.Chronicle.task(g,key))
+	for k in g.s.taking:rows.append(g.Chronicle.story(g,k))
+	var needs={}
+	for row in rows:
+		for id in row.get("cost",{}):
+			var mat=g.world.materials[id]
+			if mat.has("chance"):continue
+			needs[id]=needs.get(id,0)+row.cost[id]
+	for id in needs.keys():
+		var safe=g.s.safe.filter(func(k):return g.material_id(k)==id)
+		var have=g.s[g.world.materials[id].stock]+g.carried(id)
+		for item in safe:have+=g.amount(item)
+		if have>=needs[id]:needs.erase(id)
+	if not needs:return []
+	var found=[]
+	for z in m.generator.biomes.size():
+		var b=m.generator.biomes[z]
+		var area=[]
+		var sources={}
+		for i in m.nodes.size():
+			if zone_id(i)!=z:continue
+			area.append(coords[i])
+			if m.nodes[i][3]=="cache" and not cleared(i):
+				for id in m.cache_materials.get(b.name,[]):sources[id]=true
+			if m.nodes[i][3] in g.BATTLES and not g.boss_cleared(i):
+				for group in g.encounter_pool(i):
+					for enemy in group.ids:
+						for id in m.trophies.get(enemy,[]):sources[id]=true
+		var names=[]
+		for id in needs:
+			if sources.has(id):names.append(g.world.materials[id].name)
+		if not names or not area:continue
+		var bounds=Rect2(area[0],Vector2.ZERO)
+		for p in area:bounds=bounds.expand(p)
+		var mid=bounds.get_center()
+		var radius=0.
+		for p in area:radius=maxf(radius,p.distance_to(mid))
+		found.append([mid,radius+51,"、".join(names)])
+	return found
+
+func draw_targets(wave):
+	for mark in supply_zones:
+		var p=MID+(mark[0]-v.camera)*v.zoom
+		var radius=mark[1]*v.zoom
+		draw_circle(p,radius,Color("e68fff17"))
+		draw_arc(p,radius,0,TAU,112,Color("492449dc"),6,true)
+		draw_arc(p,radius,0,TAU,112,Color("f89eff"),3+wave*.5,true)
+		var tag="任务材料  ·  "+mark[2]
+		var w=v.font.get_string_size(tag,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+28
+		var pos=p-Vector2(0,radius)
+		draw_rect(Rect2(pos-Vector2(w*.5,15),Vector2(w,30)),Color("311e40ed"))
+		stamp(tag,pos,15,"ffceff")
 
 func sync_fog():
 	for patch in paintings:
@@ -160,21 +219,22 @@ func place_search():
 	pointer.position=Vector2(clampf(p.x-x,18,w-18),h-2 if above else 2)
 	pointer.scale.y=1 if above else -1
 
-func cache_action():
+func node_action(exit_here=false):
 	var count=g.s.floor.size()
-	search_button=v.button("搜刮  ·  %d"%count if count else "查看空箱",0,0,136,42,v.act.bind("search_cache"),1,19)
-	search_button.name="SearchCache"
-	search_button.tooltip_text="可反复查看，最后一人离开后清空。"
-	var edge=Color("622d16")
-	var fill=Color("ffbe30" if count else "91c2bf")
+	var text="安全撤离" if exit_here else "搜刮  ·  %d"%count if count else "查看空箱"
+	search_button=v.button(text,0,0,136,42,v.act.bind("exit" if exit_here else "search_cache"),1,19)
+	search_button.name="SafeExit" if exit_here else "SearchCache"
+	search_button.tooltip_text="带回战利品并结束本次远征" if exit_here else "可反复查看，最后一人离开后清空。"
+	var edge=Color("115042" if exit_here else "622d16")
+	var fill=Color("71ffbf" if exit_here else "ffbe30" if count else "91c2bf")
 	for state in ["normal","hover","pressed"]:
 		var color=fill if state=="normal" else fill.lightened(.29) if state=="hover" else fill.darkened(.16)
 		var style=v.box(color,edge,14)
 		style.set_border_width_all(3)
-		style.shadow_color=Color("ffac28ac" if count else "14363c99")
+		style.shadow_color=Color("4cf9b79c" if exit_here else "ffac28ac" if count else "14363c99")
 		style.shadow_size=8
 		search_button.add_theme_stylebox_override(state,style)
-		if state=="normal" and count:
+		if state=="normal" and (exit_here or count):
 			var pulse_tween=search_button.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 			pulse_tween.tween_property(style,"shadow_size",14,.72)
 			pulse_tween.tween_property(style,"shadow_size",7,.72)
@@ -196,12 +256,12 @@ func controls():
 	summary=v.tx("",54,734,852,37,19,v.GOLD)
 	hint=v.tx("",55,770,941,28,15,v.IVORY)
 	if not preview:
-		if g.at_cache():cache_action()
+		if g.at_cache():node_action()
+		elif m.nodes[g.s.pos][3]=="exit" and g.s.visited.size()>1:node_action(true)
 		if g.fires_left():
 			v.button("调整牌组   ·   营火修理 ×%d"%g.fires_left(),965,746,254,41,v.go.bind("field_deck"),1,17)
 		else:v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17)
 	if preview:v.button("返回事件" if v.s.stage=="event" else "返回战斗",1235,746,144,41,v.close_chart if v.inside_engine else v.go.bind(""),1,17)
-	elif m.nodes[g.s.pos][3]=="exit" and g.s.visited.size()>1:v.button("安全撤离",1235,746,144,41,v.act.bind("exit"),1,17)
 	else:v.button("行囊",1235,746,144,41,v.go.bind("bag"),0,17)
 	v.button("总览",1177,661,84,37,frame.bind(true),0,16)
 	v.button("回到当前位置",1268,661,133,37,frame.bind(false),4,15)
@@ -315,7 +375,8 @@ func select(i):
 	var n=m.nodes[j]
 	var label=zone_name(zone_id(j))
 	var line=label+"   ·   "+n[0]+"     "+LEGEND[n[3]]
-	var combat=n[3] in g.BATTLES
+	if g.boss_cleared(j):line+="   ·   已击败，可通行"
+	var combat=n[3] in g.BATTLES and not g.boss_cleared(j)
 	if combat:
 		if i>=0 and not ally_fighting(i):scout_pool(j)
 		if g.surge(j)>0:line+="    ·    强敌出没"
@@ -330,12 +391,14 @@ func select(i):
 	elif not lit.has(i):hint.text="视野外   ·   已记录地形"
 	else:
 		var move="点击前往" if i in near else "未相邻"
+		if i in near and i not in g.adjacent():move="飞行   ·   羽翼之靴剩余 %d 次"%g.s.gift.charges
 		if i in near and ally_fighting(i):move="增援同伴   ·   下个回合加入"
 		hint.text=move
 	queue_redraw()
 func ally_fighting(i):
 	return g.native_engine and v.net.live and v.net.has_battle(i)
 func cleared(i):
+	if g.boss_cleared(i):return true
 	if g.at_cache() and i==g.s.pos:return g.s.floor.is_empty()
 	if m.nodes[i][3]=="cache" and v.net.live and v.net.at_place(i).any(func(player):return player.get("cache",false)):return false
 	return m.nodes[i][3] in ["cache","rest","event","echo"] and (i in g.s.visited or i in g.s.claimed)
@@ -425,6 +488,7 @@ func _draw():
 				best=p
 		if space>47 and z>.5:stamp(zone_name(z_id),best,clampi(roundi(21*z),15,25),"f1d691")
 	var wave=sin(Time.get_ticks_msec()*.004)
+	draw_targets(wave)
 	for edge in m.edges:
 		if not known.has(edge[0]) or not known.has(edge[1]):continue
 		var a=positions[edge[0]]
@@ -448,19 +512,25 @@ func _draw():
 		var mate=not mates.is_empty()
 		var done=cleared(i)
 		var radius=clampf((10 if kind=="plain" and not here else 20)*z,5,31)*(1.17 if i==hover else 1.)
+		if kind=="exit":
+			radius=maxf(radius,10.)
+			draw_circle(p,radius+14+wave*2,Color("28ffac41"))
+			draw_arc(p,radius+10+wave*2,0,TAU,48,Color("083b3b"),6,true)
+			draw_arc(p,radius+10+wave*2,0,TAU,48,Color("76ffca"),3,true)
 		if live or here or mate or i==hover:
 			var col=Color("b12719" if here else "2175ad" if mate else "ffc14c")
 			draw_circle(p,radius+5.+wave,col)
 			draw_arc(p,radius+6.+wave,0,TAU,30,Color("5a3019"),1.8,true)
-		draw_circle(p,radius,Color("91a7ad" if not lit.has(i) else "ecd6ad" if not done or here else "ad967f"))
+		draw_circle(p,radius,Color("87ffcd" if kind=="exit" else "91a7ad" if not lit.has(i) else "ecd6ad" if not done or here else "ad967f"))
 		draw_arc(p,radius,0,TAU,30,Color("647d86" if remembered else zone_color(i)),maxf(1,3*z),true)
 		if kind=="echo" and not done and not remembered:
 			draw_arc(p,radius+2*z,0,TAU,32,Color("34e0d5"),maxf(1.,3*z),true)
 		var icon=icons[kind]
 		if icon and kind!="plain":draw_texture_rect(icon,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color.WHITE if not done or here else Color("635443a4"))
+		if i in g.s.get("gift",{}).get("marked",[]):stamp("1 HP",p-Vector2(0,radius+12),15,"ffbf91")
 		if nearby.has(i):
 			draw_circle(p+Vector2(-.8,-.85)*radius,maxf(4.,8*z),Color("ffb865"))
-		if g.surge(i)>0:
+		if g.surge(i)>0 and not done:
 			var danger_mark=p+Vector2(.84,-.77)*radius
 			draw_circle(danger_mark,maxf(4,11*z),Color("fbd17a"))
 			draw_circle(danger_mark,maxf(3,9.8*z),Color("ac3220"))
@@ -470,10 +540,11 @@ func _draw():
 		if here or kind in ["boss","exit"] or hover==i or (z>.7 and kind!="plain" and (live or not done)):
 			var text=n[0] if kind in ["exit","boss"] or hover==i else LEGEND[kind]
 			if here:text="你在这里"
-			elif kind=="boss":text=n[0]
+			elif kind=="boss":text="已击败" if done else n[0]
+			elif kind=="exit":text="撤离" if z<.65 else "撤离 · "+n[0]
 			elif kind in g.BATTLES:text="强敌" if g.surge(i)>0 else LEGEND[kind]
 			elif done:text="✓ "+text
-			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"b9ced6" if remembered else "ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")
+			stamp(text,p+Vector2(0,radius+16),15 if z>.8 else 12,"82ffce" if kind=="exit" else "b9ced6" if remembered else "ffdd77" if live or here else "fff3cd" if kind!="boss" else "ff9882")
 
 	# The objective is a separate marker, never a reveal of terrain or actors.
 	for target in pins:

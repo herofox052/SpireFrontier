@@ -91,7 +91,7 @@ func exercise(code):
 			g.s.plans=[plan,plan]
 			g.s.recipes.erase(plan)
 			check(g.make_block(key,potion)=="未研习蓝图" and g.act("study_plan",plan) and g.s.plans==[plan],"manual "+id)
-			check(g.recipe_cost(key).values()==[1,1],"cost "+id)
+			check(g.recipe_cost(key).size()>=3 and g.recipe_cost(key).values().all(func(n):return n>0),"cost "+id)
 			check(g.act("brew" if potion else "forge",key),"create across maps "+id)
 			for tier in range(1,4):
 				var next=id+":"+str(tier)

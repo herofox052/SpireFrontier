@@ -393,19 +393,8 @@ func button(message,x,y,w,h,cb,kind=0,px=18):
 	n.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	n.add_theme_font_override("font",font)
 	n.add_theme_font_size_override("font_size",px)
-	var fills=["193340","d5a158","683936","29564f","382a24","15252f"]
-	var edges=["50717a","ffe29a","d28a68","7acabd","9d7548","35454b"]
-	var text_col=Color("251f17" if kind==1 else "fff0d2" if kind==4 else IVORY)
-	n.add_theme_color_override("font_color",text_col)
-	n.add_theme_color_override("font_hover_color",text_col)
-	n.add_theme_color_override("font_pressed_color",text_col)
-	n.add_theme_stylebox_override("normal",box(fills[kind],edges[kind]))
-	n.add_theme_stylebox_override("hover",box(Color(fills[kind]).lightened(.14),GOLD))
-	n.add_theme_stylebox_override("pressed",box(Color(fills[kind]).darkened(.15),TEAL))
-	n.add_theme_stylebox_override("disabled",box("233039","384b53"))
-	n.add_theme_color_override("font_disabled_color",Color("779198"))
 	n.pressed.connect(cb)
-	Motion.skin(self,n,kind)
+	Motion.skin(n,kind)
 	put(n,x,y,w,h)
 	Motion.bind(n,n,minf(1.07,1.+10./w))
 	sound_button(n)
@@ -478,7 +467,7 @@ func material_icon(id,x,y,sz):
 	return image("res://SpireFrontier/demo/art/"+g.world.materials[id].art,x,y,sz,sz)
 func stock_line(x,y,values=[],step=102):
 	var j=0
-	for id in ["stone","herb","essence","ore","energy","wind"]:
+	for id in ["stone","herb","ore","water","essence","energy"]:
 		var mat=g.world.materials[id]
 		var n=s[mat.stock] if values.is_empty() else values[j] if j<values.size() else 0
 		j+=1
@@ -520,7 +509,7 @@ func icon(key,x,y,sz):
 		var glow=Halo.new()
 		glow.tier=t
 		put(glow,x-6,y-6,sz+12,sz+12)
-		file="relic_atlas.sprites/"+key.get_slice(":",0)
+		file="relic_atlas.sprites/"+g.relic_model(key.get_slice(":",0))
 	if not image("res://images/atlases/"+file+".tres",x,y,sz,sz):
 		tx(g.item_title(key).split(" · ")[-1].left(1),x,y,sz,sz,int(sz*.54),C[t],1)
 
@@ -1128,7 +1117,7 @@ func deck():
 	f.text_submitted.connect(func(_q):find_card(f))
 	button("检索",615,78,78,37,find_card.bind(f),0,16)
 	if field_mode:
-		if healing:tx("营火   修理剩余 %d 次     随身石材 %d"%[g.fires_left(),g.carried("stone")],753,75,407,43,17,GOLD)
+		if healing:tx("营火   剩余 %d 次    石材 %d    水 %d"%[g.fires_left(),g.carried("stone"),g.carried("water")],753,75,407,43,17,GOLD)
 		else:tx("背包空间   %d / %d"%[g.occupied(),g.capacity()],755,75,350,43,17,TEAL)
 		button("继续探索",1221,77,163,39,go.bind(""),1,17)
 	else:
@@ -1189,9 +1178,9 @@ func deck():
 			if field_mode:
 				if healing and n>=0 and n<g.durability(k):
 					var cost=g.repair_cost(k)
-					var fix=button("修理 ×"+str(cost),bx,cy+115,80,27,act.bind("fire_repair",ref),4,14)
-					fix.disabled=g.carried("stone")<cost
-					fix.tooltip_text="修至满耐久    石材 ×%d"%cost
+					var fix=button("石%d 水%d"%[cost,g.repair_water(k)],bx,cy+115,80,27,act.bind("fire_repair",ref),3,14)
+					fix.disabled=g.carried("stone")<cost or g.carried("water")<g.repair_water(k)
+					fix.tooltip_text="修至满耐久    石材 ×%d    水 ×%d"%[cost,g.repair_water(k)]
 				continue
 			var t=g.grade(k)
 			var can_plus=not side and not k.ends_with("+") and not g.pending_upgrade(k)
@@ -1204,9 +1193,9 @@ func deck():
 				plus.disabled=lock!=""
 				plus.tooltip_text=g.TIERS[t]+"    ·    刻印台 "+str(t+1)+" 级"+("    "+lock if lock else "")+"\n"+diary.cost_tip(g.upgrade_cost(k))
 			elif can_break:
-				button("分解",left,cy+114,47,28,act.bind("salvage",i),4,14).tooltip_text="石材 +%d"%(1+t)
+				button("分解",left,cy+114,47,28,act.bind("salvage",i),2,14).tooltip_text="石材 +%d"%(1+t)
 			if can_rank:
-				var rank=button("升阶",left+(50 if can_plus or can_break else 0),cy+114,47,28,begin_fusion.bind(ref),3,13)
+				var rank=button("升阶",left+(50 if can_plus or can_break else 0),cy+114,47,28,begin_fusion.bind(ref),4,13)
 				rank.tooltip_text="消耗两张同名同品质的牌"
 				if ref=="deck/0":tutorial.remember("rank",rank)
 		book=root
@@ -1248,7 +1237,7 @@ func study_cards():
 		button(g.TIERS[t]+("  ·  声望 "+str(need) if rep<need else ""),61+t*166,135,156,38,choose_tier.bind(t),1 if tier==t else 0,16)
 	tx("声望  %d"%rep,779,132,150,42,17,TEAL)
 	tx("学费",927,131,65,42,16,DIM)
-	stock_line(993,134,[0,0,g.Jobs.FEES[tier][0],0,g.Jobs.FEES[tier][1]],85)
+	stock_line(993,134,[0,0,0,0,g.Jobs.FEES[tier][0],g.Jobs.FEES[tier][1]],85)
 	var root=begin_scroll(tab,48,183,1344,535,ceili(found.size()/9.)*177+3)
 	var container=book
 	var native=Native.new(self)
@@ -1469,7 +1458,7 @@ func imprint():
 	button("卡牌升阶",1147,662,165,40,begin_fusion.bind(reference),4,16).disabled=reference==""
 
 func repair():
-	bench_header(6,"按品阶消耗石材" if s.bench[6]==1 else "每张节省 %d 石材，最低 1 石材"%(s.bench[6]-1))
+	bench_header(6,"按品阶消耗石材和水" if s.bench[6]==1 else "每张节省 %d 石材，最低 1 石材"%(s.bench[6]-1))
 	var damaged=[]
 	for id in [0,1]:
 		var list=s.deck if id==0 else s.stash
@@ -1488,7 +1477,7 @@ func repair():
 		tx(g.item_title(k),x+118,y+9,301,40,21,C[g.grade(k)])
 		tx(("出战" if data[1]==0 else "仓库")+"    "+g.label_wear(k),x+118,y+54,300,36,18,TEAL if g.uses(k) else RED)
 		var cost=g.camp_repair_cost(k)
-		button("修复 · %d 石材"%cost,x+438,y+28,185,51,act.bind("repair",["deck","stash"][data[1]]+"/"+str(data[2])),1).disabled=s.metal<cost
+		button("修复   石材 %d   水 %d"%[cost,g.repair_water(k)],x+416,y+28,207,51,act.bind("repair",["deck","stash"][data[1]]+"/"+str(data[2])),3,17).disabled=s.metal<cost or s.water<g.repair_water(k)
 	book=saved
 func select_bag(i):
 	swap_from=i if i!=swap_from else -1
@@ -1655,12 +1644,18 @@ func recipe_book(potion,n):
 	book=old
 
 func cost_row(cost,x,y,step):
+	step=mini(step,int(574/maxi(1,cost.size())))
 	for id in cost:
 		var mat=g.world.materials[id]
 		var owned=s[mat.stock]
-		material_icon(id,x,y,34)
-		var label=mat.name+"  %d/%d"%[owned,cost[id]]
-		tx(label,x+39,y,step-40,35,15,TEAL if owned>=cost[id] else RED)
+		material_icon(id,x,y,32)
+		var label="%d / %d"%[owned,cost[id]]
+		tx(mat.name,x+37,y-4,step-38,21,14,IVORY)
+		tx(label,x+37,y+15,step-38,20,14,TEAL if owned>=cost[id] else RED)
+		var area=Control.new()
+		area.tooltip_text=mat.name+"    "+label
+		put(area,x,y-3,step,40)
+		area.mouse_filter=Control.MOUSE_FILTER_PASS
 		x+=step
 
 func open_cauldron(ref):
@@ -1668,7 +1663,7 @@ func open_cauldron(ref):
 	open_work(4,ref)
 
 func energy_table():
-	var ids=g.ENERGY_RATES.keys()
+	var ids=g.ENERGY_RATES.keys().filter(func(id):return id!="wind" or g.knows_material(id))
 	for id in g.world.materials:
 		if id!="energy" and id not in g.ENERGY_RATES and g.knows_material(id):ids.append(id)
 	panel(453,265,912,438)
@@ -1796,7 +1791,10 @@ func loot():
 		var b=native.hit(g.cname(k),x-127,222,254,365,card_action.bind("reward",j,piece),g.describe(k))
 		Motion.bind(b,piece,1.11)
 		native.caption(g.TIERS[g.grade(k)],x-90,587,180,37,17,C[g.grade(k)])
-	button("跳过",641,663,158,40,act.bind("reward",3),4,17)
+	var wing=g.Chronicle.count(s,"paels_wing") and s.has("gift")
+	button("献祭  %d / 2"%(s.gift.skips%2) if wing else "跳过",641,663,158,40,act.bind("reward",3),4 if wing else 5,17)
+	if s.has("gift") and g.Chronicle.count(s,"driftwood"):
+		button("已重掷" if s.gift.rerolled else "浮木 · 重掷",828,663,160,40,act.bind("reroll"),3,17).disabled=s.gift.rerolled
 
 func rescue():
 	if s.quest=="talk":
