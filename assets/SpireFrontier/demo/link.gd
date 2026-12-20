@@ -353,6 +353,7 @@ func receive_state(d):
 	incoming_state.bench=old.bench
 	incoming_state.bottles=old.bottles
 	incoming_state.rep=old.rep
+	incoming_state.shortcut=old.shortcut
 	incoming_state.contracts=old.contracts
 	incoming_state.boards=old.boards
 	if old.stage!="report" and incoming_state.stage=="report" and incoming_state.wins>old.wins:
@@ -638,7 +639,7 @@ func decode(d,src=0):
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
 				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
 				steam("mismatch")
-				disconnect_peer("版本或数据不同，请双方安装完整的 v0.31.0 并重启游戏")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.32.0 并重启游戏")
 				return
 			me=int(d.slot)
 			trace_step("hello matched seat="+str(me))

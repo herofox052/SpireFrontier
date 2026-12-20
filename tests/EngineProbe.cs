@@ -33,7 +33,8 @@ internal static class EngineProbe
             return;
         }
         if(!Tag.Contains("sixseat"))return;
-        for(int i=s.CompanionCount;i<3;i++)s.RegisterEscort();
+        string[] cast=["铁甲战士","捏奥","巡林人·萨因"];
+        for(int i=s.CompanionCount;i<3;i++)s.RegisterCompanion(cast[i]);
         s.RegisterEscort();
         if(s.CompanionCount!=3)throw new Exception("six reinforcement limit");
     }
@@ -310,7 +311,7 @@ internal static class EngineProbe
             Data["quest"]="done";
             Data["crew"].AsGodotArray().Add("铁甲战士");
             Data["crew"].AsGodotArray().Add("储君");
-            Data["tales"].AsGodotDictionary()["寻·故障机器人"]=2;
+            Data["tales"].AsGodotDictionary()["寻·故障机器人"]=8;
             Data["taking"].AsGodotArray().Add("寻·故障机器人");
         }
         if(Tag.Contains("kaleido"))Data["map"]="dune";

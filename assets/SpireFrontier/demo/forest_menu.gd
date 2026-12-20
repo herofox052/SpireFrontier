@@ -10,6 +10,7 @@ var section=0
 var selected=""
 var person=C.N
 var reward_page=0
+var archive=false
 var closing={}
 var closing_for=""
 func _init(view):
@@ -18,6 +19,7 @@ func _init(view):
 
 func open(index=0,k="",key=""):
 	section=index
+	archive=false
 	person=k if k in s.crew else C.N
 	selected=key
 	reward_page=0
@@ -71,6 +73,8 @@ func talk():
 	var intro=k==C.N and s.quest!="done"
 	if intro:speech="去密林的强盗营地。他一个人撑不了太久。跟他一起杀出重围，带他回来。" if s.quest!="return" else "我听见铠甲碰撞的声音了。谢谢你把他带回来，游荡者。"
 	elif row:speech=row.prompt
+	elif k!=C.N and C.required_rank(g,k)>C.level(s,k):
+		speech="等我们再熟悉些，我还有一件事想告诉你。\n下一章在声望 %d 级开放。"%C.required_rank(g,k)
 	elif k==C.N:speech="你听，篝火旁又多了一个人的呼吸。要不要带走一份潮水的赐福？"
 	var scrim=ColorRect.new()
 	scrim.color=Color("060f19c9")
@@ -93,6 +97,8 @@ func talk():
 	var title="寻找铁甲战士" if intro else row.get("title","本章已完成")
 	var ready=s.quest=="return" if intro else C.ready(g,focus)
 	var status="可交付" if ready else "进行中" if focus in s.taking or intro else "可接取" if row else "回顾"
+	if k!=C.N and not row and C.required_rank(g,k)>lv:
+		title="声望 %d 级续写"%C.required_rank(g,k)
 	objective("主线任务" if cat==0 else "支线任务",title,status,open.bind(cat,k,"opening" if intro else focus))
 	var signed=s.contracts.filter(func(key):return key in s.boards[k])
 	var priority=signed.filter(func(key):return C.funded(g,C.task(g,key)))
@@ -182,6 +188,7 @@ func reward_line(row):
 	var text=["声望 +%d"%row.xp]
 	for key in [row.card,row.relic]:
 		if key:text.append("精华 ×5" if key==row.card and g.card(key).get("inactive",false) else g.item_title(key))
+	if row.has("plan"):text.append(g.item_title(row.plan))
 	for id in row.reward:text.append(g.world.materials[id].name+" ×"+str(row.reward[id]))
 	if row.has("join"):text.append(row.join+"入营")
 	v.tx("    ".join(text),638,548,689,66,17,v.IVORY,0,true)
@@ -219,6 +226,8 @@ func chapter(k):
 	reward_line(row)
 	var status="尚未接取" if k not in s.taking else "可提交" if C.ready(g,k) else "进行中"
 	v.tx(status,565,631,408,50,18,v.TEAL)
+	if row.has("step"):
+		v.tx("连续行动  ·  中途离开须重来",713,631,330,50,15,v.GOLD)
 	if s.stage!="camp":return
 	if v.resident!=meta.owner:
 		v.button("拜访"+meta.owner,1046,631,260,51,v.visit.bind(meta.owner),1,17)
@@ -262,10 +271,12 @@ func entry_list():
 				var row=C.story(g,k)
 				var status="可交付" if C.ready(g,k) else "已接取" if k in s.taking else "可接取"
 				items[k]=[row.title,(meta.label if section==0 else meta.owner)+"    ·    "+status]
+			if not archive:continue
 			for j in range(s.tales[k]-1,-1,-1):
+				if k in s.shortcut and j>=(7 if k==C.N else 2) and j<g.world.story.lines[k].size()-1:continue
 				var row=g.world.story.lines[k][j]
 				history["past/"+k+"/"+str(j)]=[row.title,meta.owner+"    ·    已完成"]
-		items.merge(history)
+		if archive:return history
 	elif section==2:
 		for key in s.contracts.filter(func(c):return c in s.boards[person])+s.boards[person]:
 			if key in items:continue
@@ -273,6 +284,13 @@ func entry_list():
 			var tag=("可交付" if C.funded(g,row) else "已接取") if key in s.contracts else "声望 +"+str(row.xp)
 			items[key]=[row.title,key.get_slice("/",0)+"    ·    "+tag]
 	return items
+
+func toggle_archive():
+	archive=not archive
+	v.card_scroll.clear()
+	selected=""
+	closing={}
+	v.render()
 
 func board():
 	var home=s.stage=="camp"
@@ -290,7 +308,9 @@ func board():
 	v.panel(519,180,843,541,"102330f4","a8895c",15)
 	if section==2:
 		picker()
-	else:v.tx("回营之路" if section==0 else "旅人的故事",102,195,330,43,21,v.GOLD)
+	else:
+		v.tx("往事" if archive else "回营之路" if section==0 else "旅人的故事",102,195,212,43,21,v.GOLD)
+		v.button("返回当前" if archive else "回顾",342,195,126,39,toggle_archive,3,16)
 	var top=254
 	var saved=v.begin_scroll("ledger",91,top,397,650-top,jobs.size()*80+5)
 	var i=0
@@ -305,7 +325,7 @@ func board():
 		i+=1
 	v.book=saved
 	var tip="普通委托    %d / 3      ·      撤离后刷新"%s.contracts.size() if section==2 else "安全撤离，带回线索" if section==1 else "捏奥    ·    多条线索可同时追寻"
-	v.tx(tip,86,663,401,40,16,v.DIM,1)
+	v.tx("已完成   ·   %d 项"%jobs.size() if archive else tip,86,663,401,40,16,v.DIM,1)
 	if closing:
 		heading(closing.title,closing_for+"    ·    已完成",closing.end)
 		v.tx("已领取报酬",566,429,731,61,22,v.TEAL)
@@ -352,6 +372,8 @@ func unlocks(k,l):
 		if gift.has("plan"):loot.append(g.item_title(gift.plan))
 	else:info.append("初识")
 	if g.Jobs.trade_need(k)==C.XP[l]:info.append("可购买"+g.item_title(g.Jobs.WORK[k][3]))
+	if l and k!=C.N and g.world.story.lines[k].any(func(r):return r.get("rank",0)==l):
+		info.append("个人支线续章")
 	if l in [3,6,9,12]:info.append("委托栏 +1")
 	if k in g.Jobs.MENTORS and (k!="观者" or g.watcher):
 		var n=0

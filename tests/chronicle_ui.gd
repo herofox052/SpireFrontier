@@ -123,6 +123,14 @@ func test():
 	await process_frame
 	verify(g.s.tales[a.N]==1 and ui.diary.closing,"hand in")
 	await snap("turnin")
+	ui.diary.done()
+	verify(ui.diary.entry_list().has(a.N) and not ui.diary.entry_list().has("past/"+a.N+"/0"),"hide finished chapters by default")
+	click(Vector2(398,213))
+	await process_frame
+	verify(ui.diary.archive and ui.diary.entry_list().has("past/"+a.N+"/0") and not ui.diary.entry_list().has(a.N),"history only")
+	click(Vector2(398,213))
+	await process_frame
+	verify(not ui.diary.archive,"back to current")
 	await create_timer(.68).timeout
 	ui.visit(a.I)
 	await snap("warrior")
@@ -214,6 +222,23 @@ func test():
 	ui.choose_tier(3)
 	await process_frame
 	verify(ui.tier==3,"mythic teaching")
+	g.fresh()
+	g.s.quest="done"
+	g.s.crew.append(a.I)
+	g.s.tales[a.I]=6
+	ui.visit(a.I)
+	verify(not a.unlocked(g,a.I),"next chapter hidden")
+	g.s.rep[a.I]=a.XP[5]
+	g.s.tales[a.I]=7
+	ui.diary.open(1,a.I,a.I)
+	var route=g.world.story.lines[a.I][7].trail
+	for step in 3:
+		if step:g.s.leads[a.I]=step
+		ui.render()
+		await process_frame
+		var visible=PackedStringArray(ui.book.find_children("*","Label",true,false).map(func(item):return item.text))
+		for j in [1,2]:
+			verify((route[j].prompt in " ".join(visible))==(j==step),"only current lead shown")
 	print("CHRONICLE_UI_DONE failures=",errors)
 	fixture.release()
 	quit(int(errors>0))

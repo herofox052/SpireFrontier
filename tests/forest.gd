@@ -4,6 +4,8 @@ const C=preload("res://SpireFrontier/demo/chronicle.gd")
 const Link=preload("res://SpireFrontier/demo/link.gd")
 var g=Model.new()
 var failures=0
+var episodes=0
+var trails=0
 func check(ok,label):
 	if not ok:
 		failures+=1
@@ -30,7 +32,7 @@ func visit(i):
 
 func outcome():
 	var result={"key":g.s.battle_key,"win":true,"hp":41,"growth":0,"used":[],"hunt":0}
-	if g.s.enemy.id=="byrdonis":result.used=[g.s.bag.find("fire_potion")]
+	if g.s.enemy.id=="byrdonis" and "fire_potion" in g.s.bag:result.used=[g.s.bag.find("fire_potion")]
 	check(g.settle(result),"victory")
 	if g.s.stage=="loot":check(g.act("pass"),"leave")
 
@@ -47,6 +49,15 @@ func chains():
 			return
 		for row in g.world.story.lines[k]:
 			var index=g.s.tales[k]
+			episodes+=1
+			if row.has("trail"):trails+=1
+			var rank=row.get("rank",0)
+			if rank and C.level(g.s,k)<rank:
+				g.s.rep[k]=C.XP[rank]-1
+				check(not C.unlocked(g,k) and not g.act("begin_story",k),"locked "+row.title)
+				C.gain(g,k,1)
+			check(C.unlocked(g,k),"open "+row.title)
+			if row.has("plan"):check(g.is_plan(row.plan),"plan "+row.title)
 			check(g.act("begin_story",k) and not g.act("begin_story",k),"sign "+row.title)
 			check(row.prompt and row.end and (not row.card or g.valid_card(row.card)),"card "+row.card)
 			if row.relic:check(g.valid_relic(row.relic) and g.grade(row.relic)<2,"relic "+row.relic)
@@ -61,32 +72,42 @@ func chains():
 				if row.has("gear"):g.s.relics=[row.gear+":0"]
 				if row.has("potion"):g.s.potions=["fire_potion"]
 				check(not g.act("story_done",k) and g.act("launch"),"must bring proof")
-				var goal=C.target(g,k)
-				check(goal>0 and C.objective_text(g,row).length()>0,"locate "+row.title)
-				if goal<0:return
-				if row.has("potion") or row.has("gear") or row.has("card_req"):
-					var before=g.s.duplicate(true)
-					g.s.relics=[]
-					g.s.bag=[]
-					g.s.deck=g.s.deck.filter(func(item):return g.card(item).id!=row.get("card_req",""))
-					check(not C.qualifies(g,row),"strict gear")
-					g.s=before
-				visit(goal)
-				if g.s.stage=="event":
-					check(not g.act("inspect_site",C.LINES.find(k)),"no skipping")
-					check(g.act("event",0),"echo")
-				if g.in_engine():
-					if row.has("enemy"):check(g.s.enemy.id==row.enemy and (not row.get("ally") or row.ally in g.engine_request().companions),"encounter "+row.title)
-					check(g.restore(JSON.stringify(g.s)),"in fight")
-					outcome()
-				if g.s.stage=="loot":check(g.act("pass"),"leave loot")
-				if row.has("site"):
-					var slot=C.LINES.find(k)
-					check(g.act("inspect_site",slot) and not g.act("inspect_site",slot),"investigate")
+				for j in row.get("trail",[row]).size():
+					var step=C.story(g,k)
+					if row.has("trail"):
+						check(step.step==j+1 and not step.has("trail") and not C.ready(g,k),"current lead "+row.title)
+						var shown=C.objective_text(g,step)
+						check((row.proof in shown)==(not step.more),"proof hidden "+row.title)
+						check(k not in g.s.found and k not in g.s.proven,"no premature award")
+						if j>0:check(step.prompt in C.lead_hint(g),"lead prompt on map")
+					var goal=C.target(g,k)
+					check(goal>0 and C.objective_text(g,step).length()>0,"locate "+step.title)
+					if goal<0:return
+					if step.has("potion") or step.has("gear") or step.has("card_req"):
+						var before=g.s.duplicate(true)
+						g.s.relics=[]
+						g.s.bag=[]
+						g.s.deck=g.s.deck.filter(func(item):return g.card(item).id!=step.get("card_req",""))
+						check(not C.qualifies(g,step),"strict gear")
+						g.s=before
+					visit(goal)
+					if g.s.stage=="event":
+						check(not g.act("inspect_site",C.LINES.find(k)),"no skipping")
+						check(g.act("event",0),"echo")
+					if g.in_engine():
+						if step.has("enemy"):check(g.s.enemy.id==step.enemy and (not step.get("ally") or step.ally in g.engine_request().companions),"encounter "+step.title)
+						check(g.restore(JSON.stringify(g.s)),"in fight")
+						outcome()
+					if g.s.stage=="loot":check(g.act("pass"),"leave loot")
+					if step.has("site"):
+						var slot=C.LINES.find(k)
+						check(g.act("inspect_site",slot) and not g.act("inspect_site",slot),"investigate")
+					check(g.restore(JSON.stringify(g.s)),"reload lead "+row.title)
 				check(k in g.s.found and g.restore(JSON.stringify(g.s)),"recover "+row.title)
 				back()
 				check(k in g.s.proven,"proof "+row.title)
 			check(g.restore(JSON.stringify(g.s)) and g.act("story_done",k) and not g.act("story_done",k),"complete "+row.title)
+			if row.has("plan"):check(g.s.plans.back()==row.plan,"plan received")
 			check(g.s.tales[k]==index+1 and (not row.card or g.card(row.card).get("inactive",false) or g.s.stash.back()==row.card),"reward "+row.title)
 		check(not g.act("begin_story",k),"chapter end")
 	check(g.s.crew.size()==18,"everyone recruited")
@@ -264,5 +285,6 @@ func _initialize():
 	boards()
 	perks()
 	ancients()
-	print("FOREST_DONE episodes=139 jobs=216 failures=",failures)
+	check(episodes==346 and trails==33,"checked all stories")
+	print("FOREST_DONE episodes=",episodes," trails=",trails," jobs=216 failures=",failures)
 	quit(int(failures>0))

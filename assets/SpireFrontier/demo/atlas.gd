@@ -222,8 +222,14 @@ func controls():
 		var where=g.Chronicle.target(g,k)
 		if where>=0:
 			var hint_text=g.Chronicle.objective_text(g,row)
-			if pins.has(where):pins[where][1]+="    ·    "+hint_text
-			else:pins[where]=[row.title,hint_text]
+			var label=row.title
+			if row.has("step"):
+				label+="  ·  第%d段"%row.step
+				hint_text=row.prompt+"    "+hint_text
+			if pins.has(where):
+				pins[where][1]+="    ·    "+hint_text
+				pins[where][0]=label+" 等"
+			else:pins[where]=[label,hint_text]
 			if where==g.s.pos and row.has("site") and not preview and not action_added:
 				action_added=true
 				v.button(row.action,467,643,499,53,v.act.bind("inspect_site",g.Chronicle.LINES.find(k)),1,19)
@@ -318,7 +324,7 @@ func select(i):
 	if nearby.has(j):line+="    ·    "+"、".join(nearby[j])
 	summary.text=line
 	if preview and v.inside_engine:hint.text="战斗中仅供查看    ·    拖动平移，滚轮缩放"
-	elif i<0:hint.text=g.s.news
+	elif i<0:hint.text=g.s.news if g.s.news else g.Chronicle.lead_hint(g)
 	elif i in pins:hint.text=pins[i][1]
 	elif i==g.s.pos:hint.text="当前位置"
 	elif not lit.has(i):hint.text="视野外   ·   已记录地形"

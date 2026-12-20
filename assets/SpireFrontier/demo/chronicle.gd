@@ -246,6 +246,9 @@ static func after_battle(g):
 static func init(g):
 	var s=g.s
 	s.tales={}
+	s.story_rev=2
+	s.leads={}
+	s.shortcut=[]
 	for k in LINES:s.tales[k]=0
 	s.meal=""
 	s.hex=""
@@ -309,12 +312,44 @@ static func unlocked(g,k,state=null):
 	var s=g.s
 	var m=g.world.story.meta[k]
 	var progress=state if state else s
-	return m.owner in s.crew and (m.early or s.quest=="done") and (m.requires=="" or m.requires in s.crew) and m.join not in s.crew and progress.tales[k]<g.world.story.lines[k].size()
+	return m.owner in s.crew and (m.early or s.quest=="done") and (m.requires=="" or m.requires in s.crew) and m.join not in s.crew and progress.tales[k]<g.world.story.lines[k].size() and level(progress,m.owner)>=required_rank(g,k,progress)
+
+static func required_rank(g,k,progress=null):
+	var i=(g.s if progress==null else progress).tales[k]
+	var rows=g.world.story.lines[k]
+	return rows[i].get("rank",0) if i>=0 and i<rows.size() else 0
 
 static func story(g,k):
 	var a=g.world.story.lines[k]
 	var i=g.s.tales[k]
-	return a[i] if i<a.size() else {}
+	if i>=a.size():return {}
+	var row=a[i]
+	if not row.has("trail") or k in g.s.found or k in g.s.proven:return row
+	# Expose only the current objective to the journal, map and encounter hooks.
+	var index=g.s.leads.get(k,0)
+	var active=row.duplicate()
+	active.erase("trail")
+	active.merge(row.trail[index],true)
+	active.step=index+1
+	active.more=index+1<row.trail.size()
+	if active.more:active.erase("proof")
+	return active
+
+static func advance_lead(g,k):
+	var row=story(g,k)
+	if row.get("more",false):
+		# Put the latest advance last when two missions share an encounter.
+		g.s.leads.erase(k)
+		g.s.leads[k]=row.step
+		return lead_hint(g)
+	g.s.leads.erase(k)
+	g.s.found.append(k)
+	return row.get("meet","找到"+row.proof+"，安全撤离后交给"+g.world.story.meta[k].owner)
+
+static func lead_hint(g):
+	if not g.s.leads:return ""
+	var row=story(g,g.s.leads.keys().back())
+	return row.prompt+"    "+objective_text(g,row)
 
 static func task(g,key):
 	var k=key.get_slice("/",0)
@@ -329,7 +364,7 @@ static func funded(g,row):
 
 static func ready(g,k):
 	var row=story(g,k)
-	return k in g.s.taking and (not row.has("proof") or k in g.s.proven) and funded(g,row)
+	return k in g.s.taking and not row.get("more",false) and (not row.has("proof") or k in g.s.proven) and funded(g,row)
 
 static func chapter(g,op,k):
 	var s=g.s
@@ -350,6 +385,7 @@ static func chapter(g,op,k):
 		if g.card(row.card).get("inactive",false):s.dust+=5
 		else:s.stash.append(row.card)
 	if row.relic:g.equip(row.relic)
+	if row.has("plan"):s.plans.append(row.plan)
 	for id in row.reward:s[g.world.materials[id].stock]+=row.reward[id]
 	if row.has("join") and row.join not in s.crew:
 		s.crew.append(row.join)
@@ -434,6 +470,8 @@ static func settle(g,win):
 				s.proven.append(k)
 				note.append(story(g,k).proof)
 		for k in PEOPLE:draw(g,k,true)
+	if win and s.leads:s.report+="\n未走完的连续线索下次需重新调查"
+	s.leads.clear()
 	s.found=[]
 	var saved=[]
 	for item in s.safe:
@@ -471,8 +509,7 @@ static func inspect_site(g,arg):
 	var k=LINES[int(arg)]
 	var row=story(g,k)
 	if not row.has("site") or target(g,k)!=g.s.pos:return false
-	g.s.found.append(k)
-	g.s.news=row.get("meet","找到"+row.proof+"，安全撤离后交给"+g.world.story.meta[k].owner)
+	g.s.news=advance_lead(g,k)
 	return true
 
 static func qualifies(g,row):
@@ -502,7 +539,8 @@ static func allies(g,id=""):
 
 static func won(g):
 	for k in g.s.get("hunts",[]):
-		if k in g.s.taking and story(g,k).get("enemy")==g.s.enemy.id and k not in g.s.found:g.s.found.append(k)
+		if k in g.s.taking and k not in g.s.found and k not in g.s.proven and story(g,k).get("enemy")==g.s.enemy.id:
+			advance_lead(g,k)
 	g.s.erase("hunts")
 
 static func objective_text(g,row):
@@ -517,8 +555,9 @@ static func objective_text(g,row):
 	if row.has("site"):
 		var where="猎人的力量回响" if row.site is String else destination.generator.places[str(row.site)][0]
 		parts.append("前往"+where+"，"+row.action)
-	if row.has("proof"):parts.append("安全带回"+row.proof)
-	return "，".join(parts)
+	if row.has("proof") and not row.get("more",false):parts.append("安全带回"+row.proof)
+	var prefix="同次远征 · 第%d段    "%row.step if row.has("step") else ""
+	return prefix+"，".join(parts)
 
 # Only expedition-relevant data is sent. Contracts and their random offers stay local.
 static func pack(s):
@@ -592,6 +631,22 @@ static func restore(g):
 			draw(g,k)
 	for k in PEOPLE:
 		if not s.rep.has(k):s.rep[k]=0
+	if not s.get("taking") is Array or not s.get("proven") is Array:return false
+	if not s.has("story_rev"):
+		# 0.31 moved only the final recruitment mission. Keep accepted battles
+		# and extracted proofs, and never invent journal history for skipped rows.
+		s.story_rev=2
+		s.leads={}
+		s.shortcut=[]
+		for k in LINES:
+			if not g.world.story.meta[k].join:continue
+			var old_last=7 if k==N else 2
+			var i=s.tales.get(k,0)
+			if not i is int or i<0 or i>old_last+1:return false
+			if i>old_last or (i==old_last and k in s.taking):
+				s.tales[k]=g.world.story.lines[k].size()-int(i==old_last)
+				s.shortcut.append(k)
+	if s.story_rev!=2 or not s.get("leads") is Dictionary or not s.get("shortcut") is Array:return false
 	if not load_party(g,pack(s)):return false
 	if not s.contracts is Array or s.contracts.size()>MAX_JOBS:return false
 	for k in PEOPLE:
@@ -604,6 +659,12 @@ static func restore(g):
 	if s.stage in ["camp","report"] and (s.safe or s.found):return false
 	for k in s.found:
 		if k not in s.taking or k in s.proven:return false
+	if s.leads and s.stage in ["camp","report"]:return false
+	for k in s.leads:
+		if k not in s.taking or k in s.found or k in s.proven:return false
+		var row=g.world.story.lines[k][s.tales[k]]
+		var step=s.leads[k]
+		if row.map!=s.map or not step is int or step<1 or step>=row.get("trail",[]).size():return false
 	for item in s.safe:
 		if not item is String:return false
 		var mat=g.material_id(item)
