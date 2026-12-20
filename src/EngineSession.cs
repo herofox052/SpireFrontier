@@ -111,6 +111,9 @@ internal sealed partial class EngineSession
             if(request.TryGetProperty("partySize",out var count))PartySize=Math.Clamp(count.GetInt32(),1,4);
             if(!IsReplica && request.TryGetProperty("escort",out var escort) && escort.GetBoolean())
                 RegisterEscort();
+            if(!IsReplica && request.TryGetProperty("companions",out var companions))
+                foreach(var name in companions.EnumerateArray().Select(n=>n.GetString()).OfType<string>().Distinct())
+                    if(!_stories.ContainsValue(name))RegisterCompanion(name);
 #if FRONTIER_TEST
             if(!IsReplica)EngineProbe.PrepareStory(this);
 #endif
@@ -131,7 +134,11 @@ internal sealed partial class EngineSession
             // replay format. This writer belongs to the disposable run only.
             if (PartySize > 1 || _gear[Player].Count != 0) run.CombatReplayWriter.IsEnabled=false;
             await game.Transition.FadeOut();
-            await PreloadManager.LoadRunAssets([Player.Character]);
+            var cast=State.Players.Select(p=>p.Character).ToList();
+            if(IsReplica && request.TryGetProperty("companions",out var actors))
+                foreach(var name in actors.EnumerateArray().Select(n=>n.GetString()).OfType<string>())
+                    cast.Add(StoryHero(name));
+            await PreloadManager.LoadRunAssets(cast.Distinct().ToArray());
             await PreloadManager.LoadActAssets(State.Act);
             // Do not reacquire existing equipment (e.g. Strawberry grants HP only once).
             run.Launch();

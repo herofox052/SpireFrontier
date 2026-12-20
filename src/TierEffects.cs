@@ -95,6 +95,7 @@ internal static class TierEffects
     internal static string Describe(string description,CardSpec spec,bool plus)
     {
         var row=plus?spec.Up:spec.Base;
+        description=LessonActions.Description(description,spec,plus);
         if(row.Length!=15)return description;
         int extra=row[14];
         return spec.Id switch {

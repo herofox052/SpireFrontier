@@ -69,6 +69,23 @@ func current_status():
 	return {"stage":s.stage,"cache":at_cache() and not s.floor.is_empty(),"pos":s.pos if on_map else -1,"hp":s.party[0].hp if on_map else 0,
 		"max":maxhp(),"level":s.lv,"items":s.bag.size(),"done":s.stage=="battle" and s.party[0].done,"ready":s.get("ready",false)}
 
+var watcher=false
+var portrait_path=Callable()
+func load_lessons(book):
+	for id in book:
+		var row=book[id]
+		for t in 4:
+			if row.gates[t]<0:continue
+			var text=[]
+			for v in row.tiers[t]:
+				var parts=[]
+				if v[1]:parts.append("伤害 "+str(v[1]))
+				if v[3]:parts.append("格挡 "+str(v[3]))
+				if v[7]:parts.append("灾厄 "+str(v[7]))
+				if v[13] and row.columns.has("Stars"):parts.append("蓝星 +"+str(v[13]))
+				text.append("  ".join(parts) if parts else row.kind)
+			cards[id+":"+str(t)]={"prices":[null,null],"id":id,"tier":t,"origin":row.origin,"name":row.names[t] if row.has("names") else row.name,"who":row.who,"kind":row.kind,"v":row.tiers[t],"tags":row.tags,"fx":text,"gate":row.gates[t],"star":row.columns.has("StarCost"),"inactive":row.who=="观者" and not watcher}
+
 func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
 	world = integers(JSON.parse_string(raw))
@@ -102,7 +119,8 @@ func setup(sheet):
 	world.story=integers(JSON.parse_string(stories))
 	if not world.story is Dictionary:return "密林委托数据无法读取"
 	Chronicle.register(self)
-	raw+=wildlife+element_data+catalog+stories
+	var lessons=FileAccess.get_file_as_string("res://SpireFrontier/demo/lessons.json")
+	raw+=wildlife+element_data+catalog+stories+lessons+str(watcher)
 	for id in world.craft.values:
 		var row=world.potions[id]
 		var values=world.craft.values[id]
@@ -159,6 +177,7 @@ func setup(sheet):
 		for t in 4:
 			if not cards.has(c.id+":"+str(t)):return "缺少稀有度 "+k
 	# The same JSON is embedded in the native models. No edits to the player's CSV.
+	load_lessons(integers(JSON.parse_string(lessons)))
 	for id in world.monster_cards:
 		var def=world.monster_cards[id]
 		for stat in ["damage","block","amount"]:
@@ -297,6 +316,10 @@ func card_art(k):
 	if c.id in world.monster_cards:return "res://SpireFrontier/demo/art/"+world.monster_cards[c.id].art
 	if c.id in ["WayfarerElixir","CrushingSweep"]:
 		return "res://SpireFrontier/demo/art/"+("sweep" if c.id=="CrushingSweep" else "elixir")+".png"
+	if c.has("gate"):
+		if c.inactive:return "res://SpireFrontier/demo/art/camp/pilgrim.png"
+		if portrait_path.is_valid():return portrait_path.call(c.id)
+		return "res://images/atlases/card_atlas.sprites/"+{"愚者":"fool","亡灵契约师":"necrobinder","故障机器人":"defect","储君":"regent","观者":"watcher"}[c.who]+"/"+c.id.to_snake_case()+".tres"
 	var id={"WanderStrike":"StrikeIronclad","WanderDefend":"DefendIronclad"}.get(c.id,c.id)
 	if id=="InkShiv":id="Shiv"
 	return "res://images/atlases/card_atlas.sprites/"+("silent/" if c.who=="猎人" else "ironclad/")+id.to_snake_case()+".tres"
@@ -523,11 +546,20 @@ func integers(x):
 
 func region():
 	var config=world.maps[s.map]
-	return config.merged(s.layout,true) if s.has("layout") else config
+	var map=config.merged(s.layout,true) if s.has("layout") else config.duplicate()
+	map.sight=config.get("sight",2)+Chronicle.telescope(s)
+	return map
 const TOKENS={"Shiv":["小刀",0,4,2,"消耗",0],"InkShiv":["墨影小刀",0,4,2,"消耗",1],"GiantRock":["巨石",1,20,4,"无",0]}
 func card(key):
 	var raw=simple(key)
-	if cards.has(raw):return cards[raw]
+	if cards.has(raw):
+		var c=cards[raw]
+		if c.id not in s.get("inks",[]):return c
+		c=c.duplicate(true)
+		for row in c.v:
+			for col in [1,3]:
+				if row[col]>0:row[col]+=2
+		return c
 	var id=raw.get_slice(":",0)
 	var t=TOKENS[id]
 	var a=[t[1],t[2],1,0,0,0,0,0,t[5],0,0,0,0,0,0]
@@ -580,7 +612,7 @@ func merge_material(items,id,n,free):
 		if free>0:free-=1
 	return n
 func contents():return s.potions if s.stage in ["camp","report"] else s.bag
-func capacity():return mini(36,24+bonus("背包")+6*int(s.lv/3))
+func capacity():return mini(36+Chronicle.bonus(s,"背包"),24+bonus("背包")+6*int(s.lv/3))
 func volume(k):
 	if is_plan(k):return 1
 	if world.potions.has(k) or material_id(k)!="":return 1
@@ -666,12 +698,13 @@ func count_tier(t):
 		if grade(k)==t:n+=1
 	return n
 func requires_ally(k):
-	return native_engine and "联机" in tags(k)
+	return native_engine and "联机" in tags(k) and not card(k).has("gate")
 func pending_upgrade(k):
 	var c=card(k)
 	return (c.id in ["WayfarerElixir","CrushingSweep"] or c.id in world.monster_cards) and c.v[0]==c.v[1]
 func restriction():
 	for k in s.deck:
+		if card(k).get("inactive",false):return "请启用 Watcher 模组或将观者的卡牌放回仓库"
 		if requires_ally(k):return "独立战斗暂不支持同场联机牌，请将「"+cname(k)+"」放回仓库"
 	if s.deck.size()<minimum():return "至少携带 %d 张牌"%minimum()
 	if s.deck.size()>region().max:return "最多携带 %d 张牌"%region().max
@@ -694,11 +727,11 @@ func item_title(k):
 # Cache by the inputs that change visible text, not by the departure slot
 # or combat card id. setup() invalidates everything when the sheet reloads.
 func native_text(k):
-	if not render_card.is_valid() or not cards.has(simple(k)):return {}
+	if not render_card.is_valid() or not cards.has(simple(k)) or card(k).get("inactive",false):return {}
 	var plus=k.ends_with("+")
 	var hearth=has_keyword(k,HEARTH)
 	var broken=uses(k)==0
-	var key=simple(k)+("+" if plus else "")+("!" if hearth else "")+("x" if broken else "")
+	var key=simple(k)+("~" if card(k).id in s.get("inks",[]) else "")+("+" if plus else "")+("!" if hearth else "")+("x" if broken else "")
 	if not previews.has(key):
 		previews[key]=render_card.call(card(k),plus,hearth,broken)
 	return previews[key]
@@ -884,12 +917,15 @@ func card_tier(kind):
 func offer(kind,mentor=""):
 	var options=[]
 	var names=[]
-	var pool=[mentor] if mentor!="" else region().pool
+	var pool=[mentor] if mentor!="" else region().pool.duplicate()
+	var traveler={"wastes":"亡灵契约师","astral":"储君","hive":"愚者","factory":"故障机器人","ruins":"观者"}.get(s.map,"")
+	if not mentor and traveler in s.crew and (traveler!="观者" or watcher):pool.append(traveler)
+	if not mentor and Chronicle.count(s,"prismatic_gem"):pool=Jobs.MENTORS.values()
 	for j in 3:
 		var t=card_tier(kind)
 		var eligible=cards.keys().filter(func(k):
 			var c=cards[k]
-			return c.tier==t and c.who in pool and c.name not in names and "联机" not in tags(k) and c.id not in ["StrikeSilent","StrikeIronclad","DefendSilent","DefendIronclad"])
+			return not c.get("inactive",false) and c.tier==t and c.who in pool and c.name not in names and "联机" not in tags(k) and c.id not in ["StrikeSilent","StrikeIronclad","DefendSilent","DefendIronclad"])
 		if eligible.is_empty():break
 		var k=random_item(eligible)
 		names.append(cname(k))
@@ -1150,7 +1186,7 @@ func cache_loot(map,zone):
 		var rates=[mat.chance,mat.amount[0],mat.amount[1]]
 		if not local:rates=map.basic_cache.get(id,rates)
 		if rng.randi_range(1,100)<=rates[0]:
-			merge_material(s.floor,id,rng.randi_range(rates[1],rates[2]),-1)
+			merge_material(s.floor,id,rng.randi_range(rates[1],rates[2])+Chronicle.salvage(s),-1)
 	if not local:return
 	var roll=rng.randi_range(1,100)
 	if roll<=map.cache_special_percent:
@@ -1742,6 +1778,7 @@ func dispatch(op,arg,who):
 		match op:
 			"begin_story","story_done":return Chronicle.chapter(self,op,arg)
 			"sign","turn_in","resign":return Chronicle.contract(self,op,arg)
+			"cook","pact","inscribe":return Chronicle.craft(self,op,arg)
 			"charm","bless","rune","tide_buy","tide_forge":return Chronicle.perk(self,op,arg)
 			"wear","stow","bottle_in","bottle_out":return arg.is_valid_int() and outfit(op,i)
 			"accept_intro":
@@ -1959,7 +1996,7 @@ func fight(id,kind):
 	if native_engine:
 		s.stage="battle"
 		s.battle_key=Crypto.new().generate_random_bytes(12).hex_encode()
-		s.enemy={"id":id,"name":definition[0],"kind":kind}
+		s.enemy={"id":id,"name":definition[0],"kind":kind,"companions":Chronicle.allies(self)}
 		if id=="ruby_raiders" and party_needs_rescue():s.enemy.escort=true
 		s.party=[{"hp":my().hp,"done":false}]
 		s.news="进入独立战斗"
@@ -2014,7 +2051,7 @@ func draw_cards(h,n,mid=true):
 func make_knives(h,n,up=false,ink=false):
 	for j in n:give(h,make(h,("InkShiv:0" if ink else "Shiv:0")+("+" if up else "")))
 func random_card(h,attack,up):
-	var keys=cards.keys().filter(func(k):return (grade(k)==0 or ORIGINAL_ONLY.has(cards[k].id)) and cards[k].id not in world.monster_cards and "联机" not in tags(k) and (not attack or card(k).kind=="攻击"))
+	var keys=cards.keys().filter(func(k):return (grade(k)==0 or ORIGINAL_ONLY.has(cards[k].id)) and not cards[k].get("inactive",false) and cards[k].id not in world.monster_cards and "联机" not in tags(k) and (not attack or card(k).kind=="攻击"))
 	return make(h,random_item(keys)+("+" if up else ""))
 func lose(h,n,own=true):
 	if n<=0:return
@@ -2680,7 +2717,11 @@ func engine_request(target=null):
 	# Only an unfinished battle from an older release can use a retired encounter.
 	if name=="" and world.reserved_encounters.has(battle.enemy.id):
 		name=world.reserved_encounters[battle.enemy.id].encounter
-	return {"map":s.map,"escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
+	var companions=battle.enemy.get("companions",[]).duplicate()
+	if target:
+		for npc in Chronicle.allies(self,battle.enemy.id):
+			if npc not in companions:companions.append(npc)
+	return {"map":s.map,"companions":companions,"oath":Chronicle.PACTS[s.hex][1] if s.hex else "","escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":my().hp,"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects,"blessing":s.get("loan","").get_slice(":",0)}
 
 func can_settle(receipt):

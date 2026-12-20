@@ -2,7 +2,7 @@ extends RefCounted
 
 # A contract belongs to its giver. The camp can sell a different grade of
 # the same relic, but it cannot bypass a reserved grade at the workshop.
-const MENTORS={"铁甲战士":"战士","静默猎手":"猎人","捏奥":"游荡者"}
+const MENTORS={"铁甲战士":"战士","静默猎手":"猎人","捏奥":"游荡者","储君":"储君","亡灵契约师":"亡灵契约师","愚者":"愚者","故障机器人":"故障机器人","观者":"观者"}
 const Pathways=preload("res://SpireFrontier/demo/chronicle.gd")
 const SCHOOLS=[
 	["Anger","IronWave","PommelStrike","ShrugItOff","TwinStrike","Headbutt"],
@@ -20,7 +20,7 @@ const SCHOOLS=[
 	["Vicious","Spite"]
 ]
 const NEED=[0,10,20,30]
-# Seek one resident at a time. Each clue sits on an ordinary existing site.
+# Old clue IDs remain readable when migrating pre-chronicle saves.
 # title, type of site, requested supply, count
 const INVITES={
 	"静默猎手":["无声的足迹","silent","herb",5],
@@ -45,27 +45,28 @@ const FIRST=["Anger","IronWave","PommelStrike","ShrugItOff","TwinStrike","Headbu
 const WIND=["Whirlwind","SecondWind","SwordBoomerang","StormOfSteel","FanOfKnives","DaggerSpray"]
 const FEES=[[1,1],[2,2],[4,3],[7,5]]
 
-static func trade_need(k):return Pathways.LEGACY_GATE if k in Pathways.PEOPLE else 10
+static func trade_need(k):return Pathways.XP[[3,3,16,25][int(WORK[k][3].get_slice(":",1))]]
 
 const FUTURE=99999
 
 static func tier_start(name,t):
-	if t>=2:return FUTURE
-	if name=="铁甲战士":return Pathways.XP[[0,3][t]]
-	if name=="捏奥":return Pathways.XP[[0,4][t]]
-	return NEED[t]
+	return Pathways.XP[[0,4 if name=="捏奥" else 3,13,21][t]]
 
 static func need(card):
-	if card.tier>=2 or card.get("origin","") in ["Rare","Ancient"]:return FUTURE
-	if card.who=="战士":
-		for i in SCHOOLS.size():
-			if card.id in SCHOOLS[i]:
-				return Pathways.XP[3+ceili(i*.75) if card.tier else i]
-		return FUTURE
+	if card.get("inactive",false):return FUTURE
+	if card.has("gate"):return Pathways.XP[card.gate]
 	if card.who=="游荡者":
 		var extra=2 if card.id=="WayfarerElixir" else 4 if card.id=="CrushingSweep" else 0
-		return Pathways.XP[[0,4][card.tier]+extra]
-	return 0 if card.id in FIRST and not card.tier else 10 if not card.tier else 20
+		return Pathways.XP[[0,4,13,21][card.tier]+extra]
+	var slot=1+absi(card.id.hash())%12
+	if card.who=="战士":
+		for i in SCHOOLS.size():
+			if card.id in SCHOOLS[i]:slot=i
+	elif card.id in FIRST:slot=0
+	var lv=[slot,3+ceili(slot*.75),13+slot%8,21+slot%8][card.tier]
+	if card.get("origin","")=="Rare":lv=maxi(lv,13+slot%5)
+	if card.get("origin","")=="Ancient":lv=maxi(lv,22+slot%7)
+	return Pathways.XP[lv]
 
 static func lesson_cost(card):
 	var price=FEES[card.tier]
@@ -85,30 +86,6 @@ static func site(map,name):
 	if not candidates.size():return -1
 	candidates.sort_custom(func(a,b):return map.rings[a]<map.rings[b])
 	return candidates[INVITES.keys().find(name)%mini(3,candidates.size())]
-
-static func invite(g,op,k):
-	var s=g.s
-	if not k in INVITES or k in s.crew:return false
-	if s.quest!="done":return g.refuse("先向捏奥提交寻找铁甲战士的任务")
-	if op=="seek":
-		if k==Pathways.H:return g.refuse("请完成捏奥的「追寻猎手」任务线")
-		if s.invite!="":return g.refuse("请先完成当前寻访")
-		s.invite=k
-		s.clue=false
-		s.news="寻访"+k+"   ·   密林中已标记线索"
-		return true
-	if s.invite!=k:return false
-	if op=="invite":
-		if not s.clue:return g.refuse("尚未带回线索")
-		var job=INVITES[k]
-		if not g.pay_materials({job[2]:job[3]}):return false
-		s.crew.append(k)
-		s.news=k+"已加入营地"
-	elif op=="cancel_seek" and not s.clue:s.news="已放弃寻访"
-	else:return false
-	s.invite=""
-	s.clue=false
-	return true
 
 # title, material, quantity, unlocked relic
 const WORK={
@@ -142,7 +119,7 @@ static func present(s,name):
 
 static func interact(g,op,arg):
 	var s=g.s
-	if op in ["invite","seek","cancel_seek"]:return invite(g,op,arg)
+	if op in ["invite","seek","cancel_seek"]:return false
 	var name=arg.get_slice("/",0)
 	if not present(s,name):return g.refuse("这位旅人还没有回营")
 	var rep=s.rep.get(name,0)
@@ -180,7 +157,6 @@ static func interact(g,op,arg):
 		"trade":
 			var key=job[3]
 			var t=g.grade(key)
-			if t>1:return g.refuse("高阶遗物仅限野外获得或合成")
 			if rep<trade_need(name):return g.refuse("声望不足")
 			if not g.pay(2+t,0,1+2*t):return false
 			var worn=s.relics.size()<g.RELIC_LIMIT

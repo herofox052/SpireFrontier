@@ -582,7 +582,7 @@ func act(op,arg=""):
 		checkpoint()
 	# We redraw below. Avoid rebuilding the entire card collection next frame.
 	net.changed=false
-	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","charm","bless","rune","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","transmute","study_plan","sell_plan","smelt","alchemy","refine_energy","repair","fire_repair"]:notice=s.news
+	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","cook","pact","inscribe","charm","bless","rune","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","transmute","study_plan","sell_plan","smelt","alchemy","refine_energy","repair","fire_repair"]:notice=s.news
 	if ok and op=="equip_kit":page=0
 	if ok and op=="fuse":
 		tab=fusion_from
@@ -590,7 +590,7 @@ func act(op,arg=""):
 	if ok and op in ["seek","invite","cancel_seek"]:
 		wanted=""
 		card_scroll.erase("journal")
-	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","bless","charm","rune","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","transmute","study_plan","sell_plan","smelt","brew","alchemy","refine_energy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
+	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","cook","pact","inscribe","bless","charm","rune","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","transmute","study_plan","sell_plan","smelt","brew","alchemy","refine_energy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
 		if not upgrading:sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
@@ -1183,10 +1183,9 @@ func study_cards():
 	f.text_submitted.connect(func(_q):find_card(f))
 	button("检索",1028,81,79,38,find_card.bind(f),0,16)
 	button("只看已开放" if show_locked else "查看未开放   %d"%hidden,1132,81,216,38,toggle_locked,3 if show_locked else 0,16)
-	for t in 2:
+	for t in 4:
 		var need=g.Jobs.tier_start(resident,t)
 		button(g.TIERS[t]+("  ·  声望 "+str(need) if rep<need else ""),61+t*166,135,156,38,choose_tier.bind(t),1 if tier==t else 0,16)
-	tx("本章授课至稀有",407,132,260,42,16,DIM)
 	tx("声望  %d"%rep,779,132,150,42,17,TEAL)
 	tx("学费",927,131,65,42,16,DIM)
 	stock_line(993,134,[0,0,g.Jobs.FEES[tier][0],0,g.Jobs.FEES[tier][1]],85)
@@ -1620,8 +1619,22 @@ func energy_table():
 	book=previous
 
 func cauldron(n):
-	for i in 3:
-		button(["精华萃取","遗物炼金","能量转化"][i],606+231*i,173,217,46,production_tab.bind(i),1 if category==i else 0)
+	var cook_rank=g.Chronicle.level(s,g.Chronicle.COOK)
+	var tabs=["精华萃取","遗物炼金","能量转化"]
+	if cook_rank>=2:tabs.append("烹饪")
+	for i in tabs.size():
+		button(tabs[i],452+224*i,173,210,46,production_tab.bind(i),1 if category==i else 0)
+	if category==3 and cook_rank>=2:
+		tx("已备好"+s.meal if s.meal else "一餐的效果持续下次远征",475,231,820,43,19,GOLD)
+		var i=0
+		for dish in g.Chronicle.RECIPES:
+			var r=g.Chronicle.RECIPES[dish]
+			var y=288+66*i
+			tx(dish+"    ·    "+r[2]+" +"+str(r[3]),474,y,306,50,17,TEAL)
+			tx(diary.materials(r[1]),790,y,368,50,16,IVORY)
+			button("烹饪" if cook_rank>=r[0] else "%d 级解锁"%r[0],1173,y,151,46,act.bind("cook",dish),3,17).disabled=s.meal!="" or cook_rank<r[0]
+			i+=1
+		return
 	if category==2:
 		energy_table()
 		return
@@ -1810,6 +1823,7 @@ func begin_replica():
 	var enemy=g.world.native_encounters.find_key(f.scene)
 	if enemy==null:return
 	var req=g.engine_request({"enemy":{"id":enemy},"pos":s.assist.to,"battle_key":s.assist.key})
+	req.companions=f.team.map(func(member):return member.get("story","")).filter(func(k):return k in Camp.HEROES)
 	req.replica=true
 	req.round=f.round
 	replica=f.key

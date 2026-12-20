@@ -40,7 +40,8 @@ internal sealed record CardSpec(string Id, int Tier, int[] Base, int[] Up)
     {
         var row = upgraded ? Up : Base;
         if (row.Length==0) return; // Display-only replicas receive their values from the battle owner.
-        if (!card.EnergyCost.CostsX) card.EnergyCost.SetCustomBaseCost(row[0]);
+        if (!card.EnergyCost.CostsX && Id != "WatcherDeusExMachina") card.EnergyCost.SetCustomBaseCost(row[0]);
+        if (MentorStats.Apply(card,Id,row)) return;
         foreach (var (name, variable) in card.DynamicVars)
         {
             int column = Column(name);
@@ -61,8 +62,9 @@ internal static class Loadout
     // The conch uses its unmodified combat hooks and both original dynamic vars.
     private static bool NeowRelic(Player player, string id)
     {
-        if (id is "fishing_rod" or "lava_rock") return true;
-        if (id is not ("booming_conch" or "neows_talisman" or "nutritious_oyster" or "stone_humidifier"))
+        if (id is "fishing_rod" or "lava_rock" or "sand_castle") return true;
+        if (id is not ("booming_conch" or "neows_talisman" or "nutritious_oyster" or "stone_humidifier"
+            or "runic_pyramid" or "snecko_eye" or "brilliant_scarf" or "blessed_antler" or "music_box" or "jeweled_mask" or "sai" or "crossbow" or "paels_blood" or "paels_flesh" or "very_hot_cocoa" or "toasty_mittens" or "prismatic_gem"))
             return false;
         var relic = ModelDb.AllRelics.First(r => r.Id.Entry.Equals(id,StringComparison.OrdinalIgnoreCase));
         player.AddRelicInternal(relic.ToMutable(), silent:true);
@@ -108,7 +110,7 @@ internal static class Loadout
     internal static void Configure(CardModel card, CardSpec spec, bool plus, bool hearth, bool broken)
     {
         card.FloorAddedToDeck = 1;
-        spec.Apply(card, false);
+        if(!plus || !MentorStats.Known(spec.Id)) spec.Apply(card, false);
         if (plus)
         {
             card.UpgradeInternal(silent: true);
@@ -128,10 +130,17 @@ internal static class Loadout
             var id = entry.GetProperty("id").GetString()!;
             var spec = new CardSpec(id, entry.GetProperty("tier").GetInt32(), Values(entry, "base"), Values(entry, "up"));
             var card = pool[id].ToMutable();
+            if(card.Pool.GetType().Name=="DefectCardPool")player.BaseOrbSlotCount=Math.Max(3,player.BaseOrbSlotCount);
             specs.Add(card, spec);
             Configure(card,spec,entry.GetProperty("plus").GetBoolean(),entry.GetProperty("hearth").GetBoolean(),
                 entry.GetProperty("broken").GetBoolean());
             player.Deck.AddInternal(card, silent: true);
+        }
+        if (request.TryGetProperty("oath", out var oath) && oath.GetString() is "Wound" or "Dazed" or "Doubt" or "Void")
+        {
+            var drawback = pool[oath.GetString()!].ToMutable();
+            drawback.FloorAddedToDeck = 1;
+            player.Deck.AddInternal(drawback, silent:true);
         }
         if (request.TryGetProperty("blessing", out var blessing))
             NeowRelic(player,blessing.GetString() ?? "");

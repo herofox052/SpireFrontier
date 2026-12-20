@@ -37,11 +37,18 @@ func outcome():
 func chains():
 	home()
 	check(not g.act("seek",C.H),"no hunter shortcut")
-	for k in C.PEOPLE:
+	g.fresh()
+	for who in ["铁匠·烬锤","药师·芦苇","巡林人·萨因"]:check(g.act("begin_story","寻·"+who),"early "+who)
+	check(not g.act("begin_story",C.N) and not g.act("begin_story","寻·观者") and g.restore(JSON.stringify(g.s)),"gates")
+	home()
+	for k in [C.N]+C.LINES.filter(func(id):return id.begins_with("寻·"))+C.PEOPLE.slice(1):
+		if not C.unlocked(g,k):
+			check(false,"locked "+k)
+			return
 		for row in g.world.story.lines[k]:
 			var index=g.s.tales[k]
 			check(g.act("begin_story",k) and not g.act("begin_story",k),"sign "+row.title)
-			check(row.prompt and row.end and g.grade(row.card)<2 and g.valid_card(row.card),"card "+row.card)
+			check(row.prompt and row.end and (not row.card or g.valid_card(row.card)),"card "+row.card)
 			if row.relic:check(g.valid_relic(row.relic) and g.grade(row.relic)<2,"relic "+row.relic)
 			if row.has("cost"):
 				var mat=g.world.materials[row.cost.keys()[0]].stock
@@ -51,8 +58,7 @@ func chains():
 				stock()
 			if row.has("proof"):
 				check(g.act("region",row.get("map","overgrowth")),"destination")
-				if row.has("card_req"):
-					check(g.act("add",g.s.stash.find("Breakthrough:1")),"equip card")
+				if row.has("gear"):g.s.relics=[row.gear+":0"]
 				if row.has("potion"):g.s.potions=["fire_potion"]
 				check(not g.act("story_done",k) and g.act("launch"),"must bring proof")
 				var goal=C.target(g,k)
@@ -62,53 +68,60 @@ func chains():
 					var before=g.s.duplicate(true)
 					g.s.relics=[]
 					g.s.bag=[]
-					g.s.deck=g.s.deck.filter(func(item):return g.card(item).id!="Breakthrough")
+					g.s.deck=g.s.deck.filter(func(item):return g.card(item).id!=row.get("card_req",""))
 					check(not C.qualifies(g,row),"strict gear")
 					g.s=before
 				visit(goal)
 				if g.s.stage=="event":
-					check(not g.act("inspect_site",C.PEOPLE.find(k)),"no skipping")
+					check(not g.act("inspect_site",C.LINES.find(k)),"no skipping")
 					check(g.act("event",0),"echo")
 				if g.in_engine():
-					if row.has("enemy"):check(g.s.enemy.id==row.enemy,"encounter "+row.title)
+					if row.has("enemy"):check(g.s.enemy.id==row.enemy and (not row.get("ally") or row.ally in g.engine_request().companions),"encounter "+row.title)
 					check(g.restore(JSON.stringify(g.s)),"in fight")
 					outcome()
 				if g.s.stage=="loot":check(g.act("pass"),"leave loot")
 				if row.has("site"):
-					var slot=C.PEOPLE.find(k)
+					var slot=C.LINES.find(k)
 					check(g.act("inspect_site",slot) and not g.act("inspect_site",slot),"investigate")
 				check(k in g.s.found and g.restore(JSON.stringify(g.s)),"recover "+row.title)
 				back()
 				check(k in g.s.proven,"proof "+row.title)
 			check(g.restore(JSON.stringify(g.s)) and g.act("story_done",k) and not g.act("story_done",k),"complete "+row.title)
-			check(g.s.tales[k]==index+1 and g.s.stash.back()==row.card,"reward "+row.title)
+			check(g.s.tales[k]==index+1 and (not row.card or g.card(row.card).get("inactive",false) or g.s.stash.back()==row.card),"reward "+row.title)
 		check(not g.act("begin_story",k),"chapter end")
-	check(C.H in g.s.crew and g.s.tales[C.N]==8 and g.s.tales[C.I]==6,"two endings")
-	home()
-	check(g.act("begin_story",C.N) and g.act("begin_story",C.I) and g.act("launch"),"dual launch")
-	visit(2)
-	check(g.act("search_cache") and g.act("pass") and g.act("inspect_site",0),"recover clue")
-	back(false)
-	check(g.s.proven.is_empty() and g.s.found.is_empty() and g.s.taking.size()==2,"lost proof")
-	for seed_value in 50:
-		g.s.tales[C.N]=seed_value%8
-		g.s.tales[C.I]=seed_value%6
-		g.rng.seed=seed_value
-		g.act("launch")
-		for k in C.PEOPLE:
-			var row=C.story(g,k)
-			if row.has("proof"):check((C.target(g,k)>0)==(row.get("map","overgrowth")==g.s.map),"available "+str(seed_value))
-		back()
-
+	check(g.s.crew.size()==18,"everyone recruited")
+	check(g.restore(JSON.stringify(g.s)),"all restored")
+	for k in C.PEOPLE:
+		C.gain(g,k,5000)
+		check(C.level(g.s,k)==28,"cap "+k)
+		var n=g.s.plans.size()
+		C.gain(g,k,1)
+		check(g.s.plans.size()==n and g.s.plans.all(g.is_plan),"plan "+k)
+		for key in g.world.story.jobs[k]:
+			check(key.prompt and key.end and C.funded(g,key),"board "+k)
+	stock()
+	check(g.act("inscribe","WanderStrike") and g.val(g.s.deck[0])[1]==8,"ink")
+	check(g.act("pact","疑虑") and g.act("cook","炉心辣汤") and not g.act("cook","素叶卷"),"kitchen")
+	check(C.telescope(g.s)==3 and C.salvage(g.s)==4,"sight salvage")
+	for id in C.TIDES:check(g.act("bless",id),"boon "+id)
+	for id in C.RUNES:check(g.act("rune",id),"rune "+id)
+	check(g.restore(JSON.stringify(g.s)),"perks restored")
+	check(g.act("launch") and g.act("move",1),"camp perks")
+	if g.in_engine():
+		check(g.engine_request().oath=="Doubt" and g.engine_request().crew["力量"]>=6,"combat perks")
+		outcome()
+	back()
+	check(g.s.meal=="","meal spent")
 func boards():
 	home()
+	g.s.crew=C.PEOPLE.duplicate()
 	var all_text=[]
 	for k in C.PEOPLE:
 		check(g.s.boards[k].size()==3,"early pool")
-		for lv in 13:
+		for lv in C.XP.size():
 			g.s.rep[k]=C.XP[lv]
 			C.draw(g,k,true)
-			check(g.s.boards[k].size()==3+int(lv/3),"windows")
+			check(g.s.boards[k].size()==C.capacity(g.s,k),"windows")
 		g.s.rep[k]=0
 		for i in g.world.story.jobs[k].size():
 			var key=k+"/"+str(i)
@@ -117,11 +130,12 @@ func boards():
 			all_text.append_array([row.prompt,row.end])
 			g.s.boards[k]=[key]
 			check(g.act("sign",key) and not g.act("sign",key),"sign "+row.title)
+			stock()
 			var start=g.s.rep[k]
 			check(g.act("turn_in",key) and not g.act("turn_in",key) and g.s.rep[k]==start+row.xp,"pay "+row.title)
-		g.s.rep[k]=230
+		g.s.rep[k]=C.XP[-1]
 		C.gain(g,k,16)
-		check(g.s.rep[k]==230 and C.level(g.s,k)==12,"level cap")
+		check(g.s.rep[k]==C.XP[-1] and C.level(g.s,k)==28,"level cap")
 	home()
 	var open=g.s.boards.duplicate(true)
 	check(g.restore(JSON.stringify(g.s)) and g.s.boards==open,"no reroll on load")
@@ -151,18 +165,21 @@ func perks():
 		check(learned.size()>0,"new skills "+str(i))
 	for key in g.cards:
 		var c=g.card(key)
-		if c.who in ["游荡者","战士","猎人"] and (c.tier>1 or c.origin in ["Rare","Ancient"]):check(g.Jobs.need(c)==g.Jobs.FUTURE,"ceiling "+key)
+		if c.who in ["游荡者","战士","猎人"] and (c.tier>1 or c.origin in ["Rare","Ancient"]):check(g.Jobs.need(c)>=C.XP[13] and g.Jobs.need(c)<=C.XP[-1],"ceiling "+key)
+	g.s.crew=C.PEOPLE.duplicate()
+	g.s.rep["佩尔"]=C.XP[-1]
 	for id in C.RUNES:
 		var before=g.relic_power(id+":0")
 		check(g.act("rune",id) and not g.act("rune",id) and g.relic_power(id+":0")==before+C.RUNES[id][2],"family "+id)
 	for id in C.TIDES:
+		stock()
 		var r=C.TIDES[id]
 		check(r[1]==3 and r[7].keys().any(func(x):return x in ["ore","stone","herb","energy","essence"]) and r[8].keys().all(func(x):return x not in ["ore","stone","herb","energy","essence"]),"tiers and fees")
 		for j in 3:
 			var op=["bless","tide_buy","tide_forge"][j]
-			g.s.rep[C.N]=C.XP[r[4+j]]-1
+			g.s.rep[C.PATRON.get(id,C.N)]=C.XP[r[4+j]]-1
 			check(not g.act(op,id),"gate")
-			g.s.rep[C.N]+=1
+			g.s.rep[C.PATRON.get(id,C.N)]+=1
 			check(g.act(op,id),"unlock "+op+" "+id)
 			if j:check(C.tide_key(id) in g.s.relics+g.s.vault,"owned")
 	stock()
@@ -170,7 +187,7 @@ func perks():
 	check(g.restore(JSON.stringify(g.s)) and g.act("launch"),"perks persisted")
 	check(g.act("move",1),"combat")
 	var q=g.engine_request()
-	check(q.crew["力量"]==5 and q.relics[0].id=="booming_conch" and q.blessing=="lava_rock" and q.relics[2].charges==2 and q.relics[1].amount==10,"native slots")
+	check(q.crew["力量"]==7 and q.relics[0].id=="booming_conch" and q.blessing=="prismatic_gem" and q.relics[2].charges==2 and q.relics[1].amount==10,"native slots")
 	outcome()
 	g.s.bag=["mat/ink/2","PommelStrike:1","vajra:0"]
 	check(g.act("secure",0) and g.act("secure",0) and not g.act("secure",0),"full")
@@ -229,7 +246,7 @@ func ancients():
 	check(g.maxhp()==prev+11+2*(g.s.lv-1) and not g.s.has("rest_hp"),"end trip max hp")
 	home()
 	g.s.rep[C.N]=230
-	g.s.rep[C.I]=230
+	g.s.rep[C.I]=C.XP[-1]
 	check(g.act("begin_story",C.N) and g.act("sign",g.s.boards[C.I][0])==false,"cap")
 	check(g.act("launch") and g.act("move",1),"field case")
 	outcome()
@@ -247,5 +264,5 @@ func _initialize():
 	boards()
 	perks()
 	ancients()
-	print("FOREST_DONE episodes=14 jobs=24 seeds=50 failures=",failures)
+	print("FOREST_DONE episodes=139 jobs=216 failures=",failures)
 	quit(int(failures>0))

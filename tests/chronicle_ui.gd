@@ -60,6 +60,11 @@ func test():
 	await snap("side")
 	click(Vector2(1140,655))
 	await process_frame
+	verify(ui.resident==a.I and ui.tab=="","visit the issuing traveler")
+	click(Vector2(1120,339))
+	await process_frame
+	click(Vector2(1140,655))
+	await process_frame
 	verify(a.I in g.s.taking,"both stories")
 	click(Vector2(969,110))
 	await process_frame
@@ -76,6 +81,7 @@ func test():
 	await process_frame
 	verify(g.s.charm,"amulet")
 	ui.diary.select_person(a.N)
+	ui.diary.page(1)
 	await snap("tides")
 	click(Vector2(1207,320))
 	await process_frame
@@ -111,6 +117,7 @@ func test():
 	ui.act("move",0)
 	ui.act("exit")
 	ui.act("camp")
+	ui.visit(a.N)
 	ui.diary.open(0)
 	click(Vector2(1180,650))
 	await process_frame
@@ -178,6 +185,35 @@ func test():
 	ui.net.receive_state(packet.duplicate(true))
 	ui.render()
 	verify(not is_instance_valid(ui.reveal),"no repeat on sync")
+	ui.net.guest=false
+	ui.net.ready=false
+	g.fresh()
+	ui.diary.open(0)
+	var first=ui.diary.entry_list()
+	verify(first.size()==4 and "寻·观者" not in first and "寻·铁匠·烬锤" in first,"handbook gates")
+	g.s.quest="done"
+	g.s.crew=a.PEOPLE.duplicate()
+	for id in g.stock_keys():g.s[id]=150
+	for who in a.PEOPLE:g.s.rep[who]=a.XP[-1]
+	for who in [a.WITCH,a.EYE,"佩尔"]:
+		ui.diary.open(3,who)
+		ui.diary.page(2)
+		await process_frame
+	ui.act("rune","blood_vial")
+	verify("blood_vial" in g.s.runes,"enchant")
+	ui.diary.open(3,a.EYE)
+	ui.diary.page(2)
+	ui.act("inscribe","WanderStrike")
+	verify("WanderStrike" in g.s.inks,"ink")
+	ui.open_work(4)
+	ui.production_tab(3)
+	ui.act("cook","素叶卷")
+	verify(g.s.meal=="素叶卷","cook")
+	ui.visit("愚者")
+	ui.go("study")
+	ui.choose_tier(3)
+	await process_frame
+	verify(ui.tier==3,"mythic teaching")
 	print("CHRONICLE_UI_DONE failures=",errors)
 	fixture.release()
 	quit(int(errors>0))

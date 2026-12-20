@@ -23,7 +23,33 @@ internal sealed partial class EngineSession
     private readonly List<Player> _arriving=[];
     internal int CompanionCount=>_companions.Count;
     internal bool IsCompanion(Player p)=>_companions.ContainsKey(p);
-    internal void RegisterEscort()=>RegisterStoryActor(CreateEscort,PlayIronclad);
+    private readonly Dictionary<Player,string> _stories=[];
+    internal string StoryName(Player p)=>_stories.GetValueOrDefault(p,"");
+    internal void RegisterEscort()=>RegisterCompanion("铁甲战士");
+    internal void RegisterCompanion(string name)
+    {
+        RegisterStoryActor(number=>
+        {
+            var p=CreateEscort(number,name);
+            _stories.Add(p,name);
+            return p;
+        },PlayIronclad);
+    }
+
+    private static Player Traveler(ulong id,string name)
+        =>Player.CreateForNewRun(StoryHero(name),UnlockState.all,id);
+
+    private static CharacterModel StoryHero(string name)=>name switch
+        {
+            "静默猎手"=>ModelDb.Character<Silent>(),
+            "储君"=>ModelDb.Character<Regent>(),
+            "故障机器人"=>ModelDb.Character<Defect>(),
+            "愚者"=>ModelDb.Character<Fool>(),
+            "亡灵契约师"=>ModelDb.Character<Necrobinder>(),
+            "观者"=>ModelDb.AllCharacters.FirstOrDefault(c=>c.GetType().Assembly.GetName().Name=="Watcher") ?? ModelDb.Character<Ironclad>(),
+            _=>ModelDb.Character<Ironclad>()
+        };
+
 
     // Seats are independent of Steam peers. Reserve places for the other
     // humans in the expedition even if they have not reached this node yet.
@@ -51,12 +77,14 @@ internal sealed partial class EngineSession
         }
     }
 
-    private static Player CreateEscort(ulong number)
+    private static Player CreateEscort(ulong number,string name)
     {
-        var p = Player.CreateForNewRun<Ironclad>(UnlockState.all,number);
+        var p=Traveler(number,name);
         p.Deck.Clear(silent:true);
         foreach (var r in p.Relics.ToArray()) p.RemoveRelicInternal(r,silent:true);
-        foreach (var c in new CardModel[] {ModelDb.Card<DefendIronclad>(),ModelDb.Card<DefendIronclad>(),ModelDb.Card<Breakthrough>()})
+        CardModel guard=name=="铁甲战士"?ModelDb.Card<DefendIronclad>():ModelDb.Card<WanderDefend>();
+        CardModel hit=name=="铁甲战士"?ModelDb.Card<Breakthrough>():ModelDb.Card<CrushingSweep>();
+        foreach (var c in new[]{guard,guard,hit})
         {
             var copy = c.ToMutable();
             copy.FloorAddedToDeck = 1;
@@ -86,8 +114,8 @@ internal sealed partial class EngineSession
     private static void PlayIronclad(Player p)
     {
         var queue=RunManager.Instance.ActionQueueSynchronizer;
-        foreach(var card in p.PlayerCombatState!.Hand.Cards.OrderBy(c=>c is Breakthrough).ToArray())
-            if((card is DefendIronclad or Breakthrough) && card.CanPlayTargeting(null))
+        foreach(var card in p.PlayerCombatState!.Hand.Cards.OrderBy(c=>c is Breakthrough or CrushingSweep).ToArray())
+            if((card is DefendIronclad or Breakthrough or WanderDefend or CrushingSweep) && card.CanPlayTargeting(null))
                 queue.RequestEnqueue(new PlayCardAction(card,null));
     }
 }

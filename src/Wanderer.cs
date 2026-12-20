@@ -45,6 +45,13 @@ internal static class Wanderer
     [HarmonyPrefix, HarmonyPatch(typeof(Creature),nameof(Creature.CreateVisuals))]
     private static bool Create(Creature __instance, ref NCreatureVisuals __result)
     {
+        if(__instance.Player is {} p && EngineSession.Current is {} battle && battle.StoryName(p) is {Length:>0} name)
+        {
+            var art=CompanionArt.Create(name,p);
+            if(art==null)return true;
+            __result=art;
+            return false;
+        }
         if (!InExpedition(__instance)) return true;
         var unit = ResourceLoader.Load<PackedScene>(ForestMonster.ArtRoot+"wanderer.tscn").Instantiate<Node2D>();
         unit.Call("configure",295, __instance.Player != EngineSession.Current!.Player);
@@ -56,6 +63,7 @@ internal static class Wanderer
     private static void Name(Creature __instance, ref string __result)
     {
         if (InExpedition(__instance)) __result = "游荡者";
+        else if(__instance.Player is {} p && EngineSession.Current?.StoryName(p) is {Length:>0} name)__result=name;
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(NTopBarPortrait),nameof(NTopBarPortrait.Initialize))]

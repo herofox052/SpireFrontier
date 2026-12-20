@@ -13,6 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../assets/SpireFrontier/demo/lessons.json" LogicalName="lessons.json" />
     <EmbeddedResource Include="../assets/SpireFrontier/demo/element_cards.json" LogicalName="element_cards.json" />
     <EmbeddedResource Include="../assets/SpireFrontier/demo/active_relics.json" LogicalName="active_relics.json" />
     <EmbeddedResource Include="../assets/SpireFrontier/demo/wildlife.json" LogicalName="wildlife.json" />

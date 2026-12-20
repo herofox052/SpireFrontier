@@ -2,217 +2,5120 @@
   "lines": {
     "捏奥": [
       {
-        "title": "棚下的第三道刻痕",
-        "prompt": "昨夜，我梦见有人在旧猎棚躲雨。她没点火，只在梁下划了三刀。去摸摸那道最浅的刻痕。",
-        "end": "是蛇骨刀留下的。第三刀故意划浅，她在告诉后来的人，有人跟着她。",
-        "xp": 11,
-        "card": "WanderStrike:1",
+        "title": "无声的第三箭",
+        "prompt": "铁甲战士听见两支箭破空。第三支没响，找找钉在猎棚背面的箭头。",
+        "end": "箭杆里藏着一截蛇蜕。她留下的是路标。",
+        "xp": 10,
+        "card": "WanderDefend:1",
         "relic": "",
         "reward": {
-          "herb": 6
+          "essence": 2
         },
         "site": 2,
-        "action": "拓下梁底的刀痕",
-        "proof": "刀痕拓片"
+        "proof": "无羽的箭",
+        "action": "拆开箭杆",
+        "map": "overgrowth"
       },
       {
-        "title": "错穿的靴子",
-        "prompt": "脚印朝北，鞋跟却陷得比脚尖浅。有人倒穿了她的靴子。替我问问营地里那群劫掠者。",
-        "end": "靴里缝着一根青线。猎手故意让他们拿走这双靴子，好把追兵引向北边。",
-        "xp": 12,
-        "card": "WanderDefend:1",
-        "relic": "bag_of_preparation:0",
-        "reward": {},
-        "enemy": "ruby_raiders",
-        "proof": "青线靴衬"
+        "title": "绿光遇水",
+        "prompt": "在叶片上滴一滴毒液。若有字迹浮出，就用草汁把它固定下来。",
+        "end": "写着一串退潮的时刻。密林里没有海。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "venom": 1,
+          "herb": 4
+        },
+        "map": "overgrowth"
       },
       {
-        "title": "洇开的路",
-        "prompt": "把活性墨汁和药草带给我。青线遇热会断，只能用冷浸液把它藏着的路洗出来。",
-        "end": "你看，线头往回卷了。猎手穿过了墨灵沼泽，又折回林心。",
+        "title": "风口的回信",
+        "prompt": "那台机器一直朝一个方向吹风。打碎它，我要听听逆风传来的声音。",
+        "end": "是吊篮撞在船舷上的声音。她已经到了暗港。",
+        "xp": 15,
+        "card": "",
+        "relic": "lantern:1",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "cyclone_engine",
+        "proof": "刻字的风叶",
+        "ally": "捏奥",
+        "reveal": false,
+        "map": "overgrowth"
+      },
+      {
+        "title": "寄存的匕首",
+        "prompt": "从旧货吊篮里抽出最底下那块木板。她把不方便带上船的东西留在那儿。",
+        "end": "刀鞘很轻。她需要一把能割开雾的刀。",
         "xp": 10,
-        "card": "WayfarerElixir:1",
+        "card": "",
         "relic": "",
         "reward": {
           "energy": 5
         },
-        "cost": {
-          "ink": 2,
-          "herb": 6
-        }
-      },
-      {
-        "title": "没有脚步的回声",
-        "prompt": "她在力量回响里留了一次呼吸。别急着走，在余音消散后听听树梢。",
-        "end": "两声短哨，一声长哨。她找到了跟踪者，可它没有心跳。",
-        "xp": 11,
-        "card": "CrushingSweep:1",
-        "relic": "",
-        "reward": {
-          "essence": 6
-        },
-        "site": "echo",
-        "action": "听取猎手留下的暗哨",
-        "proof": "三声暗哨"
-      },
-      {
-        "title": "石像的眼睛",
-        "prompt": "旧日雕像的眼珠能记住经过的人。去墨灵沼泽，取出其中那只一直望着南方的眼。",
-        "end": "我看见她用左手拔刀。她的右臂上，缠着一圈黑色的藤。",
-        "xp": 14,
-        "card": "WanderDefend:1",
-        "relic": "oddly_smooth_stone:1",
-        "reward": {
-          "essence": 3
-        },
-        "enemy": "bygone_effigy",
-        "proof": "向南的石眼"
-      },
-      {
-        "title": "潮水里的黑藤",
-        "prompt": "她在密林尽头上了船。暗港旧货吊篮底下挂着半截黑藤，替我看看，她是怎么把它割下来的。",
-        "end": "割口里有盐，还有微弱的灯火。溺灯花园里的鳗须能让藤根松开。她找到了解药。",
-        "xp": 11,
-        "card": "WayfarerElixir:1",
-        "relic": "",
-        "reward": {
-          "ore": 8,
-          "herb": 6,
-          "essence": 3
-        },
+        "map": "underdocks",
         "site": 2,
-        "action": "解下浸透海水的黑藤",
-        "proof": "盐渍黑藤",
-        "map": "underdocks"
+        "proof": "空刀鞘",
+        "action": "抬起底板"
       },
       {
-        "title": "雾中的提灯人",
-        "prompt": "去暗港的雾葬船坞。花园幽灵鳗把过路人的东西挂在灯下。我看到其中有一只空刀鞘。",
-        "end": "刀鞘里藏着一条小纸鱼。展开看看。四道刻痕指向暗港那座从不亮灯的哨塔。",
-        "xp": 14,
-        "card": "CrushingSweep:1",
-        "relic": "lantern:1",
+        "title": "在雾上开刃",
+        "prompt": "带一滴不会散去的露水回来。她说刀尖上的水珠若不动，前面就有暗流。",
+        "end": "看，它正往上淌。这把刀要从水底刺出去。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
         "reward": {
-          "essence": 3
-        },
-        "enemy": "phantasmal_gardeners_elite",
-        "proof": "藏信的刀鞘",
-        "map": "underdocks"
-      },
-      {
-        "title": "第四道刻痕",
-        "prompt": "去暗港的无灯哨塔，用刀鞘敲四下门。她若问起我，就说篝火旁还留着一块干地。",
-        "end": "她挑了离火最远的位置。从那里能看见每一条进营的路。你终于找到她了。",
-        "xp": 16,
-        "card": "WayfarerElixir:1",
-        "relic": "blood_vial:1",
-        "reward": {
-          "energy": 9,
           "essence": 6
         },
-        "site": 5,
-        "action": "敲门四次，交还刀鞘",
-        "proof": "猎手的应允",
-        "meet": "「你竟然找到了这里。告诉那头鲸鱼，我会去。下楼时小心第三级台阶。」",
-        "map": "underdocks"
-      }
-    ],
-    "铁甲战士": [
-      {
-        "title": "第三排的饭盒",
-        "prompt": "残破营帐里有口烧焦的锅。翻开底下的泥，我的弟兄们习惯把名牌藏在饭盒里。",
-        "end": "第三排，十一人。饭盒少了一个角，他吃饭时总拿那儿当勺子用。",
-        "xp": 11,
-        "card": "IronWave:1",
-        "relic": "anchor:0",
-        "reward": {
-          "beetle_shell": 2
-        },
-        "site": 12,
-        "action": "掘出焦黑的军用饭盒",
-        "proof": "第三排名牌"
-      },
-      {
-        "title": "断刃归鞘",
-        "prompt": "名牌上有两道豁口。带两件劫掠者的破兵器来，再给我些矿物，我认得军团的铆钉。",
-        "end": "这是军需官的佩刀。他一直说自己的刀没开过刃。看来他撒了谎。",
-        "xp": 10,
-        "card": "PommelStrike:1",
-        "relic": "vajra:0",
-        "reward": {
-          "bone": 2
-        },
+        "map": "underdocks",
         "cost": {
-          "weapon": 2,
+          "fog_dew": 1,
           "ore": 4
         }
       },
       {
-        "title": "盾墙的缺口",
-        "prompt": "旧日雕像脚下压着我们的盾徽。把锚装好，迎着它的第一下站稳。盾墙里没人往后退。",
-        "end": "这枚盾徽归你保管。你已经知道为什么我们总把盾贴在一起了。",
-        "xp": 13,
-        "card": "BodySlam:1",
-        "relic": "oddly_smooth_stone:1",
+        "title": "闸底的尾灯",
+        "prompt": "船闸下有一盏会游动的灯。带上防御，等它贴到船底再出手。",
+        "end": "灯下有一截绿斗篷。摸摸看，布还是干的。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
         "reward": {
-          "essence": 3
+          "energy": 7
         },
-        "enemy": "bygone_effigy",
-        "gear": "anchor",
-        "proof": "缺角盾徽"
+        "map": "underdocks",
+        "card_req": "WanderDefend",
+        "enemy": "terror_eel_elite",
+        "proof": "干燥的绿布",
+        "ally": "",
+        "reveal": false
       },
       {
-        "title": "风里的点名册",
-        "prompt": "多尼斯异鸟把羊皮纸叼去垫了窝。带着火焰药水去兽骨荒野，它怕亮光。别烧了纸。",
-        "end": "名字被啄掉了一半。我还记得队列，能按站位一个个补上。",
-        "xp": 13,
+        "title": "无灯的信号",
+        "prompt": "哨塔早已废弃。把那块绿布系上去，看看谁还记得旗语。",
+        "end": "回应的人用左手打旗。她右手还握着刀。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 8
+        },
+        "map": "underdocks",
+        "site": 5,
+        "proof": "约定的旗语",
+        "action": "升起绿旗"
+      },
+      {
+        "title": "最后一艘渡船",
+        "prompt": "掩护船上的人靠岸。园丁闻见血就会追来，别让它们踏上甲板。",
+        "end": "她坚持走在你身后。我想，这就是猎手说谢谢的方式。",
+        "xp": 18,
+        "card": "DaggerThrow:1",
+        "relic": "",
+        "reward": {
+          "energy": 9
+        },
+        "map": "underdocks",
+        "enemy": "phantasmal_gardeners_elite",
+        "proof": "渡船的铜哨",
+        "ally": "",
+        "reveal": false,
+        "join": "静默猎手"
+      }
+    ],
+    "铁甲战士": [
+      {
+        "title": "灰烬军旗",
+        "prompt": "第三排从来不点灯。那天我却看见一盏，火是从饭盒里透出来的。",
+        "end": "真是军团的旧饭盒。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "IronWave:0",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 4,
+        "proof": "军团的旧饭盒",
+        "action": "走近察看",
+        "map": "overgrowth"
+      },
+      {
+        "title": "列阵的准备",
+        "prompt": "新痕还很浅。给我些损坏的武器，我想用列阵的老办法试试。",
+        "end": "印记指向兽骨荒野。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "anchor:0",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "weapon": 2,
+          "energy": 3
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "缺席的旗手",
+        "prompt": "半截旗杆埋在行军锅下，那里应该有值夜的名册。",
+        "end": "最后一排的名字被人剪走了。把剩下半页带回来，我认得他们的笔迹。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 3,
+        "proof": "半页点名册",
+        "action": "取回半页点名册",
+        "map": "overgrowth"
+      },
+      {
+        "title": "旧盾列队",
+        "prompt": "把我给你的锚系在盾上。那群怪物能推倒城门，看看能不能推得动你。",
+        "end": "这道凹痕是第三排的盾留下的。有人一直在守旗。",
+        "xp": 15,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 5
+        },
+        "gear": "anchor",
+        "enemy": "bygone_effigy",
+        "proof": "凹陷的军盾",
+        "ally": "",
+        "reveal": false,
+        "map": "overgrowth"
+      },
+      {
+        "title": "那面红旗",
+        "prompt": "有人把军旗拿去给同族小队做了帐顶。趁下雨前夺回来，别让旗手再淋一夜。",
+        "end": "烧焦的军旗……你还带着它。回去以后，我们把它放在军团的旧饭盒旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "anchor:1",
+        "reward": {
+          "essence": 6
+        },
+        "card_req": "WanderStrike",
+        "enemy": "kin_priest",
+        "proof": "烧焦的军旗",
+        "ally": "铁甲战士",
+        "reveal": true,
+        "map": "overgrowth"
+      },
+      {
+        "title": "灰烬军旗 · 余音",
+        "prompt": "还差一点同族信物。把它和那份遗证放在一起，陪我把「灰烬军旗」做完。",
+        "end": "旗上的血洗不掉。裁下这一角，替最后一个人缝回袖口吧。",
+        "xp": 14,
         "card": "ShrugItOff:1",
         "relic": "",
         "reward": {
-          "weapon": 3,
-          "parts": 2
+          "energy": 7
         },
-        "enemy": "byrdonis",
-        "potion": "fire_potion",
-        "proof": "残破点名册"
+        "cost": {
+          "token": 2,
+          "ore": 4
+        },
+        "map": "overgrowth"
+      }
+    ],
+    "静默猎手": [
+      {
+        "title": "逆潮的猎人",
+        "prompt": "只有我妹妹知道，退潮时应该把梳子埋在哪块礁石下。",
+        "end": "真是缺了一齿的骨梳。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "DaggerThrow:0",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 8,
+        "proof": "缺了一齿的骨梳",
+        "action": "走近察看",
+        "map": "underdocks"
       },
       {
-        "title": "军旗的穗子",
-        "prompt": "找两截藤条和三根树枝。我会把它们编回旗穗。你去断桥看看，旗杆应该还卡在桥桩下面。",
-        "end": "好，绑紧了。下一次冲锋，最后一排也能看见我们往哪儿走。",
-        "xp": 12,
-        "card": "Breakthrough:1",
-        "relic": "bag_of_marbles:1",
+        "title": "淬针的准备",
+        "prompt": "新痕还很浅。给我些海草，我想用淬针的老办法试试。",
+        "end": "印记指向雾葬船坞。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
         "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "kelp": 2,
+          "energy": 3
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "盐白的绳结",
+        "prompt": "礁石下面压着一段麻绳，每个绳结都指向下一处潮眼。",
+        "end": "这结只有一头能解。拉错了，整片礁石都会听见。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 16,
+        "proof": "妹妹的结绳",
+        "action": "取回妹妹的结绳",
+        "map": "underdocks"
+      },
+      {
+        "title": "替身",
+        "prompt": "有东西学她说话，连换气声都一模一样。别答应。我数到三，你割开它的影子。",
+        "end": "一截褪色的蛇蜕……你还带着它。回去以后，我们把它放在缺了一齿的骨梳旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "orichalcum:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "soul_fysh_boss",
+        "proof": "一截褪色的蛇蜕",
+        "ally": "静默猎手",
+        "reveal": true,
+        "map": "underdocks"
+      },
+      {
+        "title": "逆潮的猎人 · 余音",
+        "prompt": "还差一点活雾凝露。把它和那份遗证放在一起，陪我把「逆潮的猎人」做完。",
+        "end": "我终于知道她为什么把梳齿折断了。剩下的能拼出新的航道。",
+        "xp": 14,
+        "card": "Backflip:1",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "fog_dew": 2,
+          "ore": 4
+        },
+        "map": "underdocks"
+      }
+    ],
+    "寻·达弗": [
+      {
+        "title": "行商留下的车辙",
+        "prompt": "密林的回声里夹着一句话。去看看是谁留下了一片裂开的镜片。",
+        "end": "我听见了达弗的声音。仔细听。「翻过三道山，我总能看见那棵树。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 12,
+        "proof": "一片裂开的镜片",
+        "action": "循声查探",
+        "map": "overgrowth"
+      },
+      {
+        "title": "行商留下的车辙 · 回声",
+        "prompt": "我得用树枝和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？精灵之森有人围住了达弗。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "branch": 1,
           "essence": 3
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "接应达弗",
+        "prompt": "突破精灵之森的封锁，替达弗守住回营的路。",
+        "end": "达弗在火边给你留了个位置。去吧，我想听听你们会怎样谈起「行商留下的车辙」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "blight_oak",
+        "proof": "达弗的回信",
+        "ally": "捏奥",
+        "reveal": true,
+        "map": "overgrowth",
+        "join": "达弗"
+      }
+    ],
+    "达弗": [
+      {
+        "title": "行商的盲点",
+        "prompt": "翻过三道山，我总能看见那棵树。可我的驮兽每次都绕着它走。",
+        "end": "真是一片裂开的镜片。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 15,
+        "proof": "一片裂开的镜片",
+        "action": "走近察看",
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜的准备",
+        "prompt": "新痕还很浅。给我些树枝，我想用磨镜的老办法试试。",
+        "end": "印记指向蔓生林地。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "branch": 2,
+          "energy": 3
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "驮兽眼中的路",
+        "prompt": "驮兽的左眼起了雾，把磨好的镜片放到它眼前。",
+        "end": "它有自己的地图。看看皮鞍下面，那些细细的牙印就是山脊。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 2,
+        "proof": "马鞍下的山图",
+        "action": "取回马鞍下的山图",
+        "map": "overgrowth"
+      },
+      {
+        "title": "看不见的收费站",
+        "prompt": "仪式兽守着山口。它向每个路人收走一小片视野，难怪我们总在原地绕圈。",
+        "end": "蒙尘的远镜……你还带着它。回去以后，我们把它放在一片裂开的镜片旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "oddly_smooth_stone:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "ceremonial_beast",
+        "proof": "蒙尘的远镜",
+        "ally": "达弗",
+        "reveal": false,
+        "map": "overgrowth"
+      },
+      {
+        "title": "行商的盲点 · 余音",
+        "prompt": "还差一点藤条。把它和那份遗证放在一起，陪我把「行商的盲点」做完。",
+        "end": "原来挡住视线的是我自己。你来试试，能看见镇口卖梨的小姑娘吗？",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 6
         },
         "cost": {
           "vine": 2,
-          "branch": 3
+          "ore": 4
         },
-        "site": 3,
-        "action": "从桥桩间拔出半截旗杆",
-        "proof": "铁甲军旗杆"
+        "map": "overgrowth"
+      }
+    ],
+    "寻·诺奴佩普": [
+      {
+        "title": "逆流而上的红线",
+        "prompt": "暗港的回声里夹着一句话。去看看是谁留下了挂着红绳的贝壳。",
+        "end": "我听见了诺奴佩普的声音。仔细听。「有个孩子把海装进了箱子。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 4,
+        "proof": "挂着红绳的贝壳",
+        "action": "循声查探",
+        "map": "underdocks"
       },
       {
-        "title": "最后一次列阵",
-        "prompt": "同族小队拿我们的军旗当祭布。把「突破」放进牌组，去兽骨荒野把它夺回来。",
-        "end": "别洗掉上面的血。那面旗是我带回来的，旗上的每个人，是你带回来的。",
-        "xp": 16,
-        "card": "FlameBarrier:1",
-        "relic": "vajra:1",
+        "title": "逆流而上的红线 · 回声",
+        "prompt": "我得用蚌壳和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？水元素圣所有人围住了诺奴佩普。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
         "reward": {
-          "token": 2,
-          "ore": 10,
+          "energy": 3
+        },
+        "cost": {
+          "clam_shell": 1,
+          "essence": 3
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "接应诺奴佩普",
+        "prompt": "突破水元素圣所的封锁，替诺奴佩普守住回营的路。",
+        "end": "诺奴佩普在火边给你留了个位置。去吧，我想听听你们会怎样谈起「逆流而上的红线」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "jade_jiao",
+        "proof": "诺奴佩普的回信",
+        "ally": "捏奥",
+        "reveal": true,
+        "map": "underdocks",
+        "join": "诺奴佩普"
+      }
+    ],
+    "诺奴佩普": [
+      {
+        "title": "沉箱里的潮声",
+        "prompt": "有个孩子把海装进了箱子。海走了，箱子还在哭。",
+        "end": "真是挂着红绳的贝壳。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 3,
+        "proof": "挂着红绳的贝壳",
+        "action": "走近察看",
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞的准备",
+        "prompt": "新痕还很浅。给我些蚌壳，我想用潜捞的老办法试试。",
+        "end": "印记指向白骨礁庭。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "clam_shell": 2,
+          "energy": 3
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "箱底的住客",
+        "prompt": "孩子的名字刻在沉箱背面，墨汁遇水才显色。",
+        "end": "红绳拴着一封信。别把它晒干，水里才读得清。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 5,
+        "proof": "一封泡涨的信",
+        "action": "取回一封泡涨的信",
+        "map": "underdocks"
+      },
+      {
+        "title": "贝床之下",
+        "prompt": "那只老东西一翻身，多少人家的灯就灭了。把压在它身下的箱子挪出来。",
+        "end": "褪漆的沉箱……你还带着它。回去以后，我们把它放在挂着红绳的贝壳旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "horn_cleat:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "lagavulin_matriarch_boss",
+        "proof": "褪漆的沉箱",
+        "ally": "诺奴佩普",
+        "reveal": false,
+        "map": "underdocks"
+      },
+      {
+        "title": "沉箱里的潮声 · 余音",
+        "prompt": "还差一点蛟龙鳞。把它和那份遗证放在一起，陪我把「沉箱里的潮声」做完。",
+        "end": "把箱底朝上晾一夜。天亮后潮水会把遗漏的东西送到岸边。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
           "essence": 6
         },
-        "enemy": "kin_priest",
-        "card_req": "Breakthrough",
-        "proof": "旧军团战旗"
+        "cost": {
+          "jiao_scale": 2,
+          "ore": 4
+        },
+        "map": "underdocks"
+      }
+    ],
+    "寻·亡灵契约师": [
+      {
+        "title": "三个指节的敲击",
+        "prompt": "腐败荒原的回声里夹着一句话。去看看是谁留下了一截巨人的小指骨。",
+        "end": "我听见了亡灵契约师的声音。仔细听。「奥斯提一直敲我的肩。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 8,
+        "proof": "一截巨人的小指骨",
+        "action": "循声查探",
+        "map": "wastes"
+      },
+      {
+        "title": "三个指节的敲击 · 回声",
+        "prompt": "我得用腐朽骨头和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？巨人安息之所有人围住了亡灵契约师。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "rot_bone": 1,
+          "essence": 3
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "接应亡灵契约师",
+        "prompt": "突破巨人安息之所的封锁，替亡灵契约师守住回营的路。",
+        "end": "亡灵契约师在火边给你留了个位置。去吧，我想听听你们会怎样谈起「三个指节的敲击」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "giant_skull",
+        "proof": "亡灵契约师的回信",
+        "ally": "捏奥",
+        "reveal": false,
+        "map": "wastes",
+        "join": "亡灵契约师"
+      }
+    ],
+    "亡灵契约师": [
+      {
+        "title": "巨人未眠",
+        "prompt": "奥斯提一直敲我的肩。我以为他又想玩捉迷藏，直到地底有人敲了回来。",
+        "end": "真是一截巨人的小指骨。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "Bodyguard:0",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 16,
+        "proof": "一截巨人的小指骨",
+        "action": "走近察看",
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨的准备",
+        "prompt": "新痕还很浅。给我些腐朽骨头，我想用缝骨的老办法试试。",
+        "end": "印记指向幽魂渡口。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "rot_bone": 2,
+          "energy": 3
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "地底的答话",
+        "prompt": "奥斯提把指骨埋在泥里，等着另一只手来牵它。",
+        "end": "指骨敲了三下，渡口回了两声。奥斯提说他认识那个调子。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 12,
+        "proof": "一枚骨哨",
+        "action": "取回一枚骨哨",
+        "map": "wastes"
+      },
+      {
+        "title": "迟到的船客",
+        "prompt": "引魂的家伙要带走奥斯提的朋友。替我拦一会儿，他们连再见都没说完。",
+        "end": "巨人的遗音……你还带着它。回去以后，我们把它放在一截巨人的小指骨旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "red_skull:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "death_envoy",
+        "proof": "巨人的遗音",
+        "ally": "亡灵契约师",
+        "reveal": true,
+        "map": "wastes"
+      },
+      {
+        "title": "巨人未眠 · 余音",
+        "prompt": "还差一点幽魂精魄。把它和那份遗证放在一起，陪我把「巨人未眠」做完。",
+        "end": "他不想离开这里。他只是想把最后一句晚安传给老朋友。",
+        "xp": 14,
+        "card": "BlightStrike:1",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "ghost_soul": 2,
+          "ore": 4
+        },
+        "map": "wastes"
+      }
+    ],
+    "寻·瓦库": [
+      {
+        "title": "烛泪里的影子",
+        "prompt": "腐败荒原的回声里夹着一句话。去看看是谁留下了写着你名字的蜡片。",
+        "end": "我听见了瓦库的声音。仔细听。「灯影比你早到营地一步。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 15,
+        "proof": "写着你名字的蜡片",
+        "action": "循声查探",
+        "map": "wastes"
+      },
+      {
+        "title": "烛泪里的影子 · 回声",
+        "prompt": "我得用腐朽的提灯和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？暗元素圣所有人围住了瓦库。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "rot_lantern": 1,
+          "essence": 3
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "接应瓦库",
+        "prompt": "突破暗元素圣所的封锁，替瓦库守住回营的路。",
+        "end": "瓦库在火边给你留了个位置。去吧，我想听听你们会怎样谈起「烛泪里的影子」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "dusk_king",
+        "proof": "瓦库的回信",
+        "ally": "捏奥",
+        "reveal": true,
+        "map": "wastes",
+        "join": "瓦库"
+      }
+    ],
+    "瓦库": [
+      {
+        "title": "灯芯两端",
+        "prompt": "灯影比你早到营地一步。它用你的声音，求我别让你回来。",
+        "end": "真是写着你名字的蜡片。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 2,
+        "proof": "写着你名字的蜡片",
+        "action": "走近察看",
+        "map": "wastes"
+      },
+      {
+        "title": "引咒的准备",
+        "prompt": "新痕还很浅。给我些腐朽的提灯，我想用引咒的老办法试试。",
+        "end": "印记指向瘟疫修道院。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "rot_lantern": 2,
+          "energy": 3
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "背光而行",
+        "prompt": "把蜡片翻过来，你就知道影子为何害怕天亮。",
+        "end": "吹灭它，数到四。哪一端先亮，就往哪边走。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 4,
+        "proof": "一截反燃的灯芯",
+        "action": "取回一截反燃的灯芯",
+        "map": "wastes"
+      },
+      {
+        "title": "没有影子的人",
+        "prompt": "主教让影子在白日里游荡，夜里却跪在他脚边。今晚，我想换个人跪。",
+        "end": "主教脚下的烛泪……你还带着它。回去以后，我们把它放在写着你名字的蜡片旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "centennial_puzzle:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "plague_bishop",
+        "proof": "主教脚下的烛泪",
+        "ally": "瓦库",
+        "reveal": true,
+        "map": "wastes"
+      },
+      {
+        "title": "灯芯两端 · 余音",
+        "prompt": "还差一点冥币。把它和那份遗证放在一起，陪我把「灯芯两端」做完。",
+        "end": "那团影子肯跟着你走了。它要什么价钱，你自己听清楚。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "obol": 2,
+          "ore": 4
+        },
+        "map": "wastes"
+      }
+    ],
+    "寻·储君": [
+      {
+        "title": "失散的仪仗",
+        "prompt": "星界坟场的回声里夹着一句话。去看看是谁留下了一枚反戴的军牌。",
+        "end": "我听见了储君的声音。仔细听。「编队里少了一艘信使船。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 3,
+        "proof": "一枚反戴的军牌",
+        "action": "循声查探",
+        "map": "astral"
+      },
+      {
+        "title": "失散的仪仗 · 回声",
+        "prompt": "我得用先子星军牌和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？先子星古舰队覆没之地有人围住了储君。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "fleet_tag": 1,
+          "essence": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "接应储君",
+        "prompt": "突破先子星古舰队覆没之地的封锁，替储君守住回营的路。",
+        "end": "储君在火边给你留了个位置。去吧，我想听听你们会怎样谈起「失散的仪仗」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "broken_frigate",
+        "proof": "储君的回信",
+        "ally": "捏奥",
+        "reveal": false,
+        "map": "astral",
+        "join": "储君"
+      }
+    ],
+    "储君": [
+      {
+        "title": "迟到的阅兵",
+        "prompt": "编队里少了一艘信使船。传令兵说，那艘船早在我出生以前就失踪了。",
+        "end": "真是一枚反戴的军牌。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "AstralPulse:0",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 5,
+        "proof": "一枚反戴的军牌",
+        "action": "走近察看",
+        "map": "astral"
+      },
+      {
+        "title": "授勋的准备",
+        "prompt": "新痕还很浅。给我些先子星军牌，我想用授勋的老办法试试。",
+        "end": "印记指向眺望星海之桥。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "fleet_tag": 2,
+          "energy": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "无人接收的口令",
+        "prompt": "舰长的口令从来不用嘴说，它刻在军牌的背面。",
+        "end": "舰队还在等待解散的命令。帮我确认最后一艘船的呼号。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 8,
+        "proof": "残损的信标",
+        "action": "取回残损的信标",
+        "map": "astral"
+      },
+      {
+        "title": "解除宵禁",
+        "prompt": "那座灯塔把王令当成了敌袭。你负责熄灯，我负责记住他们的名字。",
+        "end": "归航记录……你还带着它。回去以后，我们把它放在一枚反戴的军牌旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "happy_flower:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "lighthouse",
+        "proof": "归航记录",
+        "ally": "储君",
+        "reveal": true,
+        "map": "astral"
+      },
+      {
+        "title": "迟到的阅兵 · 余音",
+        "prompt": "还差一点星尘碎片。把它和那份遗证放在一起，陪我把「迟到的阅兵」做完。",
+        "end": "舰桥已收到了他们的答复。今天，先子星所有舰船都可以解散了。",
+        "xp": 14,
+        "card": "CelestialMight:1",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "stardust": 2,
+          "ore": 4
+        },
+        "map": "astral"
+      }
+    ],
+    "寻·欧洛巴斯": [
+      {
+        "title": "星空也会眨眼",
+        "prompt": "星界坟场的回声里夹着一句话。去看看是谁留下了一枚睁开的星瞳。",
+        "end": "我听见了欧洛巴斯的声音。仔细听。「你看见了纸上的字。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 16,
+        "proof": "一枚睁开的星瞳",
+        "action": "循声查探",
+        "map": "astral"
+      },
+      {
+        "title": "星空也会眨眼 · 回声",
+        "prompt": "我得用星尘碎片和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？星神陨落处有人围住了欧洛巴斯。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "stardust": 1,
+          "essence": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "接应欧洛巴斯",
+        "prompt": "突破星神陨落处的封锁，替欧洛巴斯守住回营的路。",
+        "end": "欧洛巴斯在火边给你留了个位置。去吧，我想听听你们会怎样谈起「星空也会眨眼」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "star_saint",
+        "proof": "欧洛巴斯的回信",
+        "ally": "捏奥",
+        "reveal": true,
+        "map": "astral",
+        "join": "欧洛巴斯"
+      }
+    ],
+    "欧洛巴斯": [
+      {
+        "title": "凝望的背面",
+        "prompt": "你看见了纸上的字。我看见写字的那个人，还在犹豫最后一笔。",
+        "end": "真是一枚睁开的星瞳。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 12,
+        "proof": "一枚睁开的星瞳",
+        "action": "走近察看",
+        "map": "astral"
+      },
+      {
+        "title": "铭牌的准备",
+        "prompt": "新痕还很浅。给我些星尘碎片，我想用铭牌的老办法试试。",
+        "end": "印记指向陨星平原。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "stardust": 2,
+          "energy": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "笔尖上的星海",
+        "prompt": "纸的另一面也有一只眼睛，别让它看见你的手。",
+        "end": "把纸举到星光下，背面的字是给没出生的人读的。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 15,
+        "proof": "透光的纸页",
+        "action": "取回透光的纸页",
+        "map": "astral"
+      },
+      {
+        "title": "被吃掉的句号",
+        "prompt": "它吞下了最后一颗星，也吞下了写完这封信的那一晚。让它把那一晚还给我。",
+        "end": "发亮的句点……你还带着它。回去以后，我们把它放在一枚睁开的星瞳旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "gorget:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "star_eater",
+        "proof": "发亮的句点",
+        "ally": "欧洛巴斯",
+        "reveal": false,
+        "map": "astral"
+      },
+      {
+        "title": "凝望的背面 · 余音",
+        "prompt": "还差一点星铁。把它和那份遗证放在一起，陪我把「凝望的背面」做完。",
+        "end": "最后一笔给你留下了。下次看见空白的地方，就写下你自己的名字。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "star_iron": 2,
+          "ore": 4
+        },
+        "map": "astral"
+      }
+    ],
+    "寻·愚者": [
+      {
+        "title": "返场的笑声",
+        "prompt": "巢穴的回声里夹着一句话。去看看是谁留下了一截断掉的琴弦。",
+        "end": "我听见了愚者的声音。仔细听。「最后一声掌声来自地底。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 2,
+        "proof": "一截断掉的琴弦",
+        "action": "循声查探",
+        "map": "hive"
+      },
+      {
+        "title": "返场的笑声 · 回声",
+        "prompt": "我得用振翅薄膜和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？蛙鸣暗潭有人围住了愚者。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "wingfilm": 1,
+          "essence": 3
+        },
+        "map": "hive"
+      },
+      {
+        "title": "接应愚者",
+        "prompt": "突破蛙鸣暗潭的封锁，替愚者守住回营的路。",
+        "end": "愚者在火边给你留了个位置。去吧，我想听听你们会怎样谈起「返场的笑声」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "toad_nest",
+        "proof": "愚者的回信",
+        "ally": "捏奥",
+        "reveal": true,
+        "map": "hive",
+        "join": "愚者"
+      }
+    ],
+    "愚者": [
+      {
+        "title": "无人鼓掌",
+        "prompt": "最后一声掌声来自地底。我要找到那位听众，哪怕它有八百条腿。",
+        "end": "真是一截断掉的琴弦。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "ArrowStab:0",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 4,
+        "proof": "一截断掉的琴弦",
+        "action": "走近察看",
+        "map": "hive"
+      },
+      {
+        "title": "调弦的准备",
+        "prompt": "新痕还很浅。给我些振翅薄膜，我想用调弦的老办法试试。",
+        "end": "印记指向虫蚀书库。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "wingfilm": 2,
+          "energy": 3
+        },
+        "map": "hive"
+      },
+      {
+        "title": "第二排正中间",
+        "prompt": "用这截琴弦绷住门闩，试试谁会跟着它哼歌。",
+        "end": "票根上没有座号，只有两排细牙印。我的听众来得可真早。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 3,
+        "proof": "一张旧戏票",
+        "action": "取回一张旧戏票",
+        "map": "hive"
+      },
+      {
+        "title": "谢幕之前",
+        "prompt": "书里夹着我最后一个笑话。有人在结尾画了张哭脸。快，替我把书合上！",
+        "end": "皱巴巴的笑脸……你还带着它。回去以后，我们把它放在一截断掉的琴弦旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "snecko_skull:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "codex",
+        "proof": "皱巴巴的笑脸",
+        "ally": "愚者",
+        "reveal": true,
+        "map": "hive"
+      },
+      {
+        "title": "无人鼓掌 · 余音",
+        "prompt": "还差一点虫丝。把它和那份遗证放在一起，陪我把「无人鼓掌」做完。",
+        "end": "观众都睡着了。接下来的这一首，单独唱给你听。",
+        "xp": 14,
+        "card": "BowSmack:1",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "silk": 2,
+          "ore": 4
+        },
+        "map": "hive"
+      }
+    ],
+    "寻·坦克斯": [
+      {
+        "title": "远方的脚步",
+        "prompt": "巢穴的回声里夹着一句话。去看看是谁留下了一截打着结的鞭梢。",
+        "end": "我听见了坦克斯的声音。仔细听。「你听过六百只脚一起踏错一步吗？我在找第一个踏错的家伙。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 5,
+        "proof": "一截打着结的鞭梢",
+        "action": "循声查探",
+        "map": "hive"
+      },
+      {
+        "title": "远方的脚步 · 回声",
+        "prompt": "我得用咬合齿轮和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？千足陷坑有人围住了坦克斯。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "bite_gear": 1,
+          "essence": 3
+        },
+        "map": "hive"
+      },
+      {
+        "title": "接应坦克斯",
+        "prompt": "突破千足陷坑的封锁，替坦克斯守住回营的路。",
+        "end": "坦克斯在火边给你留了个位置。去吧，我想听听你们会怎样谈起「远方的脚步」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "milli",
+        "proof": "坦克斯的回信",
+        "ally": "捏奥",
+        "reveal": true,
+        "map": "hive",
+        "join": "坦克斯"
+      }
+    ],
+    "坦克斯": [
+      {
+        "title": "百足军演",
+        "prompt": "你听过六百只脚一起踏错一步吗？我在找第一个踏错的家伙。",
+        "end": "真是一截打着结的鞭梢。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 8,
+        "proof": "一截打着结的鞭梢",
+        "action": "走近察看",
+        "map": "hive"
+      },
+      {
+        "title": "操练的准备",
+        "prompt": "新痕还很浅。给我些咬合齿轮，我想用操练的老办法试试。",
+        "end": "印记指向琥珀王庭。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "bite_gear": 2,
+          "energy": 3
+        },
+        "map": "hive"
+      },
+      {
+        "title": "第六百零一步",
+        "prompt": "找到第一个乱掉的足印，再找它旁边最小的那个。",
+        "end": "脚印忽然变深了。别急着说它偷懒，看清楚它还背着什么。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 16,
+        "proof": "两行交叠的脚印",
+        "action": "取回两行交叠的脚印",
+        "map": "hive"
+      },
+      {
+        "title": "并肩的甲壳",
+        "prompt": "那对钳子从不分开。只要拆开一次，陷坑里的伤兵就有时间撤下来。",
+        "end": "磨平的钳尖……你还带着它。回去以后，我们把它放在一截打着结的鞭梢旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "big_hat:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "crab_duo",
+        "proof": "磨平的钳尖",
+        "ally": "坦克斯",
+        "reveal": true,
+        "map": "hive"
+      },
+      {
+        "title": "百足军演 · 余音",
+        "prompt": "还差一点巢蜜。把它和那份遗证放在一起，陪我把「百足军演」做完。",
+        "end": "它先停下，是为了让身后的伤兵跟上。明天让它来领队。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "hive_honey": 2,
+          "ore": 4
+        },
+        "map": "hive"
+      }
+    ],
+    "寻·特兹卡塔拉": [
+      {
+        "title": "多盛一碗",
+        "prompt": "灼热沙漠的回声里夹着一句话。去看看是谁留下了一只还温热的陶碗。",
+        "end": "我听见了特兹卡塔拉的声音。仔细听。「碗底有两道刻痕。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 12,
+        "proof": "一只还温热的陶碗",
+        "action": "循声查探",
+        "map": "dune"
+      },
+      {
+        "title": "多盛一碗 · 回声",
+        "prompt": "我得用储水囊和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？绿洲有人围住了特兹卡塔拉。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "water_pouch": 1,
+          "essence": 3
+        },
+        "map": "dune"
+      },
+      {
+        "title": "接应特兹卡塔拉",
+        "prompt": "突破绿洲的封锁，替特兹卡塔拉守住回营的路。",
+        "end": "特兹卡塔拉在火边给你留了个位置。去吧，我想听听你们会怎样谈起「多盛一碗」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "mirage_blade",
+        "proof": "特兹卡塔拉的回信",
+        "ally": "捏奥",
+        "reveal": true,
+        "map": "dune",
+        "join": "特兹卡塔拉"
+      }
+    ],
+    "特兹卡塔拉": [
+      {
+        "title": "余温的分量",
+        "prompt": "碗底有两道刻痕。这家人每顿饭都会给过路人多添一勺。",
+        "end": "真是一只还温热的陶碗。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 15,
+        "proof": "一只还温热的陶碗",
+        "action": "走近察看",
+        "map": "dune"
+      },
+      {
+        "title": "试味的准备",
+        "prompt": "新痕还很浅。给我些储水囊，我想用试味的老办法试试。",
+        "end": "印记指向火元素圣所。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "water_pouch": 2,
+          "energy": 3
+        },
+        "map": "dune"
+      },
+      {
+        "title": "碗边的刻痕",
+        "prompt": "沿着碗沿的缺口向外走，走到炊烟升起的地方。",
+        "end": "这里写着两人份，可我闻到了三种味道。一定还有客人没走。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 2,
+        "proof": "半张菜谱",
+        "action": "取回半张菜谱",
+        "map": "dune"
+      },
+      {
+        "title": "借一粒火",
+        "prompt": "锅底冷了。那位火王不肯借火，你就把锅端到它面前去。",
+        "end": "不灭的炉炭……你还带着它。回去以后，我们把它放在一只还温热的陶碗旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "pocketwatch:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "flame_king",
+        "proof": "不灭的炉炭",
+        "ally": "特兹卡塔拉",
+        "reveal": true,
+        "map": "dune"
+      },
+      {
+        "title": "余温的分量 · 余音",
+        "prompt": "还差一点灼羽。把它和那份遗证放在一起，陪我把「余温的分量」做完。",
+        "end": "你看，空碗又回到我这里了。这回，轮到我们给别人留饭。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "ember_plume": 2,
+          "ore": 4
+        },
+        "map": "dune"
+      }
+    ],
+    "寻·佩尔": [
+      {
+        "title": "镜面上的花粉",
+        "prompt": "灼热沙漠的回声里夹着一句话。去看看是谁留下了一瓣透明的花。",
+        "end": "我听见了佩尔的声音。仔细听。「我的花把自己的影子当成了根。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 4,
+        "proof": "一瓣透明的花",
+        "action": "循声查探",
+        "map": "dune"
+      },
+      {
+        "title": "镜面上的花粉 · 回声",
+        "prompt": "我得用琉璃碎片和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？琉璃沙原有人围住了佩尔。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "glass_chip": 1,
+          "essence": 3
+        },
+        "map": "dune"
+      },
+      {
+        "title": "接应佩尔",
+        "prompt": "突破琉璃沙原的封锁，替佩尔守住回营的路。",
+        "end": "佩尔在火边给你留了个位置。去吧，我想听听你们会怎样谈起「镜面上的花粉」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "crystal_mantis",
+        "proof": "佩尔的回信",
+        "ally": "捏奥",
+        "reveal": false,
+        "map": "dune",
+        "join": "佩尔"
+      }
+    ],
+    "佩尔": [
+      {
+        "title": "碎镜开花",
+        "prompt": "我的花把自己的影子当成了根。只要镜子还在，它就永远走不出来。",
+        "end": "真是一瓣透明的花。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 3,
+        "proof": "一瓣透明的花",
+        "action": "走近察看",
+        "map": "dune"
+      },
+      {
+        "title": "浸染的准备",
+        "prompt": "新痕还很浅。给我些琉璃碎片，我想用浸染的老办法试试。",
+        "end": "印记指向千面石窟。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "glass_chip": 2,
+          "energy": 3
+        },
+        "map": "dune"
+      },
+      {
+        "title": "错开的倒影",
+        "prompt": "把镜子扣在沙地上，等影子自己钻出来。",
+        "end": "数数花瓣。多出来的那片会在你转身时跟着你。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 5,
+        "proof": "背面开花的镜子",
+        "action": "取回背面开花的镜子",
+        "map": "dune"
+      },
+      {
+        "title": "无面花匠",
+        "prompt": "石像一张张换脸，想替我的花挑一个主人。花自己会挑。替我砸碎那张脸。",
+        "end": "石面上的花籽……你还带着它。回去以后，我们把它放在一瓣透明的花旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "art_of_war:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "mask_idol",
+        "proof": "石面上的花籽",
+        "ally": "佩尔",
+        "reveal": false,
+        "map": "dune"
+      },
+      {
+        "title": "碎镜开花 · 余音",
+        "prompt": "还差一点空白石面。把它和那份遗证放在一起，陪我把「碎镜开花」做完。",
+        "end": "把花瓣按在遗物上。等裂缝也开出花来，它就记得你了。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "blank_face": 2,
+          "ore": 4
+        },
+        "map": "dune"
+      }
+    ],
+    "寻·故障机器人": [
+      {
+        "title": "第零号呼救",
+        "prompt": "构装体工厂的回声里夹着一句话。去看看是谁留下了一枚没有编号的线圈。",
+        "end": "我听见了故障机器人的声音。仔细听。「检测到一条来自报废清单的求救信号。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 8,
+        "proof": "一枚没有编号的线圈",
+        "action": "循声查探",
+        "map": "factory"
+      },
+      {
+        "title": "第零号呼救 · 回声",
+        "prompt": "我得用蓄电球和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？雷元素圣所有人围住了故障机器人。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "battery": 1,
+          "essence": 3
+        },
+        "map": "factory"
+      },
+      {
+        "title": "接应故障机器人",
+        "prompt": "突破雷元素圣所的封锁，替故障机器人守住回营的路。",
+        "end": "故障机器人在火边给你留了个位置。去吧，我想听听你们会怎样谈起「第零号呼救」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "rod_forge",
+        "proof": "故障机器人的回信",
+        "ally": "捏奥",
+        "reveal": false,
+        "map": "factory",
+        "join": "故障机器人"
+      }
+    ],
+    "故障机器人": [
+      {
+        "title": "第零次启动",
+        "prompt": "检测到一条来自报废清单的求救信号。信号发送者……是我。",
+        "end": "真是一枚没有编号的线圈。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "BallLightning:0",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 16,
+        "proof": "一枚没有编号的线圈",
+        "action": "走近察看",
+        "map": "factory"
+      },
+      {
+        "title": "校准的准备",
+        "prompt": "新痕还很浅。给我些蓄电球，我想用校准的老办法试试。",
+        "end": "印记指向构造体组装区。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "battery": 2,
+          "energy": 3
+        },
+        "map": "factory"
+      },
+      {
+        "title": "回程时间为负",
+        "prompt": "记录信号的回程时间。若为负值，请立刻切断电源。",
+        "end": "记录时刻早于制造日期。错误无法复现。申请保留原始数据。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 12,
+        "proof": "反向计时器",
+        "action": "取回反向计时器",
+        "map": "factory"
+      },
+      {
+        "title": "拒绝回收",
+        "prompt": "母机已下达格式化指令。请破坏回收单元。我会试着说服自己别服从它。",
+        "end": "未清除的记忆……你还带着它。回去以后，我们把它放在一枚没有编号的线圈旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "intimidating_helmet:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "mother_seven",
+        "proof": "未清除的记忆",
+        "ally": "故障机器人",
+        "reveal": true,
+        "map": "factory"
+      },
+      {
+        "title": "第零次启动 · 余音",
+        "prompt": "还差一点放电线圈。把它和那份遗证放在一起，陪我把「第零次启动」做完。",
+        "end": "自检完成。保留本次故障。它让我记得是谁把我带了出来。",
+        "xp": 14,
+        "card": "ChargeBattery:1",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "coil": 2,
+          "ore": 4
+        },
+        "map": "factory"
+      }
+    ],
+    "寻·观者": [
+      {
+        "title": "迟了一拍的钟声",
+        "prompt": "先古遗迹的回声里夹着一句话。去看看是谁留下了一只没有舌的铃。",
+        "end": "我听见了观者的声音。仔细听。「我闭眼时总能听见第四声钟。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 15,
+        "proof": "一只没有舌的铃",
+        "action": "循声查探",
+        "map": "ruins"
+      },
+      {
+        "title": "迟了一拍的钟声 · 回声",
+        "prompt": "我得用褪字的记录和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？失落回廊有人围住了观者。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "archive": 1,
+          "essence": 3
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "接应观者",
+        "prompt": "突破失落回廊的封锁，替观者守住回营的路。",
+        "end": "观者在火边给你留了个位置。去吧，我想听听你们会怎样谈起「迟了一拍的钟声」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "stele",
+        "proof": "观者的回信",
+        "ally": "捏奥",
+        "reveal": false,
+        "map": "ruins",
+        "join": "观者"
+      }
+    ],
+    "观者": [
+      {
+        "title": "合眼的钟",
+        "prompt": "我闭眼时总能听见第四声钟。你走过那座桥时，可曾听见自己的脚步？",
+        "end": "真是一只没有舌的铃。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "WatcherBowlingBash:0",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 2,
+        "proof": "一只没有舌的铃",
+        "action": "走近察看",
+        "map": "ruins"
+      },
+      {
+        "title": "听钟的准备",
+        "prompt": "新痕还很浅。给我些褪字的记录，我想用听钟的老办法试试。",
+        "end": "印记指向万卷法庭。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "archive": 2,
+          "energy": 3
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "桥下的第四声",
+        "prompt": "先让铃舌碰到地面，再让它贴近你自己的耳朵。",
+        "end": "垂下手，让它碰到风。最后那一声得用掌心去听。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 4,
+        "proof": "无声的钟舌",
+        "action": "取回无声的钟舌",
+        "map": "ruins"
+      },
+      {
+        "title": "众口一词",
+        "prompt": "法庭替每一个人说出了判词，却没有人听过自己的声音。让他们安静片刻。",
+        "end": "空白的判词……你还带着它。回去以后，我们把它放在一只没有舌的铃旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "lantern:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "trial_court",
+        "proof": "空白的判词",
+        "ally": "观者",
+        "reveal": true,
+        "map": "ruins"
+      },
+      {
+        "title": "合眼的钟 · 余音",
+        "prompt": "还差一点法官羽笔。把它和那份遗证放在一起，陪我把「合眼的钟」做完。",
+        "end": "第四声是我自己的心跳。请在此稍坐，不必再追它了。",
+        "xp": 14,
+        "card": "WatcherConsecrate:1",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "quill": 2,
+          "ore": 4
+        },
+        "map": "ruins"
+      }
+    ],
+    "寻·铁匠·烬锤": [
+      {
+        "title": "星火不灭",
+        "prompt": "星界坟场的回声里夹着一句话。去看看是谁留下了一柄断掉的锤头。",
+        "end": "我听见了烬锤的声音。仔细听。「那炉子熄了许多年，昨晚却又吐出来一颗铁星。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 3,
+        "proof": "一柄断掉的锤头",
+        "action": "循声查探",
+        "map": "astral"
+      },
+      {
+        "title": "星火不灭 · 回声",
+        "prompt": "我得用星铁和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？星辰熔炉有人围住了烬锤。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "star_iron": 1,
+          "essence": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "接应烬锤",
+        "prompt": "突破星辰熔炉的封锁，替烬锤守住回营的路。",
+        "end": "烬锤在火边给你留了个位置。去吧，我想听听你们会怎样谈起「星火不灭」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "star_smith",
+        "proof": "烬锤的回信",
+        "ally": "捏奥",
+        "reveal": false,
+        "map": "astral",
+        "join": "铁匠·烬锤"
+      }
+    ],
+    "铁匠·烬锤": [
+      {
+        "title": "熔炉里的星光",
+        "prompt": "那炉子熄了许多年，昨晚却又吐出来一颗铁星。有人还在往里添柴。",
+        "end": "真是一柄断掉的锤头。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 5,
+        "proof": "一柄断掉的锤头",
+        "action": "走近察看",
+        "map": "astral"
+      },
+      {
+        "title": "淬火的准备",
+        "prompt": "新痕还很浅。给我些星铁，我想用淬火的老办法试试。",
+        "end": "印记指向光元素圣所。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "star_iron": 2,
+          "energy": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "第一次落锤",
+        "prompt": "没有火的炉子也能打铁，摸一摸石头上的锤痕。",
+        "end": "看这个浅坑，落锤前还犹豫了一下。我教过他，第二锤要补在同一个位置。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 8,
+        "proof": "学徒的试铁",
+        "action": "取回学徒的试铁",
+        "map": "astral"
+      },
+      {
+        "title": "炉中人",
+        "prompt": "光把炉边的人影困住了。打断它发光的那一刻，看清是谁在挥锤。",
+        "end": "刻着小字的锤模……你还带着它。回去以后，我们把它放在一柄断掉的锤头旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "radiant_pearl:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "awakened_spirit",
+        "proof": "刻着小字的锤模",
+        "ally": "铁匠·烬锤",
+        "reveal": true,
+        "map": "astral"
+      },
+      {
+        "title": "熔炉里的星光 · 余音",
+        "prompt": "还差一点构造体零件。把它和那份遗证放在一起，陪我把「熔炉里的星光」做完。",
+        "end": "你看这锤印，我徒弟打的。留着吧，往后每一把刀上都刻他的印。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "parts": 2,
+          "ore": 4
+        },
+        "map": "astral"
+      }
+    ],
+    "寻·药师·芦苇": [
+      {
+        "title": "泉底的处方",
+        "prompt": "先古遗迹的回声里夹着一句话。去看看是谁留下了一张泡烂的药方。",
+        "end": "我听见了芦苇的声音。仔细听。「有个病人每晚都把药倒进泉里。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 16,
+        "proof": "一张泡烂的药方",
+        "action": "循声查探",
+        "map": "ruins"
+      },
+      {
+        "title": "泉底的处方 · 回声",
+        "prompt": "我得用破裂的药瓶和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？炼金学院遗址有人围住了芦苇。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "cracked": 1,
+          "essence": 3
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "接应芦苇",
+        "prompt": "突破炼金学院遗址的封锁，替芦苇守住回营的路。",
+        "end": "芦苇在火边给你留了个位置。去吧，我想听听你们会怎样谈起「泉底的处方」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "balance",
+        "proof": "芦苇的回信",
+        "ally": "捏奥",
+        "reveal": false,
+        "map": "ruins",
+        "join": "药师·芦苇"
+      }
+    ],
+    "药师·芦苇": [
+      {
+        "title": "最后一剂",
+        "prompt": "有个病人每晚都把药倒进泉里。他说泉水比他病得重。",
+        "end": "真是一张泡烂的药方。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 12,
+        "proof": "一张泡烂的药方",
+        "action": "走近察看",
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏的准备",
+        "prompt": "新痕还很浅。给我些破裂的药瓶，我想用蒸馏的老办法试试。",
+        "end": "印记指向鲸歌泉眼。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "cracked": 2,
+          "energy": 3
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "方子背面",
+        "prompt": "把方子翻过来，病人的名字写在背面。",
+        "end": "病签上的字被水泡开了。别擦，照着月亮看。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 15,
+        "proof": "一张病签",
+        "action": "取回一张病签",
+        "map": "ruins"
+      },
+      {
+        "title": "听诊",
+        "prompt": "泉水里有两种心跳，太快的那一个要把另一个吞下去。替我分开它们。",
+        "end": "清亮的泉样……你还带着它。回去以后，我们把它放在一张泡烂的药方旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "stone_calendar:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "whale_echo",
+        "proof": "清亮的泉样",
+        "ally": "药师·芦苇",
+        "reveal": true,
+        "map": "ruins"
+      },
+      {
+        "title": "最后一剂 · 余音",
+        "prompt": "还差一点炼金粉末。把它和那份遗证放在一起，陪我把「最后一剂」做完。",
+        "end": "泉眼又唱起来了。下一锅药，咱们一起熬。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "powder": 2,
+          "ore": 4
+        },
+        "map": "ruins"
+      }
+    ],
+    "寻·巡林人·萨因": [
+      {
+        "title": "反向的路标",
+        "prompt": "密林的回声里夹着一句话。去看看是谁留下了一支折断的路标。",
+        "end": "我听见了萨因的声音。仔细听。「我刻的箭头全被人掉了个方向。」",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 2,
+        "proof": "一支折断的路标",
+        "action": "循声查探",
+        "map": "overgrowth"
+      },
+      {
+        "title": "反向的路标 · 回声",
+        "prompt": "我得用藤条和精华让这段记忆浮出水面。别搅动水。",
+        "end": "看清了吗？风元素圣所有人围住了萨因。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "vine": 1,
+          "essence": 3
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "接应萨因",
+        "prompt": "突破风元素圣所的封锁，替萨因守住回营的路。",
+        "end": "萨因在火边给你留了个位置。去吧，我想听听你们会怎样谈起「反向的路标」。",
+        "xp": 17,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "enemy": "cyclone_engine",
+        "proof": "萨因的回信",
+        "ally": "捏奥",
+        "reveal": false,
+        "map": "overgrowth",
+        "join": "巡林人·萨因"
+      }
+    ],
+    "巡林人·萨因": [
+      {
+        "title": "林间暗号",
+        "prompt": "我刻的箭头全被人掉了个方向。有人在把迷路的孩子往林子深处引。",
+        "end": "真是一支折断的路标。你看，边上还留着一道新痕。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 2
+        },
+        "site": 4,
+        "proof": "一支折断的路标",
+        "action": "走近察看",
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路的准备",
+        "prompt": "新痕还很浅。给我些藤条，我想用巡路的老办法试试。",
+        "end": "印记指向毒瘴灌木林。还有第二道，比第一道更深。",
+        "xp": 11,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "energy": 3
+        },
+        "cost": {
+          "vine": 2,
+          "energy": 3
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "朝向营地的刻痕",
+        "prompt": "顺着第二道刀口往回走，小家伙在树下藏了记号。",
+        "end": "孩子够不到树梢。跪下来，找膝盖那么高的记号。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 4
+        },
+        "site": 3,
+        "proof": "染血的小刀",
+        "action": "取回染血的小刀",
+        "map": "overgrowth"
+      },
+      {
+        "title": "王蝎的巢口",
+        "prompt": "我在巢口找到一双小鞋。别踩进沙坑，把王蝎从洞里引出来。",
+        "end": "孩子的木哨……你还带着它。回去以后，我们把它放在一支折断的路标旁边。",
+        "xp": 19,
+        "card": "",
+        "relic": "vajra:1",
+        "reward": {
+          "energy": 5
+        },
+        "card_req": "WanderStrike",
+        "enemy": "scorpion_regent",
+        "proof": "孩子的木哨",
+        "ally": "巡林人·萨因",
+        "reveal": true,
+        "map": "overgrowth"
+      },
+      {
+        "title": "林间暗号 · 余音",
+        "prompt": "还差一点风元素核。把它和那份遗证放在一起，陪我把「林间暗号」做完。",
+        "end": "现在每个岔口都有两道刻痕。一道指向营地，一道指向能避雨的大树。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {
+          "essence": 6
+        },
+        "cost": {
+          "wind": 2,
+          "ore": 4
+        },
+        "map": "overgrowth"
       }
     ]
   },
+  "meta": {
+    "捏奥": {
+      "owner": "捏奥",
+      "label": "追寻静默猎手",
+      "requires": "铁甲战士",
+      "join": "静默猎手",
+      "early": false
+    },
+    "铁甲战士": {
+      "owner": "铁甲战士",
+      "label": "灰烬军旗",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "静默猎手": {
+      "owner": "静默猎手",
+      "label": "逆潮的猎人",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·达弗": {
+      "owner": "捏奥",
+      "label": "寻访达弗",
+      "requires": "铁甲战士",
+      "join": "达弗",
+      "early": false
+    },
+    "达弗": {
+      "owner": "达弗",
+      "label": "行商的盲点",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·诺奴佩普": {
+      "owner": "捏奥",
+      "label": "寻访诺奴佩普",
+      "requires": "静默猎手",
+      "join": "诺奴佩普",
+      "early": false
+    },
+    "诺奴佩普": {
+      "owner": "诺奴佩普",
+      "label": "沉箱里的潮声",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·亡灵契约师": {
+      "owner": "捏奥",
+      "label": "寻访亡灵契约师",
+      "requires": "静默猎手",
+      "join": "亡灵契约师",
+      "early": false
+    },
+    "亡灵契约师": {
+      "owner": "亡灵契约师",
+      "label": "巨人未眠",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·瓦库": {
+      "owner": "捏奥",
+      "label": "寻访瓦库",
+      "requires": "亡灵契约师",
+      "join": "瓦库",
+      "early": false
+    },
+    "瓦库": {
+      "owner": "瓦库",
+      "label": "灯芯两端",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·储君": {
+      "owner": "捏奥",
+      "label": "寻访储君",
+      "requires": "静默猎手",
+      "join": "储君",
+      "early": false
+    },
+    "储君": {
+      "owner": "储君",
+      "label": "迟到的阅兵",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·欧洛巴斯": {
+      "owner": "捏奥",
+      "label": "寻访欧洛巴斯",
+      "requires": "储君",
+      "join": "欧洛巴斯",
+      "early": false
+    },
+    "欧洛巴斯": {
+      "owner": "欧洛巴斯",
+      "label": "凝望的背面",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·愚者": {
+      "owner": "捏奥",
+      "label": "寻访愚者",
+      "requires": "亡灵契约师",
+      "join": "愚者",
+      "early": false
+    },
+    "愚者": {
+      "owner": "愚者",
+      "label": "无人鼓掌",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·坦克斯": {
+      "owner": "捏奥",
+      "label": "寻访坦克斯",
+      "requires": "愚者",
+      "join": "坦克斯",
+      "early": false
+    },
+    "坦克斯": {
+      "owner": "坦克斯",
+      "label": "百足军演",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·特兹卡塔拉": {
+      "owner": "捏奥",
+      "label": "寻访特兹卡塔拉",
+      "requires": "愚者",
+      "join": "特兹卡塔拉",
+      "early": false
+    },
+    "特兹卡塔拉": {
+      "owner": "特兹卡塔拉",
+      "label": "余温的分量",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·佩尔": {
+      "owner": "捏奥",
+      "label": "寻访佩尔",
+      "requires": "储君",
+      "join": "佩尔",
+      "early": false
+    },
+    "佩尔": {
+      "owner": "佩尔",
+      "label": "碎镜开花",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·故障机器人": {
+      "owner": "捏奥",
+      "label": "寻访故障机器人",
+      "requires": "储君",
+      "join": "故障机器人",
+      "early": false
+    },
+    "故障机器人": {
+      "owner": "故障机器人",
+      "label": "第零次启动",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·观者": {
+      "owner": "捏奥",
+      "label": "寻访观者",
+      "requires": "故障机器人",
+      "join": "观者",
+      "early": false
+    },
+    "观者": {
+      "owner": "观者",
+      "label": "合眼的钟",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·铁匠·烬锤": {
+      "owner": "捏奥",
+      "label": "寻访烬锤",
+      "requires": "",
+      "join": "铁匠·烬锤",
+      "early": true
+    },
+    "铁匠·烬锤": {
+      "owner": "铁匠·烬锤",
+      "label": "熔炉里的星光",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·药师·芦苇": {
+      "owner": "捏奥",
+      "label": "寻访芦苇",
+      "requires": "",
+      "join": "药师·芦苇",
+      "early": true
+    },
+    "药师·芦苇": {
+      "owner": "药师·芦苇",
+      "label": "最后一剂",
+      "requires": "",
+      "join": "",
+      "early": false
+    },
+    "寻·巡林人·萨因": {
+      "owner": "捏奥",
+      "label": "寻访萨因",
+      "requires": "",
+      "join": "巡林人·萨因",
+      "early": true
+    },
+    "巡林人·萨因": {
+      "owner": "巡林人·萨因",
+      "label": "林间暗号",
+      "requires": "",
+      "join": "",
+      "early": false
+    }
+  },
   "jobs": {
+    "静默猎手": [
+      {
+        "title": "淬针 · 旧工具",
+        "prompt": "我的淬针家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次淬针用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 夜课",
+        "prompt": "今晚想再练一轮淬针。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把淬针的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 封存",
+        "prompt": "上次从断瀑船闸带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和海草放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 样本",
+        "prompt": "下次经过断瀑船闸，能留一份海草给我做比对吗？",
+        "end": "确实出自同一个地方。这份海草的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "kelp": 1
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 补缺",
+        "prompt": "放在架子上的活雾凝露少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道活雾凝露下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "fog_dew": 2
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 换班",
+        "prompt": "我答应替雾葬船坞的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，静默猎手天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 试手",
+        "prompt": "我想看看海草沾上精华以后，能不能用来淬针。",
+        "end": "第一次没成。下次我会少放一点海草。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "kelp": 2,
+          "essence": 3
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 两地来信",
+        "prompt": "有人问海草和活雾凝露能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。海草放左边，活雾凝露放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "kelp": 1,
+          "fog_dew": 1
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 路费",
+        "prompt": "一支商队愿意捎我去雾葬船坞。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手淬针。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 留档",
+        "prompt": "我想给后来学淬针的人留一份标本。挑两块好的活雾凝露，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份活雾凝露挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "fog_dew": 2,
+          "herb": 4
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 补给",
+        "prompt": "前往断瀑船闸的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到海草。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "淬针 · 临行",
+        "prompt": "下次练习淬针要在野外过夜。给我备三份海草吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份海草我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "kelp": 3
+        },
+        "map": "underdocks"
+      }
+    ],
+    "达弗": [
+      {
+        "title": "磨镜 · 旧工具",
+        "prompt": "我的磨镜家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次磨镜用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 夜课",
+        "prompt": "今晚想再练一轮磨镜。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把磨镜的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 封存",
+        "prompt": "上次从精灵之森带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和树枝放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 样本",
+        "prompt": "下次经过精灵之森，能留一份树枝给我做比对吗？",
+        "end": "确实出自同一个地方。这份树枝的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "branch": 1
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 补缺",
+        "prompt": "放在架子上的藤条少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道藤条下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "vine": 2
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 换班",
+        "prompt": "我答应替蔓生林地的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，达弗天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 试手",
+        "prompt": "我想看看树枝沾上精华以后，能不能用来磨镜。",
+        "end": "第一次没成。下次我会少放一点树枝。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "branch": 2,
+          "essence": 3
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 两地来信",
+        "prompt": "有人问树枝和藤条能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。树枝放左边，藤条放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "branch": 1,
+          "vine": 1
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 路费",
+        "prompt": "一支商队愿意捎我去蔓生林地。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手磨镜。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 留档",
+        "prompt": "我想给后来学磨镜的人留一份标本。挑两块好的藤条，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份藤条挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "vine": 2,
+          "herb": 4
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 补给",
+        "prompt": "前往精灵之森的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到树枝。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "磨镜 · 临行",
+        "prompt": "下次练习磨镜要在野外过夜。给我备三份树枝吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份树枝我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "branch": 3
+        },
+        "map": "overgrowth"
+      }
+    ],
+    "诺奴佩普": [
+      {
+        "title": "潜捞 · 旧工具",
+        "prompt": "我的潜捞家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次潜捞用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 夜课",
+        "prompt": "今晚想再练一轮潜捞。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把潜捞的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 封存",
+        "prompt": "上次从水元素圣所带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和蚌壳放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 样本",
+        "prompt": "下次经过水元素圣所，能留一份蚌壳给我做比对吗？",
+        "end": "确实出自同一个地方。这份蚌壳的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "clam_shell": 1
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 补缺",
+        "prompt": "放在架子上的蛟龙鳞少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道蛟龙鳞下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "jiao_scale": 2
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 换班",
+        "prompt": "我答应替白骨礁庭的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，诺奴佩普天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 试手",
+        "prompt": "我想看看蚌壳沾上精华以后，能不能用来潜捞。",
+        "end": "第一次没成。下次我会少放一点蚌壳。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "clam_shell": 2,
+          "essence": 3
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 两地来信",
+        "prompt": "有人问蚌壳和蛟龙鳞能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。蚌壳放左边，蛟龙鳞放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "clam_shell": 1,
+          "jiao_scale": 1
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 路费",
+        "prompt": "一支商队愿意捎我去白骨礁庭。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手潜捞。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 留档",
+        "prompt": "我想给后来学潜捞的人留一份标本。挑两块好的蛟龙鳞，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份蛟龙鳞挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "jiao_scale": 2,
+          "herb": 4
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 补给",
+        "prompt": "前往水元素圣所的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到蚌壳。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "underdocks"
+      },
+      {
+        "title": "潜捞 · 临行",
+        "prompt": "下次练习潜捞要在野外过夜。给我备三份蚌壳吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份蚌壳我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "clam_shell": 3
+        },
+        "map": "underdocks"
+      }
+    ],
+    "亡灵契约师": [
+      {
+        "title": "缝骨 · 旧工具",
+        "prompt": "我的缝骨家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次缝骨用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 夜课",
+        "prompt": "今晚想再练一轮缝骨。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把缝骨的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 封存",
+        "prompt": "上次从巨人安息之所带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和腐朽骨头放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 样本",
+        "prompt": "下次经过巨人安息之所，能留一份腐朽骨头给我做比对吗？",
+        "end": "确实出自同一个地方。这份腐朽骨头的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "rot_bone": 1
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 补缺",
+        "prompt": "放在架子上的幽魂精魄少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道幽魂精魄下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ghost_soul": 2
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 换班",
+        "prompt": "我答应替幽魂渡口的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，亡灵契约师天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 试手",
+        "prompt": "我想看看腐朽骨头沾上精华以后，能不能用来缝骨。",
+        "end": "第一次没成。下次我会少放一点腐朽骨头。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "rot_bone": 2,
+          "essence": 3
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 两地来信",
+        "prompt": "有人问腐朽骨头和幽魂精魄能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。腐朽骨头放左边，幽魂精魄放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "rot_bone": 1,
+          "ghost_soul": 1
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 路费",
+        "prompt": "一支商队愿意捎我去幽魂渡口。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手缝骨。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 留档",
+        "prompt": "我想给后来学缝骨的人留一份标本。挑两块好的幽魂精魄，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份幽魂精魄挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ghost_soul": 2,
+          "herb": 4
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 补给",
+        "prompt": "前往巨人安息之所的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到腐朽骨头。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "缝骨 · 临行",
+        "prompt": "下次练习缝骨要在野外过夜。给我备三份腐朽骨头吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份腐朽骨头我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "rot_bone": 3
+        },
+        "map": "wastes"
+      }
+    ],
+    "瓦库": [
+      {
+        "title": "引咒 · 旧工具",
+        "prompt": "我的引咒家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次引咒用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 夜课",
+        "prompt": "今晚想再练一轮引咒。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把引咒的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 封存",
+        "prompt": "上次从暗元素圣所带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和腐朽的提灯放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 样本",
+        "prompt": "下次经过暗元素圣所，能留一份腐朽的提灯给我做比对吗？",
+        "end": "确实出自同一个地方。这份腐朽的提灯的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "rot_lantern": 1
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 补缺",
+        "prompt": "放在架子上的冥币少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道冥币下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "obol": 2
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 换班",
+        "prompt": "我答应替瘟疫修道院的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，瓦库天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 试手",
+        "prompt": "我想看看腐朽的提灯沾上精华以后，能不能用来引咒。",
+        "end": "第一次没成。下次我会少放一点腐朽的提灯。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "rot_lantern": 2,
+          "essence": 3
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 两地来信",
+        "prompt": "有人问腐朽的提灯和冥币能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。腐朽的提灯放左边，冥币放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "rot_lantern": 1,
+          "obol": 1
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 路费",
+        "prompt": "一支商队愿意捎我去瘟疫修道院。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手引咒。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 留档",
+        "prompt": "我想给后来学引咒的人留一份标本。挑两块好的冥币，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份冥币挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "obol": 2,
+          "herb": 4
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 补给",
+        "prompt": "前往暗元素圣所的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到腐朽的提灯。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "wastes"
+      },
+      {
+        "title": "引咒 · 临行",
+        "prompt": "下次练习引咒要在野外过夜。给我备三份腐朽的提灯吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份腐朽的提灯我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "rot_lantern": 3
+        },
+        "map": "wastes"
+      }
+    ],
+    "储君": [
+      {
+        "title": "授勋 · 旧工具",
+        "prompt": "我的授勋家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次授勋用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 夜课",
+        "prompt": "今晚想再练一轮授勋。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把授勋的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 封存",
+        "prompt": "上次从先子星古舰队覆没之地带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和先子星军牌放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 样本",
+        "prompt": "下次经过先子星古舰队覆没之地，能留一份先子星军牌给我做比对吗？",
+        "end": "确实出自同一个地方。这份先子星军牌的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "fleet_tag": 1
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 补缺",
+        "prompt": "放在架子上的星尘碎片少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道星尘碎片下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stardust": 2
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 换班",
+        "prompt": "我答应替眺望星海之桥的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，储君天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 试手",
+        "prompt": "我想看看先子星军牌沾上精华以后，能不能用来授勋。",
+        "end": "第一次没成。下次我会少放一点先子星军牌。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "fleet_tag": 2,
+          "essence": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 两地来信",
+        "prompt": "有人问先子星军牌和星尘碎片能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。先子星军牌放左边，星尘碎片放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "fleet_tag": 1,
+          "stardust": 1
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 路费",
+        "prompt": "一支商队愿意捎我去眺望星海之桥。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手授勋。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 留档",
+        "prompt": "我想给后来学授勋的人留一份标本。挑两块好的星尘碎片，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份星尘碎片挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stardust": 2,
+          "herb": 4
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 补给",
+        "prompt": "前往先子星古舰队覆没之地的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到先子星军牌。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "astral"
+      },
+      {
+        "title": "授勋 · 临行",
+        "prompt": "下次练习授勋要在野外过夜。给我备三份先子星军牌吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份先子星军牌我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "fleet_tag": 3
+        },
+        "map": "astral"
+      }
+    ],
+    "欧洛巴斯": [
+      {
+        "title": "铭牌 · 旧工具",
+        "prompt": "我的铭牌家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次铭牌用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 夜课",
+        "prompt": "今晚想再练一轮铭牌。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把铭牌的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 封存",
+        "prompt": "上次从星神陨落处带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和星尘碎片放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 样本",
+        "prompt": "下次经过星神陨落处，能留一份星尘碎片给我做比对吗？",
+        "end": "确实出自同一个地方。这份星尘碎片的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stardust": 1
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 补缺",
+        "prompt": "放在架子上的星铁少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道星铁下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "star_iron": 2
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 换班",
+        "prompt": "我答应替陨星平原的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，欧洛巴斯天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 试手",
+        "prompt": "我想看看星尘碎片沾上精华以后，能不能用来铭牌。",
+        "end": "第一次没成。下次我会少放一点星尘碎片。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stardust": 2,
+          "essence": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 两地来信",
+        "prompt": "有人问星尘碎片和星铁能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。星尘碎片放左边，星铁放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stardust": 1,
+          "star_iron": 1
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 路费",
+        "prompt": "一支商队愿意捎我去陨星平原。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手铭牌。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 留档",
+        "prompt": "我想给后来学铭牌的人留一份标本。挑两块好的星铁，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份星铁挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "star_iron": 2,
+          "herb": 4
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 补给",
+        "prompt": "前往星神陨落处的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到星尘碎片。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "astral"
+      },
+      {
+        "title": "铭牌 · 临行",
+        "prompt": "下次练习铭牌要在野外过夜。给我备三份星尘碎片吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份星尘碎片我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stardust": 3
+        },
+        "map": "astral"
+      }
+    ],
+    "愚者": [
+      {
+        "title": "调弦 · 旧工具",
+        "prompt": "我的调弦家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次调弦用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 夜课",
+        "prompt": "今晚想再练一轮调弦。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把调弦的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 封存",
+        "prompt": "上次从蛙鸣暗潭带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和振翅薄膜放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 样本",
+        "prompt": "下次经过蛙鸣暗潭，能留一份振翅薄膜给我做比对吗？",
+        "end": "确实出自同一个地方。这份振翅薄膜的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "wingfilm": 1
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 补缺",
+        "prompt": "放在架子上的虫丝少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道虫丝下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "silk": 2
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 换班",
+        "prompt": "我答应替虫蚀书库的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，愚者天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 试手",
+        "prompt": "我想看看振翅薄膜沾上精华以后，能不能用来调弦。",
+        "end": "第一次没成。下次我会少放一点振翅薄膜。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "wingfilm": 2,
+          "essence": 3
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 两地来信",
+        "prompt": "有人问振翅薄膜和虫丝能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。振翅薄膜放左边，虫丝放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "wingfilm": 1,
+          "silk": 1
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 路费",
+        "prompt": "一支商队愿意捎我去虫蚀书库。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手调弦。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 留档",
+        "prompt": "我想给后来学调弦的人留一份标本。挑两块好的虫丝，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份虫丝挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "silk": 2,
+          "herb": 4
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 补给",
+        "prompt": "前往蛙鸣暗潭的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到振翅薄膜。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "hive"
+      },
+      {
+        "title": "调弦 · 临行",
+        "prompt": "下次练习调弦要在野外过夜。给我备三份振翅薄膜吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份振翅薄膜我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "wingfilm": 3
+        },
+        "map": "hive"
+      }
+    ],
+    "坦克斯": [
+      {
+        "title": "操练 · 旧工具",
+        "prompt": "我的操练家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次操练用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 夜课",
+        "prompt": "今晚想再练一轮操练。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把操练的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 封存",
+        "prompt": "上次从千足陷坑带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和咬合齿轮放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 样本",
+        "prompt": "下次经过千足陷坑，能留一份咬合齿轮给我做比对吗？",
+        "end": "确实出自同一个地方。这份咬合齿轮的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "bite_gear": 1
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 补缺",
+        "prompt": "放在架子上的巢蜜少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道巢蜜下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "hive_honey": 2
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 换班",
+        "prompt": "我答应替琥珀王庭的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，坦克斯天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 试手",
+        "prompt": "我想看看咬合齿轮沾上精华以后，能不能用来操练。",
+        "end": "第一次没成。下次我会少放一点咬合齿轮。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "bite_gear": 2,
+          "essence": 3
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 两地来信",
+        "prompt": "有人问咬合齿轮和巢蜜能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。咬合齿轮放左边，巢蜜放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "bite_gear": 1,
+          "hive_honey": 1
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 路费",
+        "prompt": "一支商队愿意捎我去琥珀王庭。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手操练。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 留档",
+        "prompt": "我想给后来学操练的人留一份标本。挑两块好的巢蜜，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份巢蜜挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "hive_honey": 2,
+          "herb": 4
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 补给",
+        "prompt": "前往千足陷坑的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到咬合齿轮。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "hive"
+      },
+      {
+        "title": "操练 · 临行",
+        "prompt": "下次练习操练要在野外过夜。给我备三份咬合齿轮吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份咬合齿轮我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "bite_gear": 3
+        },
+        "map": "hive"
+      }
+    ],
+    "特兹卡塔拉": [
+      {
+        "title": "试味 · 旧工具",
+        "prompt": "我的试味家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次试味用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 夜课",
+        "prompt": "今晚想再练一轮试味。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把试味的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 封存",
+        "prompt": "上次从绿洲带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和储水囊放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 样本",
+        "prompt": "下次经过绿洲，能留一份储水囊给我做比对吗？",
+        "end": "确实出自同一个地方。这份储水囊的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "water_pouch": 1
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 补缺",
+        "prompt": "放在架子上的灼羽少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道灼羽下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ember_plume": 2
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 换班",
+        "prompt": "我答应替火元素圣所的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，特兹卡塔拉天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 试手",
+        "prompt": "我想看看储水囊沾上精华以后，能不能用来试味。",
+        "end": "第一次没成。下次我会少放一点储水囊。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "water_pouch": 2,
+          "essence": 3
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 两地来信",
+        "prompt": "有人问储水囊和灼羽能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。储水囊放左边，灼羽放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "water_pouch": 1,
+          "ember_plume": 1
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 路费",
+        "prompt": "一支商队愿意捎我去火元素圣所。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手试味。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 留档",
+        "prompt": "我想给后来学试味的人留一份标本。挑两块好的灼羽，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份灼羽挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ember_plume": 2,
+          "herb": 4
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 补给",
+        "prompt": "前往绿洲的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到储水囊。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "dune"
+      },
+      {
+        "title": "试味 · 临行",
+        "prompt": "下次练习试味要在野外过夜。给我备三份储水囊吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份储水囊我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "water_pouch": 3
+        },
+        "map": "dune"
+      }
+    ],
+    "佩尔": [
+      {
+        "title": "浸染 · 旧工具",
+        "prompt": "我的浸染家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次浸染用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 夜课",
+        "prompt": "今晚想再练一轮浸染。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把浸染的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 封存",
+        "prompt": "上次从琉璃沙原带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和琉璃碎片放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 样本",
+        "prompt": "下次经过琉璃沙原，能留一份琉璃碎片给我做比对吗？",
+        "end": "确实出自同一个地方。这份琉璃碎片的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "glass_chip": 1
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 补缺",
+        "prompt": "放在架子上的空白石面少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道空白石面下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "blank_face": 2
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 换班",
+        "prompt": "我答应替千面石窟的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，佩尔天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 试手",
+        "prompt": "我想看看琉璃碎片沾上精华以后，能不能用来浸染。",
+        "end": "第一次没成。下次我会少放一点琉璃碎片。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "glass_chip": 2,
+          "essence": 3
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 两地来信",
+        "prompt": "有人问琉璃碎片和空白石面能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。琉璃碎片放左边，空白石面放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "glass_chip": 1,
+          "blank_face": 1
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 路费",
+        "prompt": "一支商队愿意捎我去千面石窟。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手浸染。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 留档",
+        "prompt": "我想给后来学浸染的人留一份标本。挑两块好的空白石面，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份空白石面挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "blank_face": 2,
+          "herb": 4
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 补给",
+        "prompt": "前往琉璃沙原的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到琉璃碎片。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "dune"
+      },
+      {
+        "title": "浸染 · 临行",
+        "prompt": "下次练习浸染要在野外过夜。给我备三份琉璃碎片吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份琉璃碎片我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "glass_chip": 3
+        },
+        "map": "dune"
+      }
+    ],
+    "故障机器人": [
+      {
+        "title": "校准 · 旧工具",
+        "prompt": "我的校准家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次校准用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 夜课",
+        "prompt": "今晚想再练一轮校准。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把校准的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 封存",
+        "prompt": "上次从雷元素圣所带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和蓄电球放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 样本",
+        "prompt": "下次经过雷元素圣所，能留一份蓄电球给我做比对吗？",
+        "end": "确实出自同一个地方。这份蓄电球的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "battery": 1
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 补缺",
+        "prompt": "放在架子上的放电线圈少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道放电线圈下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "coil": 2
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 换班",
+        "prompt": "我答应替构造体组装区的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，故障机器人天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 试手",
+        "prompt": "我想看看蓄电球沾上精华以后，能不能用来校准。",
+        "end": "第一次没成。下次我会少放一点蓄电球。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "battery": 2,
+          "essence": 3
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 两地来信",
+        "prompt": "有人问蓄电球和放电线圈能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。蓄电球放左边，放电线圈放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "battery": 1,
+          "coil": 1
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 路费",
+        "prompt": "一支商队愿意捎我去构造体组装区。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手校准。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 留档",
+        "prompt": "我想给后来学校准的人留一份标本。挑两块好的放电线圈，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份放电线圈挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "coil": 2,
+          "herb": 4
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 补给",
+        "prompt": "前往雷元素圣所的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到蓄电球。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "factory"
+      },
+      {
+        "title": "校准 · 临行",
+        "prompt": "下次练习校准要在野外过夜。给我备三份蓄电球吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份蓄电球我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "battery": 3
+        },
+        "map": "factory"
+      }
+    ],
+    "观者": [
+      {
+        "title": "听钟 · 旧工具",
+        "prompt": "我的听钟家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次听钟用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 夜课",
+        "prompt": "今晚想再练一轮听钟。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把听钟的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 封存",
+        "prompt": "上次从失落回廊带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和褪字的记录放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 样本",
+        "prompt": "下次经过失落回廊，能留一份褪字的记录给我做比对吗？",
+        "end": "确实出自同一个地方。这份褪字的记录的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "archive": 1
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 补缺",
+        "prompt": "放在架子上的法官羽笔少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道法官羽笔下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "quill": 2
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 换班",
+        "prompt": "我答应替万卷法庭的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，观者天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 试手",
+        "prompt": "我想看看褪字的记录沾上精华以后，能不能用来听钟。",
+        "end": "第一次没成。下次我会少放一点褪字的记录。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "archive": 2,
+          "essence": 3
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 两地来信",
+        "prompt": "有人问褪字的记录和法官羽笔能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。褪字的记录放左边，法官羽笔放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "archive": 1,
+          "quill": 1
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 路费",
+        "prompt": "一支商队愿意捎我去万卷法庭。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手听钟。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 留档",
+        "prompt": "我想给后来学听钟的人留一份标本。挑两块好的法官羽笔，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份法官羽笔挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "quill": 2,
+          "herb": 4
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 补给",
+        "prompt": "前往失落回廊的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到褪字的记录。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "听钟 · 临行",
+        "prompt": "下次练习听钟要在野外过夜。给我备三份褪字的记录吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份褪字的记录我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "archive": 3
+        },
+        "map": "ruins"
+      }
+    ],
+    "铁匠·烬锤": [
+      {
+        "title": "淬火 · 旧工具",
+        "prompt": "我的淬火家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次淬火用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 夜课",
+        "prompt": "今晚想再练一轮淬火。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把淬火的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 封存",
+        "prompt": "上次从星辰熔炉带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和星铁放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 样本",
+        "prompt": "下次经过星辰熔炉，能留一份星铁给我做比对吗？",
+        "end": "确实出自同一个地方。这份星铁的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "star_iron": 1
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 补缺",
+        "prompt": "放在架子上的构造体零件少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道构造体零件下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "parts": 2
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 换班",
+        "prompt": "我答应替光元素圣所的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，烬锤天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 试手",
+        "prompt": "我想看看星铁沾上精华以后，能不能用来淬火。",
+        "end": "第一次没成。下次我会少放一点星铁。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "star_iron": 2,
+          "essence": 3
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 两地来信",
+        "prompt": "有人问星铁和构造体零件能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。星铁放左边，构造体零件放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "star_iron": 1,
+          "parts": 1
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 路费",
+        "prompt": "一支商队愿意捎我去光元素圣所。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手淬火。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 留档",
+        "prompt": "我想给后来学淬火的人留一份标本。挑两块好的构造体零件，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份构造体零件挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "parts": 2,
+          "herb": 4
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 补给",
+        "prompt": "前往星辰熔炉的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到星铁。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "astral"
+      },
+      {
+        "title": "淬火 · 临行",
+        "prompt": "下次练习淬火要在野外过夜。给我备三份星铁吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份星铁我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "star_iron": 3
+        },
+        "map": "astral"
+      }
+    ],
+    "药师·芦苇": [
+      {
+        "title": "蒸馏 · 旧工具",
+        "prompt": "我的蒸馏家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次蒸馏用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 夜课",
+        "prompt": "今晚想再练一轮蒸馏。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把蒸馏的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 封存",
+        "prompt": "上次从炼金学院遗址带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和破裂的药瓶放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 样本",
+        "prompt": "下次经过炼金学院遗址，能留一份破裂的药瓶给我做比对吗？",
+        "end": "确实出自同一个地方。这份破裂的药瓶的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "cracked": 1
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 补缺",
+        "prompt": "放在架子上的炼金粉末少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道炼金粉末下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "powder": 2
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 换班",
+        "prompt": "我答应替鲸歌泉眼的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，芦苇天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 试手",
+        "prompt": "我想看看破裂的药瓶沾上精华以后，能不能用来蒸馏。",
+        "end": "第一次没成。下次我会少放一点破裂的药瓶。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "cracked": 2,
+          "essence": 3
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 两地来信",
+        "prompt": "有人问破裂的药瓶和炼金粉末能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。破裂的药瓶放左边，炼金粉末放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "cracked": 1,
+          "powder": 1
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 路费",
+        "prompt": "一支商队愿意捎我去鲸歌泉眼。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手蒸馏。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 留档",
+        "prompt": "我想给后来学蒸馏的人留一份标本。挑两块好的炼金粉末，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份炼金粉末挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "powder": 2,
+          "herb": 4
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 补给",
+        "prompt": "前往炼金学院遗址的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到破裂的药瓶。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "ruins"
+      },
+      {
+        "title": "蒸馏 · 临行",
+        "prompt": "下次练习蒸馏要在野外过夜。给我备三份破裂的药瓶吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份破裂的药瓶我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "cracked": 3
+        },
+        "map": "ruins"
+      }
+    ],
+    "巡林人·萨因": [
+      {
+        "title": "巡路 · 旧工具",
+        "prompt": "我的巡路家伙松了两颗钉子，先借我些石材垫一垫。",
+        "end": "试了三下，纹丝不动。这次巡路用不着再扶住桌子了。",
+        "xp": 7,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 6
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 夜课",
+        "prompt": "今晚想再练一轮巡路。等火光暗下来，替我续些能量。",
+        "end": "你来得刚好，还赶得上最后一轮。等我把巡路的家伙摆好。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 封存",
+        "prompt": "上次从风元素圣所带回的东西有点变色。拿药草盖住它，别用手碰。",
+        "end": "颜色慢慢回来了。我还想把它和藤条放在一起试试。",
+        "xp": 8,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "herb": 7
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 样本",
+        "prompt": "下次经过风元素圣所，能留一份藤条给我做比对吗？",
+        "end": "确实出自同一个地方。这份藤条的纹理很特别。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "vine": 1
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 补缺",
+        "prompt": "放在架子上的风元素核少了两份。帮我把空位补上吧。",
+        "end": "左右各一份，正好平衡。谁知道风元素核下次又是什么成色呢？",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "wind": 2
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 换班",
+        "prompt": "我答应替毒瘴灌木林的哨兵值半夜班。帮我备些照明的东西。",
+        "end": "带上这些，我能守到天亮。看好火，萨因天亮就回来。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "energy": 4,
+          "essence": 3
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 试手",
+        "prompt": "我想看看藤条沾上精华以后，能不能用来巡路。",
+        "end": "第一次没成。下次我会少放一点藤条。",
+        "xp": 12,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "vine": 2,
+          "essence": 3
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 两地来信",
+        "prompt": "有人问藤条和风元素核能不能放在一起运。我得亲手试一次。",
+        "end": "告诉他们，用布分开包好就行。藤条放左边，风元素核放右边。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "vine": 1,
+          "wind": 1
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 路费",
+        "prompt": "一支商队愿意捎我去毒瘴灌木林。他们只收矿物，不要金币。",
+        "end": "我给你留了个靠窗的座位。路上我再教你一手巡路。",
+        "xp": 9,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "ore": 8
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 留档",
+        "prompt": "我想给后来学巡路的人留一份标本。挑两块好的风元素核，用药草包住。",
+        "end": "把采集人的名字也写上吧。再给这份风元素核挂上牌子。",
+        "xp": 13,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "wind": 2,
+          "herb": 4
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 补给",
+        "prompt": "前往风元素圣所的小路塌了半截。我们需要石料和矿钉。",
+        "end": "路修好了。这条路走熟了就能找到藤条。",
+        "xp": 10,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "stone": 8,
+          "ore": 4
+        },
+        "map": "overgrowth"
+      },
+      {
+        "title": "巡路 · 临行",
+        "prompt": "下次练习巡路要在野外过夜。给我备三份藤条吧。",
+        "end": "我会带着它们回来，或是带着答案。这三份藤条我会分开收好。",
+        "xp": 14,
+        "card": "",
+        "relic": "",
+        "reward": {},
+        "cost": {
+          "vine": 3
+        },
+        "map": "overgrowth"
+      }
+    ],
     "捏奥": [
       {
         "title": "余烬中的新生",
@@ -519,6 +5422,2186 @@
           "branch": 3,
           "spirit": 1
         }
+      }
+    ]
+  },
+  "gifts": {
+    "捏奥": [
+      {},
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 4,
+        "plan": "plan/potion/blood_potion"
+      },
+      {
+        "stock": "token",
+        "amount": 2
+      },
+      {
+        "stock": "essence",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 5
+      },
+      {
+        "stock": "energy",
+        "amount": 5,
+        "plan": "plan/relic/strawberry"
+      },
+      {
+        "stock": "weapon",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 5
+      },
+      {
+        "stock": "ore",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 6,
+        "plan": "plan/potion/energy_potion"
+      },
+      {
+        "stock": "token",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "herb",
+        "amount": 7,
+        "plan": "plan/relic/bag_of_preparation"
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "weapon",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 8,
+        "plan": "plan/potion/strength_potion"
+      },
+      {
+        "stock": "energy",
+        "amount": 9
+      },
+      {
+        "stock": "token",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 9
+      },
+      {
+        "stock": "ore",
+        "amount": 9,
+        "plan": "plan/relic/lantern"
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      }
+    ],
+    "铁甲战士": [
+      {},
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 4,
+        "plan": "plan/potion/poison_potion"
+      },
+      {
+        "stock": "token",
+        "amount": 2
+      },
+      {
+        "stock": "ore",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 5
+      },
+      {
+        "stock": "stone",
+        "amount": 5,
+        "plan": "plan/relic/anchor"
+      },
+      {
+        "stock": "weapon",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 5
+      },
+      {
+        "stock": "herb",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 6,
+        "plan": "plan/potion/fire_potion"
+      },
+      {
+        "stock": "token",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "energy",
+        "amount": 7,
+        "plan": "plan/relic/oddly_smooth_stone"
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "weapon",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 8,
+        "plan": "plan/potion/energy_potion"
+      },
+      {
+        "stock": "stone",
+        "amount": 9
+      },
+      {
+        "stock": "token",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 9
+      },
+      {
+        "stock": "herb",
+        "amount": 9,
+        "plan": "plan/relic/bag_of_marbles"
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      }
+    ],
+    "静默猎手": [
+      {},
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 4,
+        "plan": "plan/potion/gamblers_brew"
+      },
+      {
+        "stock": "fog_dew",
+        "amount": 2
+      },
+      {
+        "stock": "herb",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 5
+      },
+      {
+        "stock": "essence",
+        "amount": 5,
+        "plan": "plan/relic/moon_sail"
+      },
+      {
+        "stock": "kelp",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 5
+      },
+      {
+        "stock": "energy",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 6,
+        "plan": "plan/potion/swift_potion"
+      },
+      {
+        "stock": "fog_dew",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "stone",
+        "amount": 7,
+        "plan": "plan/relic/bone_dirk"
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "kelp",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 8,
+        "plan": "plan/potion/regen_potion"
+      },
+      {
+        "stock": "essence",
+        "amount": 9
+      },
+      {
+        "stock": "fog_dew",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 9
+      },
+      {
+        "stock": "energy",
+        "amount": 9,
+        "plan": "plan/relic/jiao_charm"
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      }
+    ],
+    "达弗": [
+      {},
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 4,
+        "plan": "plan/potion/energy_potion"
+      },
+      {
+        "stock": "vine",
+        "amount": 2
+      },
+      {
+        "stock": "energy",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 5
+      },
+      {
+        "stock": "ore",
+        "amount": 5,
+        "plan": "plan/relic/strawberry"
+      },
+      {
+        "stock": "branch",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 5
+      },
+      {
+        "stock": "stone",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 6,
+        "plan": "plan/potion/block_potion"
+      },
+      {
+        "stock": "vine",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "essence",
+        "amount": 7,
+        "plan": "plan/relic/lantern"
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "branch",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 8,
+        "plan": "plan/potion/strength_potion"
+      },
+      {
+        "stock": "ore",
+        "amount": 9
+      },
+      {
+        "stock": "vine",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 9
+      },
+      {
+        "stock": "stone",
+        "amount": 9,
+        "plan": "plan/relic/bag_of_marbles"
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      }
+    ],
+    "诺奴佩普": [
+      {},
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 4,
+        "plan": "plan/potion/shackling_potion"
+      },
+      {
+        "stock": "jiao_scale",
+        "amount": 2
+      },
+      {
+        "stock": "stone",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 5
+      },
+      {
+        "stock": "herb",
+        "amount": 5,
+        "plan": "plan/relic/captains_wheel"
+      },
+      {
+        "stock": "clam_shell",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 5
+      },
+      {
+        "stock": "essence",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 6,
+        "plan": "plan/potion/potion_of_binding"
+      },
+      {
+        "stock": "jiao_scale",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "ore",
+        "amount": 7,
+        "plan": "plan/relic/horn_cleat"
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "clam_shell",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 8,
+        "plan": "plan/potion/regen_potion"
+      },
+      {
+        "stock": "herb",
+        "amount": 9
+      },
+      {
+        "stock": "jiao_scale",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 9
+      },
+      {
+        "stock": "essence",
+        "amount": 9,
+        "plan": "plan/relic/steam_gun"
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      }
+    ],
+    "亡灵契约师": [
+      {},
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 4,
+        "plan": "plan/potion/precision_potion"
+      },
+      {
+        "stock": "ghost_soul",
+        "amount": 2
+      },
+      {
+        "stock": "essence",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 5
+      },
+      {
+        "stock": "energy",
+        "amount": 5,
+        "plan": "plan/relic/thorn_beads"
+      },
+      {
+        "stock": "rot_bone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 5
+      },
+      {
+        "stock": "ore",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 6,
+        "plan": "plan/potion/weak_potion"
+      },
+      {
+        "stock": "ghost_soul",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "herb",
+        "amount": 7,
+        "plan": "plan/relic/sling_of_courage"
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "rot_bone",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 8,
+        "plan": "plan/potion/powdered_demise"
+      },
+      {
+        "stock": "energy",
+        "amount": 9
+      },
+      {
+        "stock": "ghost_soul",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 9
+      },
+      {
+        "stock": "ore",
+        "amount": 9,
+        "plan": "plan/relic/rib_fork"
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      }
+    ],
+    "瓦库": [
+      {},
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 4,
+        "plan": "plan/potion/potion_of_doom"
+      },
+      {
+        "stock": "obol",
+        "amount": 2
+      },
+      {
+        "stock": "ore",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 5
+      },
+      {
+        "stock": "stone",
+        "amount": 5,
+        "plan": "plan/relic/passage"
+      },
+      {
+        "stock": "rot_lantern",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 5
+      },
+      {
+        "stock": "herb",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 6,
+        "plan": "plan/potion/heart_of_iron"
+      },
+      {
+        "stock": "obol",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "energy",
+        "amount": 7,
+        "plan": "plan/relic/kings_pistol"
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "rot_lantern",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 8,
+        "plan": "plan/potion/speed_potion"
+      },
+      {
+        "stock": "stone",
+        "amount": 9
+      },
+      {
+        "stock": "obol",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 9
+      },
+      {
+        "stock": "herb",
+        "amount": 9,
+        "plan": "plan/relic/cyst_censer"
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      }
+    ],
+    "储君": [
+      {},
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 4,
+        "plan": "plan/potion/glowwater_potion"
+      },
+      {
+        "stock": "stardust",
+        "amount": 2
+      },
+      {
+        "stock": "herb",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 5
+      },
+      {
+        "stock": "essence",
+        "amount": 5,
+        "plan": "plan/relic/stone_calendar"
+      },
+      {
+        "stock": "fleet_tag",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 5
+      },
+      {
+        "stock": "energy",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 6,
+        "plan": "plan/potion/beetle_juice"
+      },
+      {
+        "stock": "stardust",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "stone",
+        "amount": 7,
+        "plan": "plan/relic/the_abacus"
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "fleet_tag",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 8,
+        "plan": "plan/potion/blessing_of_the_forge"
+      },
+      {
+        "stock": "essence",
+        "amount": 9
+      },
+      {
+        "stock": "stardust",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 9
+      },
+      {
+        "stock": "energy",
+        "amount": 9,
+        "plan": "plan/relic/hawk_talon"
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      }
+    ],
+    "欧洛巴斯": [
+      {},
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 4,
+        "plan": "plan/potion/blessing_of_the_forge"
+      },
+      {
+        "stock": "star_iron",
+        "amount": 2
+      },
+      {
+        "stock": "energy",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 5
+      },
+      {
+        "stock": "ore",
+        "amount": 5,
+        "plan": "plan/relic/sky_post"
+      },
+      {
+        "stock": "stardust",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 5
+      },
+      {
+        "stock": "stone",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 6,
+        "plan": "plan/potion/clarity"
+      },
+      {
+        "stock": "star_iron",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "essence",
+        "amount": 7,
+        "plan": "plan/relic/fleet_key"
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "stardust",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 8,
+        "plan": "plan/potion/star_potion"
+      },
+      {
+        "stock": "ore",
+        "amount": 9
+      },
+      {
+        "stock": "star_iron",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 9
+      },
+      {
+        "stock": "stone",
+        "amount": 9,
+        "plan": "plan/relic/star_maw"
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      }
+    ],
+    "愚者": [
+      {},
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 4,
+        "plan": "plan/potion/snecko_oil"
+      },
+      {
+        "stock": "silk",
+        "amount": 2
+      },
+      {
+        "stock": "stone",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 5
+      },
+      {
+        "stock": "herb",
+        "amount": 5,
+        "plan": "plan/relic/jade_heart"
+      },
+      {
+        "stock": "wingfilm",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 5
+      },
+      {
+        "stock": "essence",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 6,
+        "plan": "plan/potion/regen_potion"
+      },
+      {
+        "stock": "silk",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "ore",
+        "amount": 7,
+        "plan": "plan/relic/crab_jet"
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "wingfilm",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 8,
+        "plan": "plan/potion/potion_shaped_rock"
+      },
+      {
+        "stock": "herb",
+        "amount": 9
+      },
+      {
+        "stock": "silk",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 9
+      },
+      {
+        "stock": "essence",
+        "amount": 9,
+        "plan": "plan/relic/blue_book"
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      }
+    ],
+    "坦克斯": [
+      {},
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 4,
+        "plan": "plan/potion/bone_brew"
+      },
+      {
+        "stock": "hive_honey",
+        "amount": 2
+      },
+      {
+        "stock": "essence",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 5
+      },
+      {
+        "stock": "energy",
+        "amount": 5,
+        "plan": "plan/relic/fault"
+      },
+      {
+        "stock": "bite_gear",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 5
+      },
+      {
+        "stock": "ore",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 6,
+        "plan": "plan/potion/power_potion"
+      },
+      {
+        "stock": "hive_honey",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "herb",
+        "amount": 7,
+        "plan": "plan/relic/glass_eye"
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "bite_gear",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 8,
+        "plan": "plan/potion/potion_shaped_rock"
+      },
+      {
+        "stock": "energy",
+        "amount": 9
+      },
+      {
+        "stock": "hive_honey",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 9
+      },
+      {
+        "stock": "ore",
+        "amount": 9,
+        "plan": "plan/relic/strike_dummy"
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      }
+    ],
+    "特兹卡塔拉": [
+      {},
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 4,
+        "plan": "plan/potion/colorless_potion"
+      },
+      {
+        "stock": "ember_plume",
+        "amount": 2
+      },
+      {
+        "stock": "ore",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 5
+      },
+      {
+        "stock": "stone",
+        "amount": 5,
+        "plan": "plan/relic/stone_smile"
+      },
+      {
+        "stock": "water_pouch",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 5
+      },
+      {
+        "stock": "herb",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 6,
+        "plan": "plan/potion/orobic_acid"
+      },
+      {
+        "stock": "ember_plume",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "energy",
+        "amount": 7,
+        "plan": "plan/relic/torch_ring"
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "water_pouch",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 8,
+        "plan": "plan/potion/swift_potion"
+      },
+      {
+        "stock": "stone",
+        "amount": 9
+      },
+      {
+        "stock": "ember_plume",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 9
+      },
+      {
+        "stock": "herb",
+        "amount": 9,
+        "plan": "plan/relic/ice_cream"
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      }
+    ],
+    "佩尔": [
+      {},
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 4,
+        "plan": "plan/potion/colorless_potion"
+      },
+      {
+        "stock": "blank_face",
+        "amount": 2
+      },
+      {
+        "stock": "herb",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 5
+      },
+      {
+        "stock": "essence",
+        "amount": 5,
+        "plan": "plan/relic/bellows"
+      },
+      {
+        "stock": "glass_chip",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 5
+      },
+      {
+        "stock": "energy",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 6,
+        "plan": "plan/potion/gigantification_potion"
+      },
+      {
+        "stock": "blank_face",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "stone",
+        "amount": 7,
+        "plan": "plan/relic/split_edge"
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "glass_chip",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 8,
+        "plan": "plan/potion/energy_potion"
+      },
+      {
+        "stock": "essence",
+        "amount": 9
+      },
+      {
+        "stock": "blank_face",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 9
+      },
+      {
+        "stock": "energy",
+        "amount": 9,
+        "plan": "plan/relic/the_boot"
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      }
+    ],
+    "故障机器人": [
+      {},
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 4,
+        "plan": "plan/potion/attack_potion"
+      },
+      {
+        "stock": "coil",
+        "amount": 2
+      },
+      {
+        "stock": "energy",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 5
+      },
+      {
+        "stock": "ore",
+        "amount": 5,
+        "plan": "plan/relic/fire_gauge"
+      },
+      {
+        "stock": "battery",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 5
+      },
+      {
+        "stock": "stone",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 6,
+        "plan": "plan/potion/shackling_potion"
+      },
+      {
+        "stock": "coil",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "essence",
+        "amount": 7,
+        "plan": "plan/relic/intimidating_helmet"
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "battery",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 8,
+        "plan": "plan/potion/heart_of_iron"
+      },
+      {
+        "stock": "ore",
+        "amount": 9
+      },
+      {
+        "stock": "coil",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 9
+      },
+      {
+        "stock": "stone",
+        "amount": 9,
+        "plan": "plan/relic/ice_cream"
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      }
+    ],
+    "观者": [
+      {},
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 4,
+        "plan": "plan/potion/distilled_chaos"
+      },
+      {
+        "stock": "quill",
+        "amount": 2
+      },
+      {
+        "stock": "stone",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 5
+      },
+      {
+        "stock": "herb",
+        "amount": 5,
+        "plan": "plan/relic/centennial_puzzle"
+      },
+      {
+        "stock": "archive",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 5
+      },
+      {
+        "stock": "essence",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 6,
+        "plan": "plan/potion/regen_potion"
+      },
+      {
+        "stock": "quill",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "ore",
+        "amount": 7,
+        "plan": "plan/relic/brew_set"
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "archive",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 8,
+        "plan": "plan/potion/ghost_in_a_jar"
+      },
+      {
+        "stock": "herb",
+        "amount": 9
+      },
+      {
+        "stock": "quill",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 9
+      },
+      {
+        "stock": "essence",
+        "amount": 9,
+        "plan": "plan/relic/memory_lamp"
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      }
+    ],
+    "铁匠·烬锤": [
+      {},
+      {
+        "stock": "essence",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 4,
+        "plan": "plan/potion/cosmic_concoction"
+      },
+      {
+        "stock": "parts",
+        "amount": 2
+      },
+      {
+        "stock": "essence",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 5
+      },
+      {
+        "stock": "energy",
+        "amount": 5,
+        "plan": "plan/relic/galactic_dust"
+      },
+      {
+        "stock": "star_iron",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 5
+      },
+      {
+        "stock": "ore",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 6,
+        "plan": "plan/potion/beetle_juice"
+      },
+      {
+        "stock": "parts",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "herb",
+        "amount": 7,
+        "plan": "plan/relic/red_anvil"
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "star_iron",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 8,
+        "plan": "plan/potion/radiant_tincture"
+      },
+      {
+        "stock": "energy",
+        "amount": 9
+      },
+      {
+        "stock": "parts",
+        "amount": 4
+      },
+      {
+        "stock": "essence",
+        "amount": 9
+      },
+      {
+        "stock": "ore",
+        "amount": 9,
+        "plan": "plan/relic/fleet_key"
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      }
+    ],
+    "药师·芦苇": [
+      {},
+      {
+        "stock": "ore",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 4,
+        "plan": "plan/potion/liquid_memories"
+      },
+      {
+        "stock": "powder",
+        "amount": 2
+      },
+      {
+        "stock": "ore",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 5
+      },
+      {
+        "stock": "stone",
+        "amount": 5,
+        "plan": "plan/relic/centennial_puzzle"
+      },
+      {
+        "stock": "cracked",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 5
+      },
+      {
+        "stock": "herb",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 6,
+        "plan": "plan/potion/distilled_chaos"
+      },
+      {
+        "stock": "powder",
+        "amount": 3
+      },
+      {
+        "stock": "ore",
+        "amount": 7
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "energy",
+        "amount": 7,
+        "plan": "plan/relic/alchemy_ring"
+      },
+      {
+        "stock": "stone",
+        "amount": 7
+      },
+      {
+        "stock": "cracked",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 8,
+        "plan": "plan/potion/ghost_in_a_jar"
+      },
+      {
+        "stock": "stone",
+        "amount": 9
+      },
+      {
+        "stock": "powder",
+        "amount": 4
+      },
+      {
+        "stock": "ore",
+        "amount": 9
+      },
+      {
+        "stock": "herb",
+        "amount": 9,
+        "plan": "plan/relic/brew_set"
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      }
+    ],
+    "巡林人·萨因": [
+      {},
+      {
+        "stock": "herb",
+        "amount": 3
+      },
+      {
+        "stock": "energy",
+        "amount": 3
+      },
+      {
+        "stock": "stone",
+        "amount": 3
+      },
+      {
+        "stock": "essence",
+        "amount": 4,
+        "plan": "plan/potion/block_potion"
+      },
+      {
+        "stock": "wind",
+        "amount": 2
+      },
+      {
+        "stock": "herb",
+        "amount": 4
+      },
+      {
+        "stock": "energy",
+        "amount": 4
+      },
+      {
+        "stock": "stone",
+        "amount": 5
+      },
+      {
+        "stock": "essence",
+        "amount": 5,
+        "plan": "plan/relic/lantern"
+      },
+      {
+        "stock": "vine",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 5
+      },
+      {
+        "stock": "energy",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 6,
+        "plan": "plan/potion/fire_potion"
+      },
+      {
+        "stock": "wind",
+        "amount": 3
+      },
+      {
+        "stock": "herb",
+        "amount": 7
+      },
+      {
+        "stock": "energy",
+        "amount": 7
+      },
+      {
+        "stock": "stone",
+        "amount": 7,
+        "plan": "plan/relic/bag_of_preparation"
+      },
+      {
+        "stock": "essence",
+        "amount": 7
+      },
+      {
+        "stock": "vine",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 8,
+        "plan": "plan/potion/blood_potion"
+      },
+      {
+        "stock": "essence",
+        "amount": 9
+      },
+      {
+        "stock": "wind",
+        "amount": 4
+      },
+      {
+        "stock": "herb",
+        "amount": 9
+      },
+      {
+        "stock": "energy",
+        "amount": 9,
+        "plan": "plan/relic/strawberry"
+      },
+      {
+        "stock": "stone",
+        "amount": 10
       }
     ]
   }

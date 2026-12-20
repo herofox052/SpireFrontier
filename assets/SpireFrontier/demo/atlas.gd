@@ -216,6 +216,7 @@ func controls():
 	elif g.objective()>=0:
 		var title="寻访"+g.s.invite if g.tracking() else "寻找铁甲战士"
 		pins[g.objective()]=[title,"到达后安全撤离，带回线索" if g.tracking() else "与被围困的战士并肩作战"]
+	var action_added=false
 	for k in g.s.taking:
 		var row=g.Chronicle.story(g,k)
 		var where=g.Chronicle.target(g,k)
@@ -223,8 +224,9 @@ func controls():
 			var hint_text=g.Chronicle.objective_text(g,row)
 			if pins.has(where):pins[where][1]+="    ·    "+hint_text
 			else:pins[where]=[row.title,hint_text]
-			if where==g.s.pos and row.has("site") and not preview:
-				v.button(row.action,467,643,499,53,v.act.bind("inspect_site",g.Chronicle.PEOPLE.find(k)),1,19)
+			if where==g.s.pos and row.has("site") and not preview and not action_added:
+				action_added=true
+				v.button(row.action,467,643,499,53,v.act.bind("inspect_site",g.Chronicle.LINES.find(k)),1,19)
 		elif k in g.s.found:
 			v.tx("已取得   ·   "+row.proof,42,top,355,41,17,v.GOLD)
 			top+=44

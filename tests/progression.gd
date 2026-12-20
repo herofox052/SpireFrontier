@@ -18,36 +18,29 @@ func _initialize():
 	g.s.quest="done"
 	var home=g.s.duplicate(true)
 	for name in g.Jobs.INVITES:
-		if name==g.Chronicle.H:
-			check(not g.act("seek",name),"hunter requires her story")
-			continue
+		check(not g.act("seek",name) and not g.act("invite",name),"no bypass "+name)
+		var k=g.Chronicle.N if name==g.Chronicle.H else "寻·"+name
+		var meta=g.world.story.meta[k]
+		var ok=meta.requires=="" or meta.requires in g.s.crew
+		check(g.act("begin_story",k)==ok,"gates "+name)
+		if not ok:continue
+		g.s.map=g.Chronicle.story(g,k).map
+		check(g.act("launch"),"depart "+name)
+		var target=g.Chronicle.target(g,k)
+		check(target>0 and g.restore(JSON.stringify(g.s)) and target==g.Chronicle.target(g,k),"persistence "+name)
+		g.s.pos=target
+		check(g.act("inspect_site",g.Chronicle.LINES.find(k)),"search "+name)
+		check(g.act("abandon") and g.act("camp") and g.s.found.is_empty() and k in g.s.taking,"failed return")
 		g.s=home.duplicate(true)
-		check(g.act("seek",name) and not g.act("invite",name),"need clue")
-		check(g.act("launch") and not g.region().nodes.any(func(n):return n[3]=="rescue"),"no rescues")
-		var target=g.objective()
-		check(target>0 and g.restore(JSON.stringify(g.s)) and target==g.objective(),"objective persistence "+name)
-		g.s.visited.append(target)
-		check(g.act("abandon") and g.act("camp") and not g.s.clue and g.s.invite==name,"failed return")
-		check(g.act("launch"),"retry")
-		g.s.visited.append(g.objective())
-		check(g.act("exit") and g.act("camp") and g.s.clue and g.restore(JSON.stringify(g.s)),"clue survives")
-		var job=g.Jobs.INVITES[name]
-		var stock=g.world.materials[job[2]].stock
-		g.s[stock]=0
-		check(not g.act("invite",name) and g.s.clue,"payment required")
-		g.s[stock]=job[3]
-		check(g.act("invite",name) and g.s[stock]==0 and not g.act("invite",name) and g.act("errand",name),"join "+name)
-		check(g.act("launch") and g.objective()==-1,"joined "+name)
-		g.act("move",1)
-		check(g.engine_request().deck.size()==18,"loadout")
 	g.s=home.duplicate(true)
 	g.s.crew.append("静默猎手")
 	for who in g.Jobs.MENTORS:
+		if who=="观者" and not g.watcher:continue
 		var data=[]
 		for reputation in [0,16,32,80]:
 			var eligible=g.cards.values().filter(func(c):return c.who==g.Jobs.MENTORS[who] and c.tier==0 and g.Jobs.need(c)<=reputation)
 			data.append(eligible.size())
-		check(data[0]>0 and data[0]<=6 and data[0]<data[3],"limited lessons "+who)
+		check(data[0]>0 and data[0]<=12 and data[0]<data[3],"limited lessons "+who)
 	g.s.dust=40
 	g.s.energy=40
 	check(not g.act("lesson","铁甲战士/Whirlwind:0"),"unearned")
@@ -56,7 +49,7 @@ func _initialize():
 	var snap=g.s.duplicate(true)
 	check(not g.act("lesson","铁甲战士/Whirlwind:2") and g.s==snap,"missing wind")
 	g.s.wind=1
-	check(not g.act("lesson","铁甲战士/Whirlwind:2") and g.s.wind==1,"legendary instruction deferred")
+	check(g.act("lesson","铁甲战士/Whirlwind:2") and g.s.wind==0,"legendary instruction")
 	for b in 5:
 		g.s=home.duplicate(true)
 		check(not g.act("bench",b),"not free")
@@ -85,14 +78,15 @@ func _initialize():
 	check(g.act("stow",1) and g.act("wear",0) and g.bonus("敏捷")==2 and g.bonus("力量")==1,"active only")
 	check(g.act("bottle_out",0) and g.act("bottle_in",0) and g.act("bottle_out",0),"store potions")
 	var link=Link.new(g)
-	var d={"on":true,"quest":"done","invite":"瓦库","clue":false,"level":1,"armor":0,"crew":g.s.crew,"deck":g.s.deck,"relics":g.s.relics,"vault":g.s.vault,"potions":g.s.potions}
+	check(g.act("begin_story",g.Chronicle.N),"remote quest")
+	var d={"on":true,"quest":"done","chronicle":g.Chronicle.pack(g.s),"invite":"","clue":false,"level":1,"armor":0,"crew":g.s.crew,"deck":g.s.deck,"relics":g.s.relics,"vault":g.s.vault,"potions":g.s.potions}
 	link.peers[1]=link.connection(1,"mock","mock","")
 	check(link.receive_loadout(d,link.peers[1]),"loadout")
 	var other=link.remote
-	check(other.act("launch") and other.objective()>0,"remote clue")
+	check(other.act("launch") and other.Chronicle.target(other,other.Chronicle.N)>0,"remote clue")
 	link.ready=true
 	link.receive_state({"s":other.s.duplicate(true)})
-	check(g.s.bottles.size()==1 and g.s.vault==["vajra:1"] and g.s.invite=="瓦库","remote reserve")
+	check(g.s.bottles.size()==1 and g.s.vault==["vajra:1"] and g.Chronicle.N in g.s.taking,"remote reserve")
 	check(g.act("move",1) and g.engine_request().relics.size()==3 and g.engine_request().potions.size()==1 and not g.act("wear",0),"only equipped")
 	g.loot("boss","sylph_crown")
 	check(g.s.floor.any(func(k):return g.material_id(k)=="wind" and g.amount(k) in [1,2,3,4,5]),"core drop")

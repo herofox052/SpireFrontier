@@ -56,7 +56,7 @@ internal sealed partial class EngineSession
         id=NetCombatCardDb.Instance.GetCardId(c),model=c.GetType().Name,key=CardName(c),
         tier=Cards.TryGetValue(c,out var spec)?spec.Tier:NativeTier(c),level=c.CurrentUpgradeLevel,
         extra=spec!=null && TierEffects.UsesExtra(spec.Id)?new[]{spec.Base,spec.Up}:null,
-        cost=c.EnergyCost.GetWithModifiers(CostModifiers.All), keywords=c.Keywords.Select(k=>(int)k),
+        starCost=c.BaseStarCost,cost=c.EnergyCost.GetWithModifiers(CostModifiers.All), keywords=c.Keywords.Select(k=>(int)k),
         vars=c.DynamicVars.ToDictionary(v=>v.Key,v=>v.Value.BaseValue)
     };
     private object Piles(PlayerCombatState pc) => pc.AllPiles.Select(p=>new {
@@ -293,7 +293,13 @@ internal sealed partial class EngineSession
                             if (op == "play" && NetCombatCardDb.Instance.TryGetCard((uint)id,out var card) && card!=null &&
                                 card.Owner==Support && pc.Hand.Cards.Contains(card))
                             {
-                                var victim = card.TargetType == TargetType.AnyEnemy ? target : null;
+                                var victim = card.TargetType switch {
+                                    TargetType.AnyEnemy=>target,
+                                    TargetType.AnyAlly or TargetType.AnyPlayer=>combat.Players.Select(p=>p.Creature).FirstOrDefault(
+                                        c=>c.IsAlive && c.CombatId==d.GetProperty("target").GetInt32() && (card.TargetType==TargetType.AnyPlayer || c!=Support.Creature)),
+                                    TargetType.Osty=>Support.Osty,
+                                    _=>null
+                                };
                                 if (card.CanPlayTargeting(victim)) queue.RequestEnqueue(new PlayCardAction(card,victim));
                             }
                             if (op == "potion" && _allyBottles.FirstOrDefault(p=>p.Value==id).Key is {} bottle &&
@@ -315,7 +321,7 @@ internal sealed partial class EngineSession
                     draw=pc.DrawPile.Cards.Count, discard=pc.DiscardPile.Cards.Count,
                     choice=_choiceId, pick=_options.Select((c,i)=>new {id=i,key=battle.CardName(c),fee=c.EnergyCost.GetWithModifiers(CostModifiers.All),
                         title=c.Title,chosen=_chosen.Contains(i)}), min=_min,max=_limit,count=_chosen.Count,
-                    team=combat.Players.OrderBy(p=>p==battle.Player?0:p==Support?1:battle.IsCompanion(p)?3:2).Select(p=>new {seat=battle._roster.GetValueOrDefault(p,-1),escort=battle.IsCompanion(p),id=p.Creature.CombatId,effects=Effects(p.Creature),energy=p.PlayerCombatState?.Energy??0,stars=p.PlayerCombatState?.Stars??0,hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
+                    team=combat.Players.OrderBy(p=>p==battle.Player?0:p==Support?1:battle.IsCompanion(p)?3:2).Select(p=>new {seat=battle._roster.GetValueOrDefault(p,-1),escort=battle.IsCompanion(p),story=battle.StoryName(p),id=p.Creature.CombatId,effects=Effects(p.Creature),energy=p.PlayerCombatState?.Energy??0,stars=p.PlayerCombatState?.Stars??0,hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
                         seq=battle.HeroMotions.GetValueOrDefault(p).Seq, motion=battle.HeroMotions.GetValueOrDefault(p).Motion ?? "",
                         powers=Powers(p.Creature),done=cm.IsPlayerReadyToEndTurn(p)}),
                     foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),
@@ -367,6 +373,9 @@ internal sealed partial class EngineSession
                 battle.AttachActor(p,manager,combat);
                 _selector=run.CardSelectorStack.PushSelector(p,this);
                 Support=p;
+                if(request.TryGetProperty("companions",out var stories))
+                    foreach(var n in stories.EnumerateArray().Select(x=>x.GetString()).OfType<string>())
+                        if(!battle._stories.ContainsValue(n))battle.RegisterCompanion(n);
                 _starting=true;
                 _ = StartAlly(manager,p);
                 GD.Print($"[SpireFrontier] Reinforcement round={combat.RoundNumber} players={combat.Players.Count}");

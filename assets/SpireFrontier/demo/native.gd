@@ -356,7 +356,7 @@ func card_face(par,k,fee):
 	var pool="silent" if c.who=="猎人" else "ironclad"
 	var face=piece.get_node("CardContainer")
 	var high=c.tier==3
-	var color=Color("d06a55" if c.who=="战士" else "50a976")
+	var color=Color({"战士":"d06a55","储君":"dfab58","故障机器人":"57a3cd","亡灵契约师":"cf7eae","愚者":"c39354","观者":"9b84da"}.get(c.who,"50a976"))
 	var pigment=null
 	if c.who in ["游荡者","怪物"]:
 		color=Color.WHITE
@@ -413,6 +413,16 @@ func card_face(par,k,fee):
 	energy.texture=v.texture(CARD+"energy_"+pool+".tres")
 	if pigment:energy.material=pigment
 	label(energy.get_node("EnergyLabel"),fee,36)
+	if c.get("star",false):
+		var price=Label.new()
+		price.text="★ "+str(g.val(k)[14])
+		price.position=Vector2(12,70)
+		price.add_theme_color_override("font_color",Color("a9e7ff"))
+		price.add_theme_color_override("font_outline_color",Color("0f2849"))
+		price.add_theme_constant_override("outline_size",6)
+		price.add_theme_font_size_override("font_size",26)
+		price.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		face.add_child(price)
 	label(face.get_node("TitleLabel"),g.cname(k),26 if c.name.length()<7 else 21,"92ff8f" if k.ends_with("+") else "fff7e2")
 	label(face.get_node("TypePlaque/TypeLabel"),c.kind,18,"31231a",0)
 	var desc=face.get_node("DescriptionLabel")

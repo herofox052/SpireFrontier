@@ -27,6 +27,11 @@ internal static class EngineProbe
     private static string Tag = "";
     internal static void PrepareStory(EngineSession s)
     {
+        if(Tag.StartsWith("crew31"))
+        {
+            foreach(string n in Tag.EndsWith("B")? new[]{"观者","愚者","巡林人·萨因"} : new[]{"捏奥","铁匠·烬锤","静默猎手"})s.RegisterCompanion(n);
+            return;
+        }
         if(!Tag.Contains("sixseat"))return;
         for(int i=s.CompanionCount;i<3;i++)s.RegisterEscort();
         s.RegisterEscort();
@@ -300,6 +305,14 @@ internal static class EngineProbe
     private static async Task PairedStart()
     {
         if(Tag.Contains("factoryduo"))Data["map"]="factory";
+        if(Guest && Tag.Contains("chron31"))
+        {
+            Data["quest"]="done";
+            Data["crew"].AsGodotArray().Add("铁甲战士");
+            Data["crew"].AsGodotArray().Add("储君");
+            Data["tales"].AsGodotDictionary()["寻·故障机器人"]=2;
+            Data["taking"].AsGodotArray().Add("寻·故障机器人");
+        }
         if(Tag.Contains("kaleido"))Data["map"]="dune";
         if(Tag.Contains("stellar"))Data["map"]="astral";
         Net.Set("transport",Callable.From<string,string,byte[],Dict>(Bridge));
@@ -448,7 +461,7 @@ internal static class EngineProbe
                 throw new Exception("HUD pile count");
             await Capture("native19mirror");
         }
-        if(Frame["turn"].AsInt32()!=1 || Frame["round"].AsInt32()!=2 || Frame["team"].AsGodotArray().Count!=(Tag.Contains("raiders")?3:2))
+        if(Frame["turn"].AsInt32()!=1 || Frame["round"].AsInt32()!=2 || Frame["team"].AsGodotArray().Count!=(Tag.Contains("raiders")||Tag.Contains("chron31")?3:2))
             throw new Exception("wrong admission turn");
         if(Tag.Contains("drop"))
         {
@@ -467,6 +480,9 @@ internal static class EngineProbe
             if(Frame["foes"].AsGodotArray().Count!=5 || target["name"].AsString()!="rod_forge" ||
                 target["element"].AsString()!="volt" || !target["intent"].AsString().Contains("雷攻") ||
                 EngineSession.Current?.Region!="factory")throw new Exception("factory array frame "+Frame);
+            if(Tag.Contains("chron31") && (EngineSession.Current.CompanionCount!=1 ||
+               !Frame["team"].AsGodotArray().Any(x=>x.AsGodotDictionary()["story"].AsString()=="捏奥")))
+                throw new Exception("guest quest ally");
             GD.Print("SF_TEST FACTORY SYNC PASS");
         }
         if(Tag.Contains("kaleido"))
@@ -1608,6 +1624,63 @@ internal static class EngineProbe
                 return;
             }
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if(Tag.StartsWith("crew31") || Tag=="plays31" || Tag.StartsWith("storm31"))
+            {
+                Engine.TimeScale=4;
+                G.Call("fresh");Act("launch");
+                FixturePool("sylph_crown");
+                if(Tag=="plays31" || Tag.StartsWith("storm31"))
+                {
+                    var deck=Data["deck"].AsGodotArray();
+                    for(int i=0;i<deck.Count;i++)deck[i]=Tag.StartsWith("storm31")?"Tempest:"+Tag[^1]+"+":"Zap:3+";
+                }
+                Act("move",1);
+                return;
+            }
+            if(Tag=="mentor31")
+            {
+                var models=Loadout.Models();
+                int n=0,checkedBase=0;
+                foreach(var t in new[]{1,2,3})
+                foreach(var energy in new[]{0,1,2,4})
+                foreach(bool upgraded in new[]{false,true})
+                {
+                    int count=energy+(upgraded?1:0);
+                    if(LessonActions.Channels(true,t,energy,upgraded)!=count*t ||
+                       LessonActions.Channels(false,t,energy,upgraded)!=count*(t==3?2:1))throw new Exception("X scaling");
+                }
+                foreach(var row in G.Get("cards").AsGodotDictionary().Values)
+                {
+                    var record=row.AsGodotDictionary();
+                    var id=record["id"].AsString();
+                    if(!MentorStats.Known(id) || record["inactive"].AsBool())continue;
+                    var vars=record["v"].AsGodotArray();
+                    var spec=new CardSpec(id,record["tier"].AsInt32(),vars[0].AsInt32Array(),vars[1].AsInt32Array());
+                    var source=models[id];
+                    if(NativeGrade(source)==spec.Tier && !ResourceLoader.Exists(source.PortraitPath))GD.Print("SF_TEST ART "+id);
+                    foreach(bool plus in new[]{false,true})
+                    {
+                        var c=source.ToMutable();
+                        try{
+                            Loadout.Configure(c,spec,plus,false,false);
+                            _=c.GetDescriptionForPile(PileType.Deck);
+                            if(NativeGrade(source)==spec.Tier)
+                            {
+                                var native=source.ToMutable();
+                                if(plus){native.UpgradeInternal(true);native.FinalizeUpgradeInternal();}
+                                if(c.BaseStarCost!=native.BaseStarCost || c.EnergyCost.GetWithModifiers(CostModifiers.All)!=native.EnergyCost.GetWithModifiers(CostModifiers.All) ||
+                                    native.DynamicVars.Any(k=>c.DynamicVars[k.Key].BaseValue!=k.Value.BaseValue))
+                                    throw new Exception("baseline changed");
+                                checkedBase++;
+                            }
+                            n++;
+                        }catch(Exception e){GD.Print("SF_TEST BAD "+id+" "+spec.Tier+" "+plus+" "+e.Message);}
+                    }
+                }
+                GD.Print("SF_TEST MENTORS "+n+" baseline "+checkedBase);
+                static int NativeGrade(CardModel c)=>c.Rarity switch {CardRarity.Ancient=>3,CardRarity.Rare=>2,CardRarity.Uncommon=>1,_=>0};
+                View.GetTree().Quit();return;
+            }
             if(Tag.StartsWith("tactic"))
             {
                 Engine.TimeScale=4;
@@ -2520,6 +2593,77 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag.StartsWith("crew31"))
+            {
+                await Until(()=>state.Players.Where(session.IsCompanion).All(p=>CombatManager.Instance.IsPlayerReadyToEndTurn(p)),"story actors");
+                var actors=state.Players.Where(session.IsCompanion).ToArray();
+                if(actors.Length!=3 || actors.Any(p=>p.Creature.Name!=session.StoryName(p) || p.Creature.Block<1))throw new Exception("story AI");
+                GD.Print("SF_TEST CREW "+string.Join(",",actors.Select(p=>p.Creature.Name+"="+p.Creature.Block)));
+                View.GetTree().Quit();return;
+            }
+            if(Tag.StartsWith("storm31"))
+            {
+                int tier=Tag[^1]-'0';
+                var storm=pc.Hand.Cards.First();
+                var energy=pc.Energy;
+                int Channels()=>CombatManager.Instance.History.Entries.OfType<MegaCrit.Sts2.Core.Combat.History.Entries.OrbChanneledEntry>()
+                    .Count(e=>e.Actor.Player==player);
+                var target=tier*(energy+1);
+                GD.Print($"SF_TEST STORM {storm.Title} {storm.GetDescriptionForPile(PileType.Hand)} expect {target}");
+                queue.RequestEnqueue(new PlayCardAction(storm,null));
+                await Until(()=>Channels()>=target,"storm orbs");
+                await Delay(.75);
+                if(Channels()!=target)throw new Exception($"storm expected {target} got {Channels()}");
+                GD.Print($"SF_TEST STORM PASS {tier} energy={energy} count={Channels()}");
+                View.GetTree().Quit();return;
+            }
+            if(Tag=="plays31")
+            {
+                var ctx=new ThrowingPlayerChoiceContext();
+                var rnd=pc.Hand.Cards[0];
+                GD.Print("SF_TEST ZAP "+rnd.GetDescriptionForPile(PileType.Hand));
+                queue.RequestEnqueue(new PlayCardAction(rnd,null));
+                await Until(()=>pc.OrbQueue.Orbs.Count==3,"mythic zap");
+                await Delay(.7);
+                var choices=session.Choices(3);
+                foreach(var id in new[]{"BlotOutTheSky","WhiteNoise","InfernalBlade","Tyranny","MythicForm","HammerTime","Darkness","Rainbow","Dualcast","DoubleEnergy","WatcherStudy"})
+                {
+                    var pair=(id=="InfernalBlade"?session.Choices(1):choices).FirstOrDefault(x=>x.Value.Id==id);
+                    if(id=="Dualcast")
+                    {
+                        var item=G.Get("cards").AsGodotDictionary()["Dualcast:3"].AsGodotDictionary()["v"].AsGodotArray();
+                        pair=new(Loadout.Models()["Dualcast"],new CardSpec(id,3,item[0].AsInt32Array(),item[1].AsInt32Array()));
+                    }
+                    if(pair.Key==null){GD.Print("SF_TEST SKIP "+id);continue;}
+                    var c=state.CreateCard(pair.Key,player);
+                    session.Cards[c]=pair.Value;
+                    pair.Value.Apply(c,false);
+                    var before=pc.Hand.Cards.Count;
+                    var invoke=HarmonyLib.AccessTools.Method(c.GetType(),"OnPlay");
+                    await (Task)invoke.Invoke(c,[ctx,null])!;
+                    if(id is "BlotOutTheSky" or "WhiteNoise" or "InfernalBlade")
+                    {
+                        if(pc.Hand.Cards.Count!=before+1 || pc.Hand.Cards.Last().Rarity!=(id=="InfernalBlade"?CardRarity.Uncommon:CardRarity.Ancient))
+                            throw new Exception("quality "+id);
+                    }
+                    if(id=="WatcherStudy" && player.Creature.Powers.All(p=>p.GetType().Name!="StudyPower" || p.Amount!=3))
+                        throw new Exception("insight amount");
+                    GD.Print("SF_TEST ACTION "+id+" "+c.Title+" "+pc.OrbQueue.Orbs.Count);
+                }
+                var sacrifice=choices.First(x=>x.Value.Id=="Sacrifice");
+                var offering=state.CreateCard(sacrifice.Key,player);
+                session.Cards[offering]=sacrifice.Value;
+                await OstyCmd.Summon(ctx,player,7,offering);
+                var hp=player.Osty!.MaxHp;
+                var savedBlock=player.Creature.Block;
+                var play=new CardPlay{Player=player,Card=offering,Target=player.Creature,ResultPile=PileType.Discard,Resources=default!,IsAutoPlay=false,PlayIndex=0,PlayCount=1};
+                await (Task)HarmonyLib.AccessTools.Method(offering.GetType(),"OnPlay").Invoke(offering,[ctx,play])!;
+                if(player.Creature.Block!=savedBlock+hp*4 || player.IsOstyAlive)throw new Exception("sacrifice "+player.Creature.Block+" / "+savedBlock+" / "+hp);
+                GD.Print("SF_TEST OFFERING OK");
+                if(player.Creature.GetPowerAmount<TyrannyPower>()!=2)throw new Exception("tyranny stacks");
+                GD.Print("SF_TEST PLAYS OK");
+                View.GetTree().Quit();return;
+            }
             if(Tag.StartsWith("tactic"))
             {
                 await CheckTactic(session,state);
@@ -3382,7 +3526,7 @@ internal static class EngineProbe
                 GD.Print("SF_TEST SOLO ROUND PASS");
                 queue.RequestEnqueue(new EndPlayerTurnAction(player,pc.TurnNumber));
                 await Until(() => pc.TurnNumber>1 && queue.CombatState.ToString()=="PlayPhase","second turn");
-                if (session.Support==null || state.Players.Count!=(Tag.Contains("raiders")?3:2)) throw new Exception("missing ally");
+                if (session.Support==null || state.Players.Count!=(Tag.Contains("raiders")||Tag.Contains("chron31")?3:2)) throw new Exception("missing ally");
                 foreach(var member in state.Players)
                     if(member!=session.Escort && !NCombatRoom.Instance!.GetCreatureNode(member.Creature)!.Visuals.Body.HasMethod("perform"))
                         throw new Exception("reinforcement character");

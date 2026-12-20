@@ -54,6 +54,11 @@ internal static class MenuHook
             overlay.ProcessMode = Node.ProcessModeEnum.Always;
             overlay.Set("embedded", true);
             var descriptions = new CardText();
+            var catalogue=Loadout.Models();
+            LessonActions.WatcherHooks(catalogue);
+            var model=overlay.Get("g").AsGodotObject();
+            model.Set("watcher",catalogue.ContainsKey("WatcherEruption_P"));
+            model.Set("portrait_path",Callable.From<string,string>(key=>catalogue.TryGetValue(key,out var c)?c.PortraitPath:""));
             overlay.Get("g").AsGodotObject().Set("render_card",
                 Callable.From<Godot.Collections.Dictionary,bool,bool,bool,Godot.Collections.Dictionary>(descriptions.Render));
             overlay.Set("sheet", storage.ReadModFolderText("cards.csv") ?? "");

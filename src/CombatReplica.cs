@@ -148,12 +148,14 @@ internal sealed partial class EngineSession
             if(_actors.ContainsKey(id))continue;
             if(i==1){_actors.Add(id,Player.Creature);_roster[Player]=row.GetProperty("seat").GetInt32();continue;}
             if(State!.Players.Count>=1+MaxReinforcements)throw new InvalidDataException("too many allies");
-            var other=Player.CreateForNewRun<Ironclad>(UnlockState.all,(ulong)(id+100));
+            var story=row.TryGetProperty("story",out var label)?label.GetString()??"":"";
+            var other=Traveler((ulong)(id+100),story);
             other.Deck.Clear(silent:true);
             foreach(var relic in other.Relics.ToArray())other.RemoveRelicInternal(relic,silent:true);
             if(row.GetProperty("escort").GetBoolean())
             {
                 Escort??=other;
+                _stories[other]=story;
                 _companions[other]=new StoryActor(_=>{});
             }
             else _roster[other]=row.GetProperty("seat").GetInt32();
@@ -349,6 +351,7 @@ internal sealed partial class EngineSession
                 var words=record.GetProperty("keywords").EnumerateArray().Select(w=>(CardKeyword)w.GetInt32()).ToHashSet();
                 foreach(var word in card.Keywords.Except(words).ToArray())card.RemoveKeyword(word);
                 foreach(var word in words.Except(card.Keywords).ToArray())card.AddKeyword(word);
+                if(record.TryGetProperty("starCost",out var stars))MentorStats.SetStars(card,stars.GetInt32());
                 int cost=record.GetProperty("cost").GetInt32();
                 if(!card.EnergyCost.CostsX && card.EnergyCost.GetWithModifiers(CostModifiers.All)!=cost)
                     card.EnergyCost.SetCustomBaseCost(cost);
@@ -454,5 +457,8 @@ internal static class ReplicaCardAccess
     {
         if(EngineSession.Current is {IsReplica:true} replica && replica.CanUseReplicaCard(__instance,out var ok))
             __result=ok;
+        else if(__result && EngineSession.Current is {IsReplica:false} session &&
+                session.Cards.ContainsKey(__instance) && __instance.TargetType is TargetType.AnyAlly or TargetType.AllAllies)
+            __result=session.State?.Players.Any(p=>p!=__instance.Owner && p.Creature.IsAlive)==true;
     }
 }

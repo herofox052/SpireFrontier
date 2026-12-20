@@ -3,7 +3,7 @@
   "name": "Spire Frontier - Mistbound",
   "author": "SpireFrontier Team",
   "description": "Extraction expeditions, native battles and next-turn reinforcements. F8 at the main menu.",
-  "version": "v0.30.0",
+  "version": "v0.31.0",
   "min_game_version": "0.115.0",
   "has_dll": true,
   "has_pck": true,
