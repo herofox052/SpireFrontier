@@ -71,7 +71,7 @@ internal static class Constructs
         "black_golem" or "dark_beacon" or "building_golem" or
         "old_turret" or "light_lamp" or "light_golem" or "repair_bee" or "loose_gun" or
         "frigate_bow" or "frigate_deck" or "frigate_stern" or "hull_bee" or "homesick" or
-        "smith_bee" or "forge_core" or "lighthouse";
+        "smith_bee" or "forge_core" or "lighthouse" or "terraform" or "kiln_guard" or "back_dial" or "mask_golem" or "mask_idol" or "stone_guard";
 
     [HarmonyPostfix,HarmonyPatch(typeof(Hook),nameof(Hook.BeforeCombatStart))]
     private static void Start(ICombatState? combatState,ref Task __result)
@@ -82,7 +82,7 @@ internal static class Constructs
     private static async Task StartNative(Task before,ICombatState state)
     {
         await before;
-        foreach(var c in state.Enemies.Where(c=>c.Monster is BygoneEffigy or WaterfallGiant).ToArray())
+        foreach(var c in state.Enemies.Where(c=>c.Monster is BygoneEffigy or WaterfallGiant or Chomper or InfestedPrism or Aeonglass or SoulNexus or LivingShield).ToArray())
             await Grant(c);
     }
     internal static async Task Grant(Creature c)

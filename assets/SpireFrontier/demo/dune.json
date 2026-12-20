@@ -1,0 +1,2069 @@
+{
+  "maps": {
+    "dune": {
+      "title": "灼热沙漠",
+      "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
+      "back": "res://SpireFrontier/demo/art/dune_field.png",
+      "min": 15,
+      "max": 20,
+      "limit": [
+        20,
+        4,
+        2,
+        1
+      ],
+      "nodes": [],
+      "edges": [],
+      "pools": {
+        "weak": [
+          "rat_pair"
+        ],
+        "normal": [
+          "sun_vulture",
+          "dune_snake",
+          "vulture_rats",
+          "dune_hunt"
+        ],
+        "elite": [
+          "ant_lion"
+        ],
+        "boss": []
+      },
+      "drops": {
+        "weak": [
+          74,
+          24,
+          2,
+          0
+        ],
+        "normal": [
+          60,
+          37,
+          3,
+          0
+        ],
+        "elite": [
+          50,
+          40,
+          10,
+          0
+        ],
+        "boss": [
+          0,
+          0,
+          99,
+          1
+        ],
+        "cache": [
+          64,
+          30,
+          6,
+          0
+        ]
+      },
+      "npc": [
+        "铁甲战士",
+        "静默猎手",
+        "储君",
+        "亡灵契约师",
+        "愚者",
+        "观者",
+        "故障机器人",
+        "药师·芦苇",
+        "巡林人·萨因"
+      ],
+      "pool": [
+        "战士",
+        "猎人",
+        "游荡者"
+      ],
+      "relics": [
+        "pocketwatch",
+        "art_of_war",
+        "ice_cream",
+        "candelabra",
+        "brimstone",
+        "sword_of_jade",
+        "bellows",
+        "throwing_axe",
+        "spiked_gauntlets",
+        "the_boot",
+        "stone_cracker",
+        "snecko_skull",
+        "dawn_hand",
+        "second_grain",
+        "clock_gong",
+        "stone_smile",
+        "soul_chisel",
+        "face_hammer",
+        "gate_banner",
+        "gate_belt",
+        "sun_scope",
+        "lake_skin",
+        "rain_claw",
+        "lake_moon",
+        "mirror_loop",
+        "split_edge",
+        "rainbow_lens",
+        "cinder_cup",
+        "torch_ring",
+        "red_sun"
+      ],
+      "potions": [
+        "droplet_of_precognition",
+        "duplicator",
+        "colorless_potion",
+        "touch_of_insanity",
+        "soldiers_stew",
+        "gigantification_potion",
+        "fruit_juice",
+        "orobic_acid",
+        "mazaleths_gift",
+        "fire_potion",
+        "energy_potion",
+        "swift_potion"
+      ],
+      "generator": {
+        "raiders": false,
+        "places": {
+          "0": [
+            "沙海驿站",
+            "exit"
+          ],
+          "1": [
+            "鼠穴坡",
+            "weak"
+          ],
+          "2": [
+            "埋沙行囊",
+            "cache"
+          ],
+          "3": [
+            "逐日崖",
+            "normal"
+          ],
+          "4": [
+            "避风营火",
+            "rest"
+          ],
+          "5": [
+            "旧车辙",
+            "plain"
+          ],
+          "8": [
+            "白骨道",
+            "normal"
+          ],
+          "12": [
+            "沉沙货箱",
+            "cache"
+          ],
+          "13": [
+            "骆铃道",
+            "exit"
+          ],
+          "16": [
+            "陶瓮阵",
+            "cache"
+          ],
+          "36": [
+            "归程门",
+            "exit"
+          ],
+          "14": [
+            "空水井",
+            "event"
+          ],
+          "15": [
+            "流沙湾",
+            "plain"
+          ]
+        },
+        "radius": 11,
+        "biomes": [
+          {
+            "name": "倒悬沙海",
+            "weak": [
+              "time_mist"
+            ],
+            "normal": [
+              "back_dial"
+            ],
+            "elite": [
+              "two_times"
+            ],
+            "boss": [
+              "hourglass"
+            ],
+            "site": "时砂源头",
+            "elite_site": "两日交界",
+            "cache_site": "逆流矿脉",
+            "color": "be8840",
+            "landmarks": [
+              "倒悬瀑",
+              "旧日沙坡",
+              "昼夜井"
+            ],
+            "names": [
+              "倒悬瀑",
+              "旧日沙坡",
+              "昼夜井",
+              "两日交界",
+              "逆流矿脉"
+            ]
+          },
+          {
+            "name": "千面石窟",
+            "weak": [
+              "sculpt"
+            ],
+            "normal": [
+              "mask_golem",
+              "mask_pair"
+            ],
+            "elite": [
+              "soul_nexus"
+            ],
+            "boss": [
+              "mask_idol"
+            ],
+            "site": "万面王座",
+            "elite_site": "聚魂厅",
+            "cache_site": "未刻石箱",
+            "color": "9e5342",
+            "landmarks": [
+              "凿痕壁",
+              "哭像龛",
+              "笑面门"
+            ],
+            "names": [
+              "凿痕壁",
+              "哭像龛",
+              "笑面门",
+              "聚魂厅",
+              "未刻石箱"
+            ]
+          },
+          {
+            "name": "落日关隘",
+            "weak": [
+              "gate_pair"
+            ],
+            "normal": [
+              "gun_pair",
+              "flag_pair"
+            ],
+            "elite": [
+              "gate_shot"
+            ],
+            "boss": [
+              "gate_squad"
+            ],
+            "site": "最后防线",
+            "elite_site": "落日瞭台",
+            "cache_site": "军械库",
+            "color": "c26031",
+            "landmarks": [
+              "装填坡",
+              "赤旗道",
+              "炮台"
+            ],
+            "names": [
+              "装填坡",
+              "赤旗道",
+              "炮台",
+              "落日瞭台",
+              "军械库"
+            ]
+          },
+          {
+            "name": "绿洲",
+            "weak": [
+              "dew_pair"
+            ],
+            "normal": [
+              "bird_pair",
+              "toxin_viper",
+              "oasis_pair"
+            ],
+            "elite": [
+              "mirage_blade"
+            ],
+            "boss": [
+              "lake_turtle"
+            ],
+            "site": "龟背湖",
+            "elite_site": "蜃景岛",
+            "cache_site": "水草篓",
+            "color": "219177",
+            "landmarks": [
+              "泉眼",
+              "椰影滩",
+              "毒芦荡"
+            ],
+            "names": [
+              "泉眼",
+              "椰影滩",
+              "毒芦荡",
+              "蜃景岛",
+              "水草篓"
+            ]
+          },
+          {
+            "name": "琉璃沙原",
+            "weak": [
+              "glass_pair"
+            ],
+            "normal": [
+              "mirror_lizard",
+              "glass_moth",
+              "mirror_pair"
+            ],
+            "elite": [
+              "crystal_mantis"
+            ],
+            "boss": [
+              "prism_drake"
+            ],
+            "site": "万镜穹窟",
+            "elite_site": "析晶峰",
+            "cache_site": "折光匣",
+            "color": "477bad",
+            "landmarks": [
+              "镜沙坡",
+              "碎彩谷",
+              "琉璃滩"
+            ],
+            "names": [
+              "镜沙坡",
+              "碎彩谷",
+              "琉璃滩",
+              "析晶峰",
+              "折光匣"
+            ]
+          },
+          {
+            "name": "火元素圣所",
+            "weak": [
+              "flame_fae"
+            ],
+            "normal": [
+              "flame_mass",
+              "live_torch",
+              "flare_three",
+              "flare_pair",
+              "flare_torch"
+            ],
+            "elite": [
+              "kiln_guard"
+            ],
+            "boss": [
+              "flame_king"
+            ],
+            "site": "赤王焰座",
+            "elite_site": "焚燃铸室",
+            "cache_site": "煤渣箱",
+            "color": "dc482b",
+            "landmarks": [
+              "引火阶",
+              "红莲柱",
+              "灰烬门"
+            ],
+            "names": [
+              "引火阶",
+              "红莲柱",
+              "灰烬门",
+              "焚燃铸室",
+              "煤渣箱"
+            ]
+          }
+        ],
+        "weak_bias": {
+          "center": [
+            84,
+            84,
+            70,
+            56,
+            42,
+            28,
+            14
+          ],
+          "edge": [
+            0,
+            20,
+            40,
+            60,
+            75,
+            80,
+            80
+          ]
+        },
+        "weights": {
+          "weak": 6,
+          "normal": 13,
+          "elite": 4,
+          "cache": 26,
+          "event": 10,
+          "plain": 36,
+          "rest": 5
+        },
+        "cluster_size": [
+          20,
+          25
+        ],
+        "woods": [
+          "飞沙",
+          "斜阳",
+          "焦灼",
+          "流金",
+          "赤红",
+          "海市",
+          "暮影",
+          "风蚀"
+        ],
+        "surge": {
+          "chance": 5,
+          "min": 40,
+          "max": 75
+        },
+        "echo_count": 6,
+        "echoes": [
+          {
+            "name": "迎风斩",
+            "event": 4
+          },
+          {
+            "name": "沙上无痕",
+            "event": 5
+          }
+        ],
+        "biome_weights": {
+          "weak": 14,
+          "normal": 26,
+          "elite": 6,
+          "cache": 18,
+          "event": 9,
+          "plain": 22,
+          "rest": 5
+        },
+        "exits": [
+          "驿站",
+          "返程石标",
+          "商路"
+        ],
+        "suffix": {
+          "weak": "风口",
+          "normal": "沙脊",
+          "cache": "瓦罐",
+          "rest": "营火",
+          "elite": "险地",
+          "event": "遗迹",
+          "plain": "沙丘"
+        },
+        "outer_elite": "埋骨流沙"
+      },
+      "reward_weights": [
+        65,
+        20,
+        15
+      ],
+      "mythic_per_10000": 10,
+      "sight": 2,
+      "blueprint_percent": {
+        "cache": 5,
+        "elite": 8,
+        "boss": 15
+      },
+      "basic_cache": {
+        "stone": [
+          100,
+          1,
+          2
+        ],
+        "herb": [
+          60,
+          1,
+          2
+        ],
+        "essence": [
+          22,
+          1,
+          1
+        ],
+        "ore": [
+          40,
+          1,
+          2
+        ],
+        "energy": [
+          25,
+          1,
+          1
+        ]
+      },
+      "cache_materials": {
+        "倒悬沙海": [
+          "slow_sand",
+          "gnomon",
+          "fur"
+        ],
+        "千面石窟": [
+          "chisel",
+          "blank_face",
+          "mask_shard"
+        ],
+        "落日关隘": [
+          "shell_case",
+          "shield_plate",
+          "lizard_skin"
+        ],
+        "绿洲": [
+          "water_pouch",
+          "fog_dew",
+          "venom"
+        ],
+        "琉璃沙原": [
+          "glass_chip",
+          "refraction",
+          "silk"
+        ],
+        "火元素圣所": [
+          "fire_core",
+          "fuel",
+          "ember_plume"
+        ]
+      },
+      "cache_special_percent": 40,
+      "cache_relic_percent": 10,
+      "cache_relic_per_mille": [
+        750,
+        235,
+        10,
+        5
+      ],
+      "events": [
+        {
+          "name": "无名泉",
+          "portrait": "wellspring",
+          "text": "石缝里渗出一碗清水。沿着绿苔看去，几株药草刚刚开花。",
+          "choices": [
+            {
+              "label": "饮水",
+              "hp": 24
+            },
+            {
+              "label": "采集药草",
+              "material": "herb",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "落雷坑",
+          "portrait": "sunken_statue",
+          "text": "被雷劈过的沙子凝成一片。余电还在其中跳动。",
+          "choices": [
+            {
+              "label": "挖出矿物",
+              "material": "ore",
+              "count": 8
+            },
+            {
+              "label": "吸取能量",
+              "material": "energy",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "埋沙的表",
+          "portrait": "slippery_bridge",
+          "text": "一条表链沉入流沙，越往上拉，沙子就裹得越紧。",
+          "choices": [
+            {
+              "label": "伸手捞表",
+              "hp": -8,
+              "relic": "pocketwatch"
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "灰烬商队",
+          "portrait": "unrest_site",
+          "text": "空车里还剩一件货物。上面压着烧红的横梁。",
+          "choices": [
+            {
+              "label": "推开横梁",
+              "hp": -8,
+              "relic": "bellows"
+            },
+            {
+              "label": "拆下石板",
+              "material": "stone",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "迎风斩",
+          "portrait": "grave_of_the_forgotten",
+          "text": "逆风中，铁甲战士收剑。沙墙从中间裂开。",
+          "choices": [
+            {
+              "label": "领悟剑招",
+              "mentor": "战士"
+            },
+            {
+              "label": "调息",
+              "hp": 18
+            }
+          ]
+        },
+        {
+          "name": "沙上无痕",
+          "portrait": "dense_vegetation",
+          "text": "静默猎手跑过沙丘，只有披风扫过的一道浅痕留下。",
+          "choices": [
+            {
+              "label": "追随残影",
+              "mentor": "猎人"
+            },
+            {
+              "label": "采集药草",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "明日的伤口",
+          "biome": "倒悬沙海",
+          "painting": 0,
+          "atlas": "dune",
+          "portrait": "sunken_statue",
+          "text": "掌心浮出一道早已愈合的疤。倒流的沙砾正把它重新撕开，伤口里露出了一截金属。",
+          "choices": [
+            {
+              "label": "取回明天",
+              "hp": -8,
+              "local_relic": "倒悬沙海",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "第四副脸",
+          "biome": "千面石窟",
+          "painting": 1,
+          "atlas": "dune",
+          "portrait": "sunken_statue",
+          "text": "石匠给你看了三副脸。你指向他背后的第四副。他缓缓转过身，那里只有一面镜子。",
+          "choices": [
+            {
+              "label": "取下自己的脸",
+              "hp": -8,
+              "local_relic": "千面石窟",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "无主的军饷",
+          "biome": "落日关隘",
+          "painting": 2,
+          "atlas": "dune",
+          "portrait": "sunken_statue",
+          "text": "欠饷单的最后一行空着。守门人把笔递给你，指了指仍在交火的城墙。",
+          "choices": [
+            {
+              "label": "替他守一班",
+              "hp": -8,
+              "local_relic": "落日关隘",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "水下的星星",
+          "biome": "绿洲",
+          "painting": 3,
+          "atlas": "dune",
+          "portrait": "sunken_statue",
+          "text": "湖面映出一片陌生的星空。其中一颗星星跟着你的手指移动，几乎碰到了水面。",
+          "choices": [
+            {
+              "label": "伸手捞星",
+              "hp": -8,
+              "local_relic": "绿洲",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "被折走的光",
+          "biome": "琉璃沙原",
+          "painting": 4,
+          "atlas": "dune",
+          "portrait": "sunken_statue",
+          "text": "一百个你同时俯身，只有一个倒影没有跟上。它把一块尖锐的晶体抵在镜子上。",
+          "choices": [
+            {
+              "label": "击碎镜面",
+              "hp": -8,
+              "local_relic": "琉璃沙原",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "未熄的誓言",
+          "biome": "火元素圣所",
+          "painting": 5,
+          "atlas": "dune",
+          "portrait": "sunken_statue",
+          "text": "灰烬里有一只紧握的铁手。掌纹中流着岩浆。你听见它问，谁来把火带回去？",
+          "choices": [
+            {
+              "label": "接过火种",
+              "hp": -8,
+              "local_relic": "火元素圣所",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        }
+      ],
+      "common_battle": {
+        "potion_percent": 40,
+        "materials": [
+          "stone",
+          "herb",
+          "ore",
+          "energy",
+          "essence"
+        ]
+      },
+      "trophies": {
+        "sun_vulture": [
+          "ember_plume",
+          "bone"
+        ],
+        "dune_snake": [
+          "sand_fang"
+        ],
+        "ant_lion": [
+          "lion_jaw"
+        ],
+        "time_mist": [
+          "slow_sand"
+        ],
+        "back_dial": [
+          "slow_sand",
+          "gnomon"
+        ],
+        "mask_golem": [
+          "mask_shard",
+          "shale"
+        ],
+        "mask_idol": [
+          "soul_rock",
+          "stone_tools"
+        ],
+        "toxin_viper": [
+          "fang",
+          "shale"
+        ],
+        "lake_turtle": [
+          "lake_shell",
+          "mirage_pearl"
+        ],
+        "mirror_lizard": [
+          "refraction",
+          "glass_chip"
+        ],
+        "glass_moth": [
+          "glass_chip",
+          "silk"
+        ],
+        "crystal_mantis": [
+          "edge",
+          "refraction"
+        ],
+        "prism_drake": [
+          "prism_heart",
+          "edge"
+        ],
+        "flame_fae": [
+          "fire_core",
+          "spirit"
+        ],
+        "flame_mass": [
+          "fire_core"
+        ],
+        "live_torch": [
+          "fire_core",
+          "fuel"
+        ],
+        "kiln_guard": [
+          "fire_core",
+          "parts"
+        ],
+        "flame_king": [
+          "fire_core",
+          "spirit"
+        ],
+        "mirage_blade": [
+          "fog_dew",
+          "mirage_pearl"
+        ],
+        "rat_pair": [
+          "rat_tendon",
+          "fur"
+        ],
+        "vulture_rats": [
+          "ember_plume",
+          "bone",
+          "rat_tendon",
+          "fur"
+        ],
+        "dune_hunt": [
+          "sand_fang",
+          "ember_plume",
+          "bone",
+          "rat_tendon",
+          "fur"
+        ],
+        "two_times": [
+          "old_bell",
+          "keeper_mask"
+        ],
+        "hourglass": [
+          "slow_sand",
+          "time_glass"
+        ],
+        "sculpt": [
+          "chisel",
+          "shale"
+        ],
+        "mask_pair": [
+          "ghost_soul",
+          "blank_face",
+          "mask_shard",
+          "shale"
+        ],
+        "soul_nexus": [
+          "ghost_soul",
+          "soul_rock"
+        ],
+        "gate_pair": [
+          "shell_case",
+          "shield_plate"
+        ],
+        "gun_pair": [
+          "shell_case",
+          "lizard_skin"
+        ],
+        "flag_pair": [
+          "old_banner",
+          "weapon",
+          "shell_case"
+        ],
+        "gate_shot": [
+          "scope",
+          "shield_plate"
+        ],
+        "gate_squad": [
+          "shell_case",
+          "shield_plate",
+          "lizard_skin",
+          "old_banner",
+          "weapon",
+          "scope"
+        ],
+        "dew_pair": [
+          "water_pouch"
+        ],
+        "bird_pair": [
+          "venom",
+          "bone"
+        ],
+        "oasis_pair": [
+          "fang",
+          "shale",
+          "venom",
+          "bone"
+        ],
+        "glass_pair": [
+          "glass_chip",
+          "silk"
+        ],
+        "mirror_pair": [
+          "glass_chip",
+          "silk",
+          "refraction"
+        ],
+        "flare_three": [
+          "fire_core",
+          "spirit"
+        ],
+        "flare_pair": [
+          "fire_core",
+          "spirit"
+        ],
+        "flare_torch": [
+          "fire_core",
+          "fuel"
+        ]
+      },
+      "trophy_chances": [
+        30,
+        30,
+        25,
+        10,
+        5
+      ],
+      "potion_pools": {
+        "": [
+          "gigantification_potion",
+          "fire_potion",
+          "swift_potion"
+        ],
+        "倒悬沙海": [
+          "droplet_of_precognition",
+          "duplicator",
+          "swift_potion"
+        ],
+        "千面石窟": [
+          "colorless_potion",
+          "touch_of_insanity",
+          "droplet_of_precognition"
+        ],
+        "落日关隘": [
+          "soldiers_stew",
+          "gigantification_potion",
+          "fire_potion"
+        ],
+        "绿洲": [
+          "fruit_juice",
+          "orobic_acid",
+          "swift_potion"
+        ],
+        "琉璃沙原": [
+          "duplicator",
+          "orobic_acid",
+          "touch_of_insanity"
+        ],
+        "火元素圣所": [
+          "mazaleths_gift",
+          "fire_potion",
+          "energy_potion"
+        ]
+      },
+      "relic_pools": {
+        "": [
+          "throwing_axe",
+          "the_boot",
+          "bellows"
+        ],
+        "倒悬沙海": [
+          "pocketwatch",
+          "art_of_war",
+          "throwing_axe"
+        ],
+        "千面石窟": [
+          "sword_of_jade",
+          "stone_cracker",
+          "pocketwatch"
+        ],
+        "落日关隘": [
+          "spiked_gauntlets",
+          "art_of_war",
+          "bellows"
+        ],
+        "绿洲": [
+          "ice_cream",
+          "snecko_skull",
+          "the_boot"
+        ],
+        "琉璃沙原": [
+          "throwing_axe",
+          "sword_of_jade",
+          "stone_cracker"
+        ],
+        "火元素圣所": [
+          "candelabra",
+          "brimstone",
+          "spiked_gauntlets"
+        ]
+      },
+      "trophy_multiplier": {}
+    }
+  },
+  "monsters": {
+    "rat_pair": [
+      "沙鼠",
+      24,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "vulture_rats": [
+      "觅食",
+      58,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "dune_hunt": [
+      "沙丘食链",
+      85,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "two_times": [
+      "过去与未来",
+      101,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "hourglass": [
+      "永世沙漏",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "sculpt": [
+      "虔诚雕刻师",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "mask_pair": [
+      "寄面游魂与盗面石像",
+      68,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "soul_nexus": [
+      "灵魂枢纽",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "gate_pair": [
+      "高塔炮手与活体盾",
+      80,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "gun_pair": [
+      "驮炮蜥",
+      66,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "flag_pair": [
+      "掌旗官与炮手",
+      86,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "gate_shot": [
+      "余晖神射手",
+      108,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "gate_squad": [
+      "守关小队",
+      199,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "dew_pair": [
+      "露珠跳蛙",
+      30,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "bird_pair": [
+      "蓄毒伯劳",
+      44,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "oasis_pair": [
+      "岩蛇与伯劳",
+      63,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "glass_pair": [
+      "琉璃跳蛛",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "mirror_pair": [
+      "折光双影",
+      78,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "flare_three": [
+      "火精灵群",
+      60,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "flare_pair": [
+      "火元素与火精灵",
+      102,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "flare_torch": [
+      "火元素与火炬",
+      93,
+      [
+        4,
+        6,
+        8
+      ]
+    ]
+  },
+  "native_encounters": {
+    "rat_pair": "SfRatPairFight",
+    "vulture_rats": "SfVultureRatsFight",
+    "dune_hunt": "SfDuneHuntFight",
+    "two_times": "SfTwoTimesFight",
+    "hourglass": "AeonglassBoss",
+    "sculpt": "DevotedSculptorWeak",
+    "mask_pair": "SfMaskPairFight",
+    "soul_nexus": "SoulNexusElite",
+    "gate_pair": "TurretOperatorWeak",
+    "gun_pair": "SfGunPairFight",
+    "flag_pair": "SfFlagPairFight",
+    "gate_shot": "SfGateShotFight",
+    "gate_squad": "SfGateSquadFight",
+    "dew_pair": "SfDewPairFight",
+    "bird_pair": "SfBirdPairFight",
+    "oasis_pair": "SfOasisPairFight",
+    "glass_pair": "SfGlassPairFight",
+    "mirror_pair": "SfMirrorPairFight",
+    "flare_three": "SfFlareThreeFight",
+    "flare_pair": "SfFlarePairFight",
+    "flare_torch": "SfFlareTorchFight",
+    "echo_pair": "SfTwoTimesFight",
+    "echo_soul": "SoulNexusElite",
+    "echo_shot": "SfGateShotFight",
+    "echo_kiln": "SfKilnGuardFight"
+  },
+  "materials": {
+    "fur": {
+      "name": "细绒皮",
+      "art": "burrow/fur.tres",
+      "stock": "loot_fur",
+      "stack": 5,
+      "source": "沙鼠"
+    },
+    "ember_plume": {
+      "name": "灼羽",
+      "art": "burrow/ember_plume.tres",
+      "stock": "loot_ember_plume",
+      "stack": 5,
+      "source": "逐日秃鹫"
+    },
+    "sand_fang": {
+      "name": "沙蛇的牙",
+      "art": "burrow/sand_fang.tres",
+      "stock": "loot_sand_fang",
+      "stack": 5,
+      "source": "沙蛇"
+    },
+    "lion_jaw": {
+      "name": "蚁狮巨颚",
+      "art": "burrow/lion_jaw.tres",
+      "stock": "loot_lion_jaw",
+      "stack": 5,
+      "source": "埋骨蚁狮"
+    },
+    "slow_sand": {
+      "name": "时砂",
+      "art": "burrow/slow_sand.tres",
+      "stock": "loot_slow_sand",
+      "stack": 5,
+      "source": "时砂雾、逆行日晷、永世沙漏"
+    },
+    "gnomon": {
+      "name": "倒转的晷针",
+      "art": "burrow/gnomon.tres",
+      "stock": "loot_gnomon",
+      "stack": 5,
+      "source": "逆行日晷"
+    },
+    "old_bell": {
+      "name": "倒走的铜铃",
+      "art": "burrow/old_bell.tres",
+      "stock": "loot_old_bell",
+      "stack": 5,
+      "source": "过去与未来"
+    },
+    "keeper_mask": {
+      "name": "守钟人的面具",
+      "art": "burrow/keeper_mask.tres",
+      "stock": "loot_keeper_mask",
+      "stack": 5,
+      "source": "过去与未来"
+    },
+    "time_glass": {
+      "name": "永世沙漏碎片",
+      "art": "burrow/time_glass.tres",
+      "stock": "loot_time_glass",
+      "stack": 5,
+      "source": "永世沙漏"
+    },
+    "chisel": {
+      "name": "雕刻凿",
+      "art": "burrow/chisel.tres",
+      "stock": "loot_chisel",
+      "stack": 5,
+      "source": "虔诚雕刻师"
+    },
+    "blank_face": {
+      "name": "空白石面",
+      "art": "burrow/blank_face.tres",
+      "stock": "loot_blank_face",
+      "stack": 5,
+      "source": "寄面游魂"
+    },
+    "soul_rock": {
+      "name": "聚魂石",
+      "art": "burrow/soul_rock.tres",
+      "stock": "loot_soul_rock",
+      "stack": 5,
+      "source": "灵魂枢纽、千面石像"
+    },
+    "stone_tools": {
+      "name": "雕刻用具",
+      "art": "burrow/stone_tools.tres",
+      "stock": "loot_stone_tools",
+      "stack": 5,
+      "source": "千面石像"
+    },
+    "shell_case": {
+      "name": "炮弹壳",
+      "art": "burrow/shell_case.tres",
+      "stock": "loot_shell_case",
+      "stack": 5,
+      "source": "高塔炮手、驮炮蜥"
+    },
+    "shield_plate": {
+      "name": "活体盾甲片",
+      "art": "burrow/shield_plate.tres",
+      "stock": "loot_shield_plate",
+      "stack": 5,
+      "source": "活体盾"
+    },
+    "lizard_skin": {
+      "name": "驼蜥皮",
+      "art": "burrow/lizard_skin.tres",
+      "stock": "loot_lizard_skin",
+      "stack": 5,
+      "source": "驮炮蜥"
+    },
+    "old_banner": {
+      "name": "褪色军旗",
+      "art": "burrow/old_banner.tres",
+      "stock": "loot_old_banner",
+      "stack": 5,
+      "source": "关隘掌旗官"
+    },
+    "scope": {
+      "name": "瞄准镜片",
+      "art": "burrow/scope.tres",
+      "stock": "loot_scope",
+      "stack": 5,
+      "source": "余晖神射手"
+    },
+    "water_pouch": {
+      "name": "储水囊",
+      "art": "burrow/water_pouch.tres",
+      "stock": "loot_water_pouch",
+      "stack": 5,
+      "source": "露珠跳蛙"
+    },
+    "mirage_pearl": {
+      "name": "蜃珠",
+      "art": "burrow/mirage_pearl.tres",
+      "stock": "loot_mirage_pearl",
+      "stack": 5,
+      "source": "实体蜃楼、背湖巨龟"
+    },
+    "lake_shell": {
+      "name": "湖心龟甲",
+      "art": "burrow/lake_shell.tres",
+      "stock": "loot_lake_shell",
+      "stack": 5,
+      "source": "背湖巨龟"
+    },
+    "glass_chip": {
+      "name": "琉璃碎片",
+      "art": "burrow/glass_chip.tres",
+      "stock": "loot_glass_chip",
+      "stack": 5,
+      "source": "琉璃跳蛛、镜背蜥、琉璃飞蛾"
+    },
+    "edge": {
+      "name": "晶刃",
+      "art": "burrow/edge.tres",
+      "stock": "loot_edge",
+      "stack": 5,
+      "source": "裂晶螳螂、万花镜龙"
+    },
+    "prism_heart": {
+      "name": "万花镜心",
+      "art": "burrow/prism_heart.tres",
+      "stock": "loot_prism_heart",
+      "stack": 5,
+      "source": "万花镜龙"
+    },
+    "fire_core": {
+      "name": "火元素核",
+      "art": "burrow/fire_core.tres",
+      "stock": "loot_fire_core",
+      "stack": 5,
+      "source": "火精灵、火元素、活化火炬、焚燃构造体、火精灵王"
+    },
+    "fuel": {
+      "name": "引燃油",
+      "art": "burrow/fuel.tres",
+      "stock": "loot_fuel",
+      "stack": 5,
+      "source": "活化火炬"
+    }
+  },
+  "scouts": {
+    "sand_rat": [
+      "sand_rat"
+    ],
+    "sun_vulture": [
+      "sun_vulture"
+    ],
+    "dune_snake": [
+      "dune_snake"
+    ],
+    "ant_lion": [
+      "ant_lion"
+    ],
+    "time_mist": [
+      "time_mist"
+    ],
+    "back_dial": [
+      "back_dial"
+    ],
+    "tomorrow": [
+      "tomorrow"
+    ],
+    "yesterday": [
+      "yesterday"
+    ],
+    "mask_golem": [
+      "mask_golem"
+    ],
+    "mask_soul": [
+      "mask_soul"
+    ],
+    "mask_idol": [
+      "mask_idol"
+    ],
+    "cannon_lizard": [
+      "cannon_lizard"
+    ],
+    "standard_bearer": [
+      "standard_bearer"
+    ],
+    "sun_sniper": [
+      "sun_sniper"
+    ],
+    "dew_frog": [
+      "dew_frog"
+    ],
+    "toxin_bird": [
+      "toxin_bird"
+    ],
+    "toxin_viper": [
+      "toxin_viper"
+    ],
+    "lake_turtle": [
+      "lake_turtle"
+    ],
+    "glass_spider": [
+      "glass_spider"
+    ],
+    "mirror_lizard": [
+      "mirror_lizard"
+    ],
+    "glass_moth": [
+      "glass_moth"
+    ],
+    "crystal_mantis": [
+      "crystal_mantis"
+    ],
+    "prism_drake": [
+      "prism_drake"
+    ],
+    "shard_mirror": [
+      "shard_mirror"
+    ],
+    "flame_fae": [
+      "flame_fae"
+    ],
+    "flame_mass": [
+      "flame_mass"
+    ],
+    "live_torch": [
+      "live_torch"
+    ],
+    "kiln_guard": [
+      "kiln_guard"
+    ],
+    "flame_king": [
+      "flame_king"
+    ],
+    "blaze_mass": [
+      "blaze_mass"
+    ],
+    "mirage_blade": [
+      "mirage_blade"
+    ],
+    "torch_child": [
+      "torch_child"
+    ],
+    "mirror_left": [
+      "mirror_left"
+    ],
+    "mirror_right": [
+      "mirror_right"
+    ],
+    "mirror_fire": [
+      "mirror_fire"
+    ],
+    "mirror_earth": [
+      "mirror_earth"
+    ],
+    "rat_pair": [
+      "sand_rat",
+      "sand_rat"
+    ],
+    "vulture_rats": [
+      "sun_vulture",
+      "sand_rat",
+      "sand_rat"
+    ],
+    "dune_hunt": [
+      "dune_snake",
+      "sun_vulture",
+      "sand_rat"
+    ],
+    "two_times": [
+      "tomorrow",
+      "yesterday"
+    ],
+    "hourglass": [
+      "aeonglass"
+    ],
+    "sculpt": [
+      "devoted_sculptor"
+    ],
+    "mask_pair": [
+      "mask_golem",
+      "mask_soul"
+    ],
+    "soul_nexus": [
+      "soul_nexus"
+    ],
+    "gate_pair": [
+      "turret_operator",
+      "living_shield"
+    ],
+    "gun_pair": [
+      "cannon_lizard",
+      "cannon_lizard"
+    ],
+    "flag_pair": [
+      "standard_bearer",
+      "turret_operator"
+    ],
+    "gate_shot": [
+      "sun_sniper",
+      "living_shield"
+    ],
+    "gate_squad": [
+      "living_shield",
+      "living_shield",
+      "turret_operator",
+      "cannon_lizard",
+      "standard_bearer"
+    ],
+    "dew_pair": [
+      "dew_frog",
+      "dew_frog"
+    ],
+    "bird_pair": [
+      "toxin_bird",
+      "toxin_bird"
+    ],
+    "oasis_pair": [
+      "toxin_viper",
+      "toxin_bird"
+    ],
+    "glass_pair": [
+      "glass_spider",
+      "glass_spider"
+    ],
+    "mirror_pair": [
+      "glass_moth",
+      "mirror_lizard"
+    ],
+    "flare_three": [
+      "flame_fae",
+      "flame_fae",
+      "flame_fae"
+    ],
+    "flare_pair": [
+      "flame_mass",
+      "flame_mass",
+      "flame_fae"
+    ],
+    "flare_torch": [
+      "flame_mass",
+      "live_torch",
+      "live_torch"
+    ]
+  },
+  "scout_names": {
+    "sand_rat": "沙鼠",
+    "sun_vulture": "逐日秃鹫",
+    "dune_snake": "沙蛇",
+    "ant_lion": "埋骨蚁狮",
+    "time_mist": "时砂雾",
+    "back_dial": "逆行日晷",
+    "tomorrow": "明日",
+    "yesterday": "昨日",
+    "mask_golem": "盗面石像",
+    "mask_soul": "寄面游魂",
+    "mask_idol": "千面石像",
+    "cannon_lizard": "驮炮蜥",
+    "standard_bearer": "关隘掌旗官",
+    "sun_sniper": "余晖神射手",
+    "dew_frog": "露珠跳蛙",
+    "toxin_bird": "蓄毒伯劳",
+    "toxin_viper": "腐毒岩蛇",
+    "lake_turtle": "背湖巨龟",
+    "glass_spider": "琉璃跳蛛",
+    "mirror_lizard": "镜背蜥",
+    "glass_moth": "琉璃飞蛾",
+    "crystal_mantis": "裂晶螳螂",
+    "prism_drake": "万花镜龙",
+    "shard_mirror": "增幅镜",
+    "flame_fae": "火精灵",
+    "flame_mass": "火元素",
+    "live_torch": "活化火炬",
+    "kiln_guard": "焚燃构造体",
+    "flame_king": "火精灵王",
+    "blaze_mass": "强化火元素",
+    "mirage_blade": "实体蜃楼",
+    "torch_child": "侍火炬",
+    "mirror_left": "增幅镜·左",
+    "mirror_right": "增幅镜·右",
+    "mirror_fire": "焰镜",
+    "mirror_earth": "岩镜",
+    "aeonglass": "永世沙漏",
+    "devoted_sculptor": "虔诚雕刻师",
+    "soul_nexus": "灵魂枢纽",
+    "turret_operator": "高塔炮手",
+    "living_shield": "活体盾"
+  },
+  "craft": {
+    "relic": {
+      "pocketwatch": {
+        "gnomon": 1,
+        "slow_sand": 1
+      },
+      "art_of_war": {
+        "old_banner": 1,
+        "fur": 1
+      },
+      "ice_cream": {
+        "water_pouch": 1,
+        "fog_dew": 1
+      },
+      "candelabra": {
+        "shell_case": 1,
+        "fuel": 1
+      },
+      "brimstone": {
+        "fire_core": 1,
+        "fuel": 1
+      },
+      "sword_of_jade": {
+        "edge": 1,
+        "soul_rock": 1
+      },
+      "bellows": {
+        "lizard_skin": 1,
+        "shell_case": 1
+      },
+      "throwing_axe": {
+        "lion_jaw": 1,
+        "weapon": 1
+      },
+      "spiked_gauntlets": {
+        "sand_fang": 1,
+        "shield_plate": 1
+      },
+      "dawn_hand": {
+        "gnomon": 1,
+        "slow_sand": 1
+      },
+      "second_grain": {
+        "time_glass": 1,
+        "slow_sand": 1
+      },
+      "clock_gong": {
+        "old_bell": 1,
+        "gnomon": 1
+      },
+      "stone_smile": {
+        "blank_face": 1,
+        "mask_shard": 1
+      },
+      "soul_chisel": {
+        "chisel": 1,
+        "ghost_soul": 1
+      },
+      "face_hammer": {
+        "stone_tools": 1,
+        "soul_rock": 1
+      },
+      "gate_banner": {
+        "old_banner": 1,
+        "weapon": 1
+      },
+      "gate_belt": {
+        "lizard_skin": 1,
+        "shell_case": 1
+      },
+      "sun_scope": {
+        "scope": 1,
+        "shell_case": 1
+      },
+      "lake_skin": {
+        "water_pouch": 1,
+        "fog_dew": 1
+      },
+      "rain_claw": {
+        "venom": 1,
+        "ember_plume": 1
+      },
+      "lake_moon": {
+        "lake_shell": 1,
+        "mirage_pearl": 1
+      },
+      "mirror_loop": {
+        "glass_chip": 1,
+        "refraction": 1
+      },
+      "split_edge": {
+        "edge": 1,
+        "glass_chip": 1
+      },
+      "rainbow_lens": {
+        "prism_heart": 1,
+        "glass_chip": 1
+      },
+      "cinder_cup": {
+        "fuel": 1,
+        "fire_core": 1
+      },
+      "torch_ring": {
+        "fire_core": 1,
+        "parts": 1
+      },
+      "red_sun": {
+        "fire_core": 1,
+        "spirit": 1
+      }
+    },
+    "potion": {
+      "droplet_of_precognition": {
+        "slow_sand": 1,
+        "fog_dew": 1
+      },
+      "duplicator": {
+        "time_glass": 1,
+        "refraction": 1
+      },
+      "colorless_potion": {
+        "blank_face": 1,
+        "ghost_soul": 1
+      },
+      "touch_of_insanity": {
+        "soul_rock": 1,
+        "chisel": 1
+      },
+      "soldiers_stew": {
+        "lizard_skin": 1,
+        "old_banner": 1
+      },
+      "gigantification_potion": {
+        "lion_jaw": 1,
+        "rage_gland": 1
+      },
+      "fruit_juice": {
+        "water_pouch": 1,
+        "hive_honey": 1
+      },
+      "orobic_acid": {
+        "glass_chip": 1,
+        "mirage_pearl": 1
+      },
+      "mazaleths_gift": {
+        "fire_core": 1,
+        "spirit": 1
+      }
+    },
+    "catalysts": {
+      "pocketwatch": "time_glass",
+      "art_of_war": "keeper_mask",
+      "ice_cream": "mirage_pearl",
+      "candelabra": "fire_core",
+      "brimstone": "prism_heart",
+      "sword_of_jade": "stone_tools",
+      "bellows": "ember_plume",
+      "throwing_axe": "scope",
+      "spiked_gauntlets": "lion_jaw",
+      "dawn_hand": "old_bell",
+      "second_grain": "keeper_mask",
+      "clock_gong": "time_glass",
+      "stone_smile": "soul_rock",
+      "soul_chisel": "stone_tools",
+      "face_hammer": "blank_face",
+      "gate_banner": "scope",
+      "gate_belt": "shield_plate",
+      "sun_scope": "old_banner",
+      "lake_skin": "lake_shell",
+      "rain_claw": "mirage_pearl",
+      "lake_moon": "water_pouch",
+      "mirror_loop": "edge",
+      "split_edge": "prism_heart",
+      "rainbow_lens": "edge",
+      "cinder_cup": "ember_plume",
+      "torch_ring": "fuel",
+      "red_sun": "terra_source"
+    },
+    "values": {
+      "droplet_of_precognition": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "duplicator": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "colorless_potion": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "touch_of_insanity": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "soldiers_stew": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "gigantification_potion": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "fruit_juice": [
+        5,
+        6,
+        8,
+        10
+      ],
+      "orobic_acid": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "mazaleths_gift": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "relics": {
+    "pocketwatch": [
+      "怀表",
+      "本回合至多打3张牌，下回合额外抽{n}张。",
+      [
+        3,
+        4,
+        5,
+        6
+      ]
+    ],
+    "art_of_war": [
+      "孙子兵法",
+      "本回合没打攻击牌，下回合额外获得{n}点能量。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "ice_cream": [
+      "冰淇淋",
+      "剩余能量留到下回合。开战额外获得{n}点格挡。",
+      [
+        0,
+        3,
+        6,
+        10
+      ]
+    ],
+    "candelabra": [
+      "烛台",
+      "第2回合获得{n}点能量。",
+      [
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    "brimstone": [
+      "硫磺",
+      "每回合开始获得{n}点力量，敌人获得1点力量。",
+      [
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    "sword_of_jade": [
+      "玉之剑",
+      "战斗开始获得{n}点力量。",
+      [
+        3,
+        4,
+        5,
+        6
+      ]
+    ],
+    "bellows": [
+      "风箱",
+      "开战时升级起始手牌。开战额外获得{n}点格挡。",
+      [
+        0,
+        3,
+        6,
+        10
+      ]
+    ],
+    "throwing_axe": [
+      "投斧",
+      "战斗首张牌额外打出一次。开战额外获得{n}点格挡。",
+      [
+        0,
+        3,
+        6,
+        10
+      ]
+    ],
+    "spiked_gauntlets": [
+      "带刺手甲",
+      "每回合额外获得{n}点能量，能力牌多耗1点。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ]
+  },
+  "potions": {
+    "droplet_of_precognition": [
+      "预知之滴",
+      "从抽牌堆选1张加入手牌。",
+      0
+    ],
+    "duplicator": [
+      "复制药水",
+      "本回合下一张牌额外打出一次。",
+      0
+    ],
+    "colorless_potion": [
+      "无色药水",
+      "从3张随机无色牌中选1张，本回合免费。",
+      0
+    ],
+    "touch_of_insanity": [
+      "癫狂之触",
+      "使1张手牌本场免费。",
+      0
+    ],
+    "soldiers_stew": [
+      "士兵炖汤",
+      "本场所有打击牌获得1次重放。",
+      0
+    ],
+    "gigantification_potion": [
+      "超巨化药水",
+      "下一张攻击牌造成三倍伤害。",
+      0
+    ],
+    "fruit_juice": [
+      "果汁",
+      "提升{n}点生命上限。",
+      5
+    ],
+    "orobic_acid": [
+      "欧洛巴斯之酸",
+      "获得随机攻击、技能、能力牌各1张，本回合免费。",
+      0
+    ],
+    "mazaleths_gift": [
+      "马萨雷斯的赠礼",
+      "获得{n}层仪式。",
+      1
+    ]
+  },
+  "harbor_text": {
+    "pocketwatch": "本回合至多打3张牌，下回合额外抽{n}张。",
+    "art_of_war": "本回合没打攻击牌，下回合额外获得{n}点能量。",
+    "ice_cream": "剩余能量留到下回合。开战额外获得{n}点格挡。",
+    "candelabra": "第2回合获得{n}点能量。",
+    "brimstone": "每回合开始获得{n}点力量，敌人获得1点力量。",
+    "sword_of_jade": "战斗开始获得{n}点力量。",
+    "bellows": "开战时升级起始手牌。开战额外获得{n}点格挡。",
+    "throwing_axe": "战斗首张牌额外打出一次。开战额外获得{n}点格挡。",
+    "spiked_gauntlets": "每回合额外获得{n}点能量，能力牌多耗1点。",
+    "droplet_of_precognition": "从抽牌堆选1张加入手牌。",
+    "duplicator": "本回合下一张牌额外打出一次。",
+    "colorless_potion": "从3张随机无色牌中选1张，本回合免费。",
+    "touch_of_insanity": "使1张手牌本场免费。",
+    "soldiers_stew": "本场所有打击牌获得1次重放。",
+    "gigantification_potion": "下一张攻击牌造成三倍伤害。",
+    "fruit_juice": "提升{n}点生命上限。",
+    "orobic_acid": "获得随机攻击、技能、能力牌各1张，本回合免费。",
+    "mazaleths_gift": "获得{n}层仪式。"
+  },
+  "potion_extra": {
+    "droplet_of_precognition": "额外获得{n}点格挡。",
+    "duplicator": "额外获得{n}点格挡。",
+    "colorless_potion": "额外获得{n}点格挡。",
+    "touch_of_insanity": "额外获得{n}点格挡。",
+    "soldiers_stew": "额外获得{n}点格挡。",
+    "gigantification_potion": "额外获得{n}点格挡。",
+    "orobic_acid": "额外获得{n}点格挡。"
+  }
+}

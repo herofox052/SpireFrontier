@@ -18,7 +18,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
 {
     internal string DebuffName => Debuff switch
     {
-        "wet"=>"潮湿","blind"=>"视野受限","weak"=>"虚弱","frail"=>"脆弱",
+        "lag"=>"时延","wet"=>"潮湿","blind"=>"视野受限","weak"=>"虚弱","frail"=>"脆弱",
         _=>throw new ArgumentException(Debuff)
     };
     internal string CardName => Card switch
@@ -26,7 +26,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         "slimed"=>"黏液","debris"=>"碎屑","dazed"=>"晕眩","void"=>"虚空",
         "soot"=>"煤灰","wither"=>"凋萎","beckon"=>"呼唤",
         "drowning"=>"溺水","eclipse"=>"噬光","pod"=>"孢囊","lost"=>"迷途",
-        "drift"=>"浮尘",
+        "grit"=>"沙幕","gnaw"=>"蛀页","splinter"=>"碎光","drift"=>"浮尘",
         "glare"=>"残照",
         "searing"=>"过热",
         "farewell"=>"失联",
@@ -38,6 +38,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         "eclipse"=>SfEclipse.Text,
         "pod"=>"可用 1 点能量消耗。"+SfSporePod.Text,
         "lost"=>SfLostTrail.Text,
+        "grit"=>SfGrit.Text,"gnaw"=>SfGnaw.Text,"splinter"=>SfSplinter.Text,
         "drift"=>"可用1点能量消耗。"+SfDrift.Text,
         "glare"=>SfGlare.Text,
         "searing"=>SfSearing.Text,
@@ -59,6 +60,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
             await PowerCmd.Apply<T>(ctx,heroes,Layers,source,null);
         switch(Debuff)
         {
+            case "lag":await Weaken<SfLag>();break;
             case "wet":await Weaken<SfWet>();break;
             case "blind":await Weaken<SfBlind>();break;
             case "weak":await Weaken<WeakPower>();break;
@@ -68,6 +70,9 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
             Shuffle?PileType.Draw:PileType.Discard,1,null,Shuffle?CardPilePosition.Random:CardPilePosition.Bottom);
         switch(Card)
         {
+            case "gnaw":await Deal<SfGnaw>();break;
+            case "grit":await Deal<SfGrit>();break;
+            case "splinter":await Deal<SfSplinter>();break;
             case "drift":await Deal<SfDrift>();break;
             case "glare":await Deal<SfGlare>();break;
             case "searing":await Deal<SfSearing>();break;
@@ -97,6 +102,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         public HoverTip Tooltip(HoverTip original) => new(IntentTitle,
             $"{name}将施加 {rule.Layers} 层{rule.DebuffName}。"+(rule.Debuff switch
             {
+                "lag"=>"下一张牌立即付费，下回合开始结算。原目标死亡则失效。",
                 "wet"=>"每层使下次获得的格挡减少 15%。",
                 "blind"=>"下一次攻击的每段伤害按层数降低。",
                 _=>""
@@ -124,10 +130,12 @@ internal static class RegionalTactics
     [HarmonyPostfix,HarmonyPatch(typeof(MonsterModel),nameof(MonsterModel.SetUpForCombat))]
     private static void Harbor(MonsterModel __instance)
     {
-        if(EngineSession.Current is not {IsHarbor:true} session ||
+        if(EngineSession.Current is not ({IsHarbor:true} or {Region:"hive"}) || EngineSession.Current is not {} session ||
             !ReferenceEquals(__instance.Creature.CombatState?.RunState,session.State))return;
         switch(__instance)
         {
+            case BowlbugSilk:Replace("THRASH_MOVE","缚足丝",new("frail",1));break;
+            case Myte:Replace("BITE_MOVE","蚀甲",new("weak",1));break;
             case PunchConstruct:Replace("STRONG_PUNCH_MOVE","液压泄漏",new("wet",Card:"slimed"));break;
             case HauntedShip:Replace("STOMP_MOVE","迷航雾笛",new("blind",2));break;
             case FossilStalker:Replace("LASH_MOVE","剥落骨片",new(Card:"debris"));break;

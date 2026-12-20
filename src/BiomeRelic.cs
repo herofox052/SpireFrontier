@@ -58,6 +58,10 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
             if (!passive) return;
             int t=++_turns;
             bool due=id switch {
+                "blue_book" or "dawn_hand" or "gate_belt" or "rain_claw" or "split_edge"=>t==2,
+                "wing_drum" or "counter_song" or "silk_coat" or "soul_chisel" or "cinder_cup"=>t%2==0,
+                "molt_sack"=>t==3,
+                "glass_eye" or "jade_heart" or "second_grain" or "lake_skin" or "mirror_loop" or "torch_ring"=>t%3==0,
                 "eclipse_veil" or "sky_post" or "gate_gauge" or "moon_sail" or "passage" or "rib_fork"=>t==2,
                 "hawk_talon" or "wing_censer" or "ossuary" or "cyst_censer"=>t%2==0,
                 "fleet_key" or "star_pot" or "guiding_light" or "wolf_mantle" or "soul_dial" or "black_prism"=>t%3==0,
@@ -87,6 +91,55 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
             }
             switch(id)
             {
+                case "wax_veil":case "mirror_loop":await PowerCmd.Apply<ArtifactPower>(ctx,self,n,self,null);break;
+                case "wing_drum":case "stone_smile":case "split_edge":await PowerCmd.Apply<VigorPower>(ctx,self,n,self,null);break;
+                case "crab_jet":
+                    var crab=foes.MaxBy(c=>c.CurrentHp)!;
+                    await Hit(crab,n);
+                    if(crab.IsAlive)await PowerCmd.Apply<VulnerablePower>(ctx,crab,1,self,null);
+                    break;
+                case "coil_plate":case "jade_heart":case "soul_chisel":await PowerCmd.Apply<PlatingPower>(ctx,self,n,self,null);break;
+                case "molt_sack":case "lake_skin":await CreatureCmd.Heal(self,n);break;
+                case "pit_mill":await Sweep(n,ForestElement.Earth);break;
+                case "blue_book":case "second_grain":await CardPileCmd.Draw(ctx,n,player);break;
+                case "glass_eye":await PowerCmd.Apply<SfBlind>(ctx,foes,n,self,null);break;
+                case "worm_gear":
+                    await Hit(foes.MinBy(c=>c.CurrentHp)!,n,ForestElement.Dark);
+                    if(self.CombatState?.HittableEnemies.Any()==true)await CardPileCmd.Draw(ctx,1,player);
+                    break;
+                case "pond_guard":await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
+                case "counter_song":await PowerCmd.Apply<SfWet>(ctx,foes,n,self,null);break;
+                case "echo_bell":
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);
+                    await Sweep(n,ForestElement.Water);break;
+                case "silk_coat":await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
+                case "brood_pin":await PowerCmd.Apply<PoisonPower>(ctx,foes,n,self,null);break;
+                case "silk_vise":await PowerCmd.Apply<WeakPower>(ctx,foes,n,self,null);break;
+                case "earth_sole":await PowerCmd.Apply<DexterityPower>(ctx,self,n,self,null);break;
+                case "fault":await Hit(foes.MaxBy(c=>c.CurrentHp)!,n+self.Block,ForestElement.Earth);break;
+                case "dawn_hand":await PlayerCmd.GainEnergy(n,player);break;
+                case "clock_gong":
+                    if(self.GetPower<SfLag>() is {} lag)await PowerCmd.Remove(lag);
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
+                case "face_hammer":await Hit(foes.MaxBy(c=>c.CurrentHp)!,n,ForestElement.Earth|ForestElement.Dark);break;
+                case "gate_banner":case "torch_ring":await PowerCmd.Apply<StrengthPower>(ctx,self,n,self,null);break;
+                case "gate_belt":
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);
+                    await PlayerCmd.GainEnergy(1,player);break;
+                case "sun_scope":
+                    var aim=foes.MinBy(c=>c.CurrentHp)!;
+                    await Hit(aim,n,ForestElement.Fire);
+                    if(aim.IsAlive)await PowerCmd.Apply<SfScorch>(ctx,aim,2,self,null);
+                    break;
+                case "rain_claw":
+                    await PowerCmd.Apply<PoisonPower>(ctx,foes,n,self,null);
+                    await PowerCmd.Apply<SfWet>(ctx,foes,1,self,null);break;
+                case "lake_moon":await Sweep(n,ForestElement.Water|ForestElement.Wind);break;
+                case "rainbow_lens":await Sweep(n,ForestElement.Fire|ForestElement.Earth);break;
+                case "cinder_cup":
+                    if(self.GetPower<SfScorch>() is {} scorch)await PowerCmd.ModifyAmount(ctx,scorch,-Math.Min(n,scorch.Amount),self,null);
+                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
+                case "red_sun":await PowerCmd.Apply<SfScorch>(ctx,foes,n,self,null);break;
                 case "meteor_glass":await PlayerCmd.GainStars(n,player);break;
                 case "hawk_talon":await PowerCmd.Apply<VigorPower>(ctx,self,n,self,null);break;
                 case "star_maw":await Hit(foes.MaxBy(c=>c.CurrentHp)!,n+2*Math.Min(5,player.PlayerCombatState!.Stars));break;

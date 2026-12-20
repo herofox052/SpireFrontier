@@ -13,7 +13,7 @@ func icon(k,x,y,sz):
 	var id=k.get_slice(":",0)
 	var tile=int(v.g.world.active[id].cell)
 	var tier=v.g.grade(k)
-	var sheet=v.texture("res://SpireFrontier/demo/art/"+("astral_relics.png" if v.g.world.active[id].get("astral",false) else "waste_relics.png" if v.g.world.active[id].get("waste",false) else "harbor_relics.png" if v.g.world.active[id].get("harbor",false) else "relics/relics.png"))
+	var sheet=v.texture("res://SpireFrontier/demo/art/"+(v.g.world.active[id].atlas+"_relics.png" if v.g.world.active[id].has("atlas") else "astral_relics.png" if v.g.world.active[id].get("astral",false) else "waste_relics.png" if v.g.world.active[id].get("waste",false) else "harbor_relics.png" if v.g.world.active[id].get("harbor",false) else "relics/relics.png"))
 	var key="relic/%s/%d/%d"%[id,tier,sz]
 	if not v.tex_cache.has(key):
 		var ink=ShaderMaterial.new()

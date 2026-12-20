@@ -1,0 +1,2247 @@
+{
+  "maps": {
+    "hive": {
+      "title": "巢穴",
+      "paper": "res://images/packed/map/map_bgs/underdocks/map_middle_underdocks.png",
+      "back": "res://SpireFrontier/demo/art/hive_field.png",
+      "min": 15,
+      "max": 20,
+      "limit": [
+        20,
+        4,
+        2,
+        1
+      ],
+      "nodes": [],
+      "edges": [],
+      "pools": {
+        "weak": [
+          "hopper",
+          "exo_three"
+        ],
+        "normal": [
+          "exo_four",
+          "spiny"
+        ],
+        "elite": [
+          "spiny_pack"
+        ],
+        "boss": []
+      },
+      "drops": {
+        "weak": [
+          74,
+          24,
+          2,
+          0
+        ],
+        "normal": [
+          60,
+          37,
+          3,
+          0
+        ],
+        "elite": [
+          50,
+          40,
+          10,
+          0
+        ],
+        "boss": [
+          0,
+          0,
+          99,
+          1
+        ],
+        "cache": [
+          64,
+          30,
+          6,
+          0
+        ]
+      },
+      "npc": [
+        "铁甲战士",
+        "静默猎手",
+        "储君",
+        "亡灵契约师",
+        "愚者",
+        "观者",
+        "故障机器人",
+        "药师·芦苇",
+        "巡林人·萨因"
+      ],
+      "pool": [
+        "战士",
+        "猎人",
+        "游荡者"
+      ],
+      "relics": [
+        "nunchaku",
+        "the_boot",
+        "tough_bandages",
+        "snecko_skull",
+        "big_hat",
+        "paper_krane",
+        "mummified_hand",
+        "self_forming_clay",
+        "stone_cracker",
+        "pen_nib",
+        "unceasing_top",
+        "strike_dummy",
+        "wax_veil",
+        "wing_drum",
+        "crab_jet",
+        "coil_plate",
+        "molt_sack",
+        "pit_mill",
+        "blue_book",
+        "glass_eye",
+        "worm_gear",
+        "pond_guard",
+        "counter_song",
+        "echo_bell",
+        "silk_coat",
+        "brood_pin",
+        "silk_vise",
+        "earth_sole",
+        "jade_heart",
+        "fault"
+      ],
+      "potions": [
+        "attack_potion",
+        "skill_potion",
+        "power_potion",
+        "bone_brew",
+        "foul_potion",
+        "liquid_memories",
+        "snecko_oil",
+        "potion_shaped_rock",
+        "bottled_song",
+        "beetle_juice",
+        "poison_potion",
+        "regen_potion"
+      ],
+      "generator": {
+        "raiders": false,
+        "places": {
+          "0": [
+            "外巢甬道",
+            "exit"
+          ],
+          "1": [
+            "断壳坡",
+            "weak"
+          ],
+          "2": [
+            "封蜡桶",
+            "cache"
+          ],
+          "3": [
+            "积水洞",
+            "normal"
+          ],
+          "4": [
+            "穴火",
+            "rest"
+          ],
+          "5": [
+            "空卵床",
+            "plain"
+          ],
+          "8": [
+            "蟾鸣石",
+            "normal"
+          ],
+          "12": [
+            "蜜箱",
+            "cache"
+          ],
+          "13": [
+            "通风井",
+            "exit"
+          ],
+          "16": [
+            "粮室",
+            "cache"
+          ],
+          "36": [
+            "石梯",
+            "exit"
+          ],
+          "14": [
+            "失物堆",
+            "event"
+          ],
+          "15": [
+            "蜕皮道",
+            "plain"
+          ]
+        },
+        "radius": 11,
+        "biomes": [
+          {
+            "name": "琥珀王庭",
+            "weak": [
+              "bowl_two"
+            ],
+            "normal": [
+              "bowl_three",
+              "sleepy",
+              "ovi"
+            ],
+            "elite": [
+              "bee_mage"
+            ],
+            "boss": [
+              "crab_duo"
+            ],
+            "site": "御钳殿",
+            "elite_site": "蜂鸣讲坛",
+            "cache_site": "蜜蜡窖",
+            "color": "b97f2f",
+            "landmarks": [
+              "六角廊",
+              "孵化床",
+              "蜜渠"
+            ],
+            "names": [
+              "六角廊",
+              "孵化床",
+              "蜜渠",
+              "蜂鸣讲坛",
+              "蜜蜡窖"
+            ]
+          },
+          {
+            "name": "千足陷坑",
+            "weak": [
+              "burrower"
+            ],
+            "normal": [
+              "twin_myte",
+              "louse_mother"
+            ],
+            "elite": [
+              "milli"
+            ],
+            "boss": [
+              "sand_maw"
+            ],
+            "site": "液化坑底",
+            "elite_site": "断肢阶",
+            "cache_site": "千足蜕穴",
+            "color": "98604d",
+            "landmarks": [
+              "绞道",
+              "颚痕坡",
+              "碎壳井"
+            ],
+            "names": [
+              "绞道",
+              "颚痕坡",
+              "碎壳井",
+              "断肢阶",
+              "千足蜕穴"
+            ]
+          },
+          {
+            "name": "虫蚀书库",
+            "weak": [
+              "grub_three"
+            ],
+            "normal": [
+              "bite_pair",
+              "hunter_killer",
+              "obscura"
+            ],
+            "elite": [
+              "prism"
+            ],
+            "boss": [
+              "codex"
+            ],
+            "site": "禁书内室",
+            "elite_site": "脉动书脊",
+            "cache_site": "封存书柜",
+            "color": "8055ad",
+            "landmarks": [
+              "蛀页廊",
+              "蓝灯台",
+              "断章桥"
+            ],
+            "names": [
+              "蛀页廊",
+              "蓝灯台",
+              "断章桥",
+              "脉动书脊",
+              "封存书柜"
+            ]
+          },
+          {
+            "name": "蛙鸣暗潭",
+            "weak": [
+              "drum_pair"
+            ],
+            "normal": [
+              "frog_knight",
+              "slime_rage"
+            ],
+            "elite": [
+              "toad_nest"
+            ],
+            "boss": [
+              "choir_newt"
+            ],
+            "site": "万声洞",
+            "elite_site": "浮鼓滩",
+            "cache_site": "沉水陶缸",
+            "color": "238289",
+            "landmarks": [
+              "青藻岸",
+              "月影台",
+              "回声道"
+            ],
+            "names": [
+              "青藻岸",
+              "月影台",
+              "回声道",
+              "浮鼓滩",
+              "沉水陶缸"
+            ]
+          },
+          {
+            "name": "悬茧林",
+            "weak": [
+              "silk_three"
+            ],
+            "normal": [
+              "widow",
+              "shroud_moth",
+              "widow_moth"
+            ],
+            "elite": [
+              "coffin_weaver"
+            ],
+            "boss": [
+              "loom_mother"
+            ],
+            "site": "万丝母巢",
+            "elite_site": "织棺架",
+            "cache_site": "废茧堆",
+            "color": "9b5088",
+            "landmarks": [
+              "丝林",
+              "断线谷",
+              "落蛾坡"
+            ],
+            "names": [
+              "丝林",
+              "断线谷",
+              "落蛾坡",
+              "织棺架",
+              "废茧堆"
+            ]
+          },
+          {
+            "name": "土元素圣所",
+            "weak": [
+              "clay_fae"
+            ],
+            "normal": [
+              "clay_mass",
+              "stone_guard",
+              "clay_three",
+              "clay_pair",
+              "clay_wall"
+            ],
+            "elite": [
+              "clay_king"
+            ],
+            "boss": [
+              "terraform"
+            ],
+            "site": "地脉之眼",
+            "elite_site": "石王座",
+            "cache_site": "封泥宝库",
+            "color": "98833f",
+            "landmarks": [
+              "岩柱阵",
+              "砂石门",
+              "沉岩台"
+            ],
+            "names": [
+              "岩柱阵",
+              "砂石门",
+              "沉岩台",
+              "石王座",
+              "封泥宝库"
+            ]
+          }
+        ],
+        "weak_bias": {
+          "center": [
+            84,
+            84,
+            70,
+            56,
+            42,
+            28,
+            14
+          ],
+          "edge": [
+            0,
+            20,
+            40,
+            60,
+            75,
+            80,
+            80
+          ]
+        },
+        "weights": {
+          "weak": 6,
+          "normal": 13,
+          "elite": 4,
+          "cache": 26,
+          "event": 10,
+          "plain": 36,
+          "rest": 5
+        },
+        "cluster_size": [
+          20,
+          25
+        ],
+        "woods": [
+          "蜡封",
+          "盘曲",
+          "幽暗",
+          "悬丝",
+          "蜂鸣",
+          "蜕壳",
+          "岩缝",
+          "沉水"
+        ],
+        "surge": {
+          "chance": 5,
+          "min": 40,
+          "max": 75
+        },
+        "echo_count": 6,
+        "echoes": [
+          {
+            "name": "甲片之声",
+            "event": 4
+          },
+          {
+            "name": "茧中影",
+            "event": 5
+          }
+        ],
+        "biome_weights": {
+          "weak": 14,
+          "normal": 26,
+          "elite": 6,
+          "cache": 18,
+          "event": 9,
+          "plain": 22,
+          "rest": 5
+        },
+        "exits": [
+          "外巢出口",
+          "回风窟",
+          "升降笼"
+        ],
+        "suffix": {
+          "weak": "裂隙",
+          "normal": "甬道",
+          "cache": "茧房",
+          "rest": "营火",
+          "elite": "虫窟",
+          "event": "遗址",
+          "plain": "巢室"
+        },
+        "outer_elite": "积水岔路"
+      },
+      "reward_weights": [
+        65,
+        20,
+        15
+      ],
+      "mythic_per_10000": 10,
+      "sight": 2,
+      "blueprint_percent": {
+        "cache": 5,
+        "elite": 8,
+        "boss": 15
+      },
+      "basic_cache": {
+        "stone": [
+          100,
+          1,
+          2
+        ],
+        "herb": [
+          60,
+          1,
+          2
+        ],
+        "essence": [
+          22,
+          1,
+          1
+        ],
+        "ore": [
+          40,
+          1,
+          2
+        ],
+        "energy": [
+          25,
+          1,
+          1
+        ]
+      },
+      "cache_materials": {
+        "琥珀王庭": [
+          "bug_egg",
+          "hive_honey",
+          "wingfilm"
+        ],
+        "千足陷坑": [
+          "dig_jaw",
+          "mite_fur",
+          "louse_plate"
+        ],
+        "虫蚀书库": [
+          "parasite",
+          "soft_slime",
+          "bite_gear"
+        ],
+        "蛙鸣暗潭": [
+          "throat",
+          "knight_pin",
+          "slime"
+        ],
+        "悬茧林": [
+          "silk",
+          "moth_dust",
+          "fang"
+        ],
+        "土元素圣所": [
+          "earth_core",
+          "rock_part",
+          "shale"
+        ]
+      },
+      "cache_special_percent": 40,
+      "cache_relic_percent": 10,
+      "cache_relic_per_mille": [
+        750,
+        235,
+        10,
+        5
+      ],
+      "events": [
+        {
+          "name": "蜜井",
+          "portrait": "wellspring",
+          "text": "一滴巢蜜沿着桶壁爬回井口，你接住了它。",
+          "choices": [
+            {
+              "label": "饮下巢蜜",
+              "hp": 24
+            },
+            {
+              "label": "采回药草",
+              "material": "herb",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "蜕壳场",
+          "portrait": "sunken_statue",
+          "text": "甲壳的缝隙还残留着体温。你可以撬开矿结，也可以带走温热的芯。",
+          "choices": [
+            {
+              "label": "撬开矿结",
+              "material": "ore",
+              "count": 8
+            },
+            {
+              "label": "吸取能量",
+              "material": "energy",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "倒钩梯",
+          "portrait": "slippery_bridge",
+          "text": "断梯的尽头挂着一双长靴。每一级横档都长满了向内的倒刺。",
+          "choices": [
+            {
+              "label": "爬上断梯",
+              "hp": -8,
+              "relic": "the_boot"
+            },
+            {
+              "label": "绕开"
+            }
+          ]
+        },
+        {
+          "name": "啮咬声",
+          "portrait": "unrest_site",
+          "text": "书页间有东西在动。墨水已经干涸，一枚笔尖仍在写字。",
+          "choices": [
+            {
+              "label": "徒手取笔",
+              "hp": -8,
+              "relic": "pen_nib"
+            },
+            {
+              "label": "拆走石座",
+              "material": "stone",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "甲片之声",
+          "portrait": "grave_of_the_forgotten",
+          "text": "铁甲战士踩碎空壳，长剑在下一次鸣叫前刺出。",
+          "choices": [
+            {
+              "label": "领悟剑招",
+              "mentor": "战士"
+            },
+            {
+              "label": "调息",
+              "hp": 18
+            }
+          ]
+        },
+        {
+          "name": "茧中影",
+          "portrait": "dense_vegetation",
+          "text": "静默猎手踩着一根将断未断的丝线消失了。",
+          "choices": [
+            {
+              "label": "追随丝线",
+              "mentor": "猎人"
+            },
+            {
+              "label": "采集药草",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "王的封蜡",
+          "biome": "琥珀王庭",
+          "painting": 0,
+          "atlas": "hive",
+          "portrait": "sunken_statue",
+          "text": "玉座上没有国王，只有一枚还在发烫的蜡印。你把手按进缺口，四壁的工蜂同时停下了振翅。",
+          "choices": [
+            {
+              "label": "承受烙印",
+              "hp": -8,
+              "local_relic": "琥珀王庭",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "最后一阶",
+          "biome": "千足陷坑",
+          "painting": 1,
+          "atlas": "hive",
+          "portrait": "sunken_statue",
+          "text": "向下的石阶忽然缩进岩壁。你数了数，那是数百条长足。它们中间夹着一点亮光。",
+          "choices": [
+            {
+              "label": "探入节缝",
+              "hp": -8,
+              "local_relic": "千足陷坑",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "借阅期限",
+          "biome": "虫蚀书库",
+          "painting": 2,
+          "atlas": "hive",
+          "portrait": "sunken_statue",
+          "text": "借书簿上已经有了你的名字。要取回寄存的东西，还得再按一次血印。",
+          "choices": [
+            {
+              "label": "留下血印",
+              "hp": -8,
+              "local_relic": "虫蚀书库",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "第九声",
+          "biome": "蛙鸣暗潭",
+          "painting": 3,
+          "atlas": "hive",
+          "portrait": "sunken_statue",
+          "text": "水下的钟已经响过八次。传说第九声响起之前，潭底的东西还属于活人。",
+          "choices": [
+            {
+              "label": "潜入潭底",
+              "hp": -8,
+              "local_relic": "蛙鸣暗潭",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "活结",
+          "biome": "悬茧林",
+          "painting": 4,
+          "atlas": "hive",
+          "portrait": "sunken_statue",
+          "text": "一枚茧里传来求救声。你割开外层，看见的却是自己的手，正将一件东西递给你。",
+          "choices": [
+            {
+              "label": "握住那只手",
+              "hp": -8,
+              "local_relic": "悬茧林",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        },
+        {
+          "name": "群山的脉搏",
+          "biome": "土元素圣所",
+          "painting": 5,
+          "atlas": "hive",
+          "portrait": "sunken_statue",
+          "text": "把耳朵贴近石门，你听见里面的心跳。门锁要等两颗心跳到同一个拍子才会松开。",
+          "choices": [
+            {
+              "label": "压住心口",
+              "hp": -8,
+              "local_relic": "土元素圣所",
+              "original_only": true
+            },
+            {
+              "label": "离开"
+            }
+          ]
+        }
+      ],
+      "common_battle": {
+        "potion_percent": 40,
+        "materials": [
+          "stone",
+          "herb",
+          "ore",
+          "energy",
+          "essence"
+        ]
+      },
+      "trophies": {
+        "choir_newt": [
+          "choir_cord",
+          "echo_stone"
+        ],
+        "shroud_moth": [
+          "silk",
+          "moth_dust"
+        ],
+        "coffin_weaver": [
+          "fang",
+          "noose"
+        ],
+        "loom_mother": [
+          "noose",
+          "eggcase"
+        ],
+        "clay_fae": [
+          "earth_core",
+          "spirit"
+        ],
+        "clay_mass": [
+          "earth_core"
+        ],
+        "stone_guard": [
+          "earth_core",
+          "rock_part"
+        ],
+        "clay_king": [
+          "earth_core",
+          "spirit"
+        ],
+        "terraform": [
+          "earth_core",
+          "parts",
+          "terra_source"
+        ],
+        "widow": [
+          "fang"
+        ],
+        "hopper": [
+          "hopper_leg"
+        ],
+        "exo_three": [
+          "insect_tissue",
+          "chitin"
+        ],
+        "exo_four": [
+          "insect_tissue",
+          "chitin"
+        ],
+        "spiny": [
+          "toad_spike"
+        ],
+        "spiny_pack": [
+          "toad_spike"
+        ],
+        "bowl_two": [
+          "shale",
+          "bug_egg",
+          "hive_honey"
+        ],
+        "bowl_three": [
+          "shale",
+          "bug_egg",
+          "hive_honey",
+          "silk"
+        ],
+        "sleepy": [
+          "beetle_shell",
+          "shale",
+          "silk"
+        ],
+        "ovi": [
+          "bug_egg",
+          "wingfilm",
+          "insect_tissue"
+        ],
+        "bee_mage": [
+          "hive_honey",
+          "pheromone"
+        ],
+        "crab_duo": [
+          "crab_claw",
+          "nozzle"
+        ],
+        "burrower": [
+          "dig_jaw"
+        ],
+        "twin_myte": [
+          "venom",
+          "mite_fur"
+        ],
+        "louse_mother": [
+          "silk",
+          "louse_plate"
+        ],
+        "milli": [
+          "millipede",
+          "regen_gland"
+        ],
+        "sand_maw": [
+          "worm_acid",
+          "circle_fang"
+        ],
+        "grub_three": [
+          "insect_tissue",
+          "parasite"
+        ],
+        "bite_pair": [
+          "parts",
+          "bite_gear"
+        ],
+        "hunter_killer": [
+          "soft_slime"
+        ],
+        "obscura": [
+          "refraction",
+          "parasite"
+        ],
+        "prism": [
+          "prism_shard",
+          "parasite"
+        ],
+        "codex": [
+          "cursed_leaf",
+          "blue_ash"
+        ],
+        "drum_pair": [
+          "throat"
+        ],
+        "frog_knight": [
+          "beetle_shell",
+          "knight_pin"
+        ],
+        "slime_rage": [
+          "slime",
+          "rage_gland"
+        ],
+        "toad_nest": [
+          "throat"
+        ],
+        "silk_three": [
+          "silk",
+          "insect_tissue"
+        ],
+        "widow_moth": [
+          "fang",
+          "silk",
+          "moth_dust"
+        ],
+        "clay_three": [
+          "earth_core",
+          "spirit"
+        ],
+        "clay_pair": [
+          "earth_core",
+          "spirit"
+        ],
+        "clay_wall": [
+          "earth_core",
+          "rock_part"
+        ]
+      },
+      "trophy_chances": [
+        30,
+        30,
+        25,
+        10,
+        5
+      ],
+      "potion_pools": {
+        "": [
+          "attack_potion",
+          "skill_potion",
+          "beetle_juice"
+        ],
+        "琥珀王庭": [
+          "attack_potion",
+          "power_potion",
+          "bottled_song"
+        ],
+        "千足陷坑": [
+          "bone_brew",
+          "foul_potion",
+          "poison_potion"
+        ],
+        "虫蚀书库": [
+          "power_potion",
+          "liquid_memories",
+          "snecko_oil"
+        ],
+        "蛙鸣暗潭": [
+          "bottled_song",
+          "regen_potion",
+          "liquid_memories"
+        ],
+        "悬茧林": [
+          "snecko_oil",
+          "poison_potion",
+          "skill_potion"
+        ],
+        "土元素圣所": [
+          "potion_shaped_rock",
+          "skill_potion",
+          "foul_potion"
+        ]
+      },
+      "relic_pools": {
+        "": [
+          "the_boot",
+          "tough_bandages",
+          "strike_dummy"
+        ],
+        "琥珀王庭": [
+          "nunchaku",
+          "the_boot",
+          "paper_krane"
+        ],
+        "千足陷坑": [
+          "tough_bandages",
+          "self_forming_clay",
+          "snecko_skull"
+        ],
+        "虫蚀书库": [
+          "big_hat",
+          "pen_nib",
+          "unceasing_top"
+        ],
+        "蛙鸣暗潭": [
+          "strike_dummy",
+          "nunchaku",
+          "self_forming_clay"
+        ],
+        "悬茧林": [
+          "tough_bandages",
+          "snecko_skull",
+          "mummified_hand"
+        ],
+        "土元素圣所": [
+          "self_forming_clay",
+          "stone_cracker",
+          "strike_dummy"
+        ]
+      },
+      "trophy_multiplier": {},
+      "conditional": {
+        "bowl_two": {
+          "bug_egg": "bowlbug_egg",
+          "hive_honey": "bowlbug_nectar"
+        },
+        "bowl_three": {
+          "bug_egg": "bowlbug_egg",
+          "hive_honey": "bowlbug_nectar",
+          "silk": "bowlbug_silk"
+        },
+        "ovi": {
+          "insect_tissue": "hatchling"
+        },
+        "obscura": {
+          "parasite": "parafright"
+        }
+      }
+    }
+  },
+  "monsters": {
+    "hopper": [
+      "偷窃草蜢",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "exo_three": [
+      "外骨骼虫群",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "exo_four": [
+      "外骨骼虫潮",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "spiny": [
+      "棘刺蟾蜍",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "spiny_pack": [
+      "蟾蜍群",
+      120,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "bowl_two": [
+      "双盛碗虫",
+      120,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "bowl_three": [
+      "盛碗虫群",
+      160,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "sleepy": [
+      "熟睡甲虫",
+      120,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "ovi": [
+      "直飞产卵虫",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "bee_mage": [
+      "蜂群术士",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "crab_duo": [
+      "帝皇蟹",
+      80,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "burrower": [
+      "地道虫",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "twin_myte": [
+      "异螨",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "louse_mother": [
+      "虱虫之祖",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "milli": [
+      "残杀千足虫",
+      120,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "sand_maw": [
+      "无厌沙虫",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "grub_three": [
+      "蛀虫群",
+      39,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "bite_pair": [
+      "啃咬机",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "hunter_killer": [
+      "猎人杀手",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "obscura": [
+      "胧光怪",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "prism": [
+      "感染棱柱",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "codex": [
+      "知识恶魔",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "drum_pair": [
+      "鼓囊蝌蚪",
+      38,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "frog_knight": [
+      "青蛙骑士",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "slime_rage": [
+      "史莱姆狂战士",
+      40,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "toad_nest": [
+      "共生鼓囊蟾蜍",
+      119,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "silk_three": [
+      "垂丝幼蛛",
+      39,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "widow_moth": [
+      "裹尸蛾与黑寡妇",
+      79,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "clay_three": [
+      "土精灵群",
+      57,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "clay_pair": [
+      "土元素与土精灵",
+      77,
+      [
+        4,
+        6,
+        8
+      ]
+    ],
+    "clay_wall": [
+      "岩墙",
+      82,
+      [
+        4,
+        6,
+        8
+      ]
+    ]
+  },
+  "native_encounters": {
+    "hopper": "ThievingHopperWeak",
+    "exo_three": "ExoskeletonsWeak",
+    "exo_four": "ExoskeletonsNormal",
+    "spiny": "SpinyToadNormal",
+    "spiny_pack": "SfSpinyPackFight",
+    "bowl_two": "BowlbugsWeak",
+    "bowl_three": "BowlbugsNormal",
+    "sleepy": "SlumberingBeetleNormal",
+    "ovi": "OvicopterNormal",
+    "bee_mage": "EntomancerElite",
+    "crab_duo": "KaiserCrabBoss",
+    "burrower": "TunnelerWeak",
+    "twin_myte": "MytesNormal",
+    "louse_mother": "LouseProgenitorNormal",
+    "milli": "DecimillipedeElite",
+    "sand_maw": "TheInsatiableBoss",
+    "grub_three": "SfGrubThreeFight",
+    "bite_pair": "ChompersNormal",
+    "hunter_killer": "HunterKillerNormal",
+    "obscura": "TheObscuraNormal",
+    "prism": "InfestedPrismsElite",
+    "codex": "KnowledgeDemonBoss",
+    "drum_pair": "SfDrumPairFight",
+    "frog_knight": "FrogKnightNormal",
+    "slime_rage": "SlimedBerserkerNormal",
+    "toad_nest": "SfToadNestFight",
+    "silk_three": "SfSilkThreeFight",
+    "widow_moth": "SfWidowMothFight",
+    "clay_three": "SfClayThreeFight",
+    "clay_pair": "SfClayPairFight",
+    "clay_wall": "SfClayWallFight"
+  },
+  "materials": {
+    "hopper_leg": {
+      "name": "草蜢后腿",
+      "art": "burrow/hopper_leg.tres",
+      "stock": "loot_hopper_leg",
+      "stack": 5,
+      "source": "偷窃草蜢"
+    },
+    "chitin": {
+      "name": "外骨骼碎片",
+      "art": "burrow/chitin.tres",
+      "stock": "loot_chitin",
+      "stack": 5,
+      "source": "外骨骼虫"
+    },
+    "toad_spike": {
+      "name": "蟾蜍背刺",
+      "art": "burrow/toad_spike.tres",
+      "stock": "loot_toad_spike",
+      "stack": 5,
+      "source": "棘刺蟾蜍、蟾蜍群"
+    },
+    "bug_egg": {
+      "name": "完好的虫卵",
+      "art": "burrow/bug_egg.tres",
+      "stock": "loot_bug_egg",
+      "stack": 5,
+      "source": "盛碗虫（卵）、直飞产卵虫、结实的卵"
+    },
+    "hive_honey": {
+      "name": "巢蜜",
+      "art": "burrow/hive_honey.tres",
+      "stock": "loot_hive_honey",
+      "stack": 5,
+      "source": "盛碗虫（蜜）、蜂群术士"
+    },
+    "silk": {
+      "name": "虫丝",
+      "art": "burrow/silk.tres",
+      "stock": "loot_silk",
+      "stack": 5,
+      "source": "盛碗虫（丝）、虱虫之祖、垂丝幼蛛、裹尸蛾"
+    },
+    "wingfilm": {
+      "name": "振翅薄膜",
+      "art": "burrow/wingfilm.tres",
+      "stock": "loot_wingfilm",
+      "stack": 5,
+      "source": "直飞产卵虫"
+    },
+    "pheromone": {
+      "name": "蜂群信息素",
+      "art": "burrow/pheromone.tres",
+      "stock": "loot_pheromone",
+      "stack": 5,
+      "source": "蜂群术士"
+    },
+    "crab_claw": {
+      "name": "帝皇蟹钳",
+      "art": "burrow/crab_claw.tres",
+      "stock": "loot_crab_claw",
+      "stack": 5,
+      "source": "帝皇蟹"
+    },
+    "nozzle": {
+      "name": "火箭喷口",
+      "art": "burrow/nozzle.tres",
+      "stock": "loot_nozzle",
+      "stack": 5,
+      "source": "帝皇蟹"
+    },
+    "dig_jaw": {
+      "name": "掘地颚",
+      "art": "burrow/dig_jaw.tres",
+      "stock": "loot_dig_jaw",
+      "stack": 5,
+      "source": "地道虫"
+    },
+    "mite_fur": {
+      "name": "异螨绒毛",
+      "art": "burrow/mite_fur.tres",
+      "stock": "loot_mite_fur",
+      "stack": 5,
+      "source": "异螨"
+    },
+    "louse_plate": {
+      "name": "虱母甲片",
+      "art": "burrow/louse_plate.tres",
+      "stock": "loot_louse_plate",
+      "stack": 5,
+      "source": "虱虫之祖"
+    },
+    "millipede": {
+      "name": "千足虫体节",
+      "art": "burrow/millipede.tres",
+      "stock": "loot_millipede",
+      "stack": 5,
+      "source": "残杀千足虫"
+    },
+    "regen_gland": {
+      "name": "再生腺",
+      "art": "burrow/regen_gland.tres",
+      "stock": "loot_regen_gland",
+      "stack": 5,
+      "source": "残杀千足虫"
+    },
+    "worm_acid": {
+      "name": "沙虫胃液",
+      "art": "burrow/worm_acid.tres",
+      "stock": "loot_worm_acid",
+      "stack": 5,
+      "source": "无厌沙虫"
+    },
+    "circle_fang": {
+      "name": "环形巨齿",
+      "art": "burrow/circle_fang.tres",
+      "stock": "loot_circle_fang",
+      "stack": 5,
+      "source": "无厌沙虫"
+    },
+    "bite_gear": {
+      "name": "咬合齿轮",
+      "art": "burrow/bite_gear.tres",
+      "stock": "loot_bite_gear",
+      "stack": 5,
+      "source": "啃咬机"
+    },
+    "soft_slime": {
+      "name": "软化黏液",
+      "art": "burrow/soft_slime.tres",
+      "stock": "loot_soft_slime",
+      "stack": 5,
+      "source": "猎人杀手"
+    },
+    "refraction": {
+      "name": "折光膜",
+      "art": "burrow/refraction.tres",
+      "stock": "loot_refraction",
+      "stack": 5,
+      "source": "胧光怪"
+    },
+    "prism_shard": {
+      "name": "棱柱碎片",
+      "art": "burrow/prism_shard.tres",
+      "stock": "loot_prism_shard",
+      "stack": 5,
+      "source": "感染棱柱"
+    },
+    "cursed_leaf": {
+      "name": "诅咒书页",
+      "art": "burrow/cursed_leaf.tres",
+      "stock": "loot_cursed_leaf",
+      "stack": 5,
+      "source": "知识恶魔"
+    },
+    "blue_ash": {
+      "name": "蓝焰余烬",
+      "art": "burrow/blue_ash.tres",
+      "stock": "loot_blue_ash",
+      "stack": 5,
+      "source": "知识恶魔"
+    },
+    "throat": {
+      "name": "鸣囊",
+      "art": "burrow/throat.tres",
+      "stock": "loot_throat",
+      "stack": 5,
+      "source": "鼓囊蝌蚪、鼓囊蟾蜍"
+    },
+    "knight_pin": {
+      "name": "骑士徽记",
+      "art": "burrow/knight_pin.tres",
+      "stock": "loot_knight_pin",
+      "stack": 5,
+      "source": "青蛙骑士"
+    },
+    "rage_gland": {
+      "name": "狂怒腺",
+      "art": "burrow/rage_gland.tres",
+      "stock": "loot_rage_gland",
+      "stack": 5,
+      "source": "史莱姆狂战士"
+    },
+    "choir_cord": {
+      "name": "百喉声带",
+      "art": "burrow/choir_cord.tres",
+      "stock": "loot_choir_cord",
+      "stack": 5,
+      "source": "百喉大鲵"
+    },
+    "moth_dust": {
+      "name": "蛾鳞粉",
+      "art": "burrow/moth_dust.tres",
+      "stock": "loot_moth_dust",
+      "stack": 5,
+      "source": "裹尸蛾"
+    },
+    "noose": {
+      "name": "绞丝腺",
+      "art": "burrow/noose.tres",
+      "stock": "loot_noose",
+      "stack": 5,
+      "source": "织棺蛛、悬茧蛛母"
+    },
+    "eggcase": {
+      "name": "蛛母卵鞘",
+      "art": "burrow/eggcase.tres",
+      "stock": "loot_eggcase",
+      "stack": 5,
+      "source": "悬茧蛛母"
+    },
+    "earth_core": {
+      "name": "土元素核",
+      "art": "burrow/earth_core.tres",
+      "stock": "loot_earth_core",
+      "stack": 5,
+      "source": "土精灵、土元素、岩石傀儡、土精灵王、地形改造装置"
+    },
+    "rock_part": {
+      "name": "傀儡石块",
+      "art": "burrow/rock_part.tres",
+      "stock": "loot_rock_part",
+      "stack": 5,
+      "source": "岩石傀儡"
+    },
+    "terra_source": {
+      "name": "土能量源",
+      "art": "burrow/terra_source.tres",
+      "stock": "loot_terra_source",
+      "stack": 5,
+      "source": "地形改造装置"
+    }
+  },
+  "scouts": {
+    "drum_tad": [
+      "drum_tad"
+    ],
+    "drum_toad": [
+      "drum_toad"
+    ],
+    "choir_newt": [
+      "choir_newt"
+    ],
+    "threadling": [
+      "threadling"
+    ],
+    "shroud_moth": [
+      "shroud_moth"
+    ],
+    "coffin_weaver": [
+      "coffin_weaver"
+    ],
+    "loom_mother": [
+      "loom_mother"
+    ],
+    "white_pod": [
+      "white_pod"
+    ],
+    "clay_fae": [
+      "clay_fae"
+    ],
+    "clay_mass": [
+      "clay_mass"
+    ],
+    "stone_guard": [
+      "stone_guard"
+    ],
+    "clay_king": [
+      "clay_king"
+    ],
+    "terraform": [
+      "terraform"
+    ],
+    "purple_pod": [
+      "purple_pod"
+    ],
+    "mutant_grub": [
+      "mutant_grub"
+    ],
+    "shell_moth": [
+      "shell_moth"
+    ],
+    "white_wisp": [
+      "white_wisp"
+    ],
+    "hopper": [
+      "thieving_hopper"
+    ],
+    "exo_three": [
+      "exoskeleton"
+    ],
+    "exo_four": [
+      "exoskeleton"
+    ],
+    "spiny": [
+      "spiny_toad"
+    ],
+    "spiny_pack": [
+      "spiny_toad",
+      "spiny_toad",
+      "spiny_toad"
+    ],
+    "bowl_two": [
+      "bowlbug_rock",
+      "bowlbug_egg",
+      "bowlbug_nectar"
+    ],
+    "bowl_three": [
+      "bowlbug_rock",
+      "bowlbug_egg",
+      "bowlbug_nectar",
+      "bowlbug_silk"
+    ],
+    "sleepy": [
+      "slumbering_beetle",
+      "bowlbug_rock",
+      "bowlbug_silk"
+    ],
+    "ovi": [
+      "ovicopter"
+    ],
+    "bee_mage": [
+      "entomancer"
+    ],
+    "crab_duo": [
+      "crusher",
+      "rocket"
+    ],
+    "burrower": [
+      "tunneler"
+    ],
+    "twin_myte": [
+      "myte"
+    ],
+    "louse_mother": [
+      "louse_progenitor"
+    ],
+    "milli": [
+      "decimillipede_segment_front",
+      "decimillipede_segment_middle",
+      "decimillipede_segment_back"
+    ],
+    "sand_maw": [
+      "the_insatiable"
+    ],
+    "grub_three": [
+      "mutant_grub",
+      "mutant_grub",
+      "mutant_grub"
+    ],
+    "bite_pair": [
+      "chomper"
+    ],
+    "hunter_killer": [
+      "hunter_killer"
+    ],
+    "obscura": [
+      "the_obscura"
+    ],
+    "prism": [
+      "infested_prism"
+    ],
+    "codex": [
+      "knowledge_demon"
+    ],
+    "drum_pair": [
+      "drum_tad",
+      "drum_tad"
+    ],
+    "frog_knight": [
+      "frog_knight"
+    ],
+    "slime_rage": [
+      "slimed_berserker"
+    ],
+    "toad_nest": [
+      "drum_toad",
+      "drum_tad",
+      "drum_tad"
+    ],
+    "silk_three": [
+      "threadling",
+      "threadling",
+      "threadling"
+    ],
+    "widow_moth": [
+      "widow",
+      "shroud_moth"
+    ],
+    "clay_three": [
+      "clay_fae",
+      "clay_fae",
+      "clay_fae"
+    ],
+    "clay_pair": [
+      "clay_mass",
+      "clay_fae",
+      "clay_fae"
+    ],
+    "clay_wall": [
+      "clay_mass",
+      "stone_guard"
+    ]
+  },
+  "scout_names": {
+    "drum_tad": "鼓囊蝌蚪",
+    "drum_toad": "鼓囊蟾蜍",
+    "choir_newt": "百喉大鲵",
+    "threadling": "垂丝幼蛛",
+    "shroud_moth": "裹尸蛾",
+    "coffin_weaver": "织棺蛛",
+    "loom_mother": "悬茧蛛母",
+    "white_pod": "白茧",
+    "clay_fae": "土精灵",
+    "clay_mass": "土元素",
+    "stone_guard": "岩石傀儡",
+    "clay_king": "土精灵王",
+    "terraform": "地形改造装置",
+    "purple_pod": "紫茧",
+    "mutant_grub": "异化蛀虫",
+    "shell_moth": "琉璃茧",
+    "white_wisp": "孵化幼蛛",
+    "thieving_hopper": "偷窃草蜢",
+    "exoskeleton": "外骨骼虫",
+    "spiny_toad": "蟾蜍群",
+    "bowlbug_rock": "盛碗虫（石）",
+    "bowlbug_egg": "盛碗虫（卵）",
+    "bowlbug_nectar": "盛碗虫（蜜）",
+    "bowlbug_silk": "盛碗虫（丝）",
+    "slumbering_beetle": "熟睡甲虫",
+    "ovicopter": "直飞产卵虫",
+    "entomancer": "蜂群术士",
+    "crusher": "碾碎爪",
+    "rocket": "火箭",
+    "tunneler": "地道虫",
+    "myte": "异螨",
+    "louse_progenitor": "虱虫之祖",
+    "decimillipede_segment_front": "残杀千足虫",
+    "decimillipede_segment_middle": "残杀千足虫",
+    "decimillipede_segment_back": "残杀千足虫",
+    "the_insatiable": "无厌沙虫",
+    "chomper": "啃咬机",
+    "hunter_killer": "猎人杀手",
+    "the_obscura": "胧光怪",
+    "infested_prism": "感染棱柱",
+    "knowledge_demon": "知识恶魔",
+    "frog_knight": "青蛙骑士",
+    "slimed_berserker": "史莱姆狂战士",
+    "hatchling": "幼虫",
+    "parafright": "寄生惧魔",
+    "tough_egg": "结实的卵"
+  },
+  "craft": {
+    "relic": {
+      "nunchaku": {
+        "hopper_leg": 1,
+        "silk": 1
+      },
+      "the_boot": {
+        "chitin": 1,
+        "hopper_leg": 1
+      },
+      "tough_bandages": {
+        "silk": 1,
+        "mite_fur": 1
+      },
+      "snecko_skull": {
+        "worm_acid": 1,
+        "fang": 1
+      },
+      "big_hat": {
+        "cursed_leaf": 1,
+        "silk": 1
+      },
+      "paper_krane": {
+        "wingfilm": 1,
+        "cursed_leaf": 1
+      },
+      "mummified_hand": {
+        "noose": 1,
+        "louse_plate": 1
+      },
+      "self_forming_clay": {
+        "soft_slime": 1,
+        "shale": 1
+      },
+      "stone_cracker": {
+        "dig_jaw": 1,
+        "rock_part": 1
+      },
+      "pen_nib": {
+        "bite_gear": 1,
+        "ink": 1
+      },
+      "unceasing_top": {
+        "prism_shard": 1,
+        "bite_gear": 1
+      },
+      "strike_dummy": {
+        "chitin": 1,
+        "branch": 1
+      },
+      "wax_veil": {
+        "hive_honey": 1,
+        "bug_egg": 1
+      },
+      "wing_drum": {
+        "wingfilm": 1,
+        "insect_tissue": 1
+      },
+      "crab_jet": {
+        "crab_claw": 1,
+        "nozzle": 1
+      },
+      "coil_plate": {
+        "louse_plate": 1,
+        "chitin": 1
+      },
+      "molt_sack": {
+        "regen_gland": 1,
+        "mite_fur": 1
+      },
+      "pit_mill": {
+        "dig_jaw": 1,
+        "shale": 1
+      },
+      "blue_book": {
+        "cursed_leaf": 1,
+        "blue_ash": 1
+      },
+      "glass_eye": {
+        "refraction": 1,
+        "soft_slime": 1
+      },
+      "worm_gear": {
+        "bite_gear": 1,
+        "parasite": 1
+      },
+      "pond_guard": {
+        "knight_pin": 1,
+        "beetle_shell": 1
+      },
+      "counter_song": {
+        "choir_cord": 1,
+        "echo_stone": 1
+      },
+      "echo_bell": {
+        "throat": 1,
+        "slime": 1
+      },
+      "silk_coat": {
+        "silk": 1,
+        "moth_dust": 1
+      },
+      "brood_pin": {
+        "fang": 1,
+        "eggcase": 1
+      },
+      "silk_vise": {
+        "noose": 1,
+        "silk": 1
+      },
+      "earth_sole": {
+        "earth_core": 1,
+        "spirit": 1
+      },
+      "jade_heart": {
+        "earth_core": 1,
+        "rock_part": 1
+      },
+      "fault": {
+        "terra_source": 1,
+        "parts": 1
+      }
+    },
+    "potion": {
+      "attack_potion": {
+        "toad_spike": 1,
+        "rage_gland": 1
+      },
+      "skill_potion": {
+        "silk": 1,
+        "pheromone": 1
+      },
+      "power_potion": {
+        "hive_honey": 1,
+        "prism_shard": 1
+      },
+      "bone_brew": {
+        "bone": 1,
+        "millipede": 1
+      },
+      "foul_potion": {
+        "worm_acid": 1,
+        "soft_slime": 1
+      },
+      "liquid_memories": {
+        "echo_stone": 1,
+        "choir_cord": 1
+      },
+      "snecko_oil": {
+        "moth_dust": 1,
+        "venom": 1
+      },
+      "potion_shaped_rock": {
+        "earth_core": 1,
+        "chitin": 1
+      },
+      "bottled_song": {
+        "throat": 1,
+        "wingfilm": 1
+      }
+    },
+    "catalysts": {
+      "nunchaku": "nozzle",
+      "the_boot": "toad_spike",
+      "tough_bandages": "louse_plate",
+      "snecko_skull": "circle_fang",
+      "big_hat": "blue_ash",
+      "paper_krane": "refraction",
+      "mummified_hand": "eggcase",
+      "self_forming_clay": "regen_gland",
+      "stone_cracker": "terra_source",
+      "pen_nib": "cursed_leaf",
+      "unceasing_top": "pheromone",
+      "strike_dummy": "knight_pin",
+      "wax_veil": "pheromone",
+      "wing_drum": "crab_claw",
+      "crab_jet": "pheromone",
+      "coil_plate": "millipede",
+      "molt_sack": "circle_fang",
+      "pit_mill": "worm_acid",
+      "blue_book": "prism_shard",
+      "glass_eye": "prism_shard",
+      "worm_gear": "cursed_leaf",
+      "pond_guard": "throat",
+      "counter_song": "rage_gland",
+      "echo_bell": "choir_cord",
+      "silk_coat": "noose",
+      "brood_pin": "noose",
+      "silk_vise": "eggcase",
+      "earth_sole": "rock_part",
+      "jade_heart": "terra_source",
+      "fault": "earth_core"
+    },
+    "values": {
+      "attack_potion": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "skill_potion": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "power_potion": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "bone_brew": [
+        15,
+        20,
+        26,
+        34
+      ],
+      "foul_potion": [
+        12,
+        15,
+        19,
+        24
+      ],
+      "liquid_memories": [
+        0,
+        2,
+        5,
+        8
+      ],
+      "snecko_oil": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "potion_shaped_rock": [
+        15,
+        21,
+        28,
+        37
+      ],
+      "bottled_song": [
+        0,
+        2,
+        5,
+        8
+      ]
+    }
+  },
+  "relics": {
+    "nunchaku": [
+      "双截棍",
+      "每打出10张攻击牌获得{n}点能量。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "the_boot": [
+      "发条靴",
+      "将1至4点未格挡攻击伤害提高到{n}点。",
+      [
+        5,
+        7,
+        9,
+        12
+      ]
+    ],
+    "tough_bandages": [
+      "结实绷带",
+      "回合内每弃1张牌获得{n}点格挡。",
+      [
+        3,
+        5,
+        7,
+        10
+      ]
+    ],
+    "snecko_skull": [
+      "异蛇头骨",
+      "施毒时额外施加{n}层中毒。",
+      [
+        1,
+        2,
+        3,
+        4
+      ]
+    ],
+    "big_hat": [
+      "大帽子",
+      "战斗开始获得{n}张随机虚无牌。",
+      [
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    "paper_krane": [
+      "纸鹤",
+      "虚弱敌人的伤害降低40%。开战额外获得{n}点格挡。",
+      [
+        0,
+        3,
+        6,
+        10
+      ]
+    ],
+    "mummified_hand": [
+      "干瘪之手",
+      "每打出能力牌，随机一张手牌本回合免费。开战额外获得{n}点格挡。",
+      [
+        0,
+        3,
+        6,
+        10
+      ]
+    ],
+    "self_forming_clay": [
+      "自成型黏土",
+      "战斗中失去生命，下回合获得{n}点格挡。",
+      [
+        3,
+        5,
+        7,
+        9
+      ]
+    ],
+    "stone_cracker": [
+      "碎石钻",
+      "开战时本场随机升级抽牌堆中{n}张牌。",
+      [
+        2,
+        3,
+        4,
+        6
+      ]
+    ],
+    "pen_nib": [
+      "钢笔尖",
+      "每第10张攻击牌造成双倍伤害。开战额外获得{n}点格挡。",
+      [
+        0,
+        3,
+        6,
+        10
+      ]
+    ],
+    "unceasing_top": [
+      "不休陀螺",
+      "回合内没有手牌时抽1张牌。开战额外获得{n}点格挡。",
+      [
+        0,
+        3,
+        6,
+        10
+      ]
+    ],
+    "strike_dummy": [
+      "打击木偶",
+      "打击牌额外造成{n}点伤害。",
+      [
+        3,
+        5,
+        7,
+        10
+      ]
+    ]
+  },
+  "potions": {
+    "attack_potion": [
+      "攻击药水",
+      "从3张随机攻击牌中选1张，本回合免费。",
+      0
+    ],
+    "skill_potion": [
+      "技能药水",
+      "从3张随机技能牌中选1张，本回合免费。",
+      0
+    ],
+    "power_potion": [
+      "能力药水",
+      "从3张随机能力牌中选1张，本回合免费。",
+      0
+    ],
+    "bone_brew": [
+      "骨头酿",
+      "召唤{n}。",
+      15
+    ],
+    "foul_potion": [
+      "污浊药水",
+      "对所有角色造成{n}点伤害。",
+      12
+    ],
+    "liquid_memories": [
+      "液态记忆",
+      "从弃牌堆取回1张牌，本回合免费。",
+      0
+    ],
+    "snecko_oil": [
+      "异蛇之油",
+      "抽{n}张牌，本回合随机化手牌费用。",
+      7
+    ],
+    "potion_shaped_rock": [
+      "药水形状的石头",
+      "造成{n}点伤害。",
+      15
+    ],
+    "bottled_song": [
+      "瓶装歌曲",
+      "获得3种随机鸣叫牌，本回合免费。",
+      0
+    ]
+  },
+  "harbor_text": {
+    "nunchaku": "每打出10张攻击牌获得{n}点能量。",
+    "the_boot": "将1至4点未格挡攻击伤害提高到{n}点。",
+    "tough_bandages": "回合内每弃1张牌获得{n}点格挡。",
+    "snecko_skull": "施毒时额外施加{n}层中毒。",
+    "big_hat": "战斗开始获得{n}张随机虚无牌。",
+    "paper_krane": "虚弱敌人的伤害降低40%。开战额外获得{n}点格挡。",
+    "mummified_hand": "每打出能力牌，随机一张手牌本回合免费。开战额外获得{n}点格挡。",
+    "self_forming_clay": "战斗中失去生命，下回合获得{n}点格挡。",
+    "stone_cracker": "开战时本场随机升级抽牌堆中{n}张牌。",
+    "pen_nib": "每第10张攻击牌造成双倍伤害。开战额外获得{n}点格挡。",
+    "unceasing_top": "回合内没有手牌时抽1张牌。开战额外获得{n}点格挡。",
+    "strike_dummy": "打击牌额外造成{n}点伤害。",
+    "attack_potion": "从3张随机攻击牌中选1张，本回合免费。",
+    "skill_potion": "从3张随机技能牌中选1张，本回合免费。",
+    "power_potion": "从3张随机能力牌中选1张，本回合免费。",
+    "bone_brew": "召唤{n}。",
+    "foul_potion": "对所有角色造成{n}点伤害。",
+    "liquid_memories": "从弃牌堆取回1张牌，本回合免费。",
+    "snecko_oil": "抽{n}张牌，本回合随机化手牌费用。",
+    "potion_shaped_rock": "造成{n}点伤害。",
+    "bottled_song": "获得3种随机鸣叫牌，本回合免费。"
+  },
+  "potion_extra": {
+    "attack_potion": "额外获得{n}点格挡。",
+    "skill_potion": "额外获得{n}点格挡。",
+    "power_potion": "额外获得{n}点格挡。",
+    "liquid_memories": "额外获得{n}点格挡。",
+    "bottled_song": "额外获得{n}点格挡。"
+  }
+}

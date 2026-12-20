@@ -299,6 +299,7 @@ internal static class EngineProbe
 
     private static async Task PairedStart()
     {
+        if(Tag.Contains("kaleido"))Data["map"]="dune";
         if(Tag.Contains("stellar"))Data["map"]="astral";
         Net.Set("transport",Callable.From<string,string,byte[],Dict>(Bridge));
         if(Tag.Contains("outfit"))
@@ -327,7 +328,7 @@ internal static class EngineProbe
             else Net.Call("connect_friend","test");
             await Until(() => Net.Get("peer_ready").AsBool(), "ready",400);
             Act("launch");
-            FixturePool(Tag.Contains("stellar")?"homesick":Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
+            FixturePool(Tag.Contains("kaleido")?"prism_drake":Tag.Contains("stellar")?"homesick":Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
             if (Tag.Contains("tooth"))FixturePool("mawler");
             if (Tag.Contains("element"))FixturePool("wisp_bear");
             if(Tag.Contains("raiders"))
@@ -368,7 +369,7 @@ internal static class EngineProbe
                 return;
             }
             await Until(() => Stage=="map" && Mate=="battle","launch",220);
-            if(Tag.Contains("stellar")){await AllyTest();return;}
+            if(Tag.Contains("stellar") || Tag.Contains("kaleido")){await AllyTest();return;}
             await Send("move",2,"map");
             await Send("search_cache",0,"loot");
             await Send("take",0,"loot");
@@ -460,6 +461,13 @@ internal static class EngineProbe
         }
         var hand=Frame["hand"].AsGodotArray();
         var target=Frame["foes"].AsGodotArray()[0].AsGodotDictionary();
+        if(Tag.Contains("kaleido"))
+        {
+            if(Frame["foes"].AsGodotArray().Count!=5 || target["name"].AsString()!="prism_drake" ||
+                target["element"].AsString()!="fire+earth" || !target["intent"].AsString().Contains("火·土") ||
+                EngineSession.Current?.Region!="dune")throw new Exception("mirror array frame");
+            GD.Print("SF_TEST KALEIDO SYNC PASS");
+        }
         if(Tag.Contains("stellar"))
         {
             if(target["name"].AsString()!="homesick" || target["element"].AsString()!="light+dust" ||
@@ -867,6 +875,247 @@ internal static class EngineProbe
         await CombatManager.Instance.CheckWinCondition();
     }
 
+    private static readonly string[] NewMaps=("time_mist back_dial lake_turtle prism_drake crystal_mantis flame_king kiln_guard mask_idol mirror_lizard glass_moth rat_pair vulture_rats dune_hunt two_times hourglass sculpt mask_pair soul_nexus gate_pair gun_pair flag_pair gate_shot gate_squad dew_pair bird_pair oasis_pair glass_pair mirror_pair flare_three flare_pair flare_torch sun_vulture dune_snake ant_lion mask_golem toxin_viper flame_fae flame_mass live_torch mirage_blade " +
+        "choir_newt shroud_moth coffin_weaver loom_mother clay_fae clay_mass stone_guard clay_king terraform widow hopper exo_three exo_four spiny spiny_pack bowl_two bowl_three sleepy ovi bee_mage crab_duo burrower twin_myte louse_mother milli sand_maw grub_three bite_pair hunter_killer obscura prism codex drum_pair frog_knight slime_rage toad_nest silk_three widow_moth clay_three clay_pair clay_wall "+
+        "mirage_blade mirage_blade mirage_blade mirage_blade mirage_blade").Split(' ');
+
+    private static void StartBurrow()
+    {
+        G.Call("fresh");
+        string map=Round is >=40 and <=80?"hive":"dune";
+        Data["map"]=map;
+        Act("launch");
+        FixturePool(NewMaps[Round]);
+        Data["relics"]=new Godot.Collections.Array();
+        var region=G.Call("region").AsGodotDictionary();
+        if(Round is 8 or 49)
+        {
+            Data["relics"]=new Godot.Collections.Array(region["relics"].AsGodotArray().Take(12).Select(id=>(Variant)(id.AsString()+":1")));
+            Data["bag"]=region["potions"].AsGodotArray().Duplicate();
+        }
+        if(Round is 30 or 31 or 48 or 46)
+        {
+            var gear=new Godot.Collections.Array();
+            foreach(var (id,spec) in G.Get("world").AsGodotDictionary()["active"].AsGodotDictionary())
+            {
+                var row=spec.AsGodotDictionary();
+                if(row.TryGetValue("atlas",out var atlas) && atlas.AsString()==map && row["passive"].AsBool()==(Round is 31 or 46))
+                    gear.Add(id.AsString()+":0");
+            }
+            Data["relics"]=gear;
+        }
+        Act("move",1);
+        if(Round>=81)Data["battle_key"]=(Round-81).ToString("x8")+Data["battle_key"].AsString()[8..];
+    }
+
+    private static async Task CheckBurrow(EngineSession session,CombatState state)
+    {
+        var player=session.Player!;
+        var hero=player.Creature;
+        var pc=player.PlayerCombatState!;
+        var ctx=new ThrowingPlayerChoiceContext();
+        var queue=RunManager.Instance.ActionQueueSynchronizer;
+        var key=NewMaps[Round];
+        var lead=state.Enemies[0];
+        void Check(bool ok,string msg)
+        {
+            if(!ok)throw new Exception(key+" "+msg+" / "+string.Join(",",state.Enemies.Select(c=>c.Name+"="+c.CurrentHp+" "+c.Monster?.NextMove.Id)));
+        }
+        async Task Next()
+        {
+            int prev=pc.TurnNumber;
+            queue.RequestEnqueue(new EndPlayerTurnAction(player,prev));
+            await Until(()=>pc.TurnNumber>prev && queue.CombatState.ToString()=="PlayPhase",key+" turn",550);
+        }
+        async Task Step(MonsterModel actor)
+        {
+            await actor.PerformMove();
+            if(actor.Creature.IsAlive && state.Enemies.Contains(actor.Creature) && actor.MoveStateMachine!=null)actor.RollMove([hero]);
+        }
+        async Task Strike()
+        {
+            var card=pc.Hand.Cards.FirstOrDefault(c=>c is WanderStrike);
+            if(card==null)
+            {
+                card=pc.DrawPile.Cards.First(c=>c is WanderStrike);
+                await CardPileCmd.Add(card,pc.Hand);
+            }
+            Check(card.TryManualPlay(lead),"attack");
+            await Until(()=>!pc.Hand.Cards.Contains(card),"play card");
+            await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+        }
+        GD.Print($"SF_TEST BURROW START {Round} {key} "+string.Join(",",state.Enemies.Select(c=>c.Monster?.Id.Entry)));
+        var a=lead.Monster!;
+        if(Round==0)
+        {
+            int hp=lead.CurrentHp,energy=pc.Energy;
+            await Step(a); Check(hero.HasPower<SfLag>(),"apply lag");
+            await Strike();Check(lead.CurrentHp==hp && pc.Energy==energy-1 && hero.HasPower<SfPending>(),"paid, held");
+            await Next();Check(lead.CurrentHp<hp && !hero.HasPower<SfPending>(),"deferred damage");
+        }
+        if(Round==1)
+        {
+            await Step(a);await Strike();if(lead.Block>0)await Strike();
+            Check(((BurrowMonster)a).Announced?.Name=="黎明","skip noon");
+        }
+        if(Round==2)
+        {
+            hero.GainBlockInternal(4);await Step(a);
+            Check(hero.GetPowerAmount<SfWet>()==3 && hero.GetPowerAmount<SfBurden>()==3,"dual hits");
+            await Next();Check(!hero.HasPower<SfBurden>(),"weight clearing");
+        }
+        if(Round==3)
+        {
+            await Step(a);
+            Check(state.Enemies.Count==5 && ((BurrowMonster)a).Announced is {Hits:5,Element:"fire+earth"},"full array");
+            await CreatureCmd.Kill(state.Enemies.Single(c=>c.Monster is SfMirrorRight),force:true);
+            await CreatureCmd.Kill(state.Enemies.Single(c=>c.Monster is SfMirrorFire),force:true);
+            Check(((BurrowMonster)a).Announced is {Hits:3,Element:"earth"},"changed breath");
+            await Step(a);await Step(a);
+            Check(lead.HasPower<SfHeat>() && lead.HasPower<StrengthPower>(),"rebuilt");
+        }
+        if(Round is 4 or 40)
+        {
+            await Step(a);
+            var hit=Round==4?3:4;
+            await Strike();Check(((BurrowMonster)a).Announced?.Hits==hit-1,"first break");
+            await Strike();Check(((BurrowMonster)a).Announced?.Hits==hit-2,"second break");
+        }
+        if(Round==5)
+        {
+            await CreatureCmd.Damage(ctx,lead,lead.MaxHp-10,ValueProp.Unpowered,hero,null,null);
+            await Step(a);Check(state.Enemies.Count==5,"low hp fire king");
+        }
+        if(Round==6)
+        {
+            await Step(a);Check(state.Enemies.Count==3,"torch summon");
+            await Step(state.Enemies.First(c=>c.Monster is SfTorchChild).Monster!);
+            Check(lead.HasPower<SfHeat>() && lead.HasPower<StrengthPower>(),"torch");
+        }
+        if(Round is 8 or 49)Check(player.Potions.Count()==12 && player.Relics.Count()>=12,"original gear");
+        if(Round==7)
+        {
+            for(int i=0;i<3;i++)
+            {
+                await Step(a);
+                // We are stepping three enemy turns without a player end turn, so earth stacks persist.
+                Check(lead.Block>0,"raised mask "+i);
+                await CreatureCmd.Damage(ctx,lead,lead.Block+10,ValueProp.Move,hero,null,null);
+                Check(lead.Block==0,"shield still up "+i);
+                Check(((ForestMonster)a).Announced?.Damage==(i==0?11:i==1?13:14),"mask break "+i);
+                if(i<2)await Step(a);
+            }
+        }
+        if(Round==10)Check(state.Enemies.Select(c=>c.Monster!.NextMove.Id).Distinct().Count()==2,"rat phases");
+        if(Round==12)
+        {
+            await Step(state.Enemies.Single(c=>c.Monster is SfDuneSnake).Monster!);
+            Check(!state.Enemies.Any(c=>c.Monster is SfSandRat && c.IsAlive),"rat hunt");
+        }
+        if(Round==11)
+        {
+            await PowerCmd.Apply<SfLag>(ctx,hero,1,lead,null);
+            await Strike();
+            Check(pc.Energy==2 && hero.HasPower<SfPending>(),"payment");
+            await CreatureCmd.Kill(lead,force:true);
+            await Next();
+            Check(!hero.HasPower<SfPending>() && state.Enemies.Where(c=>c.IsAlive).All(c=>c.CurrentHp==c.MaxHp),"no retarget");
+        }
+        if(Round==13)
+        {
+            var old=state.Enemies.Single(c=>c.Monster is SfYesterday);
+            await Step(a);await Step(old.Monster!);
+            await CreatureCmd.Kill(lead,force:true);
+            Check(((ForestMonster)old.Monster!).Announced?.Hits==2,"echo last");
+            await Step(old.Monster!);
+            Check(!state.HittableEnemies.Any(),"dissolve");
+        }
+        if(Round==16)
+        {
+            var spirit=state.Enemies.Single(c=>c.Monster is SfMaskSoul);
+            await CreatureCmd.Kill(state.Enemies.Single(c=>c.Monster is SfMaskGolem),force:true);
+            Check(spirit.HasPower<VulnerablePower>(),"unmasked");
+        }
+        if(Round==20)
+        {
+            var officer=state.Enemies.Single(c=>c.Monster is SfStandardBearer);
+            var gun=state.Enemies.Single(c=>c!=officer);
+            int baseStr=gun.GetPowerAmount<StrengthPower>();
+            await Step(officer.Monster!);await Step(officer.Monster!);
+            Check(gun.GetPowerAmount<StrengthPower>()==baseStr+2,"raised flag");
+            await CreatureCmd.Kill(officer,force:true);
+            Check(gun.GetPowerAmount<StrengthPower>()==baseStr,"flag removed");
+        }
+        if(Round==23)
+        {
+            var attack=state.Enemies.Single(c=>c.Monster!.IntendsToAttack);
+            await Step(attack.Monster!);
+            Check(hero.HasPower<PoisonPower>() && hero.HasPower<SfWet>(),"water poison");
+        }
+        if(Round==34)
+        {
+            int hp=hero.CurrentHp;
+            await PowerCmd.Apply<SfScorch>(ctx,hero,3,lead,null);
+            await hero.GetPower<SfScorch>()!.AfterSideTurnEnd(ctx,CombatSide.Player,[hero]);
+            Check(hero.CurrentHp==hp-6 && hero.GetPowerAmount<SfScorch>()==1,"scorch decay");
+            await hero.GetPower<SfScorch>()!.AfterSideTurnEnd(ctx,CombatSide.Player,[hero]);
+            Check(hero.CurrentHp==hp-8 && !hero.HasPower<SfScorch>(),"no recursion");
+        }
+        if(Round is 30 or 48)
+        {
+            hero.GainBlockInternal(12);
+            for(int i=0;i<6;i++)
+            {
+                Check(session.ClickRelic(i),"activate "+i);
+                await Until(()=>session.GearLocked(i),"used");
+                await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                if(!state.HittableEnemies.Any())break;
+            }
+        }
+        if(Round==31){await Next();await Next();}
+        if(Round==42)
+        {
+            await Step(a);Check(pc.Hand.Cards.Any(c=>c is SfSilken),"entangled");
+            await Strike();await Strike();
+            Check(!pc.Hand.Cards.Any(c=>c is SfSilken) && ((ForestMonster)a).Announced?.Damage==5,"web");
+        }
+        if(Round==43)
+        {
+            await Step(a);await Step(a);await Step(a);
+            Check(state.Enemies.Any(c=>c.Monster is SfWhiteWisp) && lead.HasPower<StrengthPower>(),"hatchling");
+        }
+        if(Round==47)
+        {
+            await Step(a);
+            Check(state.Enemies.Where(c=>c.Monster is SfStoneGuard).Select(c=>c.Monster!.NextMove.Id).Distinct().Count()==2,"golem phases");
+        }
+        if(Round==54)Check(state.Enemies.Count==3 && state.Enemies.All(c=>c.MaxHp is >=77 and <=80) && state.Enemies.Select(c=>c.Monster!.NextMove.Id).Distinct().Count()==3,"toad phases");
+        if(Round==58)
+        {
+            await Step(a);
+            var egg=state.Enemies.Select(c=>c.Monster).OfType<MegaCrit.Sts2.Core.Models.Monsters.ToughEgg>().First();
+            Check(!session._seen.Contains("hatchling"),"unhatched");
+            await Step(egg);
+            Check(egg.IsHatched && session._seen.Contains("hatchling"),"hatched drop");
+        }
+        if(Round==69)
+        {
+            await Step(a);
+            Check(session._seen.Contains("parafright"),"illusion drop");
+        }
+        if(Round==75)
+        {
+            var boss=state.Enemies.Single(c=>c.Monster is SfDrumToad);
+            await CreatureCmd.Kill(state.Enemies.First(c=>c.Monster is SfDrumTad),force:true);
+            Check(((ForestMonster)boss.Monster!).Announced?.Hits==2,"host");
+        }
+        if(Round>=81)Check(session.Mirage && state.Enemies.All(c=>ForestDamage.IntentElement(c)=="water+wind"),"mirage");
+        GD.Print($"SF_TEST BURROW PASS {Round} {key}");
+        if(state.HittableEnemies.Any())await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+        await CombatManager.Instance.CheckWinCondition();
+    }
+
+
     private static readonly string[] AstralPacks=["broken_frigate","homesick","light_lamp","awakened_spirit",
         "guide_swarm","plankton_swarm","last_wish","old_turret","star_eater","light_golem","reflection",
         "forge_core","lighthouse","repair_swarm","star_bloom","crew_ghost","smith_bee",
@@ -1175,6 +1424,13 @@ internal static class EngineProbe
                 Engine.TimeScale=4;
                 Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
                 StartTactic();
+                return;
+            }
+            if(Tag.StartsWith("burrow"))
+            {
+                Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
+                Engine.TimeScale=4;
+                StartBurrow();
                 return;
             }
             if(Tag.StartsWith("astral"))
@@ -2071,6 +2327,11 @@ internal static class EngineProbe
             if(Tag.StartsWith("tactic"))
             {
                 await CheckTactic(session,state);
+                return;
+            }
+            if(Tag.StartsWith("burrow"))
+            {
+                await CheckBurrow(session,state);
                 return;
             }
             if(Tag.StartsWith("astral"))
@@ -3040,6 +3301,17 @@ internal static class EngineProbe
                     StartTactic();
                 }
                 else {GD.Print("SF_TEST TACTICS COMPLETE");view.GetTree().Quit();}
+                return;
+            }
+            if(Tag.StartsWith("burrow"))
+            {
+                if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("burrow settlement");
+                if(Tag.Contains("tour") && ++Round<NewMaps.Length && (!Tag.Contains("batch") || Round%10!=0))
+                {
+                    await Delay(.9);
+                    StartBurrow();
+                }
+                else {GD.Print("SF_TEST BURROW TOUR PASS");view.GetTree().Quit();}
                 return;
             }
             if(Tag.StartsWith("astral"))

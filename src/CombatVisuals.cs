@@ -145,8 +145,9 @@ internal sealed partial class EngineSession
                     case "anim":
                         if(a[1].GetString() is not {Length:>0 and <=80} trigger)break;
                         var actor=Actor();
-                        if(actor.Entity.Monster is ForestMonster wild)wild.ReplayElement=a[2].GetString() switch {"wind"=>"wind","poison"=>"poison","water"=>"water","dark"=>"dark","light+dust" or "light" or "dust" or "doom" or "dark+doom" or "wind+doom" or "wind+doom+dark"=>a[2].GetString()!,_=>""};
-                        actor.SetAnimationTrigger(trigger);
+                        if(actor.Entity.Monster is ForestMonster wild)wild.ReplayElement=a[2].GetString() switch {"wind"=>"wind","poison"=>"poison","water"=>"water","dark"=>"dark","earth" or "fire" or "fire+earth" or "earth+dark" or "poison+water" or "poison+wind" or "poison+earth" or "water+wind" or "water+earth" or "light+dust" or "light" or "dust" or "doom" or "dark+doom" or "wind+doom" or "wind+doom+dark"=>a[2].GetString()!,_=>""};
+                        if(trigger!="Hatch" || actor.Entity.Monster is not MegaCrit.Sts2.Core.Models.Monsters.ToughEgg {IsHatched:true})
+                            actor.SetAnimationTrigger(trigger);
                         break;
                     case "beam":Actor().GetSpecialNode<NKinPriestBeamVfx>("Visuals/Beam")?.Fire();break;
                     case "aim":Actor().GetSpecialNode<NSnappingJaxfruitVfx>("Visuals/NSnappingJaxfruitVfx")?.SetTarget(_actors[a[1].GetInt32()]);break;

@@ -295,8 +295,16 @@ internal sealed partial class EngineSession
             _moveKeys[id]=keyName;
             monster.SetMoveImmediate(move,true);
         }
+        if(unit.Monster is MegaCrit.Sts2.Core.Models.Monsters.ToughEgg {IsHatched:false} egg &&
+            row.TryGetProperty("hatched",out var hatched) && hatched.GetBoolean())
+        {
+            egg.IsHatched=true;
+            node?.SetAnimationTrigger("Hatch");
+        }
         if(unit.Monster is SfBuildingGolem && !unit.HasPower<SfAssembly>())
             unit.GetCreatureNode()?.Visuals.Body.Call("complete_golem");
+        if(unit.Monster is SfGlassMoth glass && glass.Announced?.Name=="茧击")
+            unit.GetCreatureNode()?.Visuals.Body.Call("change_shell");
         SyncForm(id,unit);
     }
 

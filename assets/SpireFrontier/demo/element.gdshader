@@ -1,4 +1,6 @@
 shader_type canvas_item;
+uniform bool earth=false;
+uniform bool fire=false;
 uniform bool solar=false;
 uniform bool stardust=false;
 uniform bool toxin = false;
@@ -23,6 +25,14 @@ void fragment(){
 		dark=shadow?vec3(.33,.02,.46):vec3(.29,.015,.055);
 		bright=mix(gale?vec3(.10,.91,1.):(shadow?vec3(.70,.28,1.):vec3(1.,.24,.37)),vec3(1.,.24,.37),smoothstep(.26,.52,l));
 	}
+	if(earth){dark=vec3(.25,.09,.025);bright=vec3(.95,.66,.22);}
+	if(fire){dark=vec3(.43,.015,.02);bright=vec3(1.,.27,.025);}
+	if(earth && (fire||shadow||water||toxin)){
+		vec3 other=fire?vec3(1.,.15,.02):(shadow?vec3(.7,.27,1.):(water?vec3(.15,.55,1.):vec3(.42,1.,.07)));
+		bright=mix(other,vec3(.97,.68,.24),smoothstep(.23,.54,l));
+	}else if(toxin && (water||gale)){
+		bright=mix(water?vec3(.13,.39,1.):vec3(.12,.91,1.),vec3(.63,1.,.09),smoothstep(.22,.55,l));
+	}else if(water && gale){bright=mix(vec3(.06,.32,1.),vec3(.32,1.,.89),smoothstep(.21,.54,l));}
 	vec3 c=mix(dark,bright,smoothstep(.09,.62,l));
 	c=mix(c,vec3(1.,1.,.90),.85*smoothstep(.64,.95,l));
 	COLOR=vec4(c,COLOR.a);

@@ -85,7 +85,13 @@ func configure(id,span):
 
 func complete_golem():
 	if key!="building_golem":return
-	key="black_golem"
+	change_form("black_golem")
+
+func change_shell():
+	if key=="glass_moth":change_form("shell_moth")
+
+func change_form(form):
+	key=form
 	var finished=models[key]
 	frames.clear()
 	for box in finished.boxes:
@@ -158,7 +164,7 @@ func _process(dt):
 		change(1 if t>=windup and r<.79 else 0)
 		if r>=1.:event=""
 	elif event=="Cast":
-		if models[key].sheet.begins_with("waste") or models[key].sheet.begins_with("astral") or models[key].sheet in ["frigate","flagship"]:change(1 if t>.09 and t<.41 else 0)
+		if models[key].sheet.begins_with("waste") or models[key].sheet.begins_with("astral") or models[key].sheet.begins_with("hive") or models[key].sheet.begins_with("dune") or models[key].sheet in ["frigate","flagship"]:change(1 if t>.09 and t<.41 else 0)
 		turn=-.045*sin(PI*clampf(t/.52,0.,1.))
 		flash=.38*sin(PI*clampf(t/.52,0.,1.))
 		if t>=.52:event=""
@@ -172,7 +178,27 @@ func _process(dt):
 	if event!="Dead":shadow.modulate.a=clampf(1.+pos.y/px,.38,1.)
 	queue_redraw()
 
+var signals=0
+var bite=false
+
+func tell(hits,move):
+	if key=="choir_newt":
+		signals=clampi(hits-1,0,3) if move.begins_with("惊涛") else 0
+	elif key in ["crystal_mantis","mirage_blade"]:
+		signals=clampi(hits-1,0,2)
+	elif key=="threadling":
+		bite=move=="坠丝"
+	queue_redraw()
+
 func _draw():
+	if event!="Dead" and signals>0:
+		for j in signals:
+			var p=Vector2((j-(signals-1)*.5)*24.,9.)
+			draw_circle(p,10.,Color("173140"),true,-1.,true)
+			draw_circle(p,7.,Color("61ffdb") if key=="choir_newt" else Color("95daff"),true,-1.,true)
+			draw_circle(p+Vector2(-2,-2),2.6,Color("fff9c5"),true,-1.,true)
+	if key=="threadling" and event!="Dead":
+		draw_line(Vector2(0,-px*.89),Vector2(0,-px*(1.3 if bite else 2.4)),Color("e1d8f0b3"),1.8,true)
 	if not art:return
 	if key=="night_machine" and event!="Dead":
 		for other in get_tree().get_nodes_in_group("sf_dark_module"):
@@ -206,9 +232,13 @@ func _draw():
 					var u=a/17.
 					trace.append(src+Vector2(-2.1*t-.35*sin(PI*u)-.1*j,-.42+.78*u-.1*j)*px)
 				draw_polyline(trace,Color(tone,sin(PI*t)*(.83-.21*j)),maxf(1.,px*.022-j),true)
-		elif element in ["poison","dark","dust","light","light+dust"] or "doom" in element:
+		elif element in ["poison","dark","dust","light","light+dust"] or "doom" in element or "+" in element or element in ["fire","earth"]:
 			for j in 7:
 				var center=src+Vector2(-(1.65+.2*sin(j*1.7))*t,-(.6+.085*j)*t+.97*t*t)*px
+				var palette={"fire":"ff6026","earth":"dca356","water":"548bff","wind":"65e7fa","poison":"b3ff43","dark":"c276ff"}
+				var tags=element.split("+")
+				var tag=tags[j%tags.size()]
+				if palette.has(tag):tone=Color(palette[tag])
 				if element=="light+dust":tone=Color("fff087") if j%2==0 else Color("8a9fff")
 				var radius=px*(.019+.006*(j%3))
 				draw_circle(center,radius,Color(tone,sin(PI*t)),true,-1.,true)

@@ -21,6 +21,10 @@ namespace SpireFrontier;
 internal sealed partial class EngineSession
 {
     internal static EngineSession? Current { get; private set; }
+    internal string Region { get; private set; } = "";
+    internal bool Mirage => _encounterName==nameof(SfMirageBladeFight);
+    internal decimal EnemyFactor(MegaCrit.Sts2.Core.Entities.Creatures.Creature c) =>
+        _encounterName==nameof(SfSpinyPackFight) && c.Monster is MegaCrit.Sts2.Core.Models.Monsters.SpinyToad ? Scale*2m/3 : Scale;
     internal bool IsAstral { get; private set; }
     internal bool IsWastes { get; private set; }
     internal bool IsHarbor { get; private set; }
@@ -77,6 +81,11 @@ internal sealed partial class EngineSession
             Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 200) / 100m;
             _max = request.GetProperty("max").GetInt32();
             var encounterName = _encounterName = request.GetProperty("encounter").GetString()!;
+            // Keep the undisguised scene id on the wire and derive the same formation on replicas.
+            if(Mirage)encounterName=(Convert.ToUInt32(_key[..8],16)%5) switch {
+                0=>nameof(SfTwoTimesFight),1=>"SoulNexusElite",2=>nameof(SfGateShotFight),
+                3=>nameof(SfKilnGuardFight),_=>nameof(SfMirageBladeFight)
+            };
             IsReplica = request.TryGetProperty("replica", out var mirror) && mirror.GetBoolean();
             if(IsReplica) ArrivalRound=request.GetProperty("round").GetInt32();
             var encounter = ForestLineup.Resolve(encounterName) ?? ModelDb.AllEncounters.FirstOrDefault(e => e.GetType().Name == encounterName)
@@ -105,9 +114,15 @@ internal sealed partial class EngineSession
             if(!IsReplica)EngineProbe.PrepareStory(this);
 #endif
             IsHarbor = request.TryGetProperty("map",out var region) && region.GetString()=="underdocks";
+            Region=region.ValueKind==JsonValueKind.String ? region.GetString()! : "";
             IsAstral = region.ValueKind==JsonValueKind.String && region.GetString()=="astral";
             IsWastes = region.ValueKind==JsonValueKind.String && region.GetString()=="wastes";
-            var act = IsHarbor ? ModelDb.Act<Underdocks>().ToMutable() : ModelDb.Act<Overgrowth>().ToMutable();
+            var act = Region switch {
+                "underdocks"=>ModelDb.Act<Underdocks>().ToMutable(),
+                "hive"=>ModelDb.Act<Hive>().ToMutable(),
+                "dune"=>ModelDb.Act<Glory>().ToMutable(),
+                _=>ModelDb.Act<Overgrowth>().ToMutable()
+            };
             State = RunState.CreateForNewRun([Player,.._companions.Keys], [act], [],
                 GameMode.Standard, isCustom: true, ascensionLevel: 0, seed: _key[..10].ToUpperInvariant());
             run.SetUpNewSingleplayer(State, shouldSave: false);
@@ -145,7 +160,7 @@ internal sealed partial class EngineSession
         }
     }
 
-    private readonly HashSet<string> _seen = new();
+    internal readonly HashSet<string> _seen = new();
 
     private void RecordSightings(CombatManager manager)
     {
@@ -153,7 +168,7 @@ internal sealed partial class EngineSession
         foreach (var enemy in fight.Enemies)
         {
             if (!enemy.IsAlive || enemy.Monster is not {} monster) continue;
-            var key = monster is ForestMonster wild ? wild.Key : monster.Id.Entry.ToLowerInvariant();
+            var key = Mirage ? "mirage_blade" : monster is ForestMonster wild ? wild.Key : monster.Id.Entry.ToLowerInvariant();
             _seen.Add(key);
             foreach (var seat in _seats.Values)
                 if (seat.Support != null && !seat.Offline) seat.Seen.Add(key);

@@ -89,6 +89,10 @@ internal static class Loadout
         models[nameof(SfEclipse)] = ModelDb.Card<SfEclipse>();
         models[nameof(SfSporePod)] = ModelDb.Card<SfSporePod>();
         models[nameof(SfLostTrail)] = ModelDb.Card<SfLostTrail>();
+        models[nameof(SfSilken)] = ModelDb.Card<SfSilken>();
+        models[nameof(SfGrit)] = ModelDb.Card<SfGrit>();
+        models[nameof(SfGnaw)] = ModelDb.Card<SfGnaw>();
+        models[nameof(SfSplinter)] = ModelDb.Card<SfSplinter>();
         models[nameof(SfDrift)] = ModelDb.Card<SfDrift>();
         models[nameof(SfGlare)] = ModelDb.Card<SfGlare>();
         models[nameof(SfSearing)] = ModelDb.Card<SfSearing>();
@@ -141,13 +145,18 @@ internal static class Loadout
                     ("开场易伤","bag_of_marbles"), ("首轮回能","lantern"), ("初始格挡","anchor") })
             if (request.GetProperty("crew").TryGetProperty(buff, out var n) && n.GetInt32() > 0)
                 bonuses[key] = bonuses.GetValueOrDefault(key) + n.GetInt32();
+        int guard=bonuses.Where(p=>p.Key is "pen_nib" or "paper_krane" or "mummified_hand" or
+            "unceasing_top" or "throwing_axe" or "ice_cream" or "bellows").Sum(p=>p.Value);
+        if(guard>0)bonuses["anchor"]=bonuses.GetValueOrDefault("anchor")+guard;
         foreach (var (key, amount) in bonuses)
         {
             var relic = ModelDb.AllRelics.First(r => r.Id.Entry.Equals(key, StringComparison.OrdinalIgnoreCase)).ToMutable();
             // Scale the reward, never the turn, skill count or guard threshold.
             foreach (var (name,variable) in relic.DynamicVars)
             {
-                if ((key is "shuriken" or "ornamental_fan" or "kunai" or "letter_opener" && name=="Cards") ||
+                if ((key=="pocketwatch" && name=="CardThreshold") || (key=="the_boot" && name=="DamageThreshold") ||
+                    (key=="brimstone" && name=="EnemyStrength") || (key=="nunchaku" && name=="Cards") ||
+                    (key is "shuriken" or "ornamental_fan" or "kunai" or "letter_opener" && name=="Cards") ||
                     (key=="stone_calendar" && name=="DamageTurn") || (key=="galactic_dust" && name=="Stars") ||
                     (key=="happy_flower" && name=="Turns") || (key is "red_skull" or "meat_on_the_bone" && name=="HpThreshold") ||
                     (key=="pendulum" && name=="Turns") || (key=="tuning_fork" && name=="Cards") ||
@@ -165,11 +174,14 @@ internal static class Loadout
             var potion = ModelDb.AllPotions.First(p => p.Id.Entry.Equals(key, StringComparison.OrdinalIgnoreCase)).ToMutable();
             if (item.TryGetProperty("amount",out var amount))
             {
-                if (key is "gamblers_brew" or "fortifier" or "ashwater" or "glowwater_potion" or "blessing_of_the_forge")
+                if (key is "attack_potion" or "skill_potion" or "power_potion" or "liquid_memories" or "bottled_song"
+                    or "droplet_of_precognition" or "duplicator" or "colorless_potion" or "touch_of_insanity"
+                    or "soldiers_stew" or "gigantification_potion" or "orobic_acid" or "gamblers_brew" or "fortifier" or "ashwater" or "glowwater_potion" or "blessing_of_the_forge")
                     HarborPotion.Register(potion, amount.GetInt32());
                 else
                     foreach (var (name,variable) in potion.DynamicVars)
                         if(key switch {
+                            "foul_potion"=>name=="Damage",
                             "cure_all" or "clarity"=>name=="Cards",
                             "radiant_tincture"=>name=="RadiancePower",
                             "beetle_juice"=>name=="Repeat",

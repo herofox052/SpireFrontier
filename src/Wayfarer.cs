@@ -88,9 +88,11 @@ internal static class EnemyHealth
 {
     private static void Postfix(CombatState __instance, Creature __result)
     {
-        if (!__result.IsEnemy || EngineSession.Current is not { Scale: > 1 } s ||
+        if (!__result.IsEnemy || EngineSession.Current is not { } s ||
             !ReferenceEquals(s.State, __instance.RunState)) return;
-        var hp = Math.Round(__result.MaxHp * s.Scale, MidpointRounding.AwayFromZero);
+        var factor=s.EnemyFactor(__result);
+        if(factor==1)return;
+        var hp = Math.Round(__result.MaxHp * factor, MidpointRounding.AwayFromZero);
         __result.SetMaxHpInternal(hp);
         __result.SetCurrentHpInternal(hp);
     }
@@ -104,9 +106,9 @@ internal static class EnemyAttack
     {
         if (dealer?.IsEnemy != true || target?.IsEnemy == true ||
             !modifyDamageHookType.HasFlag(ModifyDamageHookType.Multiplicative) ||
-            !props.HasFlag(ValueProp.Move) || EngineSession.Current is not { Scale: > 1 } s ||
+            !props.HasFlag(ValueProp.Move) || EngineSession.Current is not { } s ||
             !ReferenceEquals(dealer.CombatState?.RunState, s.State)) return;
-        damage *= s.Scale;
+        damage *= s.EnemyFactor(dealer);
     }
 }
 
@@ -115,7 +117,7 @@ internal static class EnemyGuard
 {
     private static void Prefix(Creature target, ref decimal block)
     {
-        if (target.IsEnemy && EngineSession.Current is { Scale: > 1 } s &&
-            ReferenceEquals(s.State, target.CombatState?.RunState)) block *= s.Scale;
+        if (target.IsEnemy && EngineSession.Current is { } s &&
+            ReferenceEquals(s.State, target.CombatState?.RunState)) block *= s.EnemyFactor(target);
     }
 }

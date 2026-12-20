@@ -73,7 +73,7 @@ func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
 	world = integers(JSON.parse_string(raw))
 	if not world is Dictionary: return "地图配置无法读取"
-	for region_file in ["harbor","waste","astral"]:
+	for region_file in ["harbor","waste","astral","hive","dune"]:
 		var region_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/"+region_file+".json")
 		var pack=integers(JSON.parse_string(region_data))
 		if not pack is Dictionary:return "远征配置无法读取 "+region_file
@@ -120,7 +120,7 @@ func setup(sheet):
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-21/" if native_engine else "preview-21/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-22/" if native_engine else "preview-22/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -1122,9 +1122,12 @@ func trophy_count(roll,boss):
 		count+=1
 	return 0
 
-func trophies(id,boss=false):
+func trophies(id,boss=false,observed=null):
+	var needed=region().get("conditional",{}).get(id,{})
+	if id=="hopper" and observed!=null and "escaped_hopper" in observed:return
 	# One independent roll per unique listed material, including repeated monsters.
 	for material in region().get("trophies",{}).get(id,[]):
+		if observed!=null and material in needed and not needed[material] in observed:continue
 		var count=trophy_count(rng.randi_range(1,100),boss)*int(region().get("trophy_multiplier",{}).get(material,1))
 		if count>0:merge_material(s.floor,material,count,-1)
 
@@ -1154,7 +1157,7 @@ func cache_loot(map,zone):
 		s.floor.append(random_item(local_relic_pool(zone))+":"+str(cache_tier(rng.randi_range(1,1000))))
 	roll_plan("cache")
 
-func loot(kind,enemy_id=""):
+func loot(kind,enemy_id="",observed=null):
 	s.stage="loot"
 	s.floor=[]
 	s.offers=[]
@@ -1163,7 +1166,8 @@ func loot(kind,enemy_id=""):
 	if kind=="cache":
 		cache_loot(map,locale_at(s.get("pos",-1)))
 		return
-	trophies(enemy_id,kind=="boss")
+	if enemy_id=="hopper" and observed!=null and "escaped_hopper" in observed:return
+	trophies(enemy_id,kind=="boss",observed)
 	if kind in ["weak","normal"] and surge(s.pos)==0:
 		# A successful species drop replaces the generic reward.
 		if not s.floor.is_empty():return
@@ -1886,7 +1890,7 @@ func victory():
 	if together():buddy.award()
 	award()
 
-func award(relic_uses=[]):
+func award(relic_uses=[],observed=null):
 	Chronicle.won(self)
 	recharge_equipment(relic_uses)
 	wear_down()
@@ -1896,7 +1900,7 @@ func award(relic_uses=[]):
 		h.hp=maxi(1,h.hp)
 		heal(h,bonus("战后回血"))
 	if s.quest=="search" and s.pos==objective() and s.enemy.id=="ruby_raiders":s.quest="talk"
-	loot(s.enemy.kind,s.enemy.id)
+	loot(s.enemy.kind,s.enemy.id,observed)
 	Chronicle.after_battle(self)
 	for n in s.party[0].get("hunt",0):
 		offer(s.enemy.kind)
@@ -2705,5 +2709,5 @@ func settle(receipt):
 	used.reverse()
 	for i in used:remove_item(i)
 	my().hunt=receipt.hunt
-	award(receipt.get("relicUses",[]))
+	award(receipt.get("relicUses",[]),receipt.get("participants",receipt.get("observed",[])))
 	return true

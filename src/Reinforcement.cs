@@ -68,7 +68,9 @@ internal sealed partial class EngineSession
         var targets=combat.Players.Select(p=>p.Creature).Where(p=>p.IsAlive).ToArray();
         string label = ForestDamage.IntentElement(c) switch
         {
-            "light+dust"=>"光·星尘 ", "light"=>"光攻 ", "dust"=>"星尘 ", "doom"=>"灾厄 ", "dark+doom"=>"暗·厄 ", "wind+doom"=>"风·厄 ", "wind+doom+dark"=>"风·厄·暗 ",
+            "earth"=>"土攻 ", "fire"=>"火攻 ", "fire+earth"=>"火·土 ", "earth+dark"=>"土·暗 ",
+            "poison+water"=>"毒·水 ", "poison+wind"=>"毒·风 ", "poison+earth"=>"毒·土 ",
+            "water+wind"=>"水·风 ", "water+earth"=>"水·土 ", "light+dust"=>"光·星尘 ", "light"=>"光攻 ", "dust"=>"星尘 ", "doom"=>"灾厄 ", "dark+doom"=>"暗·厄 ", "wind+doom"=>"风·厄 ", "wind+doom+dark"=>"风·厄·暗 ",
             "water" => "水攻 ", "dark" => "暗攻 ", "wind" => "风攻 ", "poison" => "毒攻 ", _ => "攻击 "
         };
         return string.Join(" · ",c.Monster!.NextMove.Intents.Select(i=>i is Disruption.IDetail tip ? tip.Label : i is AttackIntent a ?
@@ -316,6 +318,7 @@ internal sealed partial class EngineSession
                         seq=battle.HeroMotions.GetValueOrDefault(p).Seq, motion=battle.HeroMotions.GetValueOrDefault(p).Motion ?? "",
                         powers=Powers(p.Creature),done=cm.IsPlayerReadyToEndTurn(p)}),
                     foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),
+                        hatched=c.Monster is MegaCrit.Sts2.Core.Models.Monsters.ToughEgg {IsHatched:true},
                         model=c.Monster!.Id.Entry,slot=c.SlotName,move=c.Monster.NextMove?.Id,effects=Effects(c),
                         element=ForestDamage.IntentElement(c),
                         seq=(c.Monster as ForestMonster)?.MotionSerial ?? 0, motion=(c.Monster as ForestMonster)?.Motion ?? "",
@@ -395,7 +398,7 @@ internal sealed partial class EngineSession
                 if (!p.Potions.Contains(bottle)) used.Add(index);
             return new JsonObject { ["key"]=_key, ["win"]=win, ["hp"]=win ? p.Creature.CurrentHp : 0,
                 ["relicUses"]=JsonSerializer.SerializeToNode(battle.RelicUses(p)),
-                ["growth"]=Math.Max(0,p.Creature.MaxHp-_allyMax), ["used"]=used, ["observed"]=JsonSerializer.SerializeToNode(Seen), ["hunt"]=_allyHunt };
+                ["growth"]=Math.Max(0,p.Creature.MaxHp-_allyMax), ["used"]=used, ["participants"]=JsonSerializer.SerializeToNode(battle._seen), ["observed"]=JsonSerializer.SerializeToNode(battle.Mirage?Seen.Append("mirage_blade"):Seen), ["hunt"]=_allyHunt };
         }
 
         internal void Detach()

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[node name="Burrow" type="Control"]
+mouse_filter = 2
+
+[node name="Seat0" type="Marker2D" parent="."]
+position = Vector2(1358, 649)
+
+[node name="Seat1" type="Marker2D" parent="."]
+position = Vector2(970, 520)
+
+[node name="Seat2" type="Marker2D" parent="."]
+position = Vector2(1734, 531)
+
+[node name="Seat3" type="Marker2D" parent="."]
+position = Vector2(988, 806)
+
+[node name="Seat4" type="Marker2D" parent="."]
+position = Vector2(1653, 807)

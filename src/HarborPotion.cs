@@ -35,7 +35,7 @@ internal static class HarborPotion
         if (!target.IsAlive || target.Player is not {} recipient) return;
         switch (potion)
         {
-            case Fortifier:await CreatureCmd.GainBlock(target,n,ValueProp.Unpowered,null);break;
+            default:await CreatureCmd.GainBlock(target,n,ValueProp.Unpowered,null);break;
             case GamblersBrew:await CardPileCmd.Draw(new ThrowingPlayerChoiceContext(),n,recipient);break;
             case BlessingOfTheForge:
                 await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(new ThrowingPlayerChoiceContext(),target,n,target,null);

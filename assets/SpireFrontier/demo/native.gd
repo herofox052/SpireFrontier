@@ -260,7 +260,7 @@ func map_view(preview=false):
 	return true
 
 func backdrop(layer):
-	if s.map in ["underdocks","wastes","astral"]:
+	if s.map in ["underdocks","wastes","astral","hive","dune"]:
 		var panel=TextureRect.new()
 		panel.texture=v.texture(g.region().back)
 		panel.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
