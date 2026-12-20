@@ -71,11 +71,11 @@ internal sealed partial class EngineSession
             "doom"=>"灾厄 ", "dark+doom"=>"暗·厄 ", "wind+doom"=>"风·厄 ", "wind+doom+dark"=>"风·厄·暗 ",
             "water" => "水攻 ", "dark" => "暗攻 ", "wind" => "风攻 ", "poison" => "毒攻 ", _ => "攻击 "
         };
-        return string.Join(" · ",c.Monster!.NextMove.Intents.Select(i=>i is AttackIntent a ?
+        return string.Join(" · ",c.Monster!.NextMove.Intents.Select(i=>i is Disruption.IDetail tip ? tip.Label : i is AttackIntent a ?
             label+a.GetTotalDamage(targets,c) : i.IntentType.ToString() switch {
                 "Debuff" or "StrongDebuff" => "减益", "Buff"=>"强化", "Defend"=>"格挡",
                 "Summon"=>"召唤","Sleep"=>"睡眠","Stun"=>"眩晕","Escape"=>"逃跑","Heal"=>"治疗",
-                "Status"=>"状态牌","DeathBlow"=>"致命","Hidden"=>"？",_=>"特殊"
+                "Status" or "StatusCard"=>"状态牌","DeathBlow"=>"致命","Hidden"=>"？",_=>"特殊"
             }));
     }
 

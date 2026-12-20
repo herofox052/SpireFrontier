@@ -68,7 +68,14 @@ public abstract class WasteMonster(string key) : ForestMonster(key)
         }
         return new MonsterMoveStateMachine([..moves,step],step);
     }
-    private int Choice() => Key switch
+    private int Choice()
+    {
+        int slot=CycleSlot();
+        var moves=Spec.Moves;
+        if (_turn>=moves.Length || moves[slot].First==null)return slot;
+        return moves.Length+moves.Take(slot).Count(m=>m.First!=null);
+    }
+    private int CycleSlot() => Key switch
     {
         "chaos_caller"=>_turn%4,
         "night_watch"=>_turn<3?0:_turn==3?1:2,

@@ -85,6 +85,10 @@ internal static class Loadout
         models[nameof(CrushingSweep)] = ModelDb.Card<CrushingSweep>();
         foreach (var card in ElementCard.Catalog()) models[card.GetType().Name]=card;
         models[nameof(FeralBite)] = ModelDb.Card<FeralBite>();
+        models[nameof(SfDrowning)] = ModelDb.Card<SfDrowning>();
+        models[nameof(SfEclipse)] = ModelDb.Card<SfEclipse>();
+        models[nameof(SfSporePod)] = ModelDb.Card<SfSporePod>();
+        models[nameof(SfLostTrail)] = ModelDb.Card<SfLostTrail>();
         return models;
     }
 

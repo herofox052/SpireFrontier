@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using Dict = Godot.Collections.Dictionary;
 using Godot;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Nodes.Vfx.Cards;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -714,6 +715,142 @@ internal static class EngineProbe
         GD.Print($"SF_TEST screenshot {name} {View.GetViewport().GetTexture().GetImage().SavePng("user://"+name+".png")}");
     }
 
+    private static readonly (string Key,string Card,bool Draw,string Power,int Count,bool Once)[] Tactics =
+    [
+        ("punch_construct_normal","Slimed",false,"wet",1,false),
+        ("haunted_ship_normal","",false,"blind",2,false),
+        ("fossil_stalker_normal","Debris",false,"",0,false),
+        ("tide_elemental","",false,"wet",1,false),
+        ("ocean_spirit","Dazed",true,"weak",1,false),
+        ("lure_fish","Dazed",true,"",0,false),
+        ("deep_kraken","Void",false,"blind",1,false),
+        ("cutlass_octopus","",false,"blind",2,false),
+        ("vortex_engine","SfDrowning",true,"wet",1,false),
+        ("bone_lancer","",false,"frail",1,false),
+        ("gun_squad","Soot",false,"",0,true),
+        ("raven_guard","",false,"blind",2,true),
+        ("dusk_king","SfEclipse",true,"",0,true),
+        ("sick_pitcher","SfSporePod",true,"",0,false),
+        ("giant_skull","Wither",false,"frail",1,true),
+        ("ghost_skiff","Beckon",false,"",0,true),
+        ("tainted_bear","SfLostTrail",true,"weak",1,true)
+    ];
+    private static void StartTactic()
+    {
+        G.Call("fresh");
+        Data["map"]=Round<9?"underdocks":"wastes";
+        Act("launch");
+        FixturePool(Tactics[Round].Key);
+        Data["relics"]=new Godot.Collections.Array();
+        Act("move",1);
+    }
+
+    private static async Task CheckTactic(EngineSession session,CombatState state)
+    {
+        var spec=Tactics[Round];
+        var player=session.Player!;
+        var hero=player.Creature;
+        var pc=player.PlayerCombatState!;
+        var actor=state.Enemies.Select(c=>c.Monster!).Single(m=>m.MoveStateMachine!.States.Values
+            .OfType<MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState>()
+            .Any(s=>s.Intents.Any(i=>i is Disruption.IDetail)));
+        void Require(bool ok,string why)
+        {
+            if(!ok)throw new Exception(spec.Key+" / "+actor.NextMove.Id+" / "+why);
+        }
+        int Layers()=>spec.Power switch {
+            "wet"=>hero.GetPowerAmount<SfWet>(), "blind"=>hero.GetPowerAmount<SfBlind>(),
+            "weak"=>hero.GetPowerAmount<WeakPower>(), "frail"=>hero.GetPowerAmount<FrailPower>(), _=>0
+        };
+        async Task Advance()
+        {
+            await actor.PerformMove();
+            actor.RollMove([hero]);
+        }
+        hero.GainBlockInternal(500);
+        if(spec.Key=="fossil_stalker_normal")
+            actor.SetMoveImmediate((MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState)
+                actor.MoveStateMachine!.States["LASH_MOVE"],true);
+        for(int i=0;i<5 && !actor.NextMove.Intents.Any(v=>v is Disruption.IDetail);i++)await Advance();
+        var move=actor.NextMove;
+        Require(move.Intents.Any(i=>i is Disruption.IDetail) &&
+            !move.Intents.Any(i=>i is MegaCrit.Sts2.Core.MonsterMoves.Intents.AttackIntent),"intent");
+        foreach(var intent in move.Intents.Where(i=>i is Disruption.IDetail))
+        {
+            var detail=(Disruption.IDetail)intent;
+            Require(intent.GetHoverTip([hero],actor.Creature).Description.Contains(detail.Label.Split(' ')[0]),"hover");
+        }
+        var pile=spec.Draw?pc.DrawPile:pc.DiscardPile;
+        int original=pile.Cards.Count(c=>c.GetType().Name==spec.Card);
+        int hp=hero.CurrentHp,block=hero.Block,layers=Layers(),deck=player.Deck.Cards.Count;
+        await Advance();
+        Require(hero.CurrentHp==hp && hero.Block==block,"damage leaked");
+        Require(Layers()-layers==spec.Count,"debuff amount "+Layers());
+        if(spec.Card!="")
+            Require(pile.Cards.Count(c=>c.GetType().Name==spec.Card)==original+1 &&
+                player.Deck.Cards.Count==deck && Loadout.Models().ContainsKey(spec.Card),"card destination");
+        if(pile.Cards.SingleOrDefault(c=>c.GetType().Name==spec.Card) is ExpeditionStatus card)
+        {
+            var ctx=new ThrowingPlayerChoiceContext();
+            Require(card.Type==CardType.Status && card.MaxUpgradeLevel==0 && card.Keywords.Contains(CardKeyword.Ethereal)
+                && card.Portrait is AtlasTexture { Region.Size.X:760 } && card.Title.Length==2,"regional card art and keywords");
+            Require(card.GetDescriptionForPile(PileType.Hand).Contains(card.Localization[1].Item2),"card text");
+            int blind=hero.GetPowerAmount<SfBlind>();
+            await CardPileCmd.Add(card,pc.DiscardPile);
+            await CardPileCmd.Add(card,pc.DrawPile,CardPilePosition.Top);
+            Require(await CardPileCmd.Draw(ctx,player)==card,"draw");
+            async Task Resolve()
+            {
+                var method=HarmonyLib.AccessTools.Method(typeof(CombatManager),"ResolveTurnEndCardEffects");
+                await (Task)method.Invoke(CombatManager.Instance,[card,ctx,Task.CompletedTask])!;
+                Require(card.Pile?.Type==PileType.Exhaust,"end of turn exhaust");
+            }
+            if(card is SfDrowning)
+            {
+                int wet=hero.GetPowerAmount<SfWet>();
+                await card.OnTurnEndInHandWrapper(ctx);
+                Require(hero.GetPowerAmount<SfWet>()==wet,"block counter");
+                hero.LoseBlockInternal(hero.Block);
+                await Resolve();
+                Require(hero.GetPowerAmount<SfWet>()==wet+2,"drowning");
+            }
+            if(card is SfEclipse)
+            {
+                Require(hero.GetPowerAmount<SfBlind>()==blind+2,"eclipse draw");
+                await CardPileCmd.Draw(ctx,player);
+                Require(hero.GetPowerAmount<SfBlind>()==blind+2,"eclipse repeated");
+            }
+            if(card is SfSporePod)
+            {
+                int poison=hero.GetPowerAmount<PoisonPower>();
+                Require(card.CanPlay() && card.Keywords.Contains(CardKeyword.Exhaust),"spores playable");
+                await Resolve();
+                Require(hero.GetPowerAmount<PoisonPower>()==poison+2,"poison dose");
+                await CardPileCmd.Add(card,pc.Hand);
+                await CardCmd.AutoPlay(ctx,card,null);
+                Require(card.Pile?.Type==PileType.Exhaust && hero.GetPowerAmount<PoisonPower>()==poison+2,"spores defused");
+            }
+            if(card is SfLostTrail)
+            {
+                var skill=pc.Hand.Cards.Concat(pc.DrawPile.Cards).First(c=>c is WanderDefend);
+                if(skill.Pile!=pc.Hand)await CardPileCmd.Add(skill,pc.Hand);
+                int before=pc.DrawPile.Cards.Count;
+                await CardCmd.AutoPlay(ctx,skill,hero);
+                Require(card.Pile?.Type==PileType.Exhaust && pc.DrawPile.Cards.Count==before-1,"find trail");
+            }
+            GD.Print($"SF_TEST STATUS PASS {card.Title} {card.PortraitPath}");
+        }
+        if(spec.Once && actor is WasteMonster wild)
+        {
+            int length=wild.Spec.Moves.Length-(wild is SfDuskKing?1:0);
+            for(int i=1;i<length;i++)await Advance();
+            Require(wild.Announced?.Damage>0,"opening attack was not restored");
+        }
+        GD.Print($"SF_TEST TACTIC PASS {spec.Key} {spec.Card} {spec.Power} {spec.Count}");
+        await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+        await CombatManager.Instance.CheckWinCondition();
+    }
+
     private static readonly string[] WastePacks={"giant_heart","night_machine","plague_bishop","dark_beacon","death_envoy","bone_king",
         "gun_squad","ghost_skiff","chaos_caller","night_watch","schism_bloom","dusk_king","giant_shade","tainted_bear","black_golem","giant_skull"};
     private static void StartWaste()
@@ -824,6 +961,13 @@ internal static class EngineProbe
                 return;
             }
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if(Tag.StartsWith("tactic"))
+            {
+                Engine.TimeScale=4;
+                Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
+                StartTactic();
+                return;
+            }
             if(Tag.StartsWith("waste"))
             {
                 Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
@@ -1708,6 +1852,11 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag.StartsWith("tactic"))
+            {
+                await CheckTactic(session,state);
+                return;
+            }
             if(Tag.StartsWith("waste"))
             {
                 var hero=player.Creature;
@@ -2659,6 +2808,17 @@ internal static class EngineProbe
                 if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("tier settlement");
                 GD.Print("SF_TEST TIER SETTLED");
                 view.GetTree().Quit();
+                return;
+            }
+            if(Tag.StartsWith("tactic"))
+            {
+                if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("tactic settlement");
+                if(Tag.Contains("tour") && ++Round<Tactics.Length)
+                {
+                    await Delay(6);
+                    StartTactic();
+                }
+                else {GD.Print("SF_TEST TACTICS COMPLETE");view.GetTree().Quit();}
                 return;
             }
             if(Tag.StartsWith("waste"))

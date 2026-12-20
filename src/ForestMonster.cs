@@ -16,11 +16,13 @@ using MegaCrit.Sts2.Core.ValueProps;
 namespace SpireFrontier;
 
 internal sealed record WildMove(string Name, int Damage = 0, string Element = "", int Hits = 1,
-    int Block = 0, int Strength = 0, int Dexterity = 0, int Summon = 0, string Effect = "")
+    int Block = 0, int Strength = 0, int Dexterity = 0, int Summon = 0, string Effect = "",
+    Disruption? Disrupt = null, WildMove? First = null)
 {
     internal AbstractIntent[] Intents()
     {
         List<AbstractIntent> list = [];
+        if (Disrupt!=null) list.AddRange(Disrupt.Intents(Name));
         if (Damage > 0) list.Add(Hits == 1 ? new SingleAttackIntent(Damage) : new MultiAttackIntent(Damage, Hits));
         if (Block > 0) list.Add(new DefendIntent());
         if (Strength > 0 || Dexterity > 0) list.Add(new BuffIntent());
@@ -79,7 +81,10 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
     public override int MinInitialHp => Spec.Hp;
     public override int MaxInitialHp => Spec.Hp;
     protected override string VisualsPath => ArtRoot + "art/wildlife/" + Spec.Sheet + ".png";
-    private IEnumerable<WildMove> Moves => Spec.Moves.Concat(Spec.Phase ?? []);
+    // A one-time variant needs its own ID so reinforcement clients can
+    // distinguish it from the usual attack in exactly the same cycle slot.
+    private IEnumerable<WildMove> Moves => Spec.Moves.Concat(Spec.Phase ?? [])
+        .Concat(Spec.Moves.Select(m=>m.First).OfType<WildMove>());
     private static string MoveId(int i) => $"FOREST_{i}_MOVE";
     public List<(string,string)> Localization => new MonsterLoc(Spec.Name, Moves.Select((m,i)=>(MoveId(i),m.Name)));
 
@@ -93,7 +98,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var rotations = Moves.Select((m,i) => new MoveState(MoveId(i), _ => Act(m), m.Intents())).ToArray();
+        var rotations = Moves.Select((m,i) => new MoveState(MoveId(i), targets => Act(m,targets), m.Intents())).ToArray();
         if (this is WasteMonster waste) return waste.Rotation(rotations);
         var states = new List<MonsterState>(rotations);
         int boundary = Spec.Moves.Length;
@@ -128,7 +133,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         return new MonsterMoveStateMachine(states, rotations[0]);
     }
 
-    private async Task Act(WildMove move)
+    private async Task Act(WildMove move,IReadOnlyList<Creature> targets)
     {
         if (move.Damage > 0)
         {
@@ -144,6 +149,7 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
         }
         else await CreatureCmd.TriggerAnim(Creature, "Cast", .32f);
         if (!Creature.IsAlive) return;
+        if (move.Disrupt!=null) await move.Disrupt.Apply(Creature,targets);
         if (this is WasteMonster waste) await waste.Resolve(move);
         for (int i=0; i<move.Summon; i++)
         {
