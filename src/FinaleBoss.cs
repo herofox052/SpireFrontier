@@ -21,6 +21,7 @@ namespace SpireFrontier;
 
 public sealed record FinalePlan(string Title,string Detail,string[] Options,int Damage=0,int Hits=1,string Element="")
 {
+    public int Tactic {get; init;}=-1;
     public string[] Hints {get; init;}=[];
     public int[] Parts {get; init;}=[];
 }
@@ -117,7 +118,22 @@ public abstract class FinaleBoss : CustomMonsterModel, ILocalizationProvider
         actor.Call("form",Art);
         return PaintedActor.Build("Finale",actor,Art==9?620:490,418);
     }
-    public abstract FinalePlan Plan();
+    // All encounter scripts work with unscaled base hits. Scale once at each
+    // boundary: preview and native command. Extra hits retain the same value.
+    internal static int AttackValue(int raw,int hits=1) => raw<=0 || hits<=0 ? 0 : (raw*3+1)/2;
+    public abstract FinalePlan BasePlan();
+    protected virtual int TacticForm=>Art;
+    protected virtual int TacticTurn=>Turn;
+    private bool _preparing;
+    public FinalePlan Plan()
+    {
+        var raw=BasePlan();
+        int id=raw.Damage>0 ? FinaleTactics.Select(TacticForm,TacticTurn) : -1;
+        var extra=FinaleTactics.Lookup(id);
+        if(extra?.Prepare==true)
+            return raw with { Damage=0,Hits=1,Element="",Detail="本轮不攻击。"+raw.Detail,Tactic=id };
+        return FinaleBrief.Describe(raw with {Damage=AttackValue(raw.Damage,raw.Hits),Tactic=id});
+    }
     public virtual int[] Scenery()=>[];
     public virtual string Explain(int option)=>"";
     protected abstract Task Resolve();
@@ -145,9 +161,20 @@ public abstract class FinaleBoss : CustomMonsterModel, ILocalizationProvider
     private async Task Execute()
     {
         _resolving=true;
-        try { await Resolve(); }
+        try
+        {
+            // Lock in the displayed effect before the script advances phases.
+            // A diverted attack has no rider. A destroyed body cannot cast on behalf of its successor.
+            var phase=Visual;
+            var extra=FinaleTactics.Lookup(Plan().Tactic);
+            _preparing=extra?.Prepare==true;
+            await Resolve();
+            if(extra!=null && Creature.IsAlive && EngineSession.Current is {IsReplica:false} session && Visual==phase)
+                await extra.Apply(this,session);
+        }
         finally
         {
+            _preparing=false;
             _resolving=false;
             Choice=0;
             Turn++;
@@ -157,11 +184,11 @@ public abstract class FinaleBoss : CustomMonsterModel, ILocalizationProvider
     }
     protected async Task Strike(int damage,int hits=1,string element="")
     {
-        if(damage<=0 || hits<=0 || !Creature.IsAlive || EngineSession.Current==null)return;
+        if(_preparing || damage<=0 || hits<=0 || !Creature.IsAlive || EngineSession.Current==null)return;
         _element=element;
         try
         {
-            await DamageCmd.Attack(damage).FromMonster(this).WithHitCount(hits)
+            await DamageCmd.Attack(AttackValue(damage,hits)).FromMonster(this).WithHitCount(hits)
                 .WithAttackerAnim("Attack",.32f).WithHitFx("vfx/vfx_attack_blunt").Execute(null);
         }
         finally {_element=null;}
@@ -214,12 +241,16 @@ public abstract class FinaleBoss : CustomMonsterModel, ILocalizationProvider
     private void Publish(FinalePlan p,int choice,int turn,int form)
     {
         if(!GodotObject.IsInstanceValid(_panel))return;
-        string intent=$"{p.Damage}/{p.Hits}/{p.Element}";
+        var extra=FinaleTactics.Lookup(p.Tactic);
+        string intent=$"{p.Damage}/{p.Hits}/{p.Element}/{p.Tactic}/{p.Title}";
         if(NextMove!=null && !_resolving && !IsPerformingMove && _intent!=intent)
         {
             _intent=intent;
-            AbstractIntent icon=p.Damage==0?new UnknownIntent():p.Hits>1?new MultiAttackIntent(p.Damage,p.Hits):new SingleAttackIntent(p.Damage);
-            Intents.SetValue(NextMove,new[]{icon});
+            List<AbstractIntent> icons=[];
+            if(p.Damage>0)icons.Add(p.Hits>1?new MultiAttackIntent(p.Damage,p.Hits):new SingleAttackIntent(p.Damage));
+            if(extra!=null)icons.AddRange(extra.Icons());
+            if(icons.Count==0)icons.Add(p.Title=="墨影生枝"?new BuffIntent():new UnknownIntent());
+            Intents.SetValue(NextMove,icons.ToArray());
             SetMoveImmediate(NextMove,true);
         }
         var signature=$"{turn}|{choice}|{p.Title}|{p.Detail}|{intent}|{string.Join('/',p.Options)}|{form}|{string.Join('/',p.Hints)}|{string.Join(',',p.Parts)}";
@@ -230,7 +261,7 @@ public abstract class FinaleBoss : CustomMonsterModel, ILocalizationProvider
         DisplayForm=form;
         body.Call("form",form);
         body.Call("sync",turn,choice,p.Parts);
-        _panel!.Call("present",p.Title,p.Detail,p.Options,choice,turn,p.Hints,form,body,p.Parts);
+        _panel!.Call("present",p.Title,p.Detail,p.Options,choice,turn,p.Hints,form,body,p.Parts,extra?.Text??"");
         if(form==18 && NCombatRoom.Instance?.GetNodeOrNull<TextureRect>("%BgContainer/EndSky") is {} sky)
             sky.Texture=ResourceLoader.Load<Texture2D>(ForestMonster.ArtRoot+"art/lantern/belly.png");
     }

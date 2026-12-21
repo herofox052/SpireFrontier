@@ -31,7 +31,7 @@ func meter(i,anchor,spot,name,rest,maximum,unit=""):
 	var hp=clampi(rest,0,maximum)
 	var condition=unit!=""
 	var desc=name+"  "+(str(hp)+"/"+str(maximum) if not condition else ("还需命中%d次"%hp if unit=="次" and hp else "已完成" if unit=="次" else "剩余%d点格挡"%hp))
-	var d=Vector2(164 if name.ends_with("校准") else 148 if condition else 122,31)
+	var d=Vector2(172 if name.ends_with("校准") or unit=="格挡" else 148 if condition else 136,31)
 	var box=Rect2(spot-d*.5,d)
 	boxes[i]=box
 	var trail=float(hp)
@@ -58,7 +58,7 @@ func update_parts(form,parts,choice,round_no,font):
 			var a=Vector2(pt.x,pt.y)
 			var name=NAMES[form][i]
 			if form==3 and not data[i]:
-				meter(i,a,POS[form][i],name+"校准",data[5+i],24)
+				meter(i,a,POS[form][i],name+"校准",data[5+i],parts.CALIBRATION)
 				continue
 			meter(i,a,POS[form][i],name,data[i],parts.MAX_HP[form][i])
 	else:
@@ -74,8 +74,10 @@ func update_parts(form,parts,choice,round_no,font):
 					if i==0:meter(i,a,POS[13][i],"手腕",3-data[1],3,"次")
 					else:meter(i,a,POS[13][i],"刀背",1-data[2],1,"次")
 				14:
-					if data[1]==1:meter(i,a,Vector2(-174,-378),"制冷层",data[6],maxi(94,data[6]),"格挡")
-					else:meter(i,a,Vector2(163,-305),"实验体",118-data[3],118)
+					if data[1]==1:meter(i,a,Vector2(-174,-378),"制冷层",data[6],maxi(parts.cooling_block(),data[6]),"格挡")
+					else:
+						var limit=parts.repair_limit()
+						meter(i,a,Vector2(163,-305),"实验体",limit-data[3],limit)
 	age=0.
 	queue_redraw()
 func _process(dt):

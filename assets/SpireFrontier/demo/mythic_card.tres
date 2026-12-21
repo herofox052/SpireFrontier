@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[sub_resource type="Shader" id="Shader_crimson"]
+code = "shader_type canvas_item;
+
+// Red mythic trim retains the native embossing, transparency and inherited fades.
+varying vec4 tint;
+void vertex() {
+    tint = COLOR;
+}
+void fragment() {
+    vec4 px = texture(TEXTURE, UV);
+    float relief = dot(px.rgb, vec3(0.32, 0.53, 0.15));
+    vec3 color = mix(vec3(0.24, 0.025, 0.075), vec3(0.91, 0.12, 0.17), smoothstep(0.05, 0.69, relief));
+    color = mix(color, vec3(1.0, 0.59, 0.48), smoothstep(0.69, 1.0, relief));
+    COLOR = vec4(color, px.a) * tint;
+}
+"
+
+[resource]
+shader = SubResource("Shader_crimson")

@@ -61,6 +61,10 @@ func _initialize() -> void:
             push_error("Missing finale script "+module)
             quit(1)
             return
+    if not load("res://SpireFrontier/demo/art/finale/rejected.tres") is AtlasTexture or not load("res://SpireFrontier/demo/mythic_card.tres") is ShaderMaterial:
+        push_error("Missing final status card or mythic material")
+        quit(1)
+        return
     var attacks = load("res://SpireFrontier/demo/finale_action.gd")
     for id in attacks.BEATS:
         var keys = attacks.pose_list(id)

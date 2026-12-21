@@ -20,6 +20,15 @@ public abstract class ExpeditionStatus(string art,string name,string description
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Unplayable,CardKeyword.Ethereal];
 }
 
+public sealed class SfRejectedDraft() : ExpeditionStatus("finale/rejected","废稿",Text,1)
+{
+    internal const string Text="回合结束时，若这张牌还在手中，获得1层虚弱。";
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust,CardKeyword.Ethereal];
+    public override bool HasTurnEndInHandEffect => true;
+    protected override Task OnTurnEndInHand(PlayerChoiceContext ctx) =>
+        PowerCmd.Apply<WeakPower>(ctx,Owner.Creature,1,null,this);
+}
+
 public sealed class SfDrowning() : ExpeditionStatus("drowning","溺水",Text)
 {
     internal const string Text="回合结束时，若这张牌在手中且你没有格挡，获得 2 层潮湿。";

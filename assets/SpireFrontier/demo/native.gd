@@ -3,8 +3,9 @@ extends RefCounted
 # Only the fresh instance is rebound. No edits to shared resources or other scene trees.
 const SC="res://scenes/"
 const UI="res://images/atlases/ui_atlas.sprites/"
-const AT="res://images/atlases/compressed_atlas.sprites/"
 const CARD=UI+"card/"
+const MYTHIC=preload("res://SpireFrontier/demo/mythic_card.tres")
+const CARD_COLORS=["d6d9cd","66c5ff","ffc558","ff7478"]
 const DIM="e6d7bd"
 var v
 var g
@@ -355,7 +356,7 @@ func card_face(par,k,fee):
 	var type={"攻击":"attack","技能":"skill","能力":"power"}[c.kind]
 	var pool="silent" if c.who=="猎人" else "ironclad"
 	var face=piece.get_node("CardContainer")
-	var high=c.tier==3
+	var mythic=c.tier==3
 	var color=Color({"战士":"d06a55","储君":"dfab58","故障机器人":"57a3cd","亡灵契约师":"cf7eae","愚者":"c39354","观者":"9b84da"}.get(c.who,"50a976"))
 	var pigment=null
 	if c.who in ["游荡者","怪物"]:
@@ -363,12 +364,15 @@ func card_face(par,k,fee):
 		pigment=ShaderMaterial.new()
 		pigment.shader=preload("res://SpireFrontier/demo/origin.gdshader")
 		pigment.set_shader_parameter("beast",c.get("frame",c.who)=="怪物")
-	var grade=Color(["e5e5de","75c5ff","ffcd65","e5a9ff"][c.tier])
-	var tint=ShaderMaterial.new()
-	tint.shader=v.texture("res://shaders/hsv.gdshader")
-	tint.set_shader_parameter("s",0.)
-	tint.set_shader_parameter("v",1.12)
-	hide_all(face,["Enchantment","StarIcon","Highlight","Lock","EnchantmentVfxOverride","CardSparkles"])
+	var grade=Color(["e5e5de","75c5ff","ffcd65","ffffff"][c.tier])
+	var tint=MYTHIC
+	if not mythic:
+		tint=ShaderMaterial.new()
+		tint.shader=v.texture("res://shaders/hsv.gdshader")
+		tint.set_shader_parameter("s",0.)
+		tint.set_shader_parameter("v",1.12)
+	hide_all(face,["Enchantment","StarIcon","Highlight","Lock","EnchantmentVfxOverride","CardSparkles",
+		"AncientBanner","AncientBorder","AncientTextBg","PortraitCanvasGroup/AncientPortrait"])
 	var frame=face.get_node("Frame")
 	frame.texture=v.texture(CARD+"card_frame_"+type+"_s.tres")
 	frame.show()
@@ -389,26 +393,13 @@ func card_face(par,k,fee):
 	border.modulate=Color.WHITE
 	border.self_modulate=grade
 	var banner=face.get_node("TitleBanner")
-	banner.visible=not high
+	banner.show()
+	banner.texture=v.texture(CARD+"card_banner.tres")
 	banner.material=tint
 	banner.modulate=Color.WHITE
 	banner.self_modulate=grade
-	face.get_node("AncientBanner").visible=high
-	if high:
-		var rim=face.get_node("AncientBorder")
-		rim.texture=v.texture(AT+"ancient_card_border.tres")
-		frame.hide()
-		portrait.hide()
-		border.hide()
-		var full=face.get_node("PortraitCanvasGroup/AncientPortrait")
-		full.texture=portrait.texture
-		full.show()
-		var parchment=face.get_node("AncientTextBg")
-		parchment.texture=v.texture(AT+"ancient_text_bg_"+type+".tres")
-		parchment.show()
-		rim.material=null
-		rim.show()
-		face.get_node("AncientBanner/Fire").play()
+	if mythic:
+		face.get_node("TypePlaque").material=MYTHIC
 	var energy=face.get_node("EnergyIcon")
 	energy.texture=v.texture(CARD+"energy_"+pool+".tres")
 	if pigment:energy.material=pigment
@@ -756,7 +747,8 @@ func rewards():
 		var ok=g.fits(k)
 		v.book=row
 		v.icon(k,19,15,56)
-		var text=caption(g.item_title(k),91,6,296,74,22,v.IVORY if ok else v.DIM)
+		var tone=CARD_COLORS[3] if g.is_card(k) and g.grade(k)==3 else v.IVORY
+		var text=caption(g.item_title(k),91,6,296,74,22,tone if ok else v.DIM)
 		text.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
 		v.book=rows
 		var b=hit(g.item_title(k),14,5+i*81,345,73,v.act.bind("take",i),g.describe(k) if ok else "背包空间不足")

@@ -29,7 +29,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         "frozen"=>"冻锁","overload"=>"过载","writ"=>"传票","spill"=>"泼洒","grit"=>"沙幕","gnaw"=>"蛀页","splinter"=>"碎光","drift"=>"浮尘",
         "glare"=>"残照",
         "searing"=>"过热",
-        "farewell"=>"失联",
+        "farewell"=>"失联","rejected"=>"废稿",
         _=>throw new ArgumentException(Card)
     };
     private string CardHint => Card switch
@@ -44,6 +44,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         "glare"=>SfGlare.Text,
         "searing"=>SfSearing.Text,
         "farewell"=>SfFarewell.Text,
+        "rejected"=>"可以花1点能量消耗它。"+SfRejectedDraft.Text,
         _=>""
     };
     internal IEnumerable<AbstractIntent> Intents(string name)
@@ -83,6 +84,7 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
             case "glare":await Deal<SfGlare>();break;
             case "searing":await Deal<SfSearing>();break;
             case "farewell":await Deal<SfFarewell>();break;
+            case "rejected":await Deal<SfRejectedDraft>();break;
             case "slimed":await Deal<Slimed>();break;
             case "debris":await Deal<Debris>();break;
             case "dazed":await Deal<Dazed>();break;

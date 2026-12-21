@@ -58,7 +58,7 @@ func init_boss(art,choose,is_replica):
 		fx.font=v.font
 		add_child(fx)
 
-func present(title,detail,options,choice,turn,info,form,actor,parts):
+func present(title,detail,options,choice,turn,info,form,actor,parts,tactic=""):
 	# Only sequenced battle cues trigger transitions on a mirror. Its first
 	# snapshot may already show the lantern's heart or the architect's hand.
 	last_form=form
@@ -68,7 +68,7 @@ func present(title,detail,options,choice,turn,info,form,actor,parts):
 		fx.present(title,detail,options,choice,turn,form)
 	body.show_meters(v.font,turn,choice)
 	var targets=body.zones()
-	var stamp=str([title,detail,options,choice,turn,info,targets.keys()])
+	var stamp=str([title,detail,options,choice,turn,info,targets.keys(),tactic])
 
 	if key==stamp:return
 	key=stamp
@@ -114,7 +114,8 @@ func present(title,detail,options,choice,turn,info,form,actor,parts):
 	if paired and cells>2:
 		rows=2
 		cols=int(cells/2)
-	var h=91 if detail.length()>42 else 69
+	var text_h=114 if detail.length()>89 else 91 if detail.length()>42 else 69
+	var h=text_h+(25 if tactic!="" else 0)
 	var tail=(87 if Array(info).any(func(t):return t.length()>73) else 68) if options.size() else 4
 	v.panel(x,y,w,h+rows*38+tail,"0a1726f3","aa8757",14)
 	v.tx("第 %d 轮"%turn,x+17,y+4,100,28,16,"85d4ce")
@@ -124,7 +125,8 @@ func present(title,detail,options,choice,turn,info,form,actor,parts):
 	var gates=last_form==17 and options.size()>0 and title!="封顶"
 	if gates and not replica:prompt="点击要抹去的门"
 	v.tx(prompt if cells or on_painting or gates else "敌方行动",x+w-216,y+4,193,28,15,"accad7",2)
-	v.tx(detail,x+15,y+30,w-30,h-32,16 if detail.length()>42 else 18,"fff1db",1,true)
+	v.tx(detail,x+15,y+30,w-30,text_h-32,16 if detail.length()>42 else 18,"fff1db",1,true)
+	if tactic!="":v.tx(tactic,x+12,y+text_h-3,w-24,24,16,"ffcd81",1)
 	for k in cells:
 		var i=controls[k]
 		var pitch=(w-24.)/cols

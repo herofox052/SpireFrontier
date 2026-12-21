@@ -16,8 +16,10 @@ public abstract class SfHidden : FinaleBoss
 {
     public override int MinInitialHp => Index switch
     {
-        0 => 740, 1 => 785, 2 => 815, 3 => 870,
-        4 => 805, 5 => 860, 6 => 730, _ => 945
+        // The doe can be interrupted and the city can be permanently exposed.
+        // The foundry gets a second chassis and the last boss can revive.
+        0 => 5180, 1 => 4960, 2 => 5460, 3 => 6090,
+        4 => 5100, 5 => 5760, 6 => 4380, _ => 5940
     };
 
     // The prototype is cloned by the game. Never allocate mutable state on it.
@@ -59,7 +61,7 @@ public abstract class SfHidden : FinaleBoss
         _=>[_pairs,_returned,Spread?1:0,Final?Beat+1:0,_revived?1:0,_eyes]
     };
 
-    public override FinalePlan Plan() => FinaleBrief.Describe(CurrentPlan());
+    public override FinalePlan BasePlan() => CurrentPlan();
     private FinalePlan CurrentPlan() => Index switch
     {
         0 => Doe(), 1 => Eye(), 2 => Corpse(), 3 => City(),
@@ -144,7 +146,7 @@ public abstract class SfHidden : FinaleBoss
     }
 
     // 密林 · 万枝鹿母。Both antlers have to be down at the same time.
-    private const int Branch=54, Sac=48;
+    private const int Branch=378, Sac=336;
     private bool Tree => !Broken(0,Branch);
     private bool Venom => !Broken(1,Sac);
 
@@ -184,6 +186,7 @@ public abstract class SfHidden : FinaleBoss
 
     // 暗港 · 吞灯的海眼。The last rescue determines the current attack;
     // the current choice can only affect the following one.
+    private const int ShipCrash=202;
     private int _saved=-1;
     private FinalePlan Eye()
     {
@@ -193,7 +196,7 @@ public abstract class SfHidden : FinaleBoss
         };
         string detail=Choice switch
         {
-            1 => "沉船撞击海眼，造成32点伤害。下轮海眼使用水土攻击。",
+            1 => $"沉船撞击海眼，造成{ShipCrash}点伤害。下轮海眼使用水土攻击。",
             2 => "骨珊瑚为你回复6点生命。下轮海眼使用水暗攻击。",
             _ => "港口闸门给你10点格挡。下轮海眼使用土暗攻击。"
         };
@@ -213,7 +216,7 @@ public abstract class SfHidden : FinaleBoss
         _saved=Choice;
         switch (_saved)
         {
-            case 1: await Hurt(32); break;
+            case 1: await Hurt(ShipCrash); break;
             case 2: await HealHero(6); break;
             default: await Shield(10); break;
         }
@@ -222,7 +225,7 @@ public abstract class SfHidden : FinaleBoss
 
     // 腐败荒原 · 抬城的巨尸。The skiff and the dark furnace compete
     // for the remains. Breaking either interrupts that route for this cycle.
-    private const int Bones=21, Boat=46, Furnace=57;
+    private const int Bones=141, Boat=308, Furnace=382;
     private int _aboard,_plagued;
     private int Skeletons => 3-Math.Min(3,Wear(0)/Bones);
     private bool Beacon => !Broken(1,Boat);
@@ -242,7 +245,7 @@ public abstract class SfHidden : FinaleBoss
                 ? $"信标召回{_aboard}具骷髅，每具额外攻击一次。击沉渡船可阻止召回。"
                 : "没有可召回的骷髅。巨尸获得20点格挡。",options,8,Beacon ? 2+_aboard : 2,"poison"),
             _ => new("灾厄重拳",Firing
-                ? $"暗炉有{Fuel}份尸火，每份让重拳多造成4点伤害。击碎暗炉可取消加成。"
+                ? $"暗炉有{Fuel}份尸火，重拳额外造成{AttackValue(33+Fuel*4)-AttackValue(33)}点伤害。击碎暗炉可取消加成。"
                 : "暗炉已熄灭。下轮巨尸受到的攻击伤害提高25%。",
                 options,33+Fuel*4,1,"doom")
         };
@@ -272,8 +275,8 @@ public abstract class SfHidden : FinaleBoss
     // 星界坟场 · 先子星。Overkill is also calibration damage. Spending
     // stars requires an explicit end-of-turn selection, never the default aim.
     private int _sealed;
-    private const int Calibration=24;
-    private static int AreaHp(int part) => part switch {0=>52, 1=>60, _=>46};
+    private const int Calibration=168;
+    private static int AreaHp(int part) => part switch {0=>364, 1=>420, _=>322};
     private bool Online(int part) => !Has(_sealed,part) && !Broken(part,AreaHp(part));
     private int[] Ruins() => Hero.PlayerCombatState?.Stars>0 ?
         Enumerable.Range(0,3).Where(i=>!Has(_sealed,i) && !Online(i)).ToArray() : [];
@@ -303,7 +306,7 @@ public abstract class SfHidden : FinaleBoss
                 options,14,2,"dust"),
             1 => new("神眼齐射",detail+(Online(1)?"炮台额外攻击2次。":"炮台已毁。"),
                 options,9,Online(1)?5:3,"light+dust"),
-            _ => new("第七千次复原",detail+(Online(2)?"维修蜂提供36点格挡。":"星核不回复生命。"),
+            _ => new("第七千次复原",detail+(Online(2)?"维修蜂提供36点格挡。":"蜂巢已毁，维修蜂不再提供格挡。"),
                 options,34,1,"light")
         };
     }
@@ -331,7 +334,7 @@ public abstract class SfHidden : FinaleBoss
     // 巢穴 · 万巢一身。An intact organ is eaten once. Shattering all
     // the cocoons before the larva can feed exposes the adult on emergence.
     private int _consumed;
-    private const int Cocoon=45;
+    private const int Cocoon=285, WallCrash=165;
     private bool Eaten(int part) => Has(_consumed,part);
     private string Organ(int part,string name) => Eaten(part) ? name+"已被吞下" : Part(name,Left(part,Cocoon));
     private int NextOrgan()
@@ -361,7 +364,7 @@ public abstract class SfHidden : FinaleBoss
         int strikes=Eaten(1)?4:3;
         string element=Eaten(1)?"water+earth":"earth";
         return Choice==1
-            ? new("钻地捕食",detail+"撞击使敌人失去26点生命。",["避开口器","引诱成虫撞向岩壁"],12,strikes,element)
+            ? new("钻地捕食",detail+$"撞击使敌人失去{WallCrash}点生命。",["避开口器","引诱成虫撞向岩壁"],12,strikes,element)
             : new("成虫振翅",detail+"你获得6点格挡。",["避开口器","引诱成虫撞向岩壁"],10,strikes,element);
     }
 
@@ -378,7 +381,7 @@ public abstract class SfHidden : FinaleBoss
         {
             if (Eaten(0)) await Mend(23);
             if (Eaten(2)) await Guard(26);
-            if (Choice==1) await Hurt(26);
+            if (Choice==1) await Hurt(WallCrash);
             else await Shield(6);
         }
         if (Creature.IsAlive) await AttackPlan(plan);
@@ -387,7 +390,7 @@ public abstract class SfHidden : FinaleBoss
     // 灼热沙漠 · 行走的正午。The hourglass swaps the real and
     // reflected gun posts every second round; direct hits can force a switch.
     private bool _inverted;
-    private const int Mirror=40, Glass=54;
+    private const int Mirror=268, Glass=362;
     private bool Oasis => ((Cycle(2)&1)!=0)^_inverted;
     private int Solid => Oasis ? 1 : 0;
     private bool Flipped => !Exposed && Broken(2,Glass);
@@ -399,7 +402,7 @@ public abstract class SfHidden : FinaleBoss
             return new("沙漏倒悬","沙漏破碎，实体与倒影互换。下轮敌人受到的攻击伤害提高25%。",options,24,1,"earth");
         string detail=Oasis ? "绿洲是实体。" : "关城是实体。";
         detail+=Step(2)==1 ? "本轮结束后互换。" : "下轮结束后互换。";
-        detail+=Exposed ? "敌人受到的攻击伤害提高25%。" : "打破沙漏可立即互换。";
+        detail+=Exposed ? "敌人受到的攻击伤害提高25%。" : "打破沙漏可让敌人改用土属性攻击，随后互换。";
         if (Oasis) return new("绿洲折光",detail,options,Cracked ? 25 : 39,1,"water+dark");
         return new("琉璃镜炮",detail,options,Step(2)==0 ? 9 : 11,Cracked ? 3 : 4,"fire+earth");
     }
@@ -425,17 +428,21 @@ public abstract class SfHidden : FinaleBoss
 
     // 构装体工厂 · 自造母机。Record destroyed lines even on the
     // lethal hit, before the native death prevention hook assembles the heir.
-    private const int LineHp=91;
+    private const int LineHp=546, OverloadDamage=192;
     private bool _successor;
     private int _missing;
     private bool Line(int part) => !Has(_missing,part);
+    private int SuccessorHits => Line(2)?5:3;
+    private int SuccessorDamage(bool overload) => 8+(Line(1)?2:0)+(overload?2:0);
+    private int ChassisHp(int lines) => Creature.MaxHp*(50+5*lines)/100;
     private FinalePlan Foundry()
     {
         string[] parts=[Part("冷却管",Left(0,LineHp)),Part("供电塔",Left(1,LineHp)),
             Part("机炮",Left(2,LineHp)),Part("培养罐",Left(3,LineHp))];
         if (!_successor)
         {
-            string detail=$"新机体将继承{4-PartCount(_missing)}条生产线。破坏生产线可降低新机体的生命。";
+            int lines=4-PartCount(_missing);
+            string detail=$"新机体将继承{lines}条生产线，获得{ChassisHp(lines)}点生命。溢出伤害会从中扣除。";
             return Step(3) switch
             {
                 0 => new("装配冷却塔",detail,parts,15,2,Line(0)?"ice":""),
@@ -446,10 +453,9 @@ public abstract class SfHidden : FinaleBoss
         string status=Line(0) && Line(3) ? "母机回复20点生命并获得30点格挡。" :
             Line(0) ? "母机获得30点格挡。" : Line(3) ? "母机回复20点生命。" : "";
         if (_missing==15) status="敌人受到的攻击伤害提高25%。";
-        if (Choice==1) status+="过载使母机失去32点生命。";
+        if (Choice==1) status+=$"过载使母机失去{OverloadDamage}点生命。";
         else status+="你获得8点格挡。";
-        int dmg=8+(Line(1)?2:0)+(Choice==1?2:0);
-        return new("母机更换机体",status,["绝缘防护","引发过载"],dmg,Line(2)?5:3,
+        return new("母机更换机体",status,["绝缘防护","引发过载"],SuccessorDamage(Choice==1),SuccessorHits,
             Line(1)?(Line(0)?"ice+volt":"volt"):(Line(0)?"ice":""));
     }
 
@@ -460,7 +466,7 @@ public abstract class SfHidden : FinaleBoss
         if (Line(3) && (_successor || Step(3)==2)) await Mend(20);
         if (_successor)
         {
-            if (Choice==1) await Hurt(32);
+            if (Choice==1) await Hurt(OverloadDamage);
             else await Shield(8);
         }
         if (Creature.IsAlive) await AttackPlan(plan);
@@ -468,6 +474,7 @@ public abstract class SfHidden : FinaleBoss
 
     // 先古遗迹 · 最幸运的人。A set bit means the FIRST blessing was
     // returned. Four independent bits give all sixteen final forms.
+    private const int StatueDamage=138;
     private int _returned,_pairs,_finalTurn;
     private bool _revived,_offered,_foresaw;
     private int _pierced,_hearth,_eyes=1,_inkTurn,_salvage,_gel;
@@ -525,11 +532,12 @@ public abstract class SfHidden : FinaleBoss
         };
     }
 
-    private FinalePlan FortuneFinal()
+    private FinalePlan FortuneFinal(int? preview=null)
     {
         string[] options=["掩护自己","撞击石像"];
-        string detail=Choice==1 ? "敌人失去22点生命。" : "你获得7点格挡。";
-        int inc=Choice==1 ? 3 : 0;
+        bool statue=(preview??Choice)==1;
+        string detail=statue ? $"敌人失去{StatueDamage}点生命。" : "你获得7点格挡。";
+        int inc=statue ? 3 : 0;
         string fate=Neow ? (_revived?"敌人已经复生过了。":"敌人还能复生一次。") : "抽到状态或诅咒牌会强化敌人。";
         return Beat switch
         {
@@ -563,7 +571,7 @@ public abstract class SfHidden : FinaleBoss
         var plan=Fortune();
         if (Final)
         {
-            if (Choice==1) await Hurt(22);
+            if (Choice==1) await Hurt(StatueDamage);
             else await Shield(7);
             if (!Creature.IsAlive) return;
             if (Beat==0)
@@ -692,9 +700,9 @@ public abstract class SfHidden : FinaleBoss
             0=>DoeChoice(option),
             1=>option switch
             {
-                0=>"本轮攻击前，港口闸门给你10点格挡。下轮沉船与骨珊瑚会攻击每位玩家4次，每次造成10点土与暗属性伤害。",
-                1=>"本轮攻击前，沉船会撞击海眼，造成32点伤害。下轮港口闸门与骨珊瑚会对每位玩家造成44点水与土属性伤害。",
-                _=>"本轮攻击前，骨珊瑚为你回复6点生命。下轮港口闸门与沉船会攻击每位玩家2次，每次造成18点水与暗属性伤害。"
+                0=>$"本轮攻击前，港口闸门给你10点格挡。下轮沉船与骨珊瑚会攻击每位玩家4次，每次造成{AttackValue(10,4)}点土与暗属性伤害。",
+                1=>$"本轮攻击前，沉船会撞击海眼，造成{ShipCrash}点伤害。下轮港口闸门与骨珊瑚会对每位玩家造成{AttackValue(44)}点水与土属性伤害。",
+                _=>$"本轮攻击前，骨珊瑚为你回复6点生命。下轮港口闸门与沉船会攻击每位玩家2次，每次造成{AttackValue(18,2)}点水与暗属性伤害。"
             },
             2=>CorpseChoice(option),
             3=>CityChoice(option),
@@ -712,7 +720,7 @@ public abstract class SfHidden : FinaleBoss
         if (option==0 && !Tree || option==1 && !Venom)
             return "这只鹿角已经折断。继续攻击只会伤到鹿母。改选另一只鹿角并将它也折断，就能阻止鹿母本轮的行动。";
         return option==0
-            ? $"攻击鹿母时会同时伤害左角。再造成{Left(0,Branch)}点伤害即可折断。折断后风矢少射2箭，冲撞少造成10点伤害。两只角都折断可阻止本轮行动。"
+            ? $"攻击鹿母时会同时伤害左角。再造成{Left(0,Branch)}点伤害即可折断。折断后风矢少射2箭，冲撞少造成{AttackValue(48)-AttackValue(38)}点伤害。两只角都折断可阻止本轮行动。"
             : $"攻击鹿母时会同时伤害右角。再造成{Left(1,Sac)}点伤害即可折断。折断后风矢不带毒，冲撞不再给你孢囊。两只角都折断可阻止本轮行动。";
     }
 
@@ -745,14 +753,18 @@ public abstract class SfHidden : FinaleBoss
         if (Has(_sealed,option)) return name+"已被永久关闭。继续攻击只会伤到星核。改选其他建筑可以阻止它们重建。";
         if (!Online(option)) return $"{name}已经被摧毁。再对它造成{Left(option,AreaHp(option)+Calibration)}点伤害即可免费校准，永久阻止重建。每3轮结束时，未校准的建筑都会重建。";
         string effect=option switch {0=>"取消城墙提供的42点格挡",1=>"取消神眼的两次追加攻击",_=>"取消维修蜂提供的36点格挡"};
-        return $"攻击星核时会同时伤害{name}。再造成{Left(option,AreaHp(option))}点伤害即可摧毁它，{effect}。之后再造成24点伤害可免费校准，永久阻止重建。";
+        return $"攻击星核时会同时伤害{name}。再造成{Left(option,AreaHp(option))}点伤害即可摧毁它，{effect}。之后再造成{Calibration}点伤害可免费校准，永久阻止重建。";
     }
 
     private string HiveChoice(int option)
     {
-        if (Turn>3) return option==0
-            ? $"本轮攻击前，你获得6点格挡。成虫攻击{(Eaten(1)?4:3)}次，每次造成10点伤害。成虫不会受到撞击伤害。"
-            : $"本轮攻击前，成虫撞上岩壁，失去26点生命。你放弃6点格挡，成虫攻击{(Eaten(1)?4:3)}次，每次造成12点伤害。";
+        if (Turn>3)
+        {
+            int hits=Eaten(1)?4:3;
+            return option==0
+                ? $"本轮攻击前，你获得6点格挡。成虫攻击{hits}次，每次造成{AttackValue(10,hits)}点伤害。成虫不会受到撞击伤害。"
+                : $"本轮攻击前，成虫撞上岩壁，失去{WallCrash}点生命。你放弃6点格挡，成虫攻击{hits}次，每次造成{AttackValue(12,hits)}点伤害。";
+        }
         if (Eaten(option)) return "这个器官已经被吞下，成虫会继承它的能力。继续攻击只会伤到王卵，可以改选其他完好的茧。";
         if (Broken(option,Cocoon)) return "这枚茧已破，继续攻击只会伤到王卵。王卵会改吞下一枚完好的茧。三枚都被击破时，成虫破壳后第一轮受到的攻击伤害提高25%。";
         string effect=option switch {0=>"每轮回复23点生命",1=>"额外攻击一次并附带水属性伤害",_=>"每轮获得26点格挡"};
@@ -761,14 +773,14 @@ public abstract class SfHidden : FinaleBoss
 
     private string NoonChoice(int option)
     {
-        if (Flipped) return "沙漏已经破碎。敌人本轮改用24点土属性攻击，随后实体和倒影互换。下轮敌人受到的攻击伤害提高25%。";
+        if (Flipped) return $"沙漏已经破碎。敌人本轮改用{AttackValue(24)}点土属性攻击，随后实体和倒影互换。下轮敌人受到的攻击伤害提高25%。";
         if (option==2) return Exposed
             ? "沙漏本轮无法使用。选择此项只会攻击敌人本体，造成的攻击伤害提高25%。也可以改为攻击实体镜面。"
-            : $"攻击敌人时会同时伤害沙漏。再造成{Left(2,Glass)}点伤害可打碎沙漏。敌人改用24点土属性攻击，随后实体与倒影互换。下轮敌人受到的攻击伤害提高25%。";
+            : $"攻击敌人时会同时伤害沙漏。再造成{Left(2,Glass)}点伤害可打碎沙漏。敌人改用{AttackValue(24)}点土属性攻击，随后实体与倒影互换。下轮敌人受到的攻击伤害提高25%。";
         if (Solid!=option) return "这里是倒影，打破它无法削弱敌人的本轮行动。两面镜子每轮都会修复，改为攻击实体或沙漏可以阻止敌人强化。";
         if (Cracked) return "实体镜面已破，本轮敌人的攻击已经减弱。继续攻击只会伤到敌人本体，下轮镜面会修复。";
         return Oasis
-            ? $"攻击敌人时会同时伤害绿洲。再造成{Left(1,Mirror)}点伤害即可打碎镜面，阻止敌人回复28点生命。水与暗属性伤害从39点降到25点。下轮镜面修复。"
+            ? $"攻击敌人时会同时伤害绿洲。再造成{Left(1,Mirror)}点伤害即可打碎镜面，阻止敌人回复28点生命。水与暗属性伤害从{AttackValue(39)}点降到{AttackValue(25)}点。下轮镜面修复。"
             : $"攻击敌人时会同时伤害关城。再造成{Left(0,Mirror)}点伤害即可打碎镜面，阻止敌人获得32点格挡。镜炮从4次攻击减为3次。下轮镜面修复。";
     }
 
@@ -776,30 +788,33 @@ public abstract class SfHidden : FinaleBoss
     {
         if (_successor)
         {
-            int n=8+(Line(1)?2:0);
-            return option==0 ? $"本轮攻击前，你获得8点格挡。母机攻击{(Line(2)?5:3)}次，每次造成{n}点伤害。母机不会受到过载伤害。"
-                : $"本轮攻击前，母机失去32点生命。你放弃8点格挡，母机攻击{(Line(2)?5:3)}次，每次伤害从{n}点提高到{n+2}点。";
+            int hits=SuccessorHits;
+            int normal=AttackValue(SuccessorDamage(false),hits);
+            int overload=AttackValue(SuccessorDamage(true),hits);
+            return option==0 ? $"本轮攻击前，你获得8点格挡。母机攻击{hits}次，每次造成{normal}点伤害。母机不会受到过载伤害。"
+                : $"本轮攻击前，母机失去{OverloadDamage}点生命。你放弃8点格挡，母机攻击{hits}次，每次伤害从{normal}点提高到{overload}点。";
         }
         if (!Line(option)) return "这条生产线已拆除，新机体不会继承。继续攻击只会伤到母机，改选其他生产线可以进一步削弱新机体。";
         string effect=option switch
         {
             0=>"移除冰属性和30点格挡",
-            1=>"移除雷属性，让新机体每次攻击少造成2点伤害",
+            1=>$"移除雷属性，让新机体普通攻击每次少造成{AttackValue(10,SuccessorHits)-AttackValue(8,SuccessorHits)}点伤害",
             2=>"让高压点焊少攻击一次，新机体每轮少攻击两次",
             _=>"阻止母机和新机体回复20点生命"
         };
-        return $"攻击母机时会同时破坏生产线。再造成{Left(option,LineHp)}点伤害即可拆除。这样可{effect}。新机体的生命再减少初始生命上限的5%。";
+        int lines=4-PartCount(_missing);
+        return $"攻击母机时会同时破坏生产线。再造成{Left(option,LineHp)}点伤害即可拆除。这样可{effect}。新机体的生命从{ChassisHp(lines)}点降至{ChassisHp(lines-1)}点。";
     }
 
     private string FortuneChoice(int option)
     {
         if (Final)
         {
-            var p=FortuneFinal();
-            int normal=p.Damage-(Choice==1?3:0);
+            var p=FortuneFinal(option);
+            int hit=AttackValue(p.Damage,p.Hits);
             return option==0
-                ? $"本轮敌人出手前，你获得7点格挡。敌人攻击{p.Hits}次，每次造成{normal}点伤害。石像不会对敌人造成伤害。"
-                : $"石像先对敌人造成22点伤害。你放弃7点格挡，敌人攻击{p.Hits}次，每次伤害提高到{normal+3}点。";
+                ? $"本轮敌人出手前，你获得7点格挡。敌人攻击{p.Hits}次，每次造成{hit}点伤害。石像不会对敌人造成伤害。"
+                : $"石像先对敌人造成{StatueDamage}点伤害。你放弃7点格挡，敌人攻击{p.Hits}次，每次伤害提高到{hit}点。";
         }
         if (Spread)
         {
@@ -827,7 +842,7 @@ public abstract class SfHidden : FinaleBoss
             (1,0)=>$"归还诺奴佩普的赐福。佩尔给敌人{12+_salvage}点格挡和2层荆棘。最终形态下，每3轮按敌人受击次数提供最多40点格挡。",
             (1,_)=>$"归还佩尔的赐福，你获得{_salvage}点格挡。最终形态下，诺奴佩普每3轮回收一瓶用过的药，为敌人回复34点生命，无药时回复12点。",
             (2,0)=>"归还坦克斯的赐福。本轮每次未挡住的攻击会让敌人回复4点生命。最终形态下，敌人每3轮获得2点力量，生命不足三分之一时改为回复32点生命。",
-            (2,_)=>"归还特兹塔卡拉的赐福。本轮每次未挡住的攻击使下一轮扑击多造成2点伤害。最终形态保留蛇尾的五连击和强化扑击。",
+            (2,_)=>$"归还特兹塔卡拉的赐福。本轮攻击每次打穿格挡都会提高下轮伤害，从{AttackValue(41)}点最多提高到{AttackValue(51)}点。最终形态保留蛇尾的五连击和强化扑击。",
             (3,0)=>"归还瓦库的赐福。你会得到一张噬光。最终形态第一次被击败时，涅奥让敌人回复10%生命。超过这些生命的伤害仍然能直接击败敌人。",
             _=>"归还涅奥的赐福。你会得到一张噬光。敌人无法复生，但最终形态下，你每轮首次抽到诅咒或状态牌时，敌人获得2点力量。"
         };
@@ -838,7 +853,7 @@ public abstract class SfHidden : FinaleBoss
     private int _excess;
     private int ReserveHp => Index switch
     {
-        6 when !_successor => Creature.MaxHp*(50+5*(4-PartCount(_missing)))/100,
+        6 when !_successor => ChassisHp(4-PartCount(_missing)),
         7 when Final && Neow && !_revived => Creature.MaxHp*_eyes/10,
         _=>0
     };
@@ -849,7 +864,7 @@ public abstract class SfHidden : FinaleBoss
     {
         if (creature!=Creature || !DefersDeath || EngineSession.Current is not {IsReplica:false}) return;
         int life=ReserveHp-_excess;
-        if (Index==6) Announce($"母机换上新机体，继承了{4-PartCount(_missing)}条生产线。");
+        if (Index==6) Announce($"母机换上新机体，继承了{4-PartCount(_missing)}条生产线，剩余{life}点生命。");
         else Announce("涅奥睁开了最后一只眼。");
         await CreatureCmd.Heal(creature,life);
         if (Index==6) _successor=true;
@@ -868,13 +883,14 @@ internal static class FinaleBrief
             "earth"=>"土","fire"=>"火","wind"=>"风","water"=>"水","poison"=>"毒","dark"=>"暗",
             "doom"=>"灾厄","light"=>"光","dust"=>"星尘","volt"=>"雷","ice"=>"冰",
             "ice+volt"=>"冰与雷","poison+wind"=>"风与毒","fire+earth"=>"火与土",
-            "earth+dark"=>"土与暗","water+dark"=>"水与暗","water+earth"=>"水与土",
+            "earth+dust"=>"土与星尘","dark+water"=>"暗与水","earth+dark"=>"土与暗","water+dark"=>"水与暗","water+earth"=>"水与土",
             "water+wind"=>"水与风","poison+dark"=>"毒与暗","poison+earth"=>"毒与土","light+dust"=>"光与星尘",
             _=>""
         };
         string damage=type=="" ? "伤害" : type+"属性伤害";
-        string attack=plan.Hits>1 ? $"攻击每位玩家{plan.Hits}次，每次造成{plan.Damage}点{damage}。" :
-            $"对每位玩家造成{plan.Damage}点{damage}。";
+        int perHit=plan.Damage;
+        string attack=plan.Hits>1 ? $"攻击每位玩家{plan.Hits}次，每次造成{perHit}点{damage}。" :
+            $"对每位玩家造成{perHit}点{damage}。";
         return plan with {Detail=attack+plan.Detail};
     }
 }

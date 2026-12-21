@@ -13,10 +13,15 @@ namespace SpireFrontier;
 public sealed class SfArchitect : FinaleBoss
 {
     protected override int Index => 8;
-    public override int MinInitialHp => 3060;
-    private const int HandHp=1080;
-    public override int[] Scenery() => _hand ? EngineSession.Current?.GateOrder??[] : Editing && _mortar>0 ? [_mortar,66] : !Drafting ? [] : Turn==1 ? [_mouth,92]
-        : DrawingTurn ? [_left,_right,PageHp] : [_hatch,72];
+    public override int MinInitialHp => 21420;
+    private const int MouthHp=644, MortarHp=462, HatchSegment=168, HatchHp=3*HatchSegment;
+    private const int ReturnShot=154, WallBreak=392, GiantBreak=784, FlagHit=588, RigHit=644;
+    protected override int TacticForm => _hand ? 17 : Editing ? 18 : 16;
+    protected override int TacticTurn => _hand ? 1+System.Numerics.BitOperations.PopCount((uint)_erased)
+        : Editing ? Turn-_editStart+1 : Turn;
+    private const int HandHp=7560;
+    public override int[] Scenery() => _hand ? EngineSession.Current?.GateOrder??[] : Editing && _mortar>0 ? [_mortar,MortarHp] : !Drafting ? [] : Turn==1 ? [_mouth,MouthHp]
+        : DrawingTurn ? [_left,_right,PageHp] : [_hatch,HatchHp];
     protected override int Visual => _hand ? 17 : 16;
     private static bool Host => EngineSession.Current is {IsReplica:false,IsArchitect:true};
     private static bool Adventurer(Player player) => EngineSession.Current?.IsCompanion(player)==false;
@@ -55,7 +60,7 @@ public sealed class SfArchitect : FinaleBoss
     private Ledger? Read(Player p) => _ledgers?.GetValueOrDefault(p);
     private bool Ready(Player p) => Read(p)?.ReadyTurn==Turn;
 
-    public override FinalePlan Plan() => FinaleBrief.Describe(_hand ? Erasure() : Editing ? Revision() : Drawing());
+    public override FinalePlan BasePlan() => _hand ? Erasure() : Editing ? Revision() : Drawing();
 
     protected override async Task Resolve()
     {
@@ -80,8 +85,8 @@ public sealed class SfArchitect : FinaleBoss
     // the full value to the drawing. Once one page tears, the other is pinned.
     private static readonly (string Left,string Right)[] Paper=[
         ("密林","暗港"),("腐败荒原","巢穴"),("星界坟场","构装体工厂"),("灼热沙漠","先古遗迹")];
-    private const int PageHp=82;
-    private int _mouth=92,_left=PageHp,_right=PageHp,_hatch,_turret;
+    private const int PageHp=574;
+    private int _mouth=MouthHp,_left=PageHp,_right=PageHp,_hatch,_turret;
     private bool _spring;
     private int Pair => Math.Max(0,(Turn-2)/2)%4;
     private bool DrawingTurn => Turn>=2 && Turn%2==0;
@@ -99,7 +104,7 @@ public sealed class SfArchitect : FinaleBoss
         {
             string tell=Pair switch
             {
-                0=>Both?"下轮巨浪造成74点伤害。":_left>0?"下轮改为47点风属性伤害。":"下轮改为47点水属性伤害。",
+                0=>Both?$"下轮巨浪造成{AttackValue(74)}点伤害。":_left>0?$"下轮改为{AttackValue(47)}点风属性伤害。":$"下轮改为{AttackValue(47)}点水属性伤害。",
                 1=>Both?"下轮会孵化3只追兵。":"下轮不会孵化追兵。",
                 2=>Both?"未挡住的攻击会造炮，最多3门。":_right>0?"下轮架设1门炮。":"下轮不会架设炮台。",
                 _=>Both?"下轮首张牌推迟一轮生效两次。":_left>0?"下轮首张牌推迟一轮生效。":"下轮首张牌生效两次。"
@@ -118,10 +123,10 @@ public sealed class SfArchitect : FinaleBoss
         {
             0=>new("施工 · 巨浪",Both ? "两张图纸同时生效，巨浪造成额外伤害。" : "你撕毁了一张图纸，巨浪的伤害降低。",
                 ["攻击建筑师"],Both?74:47,1,_right>0?"water":"wind"),
-            1=>new("施工 · 孵化",_hatch>0?"对虫茧每造成24点伤害，就会少孵化1只追兵。":"没有追兵孵化。",
-                _hatch>0?["攻击建筑师","攻击虫茧"]:["攻击建筑师"],12,3+(_hatch+23)/24,_left>0?"doom":"poison"),
+            1=>new("施工 · 孵化",_hatch>0?$"对虫茧每造成{HatchSegment}点伤害，就会少孵化1只追兵。":"没有追兵孵化。",
+                _hatch>0?["攻击建筑师","攻击虫茧"]:["攻击建筑师"],12,3+(_hatch+HatchSegment-1)/HatchSegment,_left>0?"doom":"poison"),
             2=>new("施工 · 装配臂",_turret==0?"没有可用的炮台。":RedirectCannon ?
-                $"消耗1颗蓝星，炮台对建筑师造成{_turret*22}点伤害。" : $"炮台额外攻击{_turret}次。可以消耗1颗蓝星让炮台反击建筑师。",
+                $"消耗1颗蓝星，炮台对建筑师造成{_turret*ReturnShot}点伤害。" : $"炮台额外攻击{_turret}次。可以消耗1颗蓝星让炮台反击建筑师。",
                 _turret>0?["攻击建筑师","消耗1颗蓝星反转炮台"]:["攻击建筑师"],13,3+(RedirectCannon?0:_turret),"light+dust"),
             _=>new("施工 · 倒悬泉眼",Both ? "本轮手动打出的第一张牌立即支付费用，下轮生效两次。":
                 _left>0 ? "本轮手动打出的第一张牌立即支付费用，下轮生效。" : "本轮打出的第一张牌生效两次。",
@@ -145,7 +150,7 @@ public sealed class SfArchitect : FinaleBoss
         {
             await Hit(plan);
             if (_hand || !Creature.IsAlive || Boundary) return;
-            if (Pair==1) _hatch=Both?72:0;
+            if (Pair==1) _hatch=Both?HatchHp:0;
             if (Pair==2 && _right>0) _turret=_left>0?Math.Min(3,_pierces):1;
             if (Pair==3)
             {
@@ -163,7 +168,7 @@ public sealed class SfArchitect : FinaleBoss
             if (Pair==2 && RedirectCannon)
             {
                 await PlayerCmd.LoseStars(1,Hero);
-                await Hurt(_turret*22);
+                await Hurt(_turret*ReturnShot);
             }
             if (!_hand && Creature.IsAlive) await Hit(plan);
             if (Pair==3)
@@ -222,7 +227,7 @@ public sealed class SfArchitect : FinaleBoss
         if (Law(1) && _mortar>0)
         {
             _mortar=Math.Max(0,_mortar-dealt);
-            if (_mortar==0) await FreeWall(56,false);
+            if (_mortar==0) await FreeWall(WallBreak,false);
         }
         Refresh();
     }
@@ -258,7 +263,7 @@ public sealed class SfArchitect : FinaleBoss
 
     private FinalePlan Revision()
     {
-        string tail=_echoTurn==Turn ? $"另有{_echo}点追击伤害。" : "";
+        string tail=_echoTurn==Turn ? $"另有{AttackValue(_echo)}点追击伤害。" : "";
         if (Age==0)
             return new("下轮 · "+Clauses[Clause],Forecast[Clause]+"持续两轮。"+tail,["查看下轮规则"],42,1,"earth");
         string[] choices=KeyOptions();
@@ -282,9 +287,9 @@ public sealed class SfArchitect : FinaleBoss
             string effect=Key switch
             {
                 2 or 3 when _wallKey==Window=>"门钥已用过，之后要自己打破墙。",
-                2=>"拆墙将对建筑师造成112点伤害。",
+                2=>$"拆墙将对建筑师造成{GiantBreak}点伤害。",
                 3=>"下一堵墙里的牌将生成两张免费副本。",
-                _=>"打破墙可取回卡牌并造成56点伤害。"
+                _=>$"打破墙可取回卡牌并造成{WallBreak}点伤害。"
             };
             return new(title,state+effect,
                 choices,Age==1?21:15,Age==1?2:3,"earth");
@@ -377,7 +382,7 @@ public sealed class SfArchitect : FinaleBoss
             if (Key==1)
             {
                 Announce("停机栓把攻击反弹给了建筑师。");
-                await Hurt(plan.Damage);
+                await Hurt(plan.Damage*7);
             }
             else
             {
@@ -390,7 +395,7 @@ public sealed class SfArchitect : FinaleBoss
             book.WallTurn=Turn;
             (book.Bricked??=[]).Add(play.Card);
             await CardPileCmd.Add(play.Card,PileType.Exhaust);
-            _mortar=Math.Max(_mortar,66);
+            _mortar=Math.Max(_mortar,MortarHp);
             Announce(play.Card.Title+"已封入墙内");
             if (Key is 2 or 3 && _wallKey!=Window) await ApplyWallKey();
         }
@@ -419,7 +424,7 @@ public sealed class SfArchitect : FinaleBoss
     private Task ApplyWallKey()
     {
         _wallKey=Window;
-        return FreeWall(Key==2?112:0,Key==3);
+        return FreeWall(Key==2?GiantBreak:0,Key==3);
     }
 
     private async Task FreeWall(int rebound,bool hatch)
@@ -529,13 +534,13 @@ public sealed class SfArchitect : FinaleBoss
         string count=$"剩余{options.Length}扇门。";
         return SelectedDoor switch
         {
-            0=>new("拆除 · 万箭齐发",count+"沾血猎旗让全部风矢转向执笔之手，造成84点伤害。",options),
+            0=>new("拆除 · 万箭齐发",count+$"沾血猎旗让全部风矢转向执笔之手，造成{FlagHit}点伤害。",options),
             1=>new("拆除 · 海潮吞灯",count+"船锚先给每名玩家26点格挡。",options,23,3,"water+dark"),
             2=>new("拆除 · 送葬",count+"遗骨渡船先为每名玩家回复22点生命。",options,64,1,"doom"),
             3=>new("拆除 · 救生舱",count+"救生舱替所有玩家挡下本轮齐射。",options),
             4=>new("拆除 · 千代王衣",count+"琥珀王衣先给每名玩家34点格挡。",options,13,5,"poison+earth"),
-            5=>new("拆除 · 正午坠落",count+"沙漏将原本78点的伤害减半。",options,39,1,"fire+earth"),
-            6=>new("拆除 · 尖塔倾覆",count+"装配臂先对执笔之手造成92点伤害。",options,19,3,"volt"),
+            5=>new("拆除 · 正午坠落",count+$"沙漏将原本{AttackValue(78)}点的伤害减半。",options,39,1,"fire+earth"),
+            6=>new("拆除 · 尖塔倾覆",count+$"装配臂先对执笔之手造成{RigHit}点伤害。",options,19,3,"volt"),
             7=>new("拆除 · 门内人",count+"每人先回复12点生命并获得18点格挡。",options,20,3,"dark"),
             _=>new("封顶","这是最后一轮。回合结束时所有玩家都会阵亡，格挡与归火均无效。",["击败执笔之手"])
         };
@@ -552,25 +557,25 @@ public sealed class SfArchitect : FinaleBoss
             if (_mouth<=0) return "墙上的嘴已被打破，无法再啃咬。建筑师不会获得34点格挡，改用笔对每位玩家发动一次攻击。";
             return option==0
                 ? "对建筑师造成全部伤害，墙上的嘴不会受伤。若这张嘴没有被打破，建筑师先获得34点格挡，再对每位玩家攻击3次。"
-                : $"攻击时建筑师只受到一半伤害。再对墙上的嘴造成{_mouth}点伤害，就能阻止建筑师获得34点格挡，并将啃咬改为一次24点的攻击。";
+                : $"攻击时建筑师只受到一半伤害。再对墙上的嘴造成{_mouth}点伤害，就能阻止建筑师获得34点格挡，并将啃咬改为一次{AttackValue(24)}点的攻击。";
         }
         if (DrawingTurn)
         {
             if (!Both) return $"{(_left>0?Paper[Pair].Left:Paper[Pair].Right)}图纸已经固定，不能再撕毁。你的攻击对建筑师造成全部伤害。";
             if (option==0) return Pair switch
             {
-                0=>"对建筑师造成全部伤害。保留两张图纸会让本轮攻击同时降低你的敏捷和下一次格挡。下轮巨浪对每位玩家造成74点水属性伤害。",
+                0=>$"对建筑师造成全部伤害。保留两张图纸会让本轮攻击同时降低你的敏捷和下一次格挡。下轮巨浪对每位玩家造成{AttackValue(74)}点水属性伤害。",
                 1=>"对建筑师造成全部伤害。保留两张图纸会让3只追兵在下轮孵化，各攻击一次。下轮打破虫茧可以阻止孵化。",
-                2=>"对建筑师造成全部伤害。保留两张图纸时，本轮每次未挡住的攻击都会造出一门炮，最多3门。下轮每门炮额外造成13点伤害。",
+                2=>$"对建筑师造成全部伤害。保留两张图纸时，本轮每次未挡住的攻击都会造出一门炮，最多3门。下轮每门炮额外造成{AttackValue(13)}点伤害。",
                 _=>"对建筑师造成全部伤害。保留两张图纸会推迟下轮手动打出的第一张牌。该牌立即支付费用，再下一轮生效两次。目标死亡则失效。"
             };
             string cost=$"选择后，建筑师只受到一半伤害。再造成{(option==1?_left:_right)}点伤害可撕毁这张图纸，另一张不能再撕毁。";
             return cost+((Pair,option) switch
             {
-                (0,1)=>"移除风属性，下轮巨浪的水属性伤害从74点降至47点。",
-                (0,_)=>"移除水属性，下轮对每位玩家造成47点风属性伤害。",
+                (0,1)=>$"移除风属性，下轮巨浪的水属性伤害从{AttackValue(74)}点降至{AttackValue(47)}点。",
+                (0,_)=>$"移除水属性，下轮对每位玩家造成{AttackValue(47)}点风属性伤害。",
                 (1,1)=>"取消追兵和虫茧。这两轮的攻击都只造成毒属性伤害。",
-                (1,_)=>"取消追兵和虫茧。下轮攻击每位玩家3次，每次造成12点灾厄伤害。",
+                (1,_)=>$"取消追兵和虫茧。下轮攻击每位玩家3次，每次造成{AttackValue(12)}点灾厄伤害。",
                 (2,1)=>"本轮改为雷属性攻击，下轮只剩一门炮，可以消耗蓝星使其转向。",
                 (2,_)=>"本轮保留光与星尘属性攻击，下轮不再有炮台追加攻击。",
                 (3,1)=>"取消延迟效果。下轮打出的第一张牌立即生效两次。",
@@ -580,12 +585,12 @@ public sealed class SfArchitect : FinaleBoss
         return Pair switch
         {
             0=>"巨浪已形成，无法再削弱。攻击建筑师可造成全部伤害。结束回合前记得获得足够的格挡。",
-            1 when option==1=>$"攻击虫茧时，建筑师只受到一半伤害。再造成{(_hatch-1)%24+1}点伤害可阻止一只追兵孵化，减少一次攻击。全部击破后仍有3次攻击。",
-            1 when _hatch>0=>"对建筑师造成全部伤害，虫茧不会受损。每只孵化的追兵会对每位玩家额外造成12点伤害。",
+            1 when option==1=>$"攻击虫茧时，建筑师只受到一半伤害。再造成{(_hatch-1)%HatchSegment+1}点伤害可阻止一只追兵孵化，减少一次攻击。全部击破后仍有3次攻击。",
+            1 when _hatch>0=>$"对建筑师造成全部伤害，虫茧不会受损。每只孵化的追兵会对每位玩家额外造成{AttackValue(12)}点伤害。",
             1=>"没有追兵孵化，你可以全力攻击建筑师。建筑师仍会对每位玩家发动3次攻击。",
-            2 when option==1 && Hero.PlayerCombatState?.Stars>0=>$"结束回合时消耗1颗蓝星，取消{_turret}次炮击，并对建筑师造成{_turret*22}点伤害。届时蓝星不足，炮台仍会攻击玩家。",
+            2 when option==1 && Hero.PlayerCombatState?.Stars>0=>$"结束回合时消耗1颗蓝星，取消{_turret}次炮击，并对建筑师造成{_turret*ReturnShot}点伤害。届时蓝星不足，炮台仍会攻击玩家。",
             2 when option==1=>"现在没有蓝星。结束回合时若有蓝星，自动消耗1颗让炮台攻击建筑师。否则炮台仍会攻击玩家。",
-            2 when _turret>0=>$"你可以攻击建筑师并保留蓝星。炮台会对每位玩家额外攻击{_turret}次，每次造成13点伤害。",
+            2 when _turret>0=>$"你可以攻击建筑师并保留蓝星。炮台会对每位玩家额外攻击{_turret}次，每次造成{AttackValue(13)}点伤害。",
             2=>"炮台没有建成，无需消耗蓝星。你可以攻击建筑师，建筑师仍会对每位玩家发动3次攻击。",
             _ when Both=>"你本轮手动打出的第一张牌立即支付费用并锁定目标，下轮生效两次。原目标死亡则这张牌失效。",
             _ when _left>0=>"你本轮手动打出的第一张牌立即支付费用，下轮生效。原目标死亡则这张牌失效。其他牌不受影响。",
@@ -601,7 +606,7 @@ public sealed class SfArchitect : FinaleBoss
             return Clause switch
             {
                 0=>"每位玩家单独计数。一旦有人手动打出第3张牌，建筑师立即攻击所有玩家。若无人打满3张，建筑师在敌方回合正常攻击。",
-                1=>"每位玩家的第一张牌生效后会封入墙内。攻击建筑师也会损伤墙体。打破墙可以取回卡牌并对建筑师造成56点伤害，规则结束后也会归还卡牌。",
+                1=>$"每位玩家的第一张牌生效后会封入墙内。攻击建筑师也会损伤墙体。打破墙可以取回卡牌并对建筑师造成{WallBreak}点伤害，规则结束后也会归还卡牌。",
                 2=>"每位玩家本轮的第一张攻击牌生效两次，建筑师也会重复攻击。先打出伤害最高的攻击牌可以获得更高收益。",
                 _=>"双方每次只能立即获得一半格挡，剩余的一半在下一个己方回合开始时获得。"
             };
@@ -617,8 +622,8 @@ public sealed class SfArchitect : FinaleBoss
         {
             0=>"本次规则生效期间，建筑师改为有人手动打完第6张牌后提前攻击。无人打满6张则正常攻击。",
             1=>"本次规则生效期间，提前攻击会反弹给建筑师。无人打满3张牌，则建筑师仍会正常攻击所有玩家。",
-            2 when _wallKey==Window=>"墙已拆除，建筑师受到112点伤害。下一堵墙需要你自己打破。",
-            2=>"立即拆墙并取回卡牌，对建筑师造成112点伤害。若还没有墙，则对下一堵墙生效一次。",
+            2 when _wallKey==Window=>$"墙已拆除，建筑师受到{GiantBreak}点伤害。下一堵墙需要你自己打破。",
+            2=>$"立即拆墙并取回卡牌，对建筑师造成{GiantBreak}点伤害。若还没有墙，则对下一堵墙生效一次。",
             3 when _wallKey==Window=>"你已经取回卡牌并获得了免费副本。下一堵墙需要你自己打破。",
             3=>"取回墙中每张牌，每张额外获得两张本轮免费副本。若还没有墙，则对下一堵墙生效一次。",
             4=>"每位玩家的第一张攻击牌仍会生效两次。建筑师的第二次攻击推迟一轮，与下轮攻击一起结算。",
@@ -636,14 +641,14 @@ public sealed class SfArchitect : FinaleBoss
         string price=order.Length==1 ? "抹去最后一扇门后，你还有一轮时间。" : "结束回合时抹去这扇门。";
         return price+(order[option] switch
         {
-            0=>"沾血猎旗将全部风矢引向执笔之手，造成84点伤害。所有玩家都不会受到这次攻击。",
-            1=>"船锚先给每人26点格挡。随后每人受到3次攻击，每次造成23点水与暗属性伤害。完全挡住攻击可以避免潮湿和视野受限。",
-            2=>"渡船先给每人回复22点生命。随后每人受到64点灾厄伤害。回复后的生命不会超过上限。",
+            0=>$"沾血猎旗将全部风矢引向执笔之手，造成{FlagHit}点伤害。所有玩家都不会受到这次攻击。",
+            1=>$"船锚先给每人26点格挡。随后每人受到3次攻击，每次造成{AttackValue(23)}点水与暗属性伤害。完全挡住攻击可以避免潮湿和视野受限。",
+            2=>$"渡船先给每人回复22点生命。随后每人受到{AttackValue(64)}点灾厄伤害。回复后的生命不会超过上限。",
             3=>"救生舱替每位玩家挡住整轮齐射。执笔之手不会受到反弹伤害，你可以趁机全力攻击。",
-            4=>"王衣先给每人34点格挡。随后每人受到5次攻击，每次造成13点毒与土属性伤害。每次未完全挡住的攻击都会附加负面效果。",
-            5=>"沙漏将原本78点的伤害减半。每人只会受到39点火与土属性伤害，无法获得额外格挡。",
-            6=>"装配臂先对执笔之手造成92点伤害。若它仍存活，每人会受到3次攻击，每次造成19点雷属性伤害。",
-            _=>"泉水先为每人回复12点生命并给予18点格挡。随后每人受到3次攻击，每次造成20点暗属性伤害。"
+            4=>$"王衣先给每人34点格挡。随后每人受到5次攻击，每次造成{AttackValue(13)}点毒与土属性伤害。每次未完全挡住的攻击都会附加负面效果。",
+            5=>$"沙漏将原本{AttackValue(78)}点的伤害减半。每人只会受到{AttackValue(39)}点火与土属性伤害，无法获得额外格挡。",
+            6=>$"装配臂先对执笔之手造成{RigHit}点伤害。若它仍存活，每人会受到3次攻击，每次造成{AttackValue(19)}点雷属性伤害。",
+            _=>$"泉水先为每人回复12点生命并给予18点格挡。随后每人受到3次攻击，每次造成{AttackValue(20)}点暗属性伤害。"
         });
     }
 
@@ -661,8 +666,8 @@ public sealed class SfArchitect : FinaleBoss
         int door=SelectedDoor;
         var plan=Erasure();
         Announce(Doors[door]+" · "+plan.Detail);
-        if (door==0) await Hurt(84);
-        if (door==6) await Hurt(92);
+        if (door==0) await Hurt(FlagHit);
+        if (door==6) await Hurt(RigHit);
         if (!Creature.IsAlive) return;
         foreach (var p in Party.ToArray())
         {

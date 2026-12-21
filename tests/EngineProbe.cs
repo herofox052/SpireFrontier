@@ -1602,6 +1602,10 @@ internal static class EngineProbe
     private static bool GateProof => Tag.StartsWith("gateproof",StringComparison.Ordinal);
     private static bool FinalTour => GateProof || Tag.StartsWith("finals",StringComparison.Ordinal);
     private static readonly string[] FinalMaps=["overgrowth","underdocks","wastes","astral","hive","dune","factory","ruins"];
+    private static readonly int[] FinalHealth=[
+        5180,4960,5460,6090,5100,5760,4380,5940,
+        7540,8000,8128,9044,8064,8694,9860,8640,21420
+    ];
     private static string FinalName => Round<8?$"SfHidden{Round}Fight":Round<16?$"SfGate{Round-8}Fight":"SfArchitectFight";
     private static string FinalSave="";
     private static bool FinalHit;
@@ -1616,14 +1620,21 @@ internal static class EngineProbe
         request["map"]=FinalMaps[Math.Min(Round,15)%8];
         request["hp"]=request["max"]=450;
         request["gate_order"]=new Godot.Collections.Array{0,1,2,3,4,5,6,7};
+        if(Tag=="finalstactics")
+        {
+            var deck=new Godot.Collections.Array();
+            for(int n=0;n<3;n++){deck.Add("WanderStrike:3");deck.Add("WanderDefend:2");}
+            request["deck"]=G.Call("engine_cards",deck);
+            request["hp"]=request["max"]=3000;
+        }
         if(GateProof || Tag=="finalsaim")
         {
             var card=request["deck"].AsGodotArray().Select(v=>v.AsGodotDictionary()).First(d=>d["id"].AsString()=="WanderStrike");
             card["hearth"]=false;
             var deck=new Godot.Collections.Array();
-            for(int n=0;n<24;n++)deck.Add(card.Duplicate(true));
+            for(int n=0;n<48;n++)deck.Add(card.Duplicate(true));
             request["deck"]=deck;
-            request["hp"]=request["max"]=1200;
+            request["hp"]=request["max"]=2400;
         }
         var trial=View.Get("lantern").AsGodotObject();
         trial.Set("mode","duel");
@@ -1643,10 +1654,17 @@ internal static class EngineProbe
            boss.NextMove?.Id!="CHAPTER_MOVE" || boss.Snapshot()==null)
             throw new Exception("finals native entry or HUD "+FinalName);
         var plan=boss.Plan();
+        if(boss.Creature.MaxHp!=FinalHealth[Round] || boss.Creature.CurrentHp!=FinalHealth[Round])
+            throw new Exception($"finals opening health {Round} {boss.Creature.CurrentHp}/{boss.Creature.MaxHp} expected {FinalHealth[Round]}");
+        if(Round==16 && boss.Scenery() is not [644,644])
+            throw new Exception("architect mouth durability");
         if(string.IsNullOrWhiteSpace(plan.Title))throw new Exception("empty final intent "+Round);
         GD.Print($"SF_TEST FINALS ENTERED {Round} {boss.StoryTitle} {plan.Title} {plan.Damage}x{plan.Hits} {plan.Element}");
+        if(plan.Damage!=FinaleBoss.AttackValue(boss.BasePlan().Damage,boss.BasePlan().Hits))
+            throw new Exception("mismatched damage preview");
+        if(Tag is "finalstactics" or "finalsprepare"){await CheckTactics(session,boss);return;}
         if(GateProof){await ProveGate(session,(SfGate)boss);return;}
-        if(Tag=="finalsburst"){await BurstVictory(session,boss,4500);return;}
+        if(Tag=="finalsburst"){await BurstVictory(session,boss,35000);return;}
         await Delay(.65);
         string path=$"user://final{Round}.png";
         using(var shot=View.GetViewport().GetTexture().GetImage())
@@ -1721,7 +1739,7 @@ internal static class EngineProbe
         if(Round==16)await CheckArchitectTransition(boss,player.Creature);
         if(Round==9)
         {
-            if(opening-boss.Creature.CurrentHp!=75 || boss.Plan().Element!="dark")
+            if(opening-boss.Creature.CurrentHp!=480 || boss.Plan().Element!="dark")
                 throw new Exception($"ship redirect {opening}->{boss.Creature.CurrentHp}, {boss.Plan()}");
             await BurstVictory(session,boss,opening+100);
             return;
@@ -1730,6 +1748,100 @@ internal static class EngineProbe
     }
     // --sf-check=finalsaim. Do not call _pick or enqueue card actions in this
     // fixture. Only viewport input may select or deal damage to the right horn.
+    private static async Task CheckTactics(EngineSession session,FinaleBoss boss)
+    {
+        var player=session.Player!;
+        var pc=player.PlayerCombatState!;
+        var hero=player.Creature;
+        var queue=RunManager.Instance.ActionQueueSynchronizer;
+        void Verify(bool pass,string what)
+        {
+            if(!pass)throw new Exception($"finale tactics {Round} {what}");
+        }
+        async Task Next()
+        {
+            int t=pc.TurnNumber;
+            queue.RequestEnqueue(new EndPlayerTurnAction(player,t));
+            await Until(()=>pc.TurnNumber>t && queue.CombatState.ToString()=="PlayPhase","tactics advance",500);
+            await Delay(.42);
+        }
+        for(int form=0;form<19;form++)
+        {
+            var sequence=Enumerable.Range(1,6).Select(i=>FinaleTactics.Lookup(FinaleTactics.Select(form,i)))
+                .OfType<FinaleTactic>().ToArray();
+            Verify(sequence.Length==3 && sequence.All(x=>x.Icons().Count()==1 && x.Text.Length>6) &&
+                sequence.Any(x=>x.Effect==null) && sequence.Any(x=>x.Effect?.Card is {Length:>0}) &&
+                sequence.Any(x=>x.Effect?.Debuff is {Length:>0}),"rotation "+form);
+        }
+        await Delay(.55);
+        if(Tag=="finalsprepare")
+        {
+            await Next();await Next();
+            var p=boss.Plan();
+            Verify(p.Damage==0 && FinaleTactics.Lookup(p.Tactic)?.Prepare==true && p.Detail.Contains("不攻击"),"windup");
+            int before=hero.CurrentHp;
+            int amount=boss.Creature.GetPowerAmount<ArtifactPower>();
+            // The previous two attacks leave stardust ticking on the player.
+            int tick=hero.GetPowerAmount<SfStarDust>()+pc.Hand.Cards.OfType<SfDrift>().Count();
+            await Next();
+            Verify(boss.Creature.GetPowerAmount<ArtifactPower>()==amount+2,"shield stacks");
+            Verify(before-hero.CurrentHp==tick && hero.GetPowerAmount<SfStarDust>()==Math.Max(0,tick-1),
+                $"preparation damage {before-hero.CurrentHp}, expected stardust only ({tick})");
+        }
+        else
+        {
+            var ctx=new ThrowingPlayerChoiceContext();
+            int deck=player.Deck.Cards.Count;
+            Verify(pc.Hand.Cards.Any(c=>c is WanderStrike) && pc.Hand.Cards.Any(c=>c is WanderDefend),"both tiers");
+            foreach(var c in pc.Hand.Cards)
+            {
+                bool mythic=c is WanderStrike;
+                Verify(c.Rarity==(mythic ? CardRarity.Ancient : CardRarity.Rare),"rarity "+c.Id);
+                var holder=NCombatRoom.Instance!.Ui.Hand.GetCardHolder(c)!;
+                var face=holder.FindChild("CardContainer",true,false) as Control ??
+                    throw new Exception("card missing "+holder.GetTreeString());
+                foreach(var part in new[]{"Frame","TitleBanner","PortraitBorder","PortraitCanvasGroup/Portrait"})
+                    Verify(face.GetNode<CanvasItem>(part).IsVisibleInTree(),"missing "+part);
+                foreach(var part in new[]{"AncientBanner","AncientBorder","AncientTextBg","PortraitCanvasGroup/AncientPortrait"})
+                    Verify(!face.GetNode<CanvasItem>(part).IsVisibleInTree(),"ancient "+part);
+                foreach(var part in new[]{"TitleBanner","PortraitBorder","TypePlaque"})
+                    Verify((face.GetNode<CanvasItem>(part).Material?.ResourcePath.EndsWith("mythic_card.tres")==true)==mythic,
+                        "material "+part+" "+c.Id);
+                string framePath=face.GetNode<TextureRect>("Frame").Texture.ResourcePath;
+                string banner=face.GetNode<TextureRect>("TitleBanner").Texture.ResourcePath;
+                Verify(!framePath.Contains("beta") && !banner.Contains("ancient") && banner.Contains("card_banner"),
+                    "textures "+framePath+" "+banner);
+            }
+            using(var frame=View.GetViewport().GetTexture().GetImage())frame.SavePng("user://final-mythic.png");
+            int hp=hero.CurrentHp;
+            await Next();
+            Verify(hp-hero.CurrentHp==60,"architect opener 20x3");
+            Verify(FinaleTactics.Lookup(boss.Plan().Tactic)?.Effect?.Card=="rejected","draft forecast");
+            await Next();
+            var card=pc.Hand.Cards.Concat(pc.DrawPile.Cards).OfType<SfRejectedDraft>().Single();
+            Verify(player.Deck.Cards.Count==deck && card.Portrait is AtlasTexture {Region.Size.X:1536} &&
+                   card.Keywords.Contains(CardKeyword.Exhaust) && card.Keywords.Contains(CardKeyword.Ethereal),"draft");
+            if(!pc.Hand.Cards.Contains(card))await CardPileCmd.Add(card,pc.Hand);
+            await Delay(.7);
+            using(var frame=View.GetViewport().GetTexture().GetImage())frame.SavePng("user://final-rejected.png");
+            int weak=hero.GetPowerAmount<WeakPower>();
+            var resolve=HarmonyLib.AccessTools.Method(typeof(CombatManager),"ResolveTurnEndCardEffects");
+            await (Task)resolve.Invoke(CombatManager.Instance,[card,ctx,Task.CompletedTask])!;
+            Verify(hero.GetPowerAmount<WeakPower>()==weak+1 && card.Pile?.Type==PileType.Exhaust,"draft left in hand");
+            await CardPileCmd.Add(card,pc.Hand);
+            int energy=pc.Energy;
+            queue.RequestEnqueue(new PlayCardAction(card,null));
+            await Until(()=>card.Pile?.Type==PileType.Exhaust,"spend energy");
+            Verify(pc.Energy==energy-1 && hero.GetPowerAmount<WeakPower>()==weak+1 && player.Deck.Cards.Count==deck,"draft paid");
+            await Next();
+            Verify(FinaleTactics.Lookup(boss.Plan().Tactic)?.Effect?.Debuff=="weak","weakness forecast");
+            await Next();
+            Verify(hero.GetPowerAmount<WeakPower>()>0,"apply weakness");
+        }
+        GD.Print($"SF_TEST TACTICS PASS {Tag}");
+        FinalHit=true;
+        session.Complete(true);
+    }
     private static async Task CheckFinalAim(EngineSession session,FinaleBoss boss)
     {
         var viewport=View.GetViewport();
@@ -1744,7 +1856,7 @@ internal static class EngineProbe
         var before=boss.Scenery();
         int hp=boss.Creature.CurrentHp;
         int Choice()=>System.Text.Json.JsonSerializer.SerializeToElement(boss.Snapshot()).GetProperty("choice").GetInt32();
-        if(card is not WanderStrike || Choice()!=0 || before[1]<=0)throw new Exception("aim invalid strike fixture");
+        if(card is not WanderStrike || Choice()!=0 || before[0]!=378 || before[1]!=336)throw new Exception("aim invalid strike fixture");
         Vector2 RightHorn()
         {
             var area=parts.Call("targets").AsGodotDictionary()[1].AsVector3();
@@ -1791,7 +1903,8 @@ internal static class EngineProbe
         var after=boss.Scenery();
         int choice=Choice();
         string outcome=$"choice={choice} hp={hp}->{boss.Creature.CurrentHp} left={before[0]}->{after[0]} right={before[1]}->{after[1]}";
-        if(choice!=1 || pc.Hand.Cards.Contains(card) || boss.Creature.CurrentHp>=hp || after[0]!=before[0] || after[1]>=before[1])
+        if(choice!=1 || pc.Hand.Cards.Contains(card) || boss.Creature.CurrentHp>=hp || after[0]!=before[0] ||
+            after[1]>=before[1] || before[1]-after[1]!=hp-boss.Creature.CurrentHp)
             throw new Exception("aim wrong target or unplayed card "+outcome);
         GD.Print("SF_TEST AIM PASS "+outcome);
     }
@@ -1850,36 +1963,45 @@ internal static class EngineProbe
             await Until(()=>!pc.Hand.Cards.Contains(card),"gate card");
             await Delay(.72);
         }
-        async Task Hit(int n,bool ignoreBlock=true)
+        async Task Hit(int n,bool ignoreBlock=true,bool partHit=false)
         {
-            await CreatureCmd.Damage(ctx,enemy,n,ignoreBlock?ValueProp.Unpowered|ValueProp.Unblockable:ValueProp.Move,n>=300?null:hero,null,null);
+            // A rivet or prototype records a real player hit even above 300.
+            // Environmental packets only advance the boss to a health threshold.
+            await CreatureCmd.Damage(ctx,enemy,n,ignoreBlock?ValueProp.Unpowered|ValueProp.Unblockable:ValueProp.Move,
+                partHit || !ignoreBlock ? hero : null,null,null);
             await Delay(.20);
         }
         bool door=false;
         switch(Round-8)
         {
             case 0:
-                await Hit(220);await Next();
+                await Hit(1430);await Next();
                 await Pick(1);await StrikeCard();
                 Check(boss.Plan().Damage==0,"redirect arrow");
+                int beforeArrow=enemy.CurrentHp;
                 await Next();
-                await Hit(350);await Next();
+                Check(beforeArrow-enemy.CurrentHp==390,"trophy backfire");
+                await Hit(enemy.CurrentHp-enemy.MaxHp/2);await Next();
                 await Pick(1);await StrikeCard();await StrikeCard();
                 Check(boss.Plan().Damage==0,"redirect roots");
+                int beforeRoots=enemy.CurrentHp;
                 await Next();
+                Check(beforeRoots-enemy.CurrentHp==969,"five remaining trophies");
                 Check(boss.Exposed,"root wound");
                 break;
             case 1:
                 await Pick(1);await Next();
-                await Hit(190);await Next();
+                await Hit(1216);await Next();
                 await Pick(1);await Next();
-                await Hit(190);await Next();
+                await Hit(1216);await Next();
                 await StrikeCard();
                 await Until(()=>boss.Plan().Title.Contains("灯母腹中"),"gate swallow",110);
                 await Next();await Next();await Next();
                 await Pick(3);
-                Check(boss.Plan().Detail.Contains("306"),"two cannons");
+                Check(boss.Plan().Detail.Contains("1958"),"two cannons");
+                int beforeBell=enemy.CurrentHp;
                 await Next();
+                Check(beforeBell-enemy.CurrentHp==1958,"bell damage");
                 Check(boss.Exposed,"bell");
                 break;
             case 2:
@@ -1888,23 +2010,29 @@ internal static class EngineProbe
                 await Next();await Next();await Next();await Next();
                 await Pick(2);
                 Check(boss.Plan().Title.Contains("心瓣"),"burial");
+                int recorded=boss.Scenery().Skip(1).Take(3).Sum();
+                int beforeRites=enemy.CurrentHp;
                 await Next();await Next();
+                Check(beforeRites-enemy.CurrentHp==755+recorded+928,"heart exchange damage");
                 Check(boss.Exposed,"reflected rites");
                 break;
             case 3:
-                foreach(int n in new[]{128,150,176})
+                foreach(int n in new[]{762,932,1102})
                 {
-                    await Pick(2);await Hit(n);
+                    Check(boss.Scenery()[3]==n,"rivet health "+n);
+                    await Pick(2);await Hit(n,partHit:true);
                     Check(boss.Plan().Title.Contains("恢复救援指令"),"rescue");
+                    int beforeRescue=enemy.CurrentHp;
                     await Next();
+                    if(n==932)Check(beforeRescue-enemy.CurrentHp==714,"rescue recoil");
                 }
-                await Hit(130);await Pick(3);
+                await Hit(enemy.CurrentHp-enemy.MaxHp/2);await Pick(3);
                 Check(boss.Plan().Title.Contains("生还者"),"rescue exit");
                 door=true;
                 break;
             case 4:
-                for(int i=0;i<2;i++){await Hit(320);await Pick(1);await Next();}
-                await Hit(320);
+                for(int i=0;i<2;i++){await Hit(enemy.MaxHp/4+1);await Pick(1);await Next();}
+                await Hit(enemy.MaxHp/4+1);
                 Check(enemy.CurrentHp<enemy.MaxHp/4 && enemy.IsAlive,"moth threshold");
                 await Pick(2);await StrikeCard();
                 Check(boss.Exposed,"white moth");
@@ -1914,28 +2042,34 @@ internal static class EngineProbe
                 Check(hero.GetPower<SfPending>()!=null && enemy.CurrentHp==enemy.MaxHp,"held card");
                 await Next();
                 Check(hero.GetPower<SfPending>()==null && enemy.CurrentHp<=enemy.MaxHp-12,"released card");
-                await Pick(1);await StrikeCard();await Hit(350);await Next();
-                await Hit(350);
-                Check(boss.Plan().Title.Contains("日落") && boss.Plan().Detail.Contains("反弹的 1 刀"),"sunset");
+                await Pick(1);await StrikeCard();await Hit(2205);
+                int beforeReverse=enemy.CurrentHp;
                 await Next();
+                Check(beforeReverse-enemy.CurrentHp==265,"reversed slash");
+                await Hit(enemy.CurrentHp-enemy.MaxHp/2);
+                Check(boss.Plan().Title.Contains("日落") && boss.Plan().Detail.Contains("反弹的 1 刀"),"sunset");
+                int beforeDusk=enemy.CurrentHp;
+                await Next();
+                Check(beforeDusk-enemy.CurrentHp==365,"sunset damage");
                 Check(boss.Exposed,"sunset wound");
                 break;
             case 6:
                 await Next();await Pick(1);await Next();await Next();
-                Check(enemy.Block>0,"ice plating");
-                await Pick(1);await Hit(200,false);
+                Check(enemy.Block>=639 && boss.Scenery()[8]==639,"ice plating");
+                await Pick(1);await Hit(1200,false);
                 Check(boss.Plan().Detail.Contains("不合格"),"cracked");
                 await Next();await Next();
-                await Pick(1);await Hit(160);await Next();
+                Check(boss.Scenery()[9]==802,"prototype durability");
+                await Pick(1);await Hit(802,partHit:true);await Next();
                 Check(boss.Plan().Title.Contains("最终验收"),"tower core");
                 await Pick(1);
                 door=true;
                 break;
             case 7:
                 await StrikeCard();await Pick(1);await Next();
-                Check(boss.Plan().Damage>29,"learn strike");
+                Check(boss.Plan().Damage>FinaleBoss.AttackValue(29),"learn strike");
                 await StrikeCard(true);
-                Check(boss.Plan().Damage==29,"erase strike");
+                Check(boss.Plan().Damage==FinaleBoss.AttackValue(29),"erase strike");
                 break;
         }
         GD.Print($"SF_TEST GATE MECHANIC PASS {Round} {(door?"door":"combat")}");
@@ -1945,7 +2079,7 @@ internal static class EngineProbe
         {
             for(int i=0;i<6 && enemy.IsAlive && session==EngineSession.Current;i++)
             {
-                await Hit(6000);
+                await Hit(enemy.MaxHp+100);
                 if(enemy.IsAlive && session==EngineSession.Current)await Next();
             }
         }
@@ -1970,6 +2104,7 @@ internal static class EngineProbe
         if(Tag=="finals16")
         {
             await Delay(1.1);
+            if(boss.Scenery() is not [574,574,574])throw new Exception("architect blueprint durability");
             var layer=hud.Get("fx").As<Node2D>();
             var point=layer.GetGlobalTransformWithCanvas()*new Vector2(793,411);
             var view=hud.GetViewport();
@@ -1985,17 +2120,15 @@ internal static class EngineProbe
         }
         var ctx=new ThrowingPlayerChoiceContext();
         var enemy=boss.Creature;
-        enemy.SetCurrentHpInternal(8);
-        // The opening three earth hits apply three Burden stacks to the hero.
-        // Use an environmental hit to test the exact 30 - 8 overkill carry.
-        var defeat=CreatureCmd.Damage(ctx,enemy,30,ValueProp.Unpowered|ValueProp.Unblockable,null,null,null);
+        // Use a real damage event and carry exactly 22 points into the hand.
+        var defeat=CreatureCmd.Damage(ctx,enemy,enemy.CurrentHp+22,ValueProp.Unpowered|ValueProp.Unblockable,null,null,null);
         await Until(()=>Banner()=="胜利" || defeat.IsCompleted,"architect victory banner");
         bool won=Banner()=="胜利";
         await Until(()=>Banner().Contains("作废") || defeat.IsCompleted,"architect void banner");
         bool voided=Banner().Contains("作废");
         await defeat;
         int form=System.Text.Json.JsonSerializer.SerializeToElement(boss.Snapshot()).GetProperty("form").GetInt32();
-        if(!won || !voided || form!=17 || enemy.MaxHp!=1080 || enemy.CurrentHp!=1058 || boss.Plan().Options.Length!=8)
+        if(!won || !voided || form!=17 || enemy.MaxHp!=7560 || enemy.CurrentHp!=7538 || boss.Plan().Options.Length!=8)
             throw new Exception($"architect hand won={won} voided={voided} form={form} hp={enemy.CurrentHp}/{enemy.MaxHp} doors={boss.Plan().Options.Length}");
         GD.Print("SF_TEST FINALS HAND PASS form=17 overkill=22 doors=8");
         if(Tag=="finals16")
@@ -2015,8 +2148,7 @@ internal static class EngineProbe
             if(picked!=3)throw new Exception("clicking painted portal did not change choice");
             GD.Print("SF_TEST FINAL PORTAL PASS index=3");
         }
-        hero.SetCurrentHpInternal(4);
-        var fall=CreatureCmd.Damage(ctx,hero,16,ValueProp.Move|ValueProp.Unblockable,enemy,null,null);
+        var fall=CreatureCmd.Damage(ctx,hero,hero.CurrentHp+12,ValueProp.Move|ValueProp.Unblockable,enemy,null,null);
         await Until(()=>Banner().Contains("涅奥") || fall.IsCompleted,"hearthward dialogue");
         bool neow=Banner().Contains("涅奥");
         await fall;
@@ -2061,6 +2193,8 @@ internal static class EngineProbe
                         throw new Exception("expected gateproof or gateproof0..gateproof7");
                     Round=8+gate;
                 }
+                else if(Tag=="finalstactics")Round=16;
+                else if(Tag=="finalsprepare")Round=3;
                 else if(Tag=="finalsaim")Round=0;
                 else if(Tag=="finalsburst")Round=16;
                 else if(Tag!="finals" && (!int.TryParse(Tag[6..],out Round) || Round is <0 or >16))

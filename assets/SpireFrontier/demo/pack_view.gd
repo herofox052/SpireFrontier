@@ -123,7 +123,7 @@ func section(zone,list,y,height,columns,minimum):
 					break
 				which-=1
 		items.append({"key":k,"zone":zone,"idx":idx})
-		var tone="65857f" if mat else "687e94" if g.world.potions.has(k) and g.grade(k)==0 else v.C[g.grade(k)]
+		var tone="65857f" if mat else "687e94" if g.world.potions.has(k) and g.grade(k)==0 else v.item_tone(k)
 		var tile=v.panel(x,top,74,74,"192e3be8",tone,13)
 		tile.pivot_offset=Vector2(37,37)
 		tiles.append(tile)
@@ -166,7 +166,7 @@ func inspect(i):
 		child.hide()
 		child.queue_free()
 	v.book=display
-	var tone=v.TEAL if potion else v.GOLD if mat else v.C[g.grade(k)]
+	var tone=v.TEAL if potion else v.GOLD if mat else v.item_tone(k)
 	if g.is_card(k):
 		var piece=native.card_face(display,k,g.fee_text(k))
 		piece.position=Vector2(219,142)

@@ -52,6 +52,7 @@ const Link=preload("res://SpireFrontier/demo/link.gd")
 const Camp=preload("res://SpireFrontier/demo/camp.gd")
 const Halo=preload("res://SpireFrontier/demo/rarity.gd")
 const C=Halo.COLORS
+const CARD_COLORS=Native.CARD_COLORS
 const GOLD="ffdb92"
 const IVORY="f3ecdc"
 const TEAL="88e5cf"
@@ -529,6 +530,10 @@ func stock_line(x,y,values=[],step=102):
 		area.tooltip_text=mat.name
 		put(area,x,y,step-3,31)
 		x+=step
+func item_tone(key):
+	var t=g.grade(key)
+	return CARD_COLORS[t] if g.is_card(key) else C[t]
+
 func icon(key,x,y,sz):
 	if g.is_plan(key):
 		panel(x+sz*.09,y+sz*.03,sz*.82,sz*.94,"173758","87caca",4)
@@ -561,7 +566,7 @@ func icon(key,x,y,sz):
 		put(glow,x-6,y-6,sz+12,sz+12)
 		file="relic_atlas.sprites/"+g.relic_model(key.get_slice(":",0))
 	if not image("res://images/atlases/"+file+".tres",x,y,sz,sz):
-		tx(g.item_title(key).split(" · ")[-1].left(1),x,y,sz,sz,int(sz*.54),C[t],1)
+		tx(g.item_title(key).split(" · ")[-1].left(1),x,y,sz,sz,int(sz*.54),item_tone(key),1)
 
 const INK="352422"
 func ink_title(text,x,y,w,h,sz=20):
@@ -704,7 +709,7 @@ func fly_gains(previous,items,home):
 			piece.rotation=sin(f*PI)*.24
 			piece.scale=Vector2.ONE*lerpf(.57,.035,f)
 		,0.,1.,.57).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		t.tween_callback(Motion.burst.bind(self,end,Color(C[g.grade(k)]),11))
+		t.tween_callback(Motion.burst.bind(self,end,Color(CARD_COLORS[g.grade(k)]),11))
 		t.tween_callback(piece.queue_free)
 
 func pager(total,per,x,y):
@@ -1233,7 +1238,7 @@ func deck():
 			hit.mouse_filter=Control.MOUSE_FILTER_PASS
 			hit.mouse_entered.connect(preview_card.bind(hit,k,container,root))
 			Motion.bind(hit,face,1.035)
-			tx(g.cname(k),cx-76,cy+86,122 if side else 152,25,15,C[g.grade(k)],1)
+			tx(g.cname(k),cx-76,cy+86,122 if side else 152,25,15,CARD_COLORS[g.grade(k)],1)
 			var n=g.uses(k)
 			tx("归火" if n<0 else "%d/%d"%[n,g.durability(k)],cx-77,cy+114,50,29,14,GOLD if n<0 else TEAL if n else RED,1)
 			var bx=cx-26
@@ -1266,7 +1271,7 @@ func deck():
 	for t in 4:
 		var count=g.count_tier(t)
 		var label="普通  %d"%count if not t else "%s  %d / %d"%[g.TIERS[t],count,g.limit(t)]
-		tx(label,57+t*163,720,158,34,16,C[t] if not t or count<=g.limit(t) else RED)
+		tx(label,57+t*163,720,158,34,16,CARD_COLORS[t] if not t or count<=g.limit(t) else RED)
 	var issue=g.restriction()
 	tx(issue if issue else "悬停放大卡牌    ·    点击在两侧移动",746,720,630,34,16,RED if issue else DIM,2)
 
@@ -1321,7 +1326,7 @@ func study_cards():
 		hit.mouse_filter=Control.MOUSE_FILTER_PASS
 		hit.mouse_entered.connect(preview_card.bind(hit,k,container,root))
 		Motion.bind(hit,piece,1.04)
-		tx("声望 %d"%need if locked else g.cname(k),x-69,y+71,138,28,15,DIM if locked else C[tier],1)
+		tx("声望 %d"%need if locked else g.cname(k),x-69,y+71,138,28,15,DIM if locked else CARD_COLORS[tier],1)
 		if g.Jobs.lesson_cost(g.card(k)).has("wind"):material_icon("wind",x+29,y+44,28)
 		hit.tooltip_text="需要声望 "+str(need) if locked else fee_label(k)
 	if found.is_empty():tx("声望不足，完成委托可解锁更多力量" if hidden else "没有匹配的卡牌",222,180,880,82,25,DIM,1)
@@ -1369,7 +1374,7 @@ func fusion_page():
 		var piece=native.card_face(book,key,g.fee_text(key))
 		piece.position=Vector2(x,404)
 		piece.scale=Vector2.ONE*.79
-		native.caption(g.TIERS[g.grade(key)],x-96,585,192,37,21,C[g.grade(key)])
+		native.caption(g.TIERS[g.grade(key)],x-96,585,192,37,21,CARD_COLORS[g.grade(key)])
 	native.caption("→",365,373,72,59,42,GOLD)
 	native.caption("保留升级与词条，耐久不超过新上限",104,672,604,56,17,DIM)
 	var extras=[]
@@ -1387,7 +1392,7 @@ func fusion_page():
 		var y=j*78+3
 		var base=panel(6,y,514,69,"174143" if selected else "152b39","e8ca85" if selected else "41636a",10)
 		icon(k,17,y+7,56)
-		tx(g.cname(k),94,y+3,288,33,18,C[g.grade(k)])
+		tx(g.cname(k),94,y+3,288,33,18,CARD_COLORS[g.grade(k)])
 		tx(("牌组" if ref.begins_with("deck") else "仓库")+"    "+("初始赠牌" if g.uses(k)<0 else ("归火    " if g.has_keyword(k,g.HEARTH) else "")+g.label_wear(k)),94,y+34,328,31,15,DIM)
 		tx("已选" if selected else "选择",412,y+14,86,42,17,GOLD if selected else IVORY,1)
 		var hit=Native.new(self).hit(ref,6,y,514,69,toggle_fuel.bind(ref),g.describe(k))
@@ -1536,9 +1541,9 @@ func repair():
 		var k=data[0]
 		var x=8+j%2*658
 		var y=2+int(j/2)*111
-		panel(x,y,645,106,"142d38",C[g.grade(k)])
+		panel(x,y,645,106,"142d38",CARD_COLORS[g.grade(k)])
 		icon(k,x+15,y+12,82)
-		tx(g.item_title(k),x+118,y+9,301,40,21,C[g.grade(k)])
+		tx(g.item_title(k),x+118,y+9,301,40,21,CARD_COLORS[g.grade(k)])
 		tx(("出战" if data[1]==0 else "仓库")+"    "+g.label_wear(k),x+118,y+54,300,36,18,TEAL if g.uses(k) else RED)
 		var cost=g.camp_repair_cost(k)
 		button("修复   石材 %d   水 %d"%[cost,g.repair_water(k)],x+416,y+28,207,51,act.bind("repair",["deck","stash"][data[1]]+"/"+str(data[2])),3,17).disabled=s.metal<cost or s.water<g.repair_water(k)
@@ -1596,7 +1601,7 @@ func workshop():
 			var y=347+55*t
 			var available=t<n
 			panel(506,y,798,48,"193840" if available else "0b1e29","496363" if available else "243843",6)
-			tx(g.TIERS[t],529,y,103,48,19,C[t])
+			tx(g.TIERS[t],529,y,103,48,19,CARD_COLORS[t])
 			var x=665
 			for mat in g.UPGRADE_COSTS[t]:
 				material_icon(mat,x,y+8,32)
@@ -1854,7 +1859,7 @@ func loot():
 		piece.scale=Vector2.ONE*.77
 		var b=native.hit(g.cname(k),x-127,222,254,365,card_action.bind("reward",j,piece),g.describe(k))
 		Motion.bind(b,piece,1.11)
-		native.caption(g.TIERS[g.grade(k)],x-90,587,180,37,17,C[g.grade(k)])
+		native.caption(g.TIERS[g.grade(k)],x-90,587,180,37,17,CARD_COLORS[g.grade(k)])
 	var wing=g.Chronicle.count(s,"paels_wing") and s.has("gift")
 	button("献祭  %d / 2"%(s.gift.skips%2) if wing else "跳过",641,663,158,40,act.bind("reward",3),4 if wing else 5,17)
 	if s.has("gift") and g.Chronicle.count(s,"driftwood"):
@@ -1934,7 +1939,7 @@ func read_pile():
 		var y=3+int(i/3)*117
 		panel(x,y,428,108)
 		icon(k,x+13,y+20,65)
-		tx(g.cname(k)+"     "+g.fee_text(k)+" 费",x+91,y+5,331,36,18,C[g.grade(k)])
+		tx(g.cname(k)+"     "+g.fee_text(k)+" 费",x+91,y+5,331,36,18,CARD_COLORS[g.grade(k)])
 		tx(g.compact_text(k),x+91,y+40,324,62,15,IVORY,0,true)
 	book=saved
 

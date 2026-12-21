@@ -271,7 +271,7 @@ func drafting(age):
 			draft_hp(Vector2(0,77),durability[0],durability[1])
 		if amount<1:quill(Vector2(-135+amount*270,41),color)
 	elif durability.size()==2 and durability[0]>0:
-		var count=ceili(durability[0]/24.)
+		var count=ceili(3.*durability[0]/durability[1])
 		draw_set_transform(ORIGIN)
 		for j in count:
 			var pos=Vector2((j-(count-1.)*.5)*88.,-19.+6.*sin(t*2.+j))

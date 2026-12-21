@@ -142,6 +142,7 @@ internal static class Loadout
         models[nameof(SfLostTrail)] = ModelDb.Card<SfLostTrail>();
         models[nameof(SfFrozen)] = ModelDb.Card<SfFrozen>();
         models[nameof(SfOverload)] = ModelDb.Card<SfOverload>();
+        models[nameof(SfRejectedDraft)] = ModelDb.Card<SfRejectedDraft>();
         models[nameof(SfWrit)] = ModelDb.Card<SfWrit>();
         models[nameof(SfSpill)] = ModelDb.Card<SfSpill>();
         models[nameof(SfSilken)] = ModelDb.Card<SfSilken>();

@@ -1,5 +1,7 @@
+using System.Reflection;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 
@@ -40,9 +42,52 @@ public sealed class BeastPool : ExpeditionPool
     public override Color EnergyOutlineColor => new("712407");
 }
 
+// Use the normal card layout exclusively in expedition rendering. Keeping
+// CardModel.Rarity unchanged is important for effects, clones and net snapshots.
+// The frame and banner getters also check Ancient (returning a beta frame and
+// special banner), even after the NCard node itself has selected normal artwork.
+[HarmonyPatch]
+internal static class ExpeditionCardLayout
+{
+    [HarmonyTargetMethods]
+    private static IEnumerable<MethodBase> Targets()
+    {
+        foreach (string method in new[] { "Reload", "UpdatePortrait", nameof(NCard.SetPortraitTexture), "ReloadOverlay" })
+            yield return AccessTools.Method(typeof(NCard), method);
+        yield return AccessTools.PropertyGetter(typeof(CardModel), "FramePath");
+        yield return AccessTools.PropertyGetter(typeof(CardModel), "BannerTexturePath");
+    }
+
+    private static CardRarity LayoutRarity(CardModel card)
+    {
+        var rarity = card.Rarity;
+        return EngineSession.Active && rarity == CardRarity.Ancient ? CardRarity.Common : rarity;
+    }
+
+    [HarmonyTranspiler]
+    private static IEnumerable<CodeInstruction> SelectLayout(IEnumerable<CodeInstruction> instructions) =>
+        instructions.MethodReplacer(
+            AccessTools.PropertyGetter(typeof(CardModel), nameof(CardModel.Rarity)),
+            AccessTools.Method(typeof(ExpeditionCardLayout), nameof(LayoutRarity)));
+}
+
 [HarmonyPatch]
 internal static class CardOrigins
 {
+    // NCard assigns this to the normal banner, portrait rim and type plaque.
+    // Recycled non-mythic cards reload their original material automatically.
+    private static Material? _mythic;
+    [HarmonyPrefix, HarmonyPatch(typeof(CardModel),nameof(CardModel.BannerMaterial),MethodType.Getter)]
+    private static bool Banner(CardModel __instance,ref Material __result)
+    {
+        if (!EngineSession.Active || __instance.Rarity != CardRarity.Ancient) return true;
+        if (_mythic == null || !GodotObject.IsInstanceValid(_mythic))
+            _mythic = ResourceLoader.Load<ShaderMaterial>(ForestMonster.ArtRoot+"mythic_card.tres");
+        if (_mythic == null) return true;
+        __result = _mythic;
+        return false;
+    }
+
     [HarmonyPrefix, HarmonyPatch(typeof(CardPoolModel),nameof(CardPoolModel.FrameMaterial),MethodType.Getter)]
     private static bool Frame(CardPoolModel __instance,ref Material __result)
     {

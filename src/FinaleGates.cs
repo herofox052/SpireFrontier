@@ -15,10 +15,19 @@ namespace SpireFrontier;
 // between hits. Only actual card, damage and turn callbacks advance the fight.
 public abstract class SfGate : FinaleBoss
 {
-    public override int MinInitialHp => Index switch
+    private static readonly (int Original,int Tuned)[] GateHealth=[
+        (1160,7540), (1250,8000), (1270,8128), (1330,9044),
+        (1260,8064), (1380,8694), (1450,9860), (1440,8640)
+    ];
+    public override int MinInitialHp => GateHealth[Index].Tuned;
+
+    // Breakable parts and scripted reprisals retain their share of the boss's
+    // base health. Ordinary defenses, healing and hit counters are independent.
+    private int GateValue(int raw)
     {
-        0=>1160, 1=>1250, 2=>1270, 3=>1330, 4=>1260, 5=>1380, 6=>1450, _=>1440
-    };
+        var (original,tuned)=GateHealth[Index];
+        return (raw*tuned+original/2)/original;
+    }
 
     private bool Half => Creature.CurrentHp*2<=Creature.MaxHp;
     private int _openTurn=-1;
@@ -39,30 +48,17 @@ public abstract class SfGate : FinaleBoss
         3=>[_orders,Order,_rivet,RivetHp,Locked?1:0,Restored?1:0,Stars,StarCost,_lastChoice],
         4=>[Layers,_cut,Shown?1:0,QueenBare?1:0,_lastChoice],
         5=>[_cuts,_wrist,_reverse?1:0,_heldTurn==Turn?1:0,_set?2:Half?1:0,DuskBlades,DuskReturn,_lastChoice],
-        6=>[_scrap,Module,Volley?1:0,_impact,_cracked?1:0,Fail?1:0,Creature.Block,_lastChoice],
+        6=>[_scrap,Module,Volley?1:0,_impact,_cracked?1:0,Fail?1:0,Creature.Block,_lastChoice,CoolingBlock,RepairLimit],
         _=>[EchoType(0),EchoType(1),EchoType(2),_erased?1:0,_gift==Turn?1:0,_lastChoice]
     };
     private int EchoType(int n) => _ready?.ElementAtOrDefault(n) is {} echo
         ? echo.Power?3:echo.Hit>0?1:2 : 0;
 
-    public override FinalePlan Plan()
+    public override FinalePlan BasePlan() => Index switch
     {
-        var p=Index switch
-        {
-            0=>Hunter(), 1=>Harbor(), 2=>Funeral(), 3=>Ark(),
-            4=>Queen(), 5=>Duel(), 6=>Inspection(), _=>Reflection()
-        };
-        if(p.Damage<=0)return p;
-        string type=p.Element switch
-        {
-            "wind"=>"风", "poison"=>"毒", "dark"=>"暗", "earth"=>"土", "water"=>"水",
-            "fire"=>"火", "volt"=>"雷", "ice"=>"冰", "light"=>"光",
-            "poison+wind"=>"毒与风", "light+dust"=>"光与星尘", "earth+dust"=>"土与星尘", _=>""
-        };
-        string damage=type==""?"伤害":type+"属性伤害";
-        string attack=p.Hits>1?$"攻击我方 {p.Hits} 次，每次 {p.Damage} 点{damage}。":$"对我方造成 {p.Damage} 点{damage}。";
-        return p with {Detail=attack+p.Detail};
-    }
+        0=>Hunter(), 1=>Harbor(), 2=>Funeral(), 3=>Ark(),
+        4=>Queen(), 5=>Duel(), 6=>Inspection(), _=>Reflection()
+    };
 
     // These describe the option under the pointer, independently of Choice.
     // Reading an alternative must never spend a resource or commit an order.
@@ -76,53 +72,56 @@ public abstract class SfGate : FinaleBoss
     {
         if(_scent>=HunterAim)return Half
             ? $"箭雨已转向树心，改选也不会改变目标。猎人将受到 {Backfire} 点伤害，下一回合受到的攻击伤害提高 25%。"
-            : $"箭雨已转向{HeadName(Mark)}的首级，改选也不会改变目标。猎人将受到 60 点伤害，之后无法再使用这颗首级。";
+            : $"箭雨已转向{HeadName(Mark)}的首级，改选也不会改变目标。猎人将受到 {TrophyDamage} 点伤害，之后无法再使用这颗首级。";
         if(i==0)return $"直接攻击{(Half?"树身":"猎人")}，命中次数不计入猎旗。若没有及时击中猎旗，猎人会向我方射出箭雨。";
         return Half
             ? $"用攻击牌再击中猎旗 {2-_scent} 次，完全格挡也算命中。箭雨会转向树心，猎人受到 {Backfire} 点伤害，下一回合受到的攻击伤害提高 25%。"
-            : $"用攻击牌击中猎旗一次，完全格挡也算命中。箭雨将射毁{HeadName(Mark)}的首级，猎人受到 60 点伤害，此后无法再使用这颗首级。";
+            : $"用攻击牌击中猎旗一次，完全格挡也算命中。箭雨将射毁{HeadName(Mark)}的首级，猎人受到 {TrophyDamage} 点伤害，此后无法再使用这颗首级。";
     }
 
     private string ShipHint(int i)
     {
         if(!_below)return i==0
-            ? "引导幽灵船靠岸，最先进入战斗的玩家恢复 18 点生命，灯母获得 45 点格挡。下一回合灯母造成 52 点水属性伤害。这艘船不提供舰炮。"
-            : "引导幽灵船撞击灯母，造成 75 点伤害。进入灯母腹中后多一门舰炮。下一回合亡魂攻击我方 6 次，每次造成 8 点暗属性伤害。";
+            ? $"引导幽灵船靠岸，最先进入战斗的玩家恢复 18 点生命，灯母获得 45 点格挡。下一回合灯母造成 {AttackValue(52)} 点水属性伤害。这艘船不提供舰炮。"
+            : $"引导幽灵船撞击灯母，造成 {ShipDamage} 点伤害。进入灯母腹中后多一门舰炮。下一回合亡魂攻击我方 6 次，每次造成 {AttackValue(8,6)} 点暗属性伤害。";
         int next=Math.Min(3,_water+1);
         string tide=$"攻击后水位达到 {next} 级。"+(next==3?"全队额外获得 2 层潮湿。":"");
         return i switch
         {
             0=>$"保留现有的 {_guns} 门舰炮，让水位继续上升。"+tide+"水位达到 3 级后可以敲响倒钟。",
-            1 when _guns>0=>"使用一门舰炮，在灯母攻击前对她造成 95 点伤害。此后敲响倒钟时少造成 67 点伤害。"+tide,
+            1 when _guns>0=>$"使用一门舰炮，在灯母攻击前对她造成 {CannonDamage} 点伤害。此后敲响倒钟时少造成 {TideBurst-BellDamage(_guns-1)} 点伤害。"+tide,
             1=>"没有可用的舰炮，无法发射。选择此项会继续等待涨潮。"+tide,
-            2=>$"在灯母攻击前将水位降至 {Math.Max(0,_water-2)} 级。本次攻击造成 {32+Math.Max(0,_water-2)*7} 点水属性伤害。随后水位上升 1 级，不消耗舰炮。",
-            3 when _water==3=>$"放空海水，用掉全部 {_guns} 门舰炮，对灯母造成 {TideBurst} 点伤害。本次水属性攻击造成 32 点伤害。下一回合灯母受到的攻击伤害提高 25%。",
+            2=>$"在灯母攻击前将水位降至 {Math.Max(0,_water-2)} 级。本次攻击造成 {AttackValue(32+Math.Max(0,_water-2)*7)} 点水属性伤害。随后水位上升 1 级，不消耗舰炮。",
+            3 when _water==3=>$"放空海水，用掉全部 {_guns} 门舰炮，对灯母造成 {TideBurst} 点伤害。灯母本次造成 {AttackValue(32)} 点水属性伤害。下一回合灯母受到的攻击伤害提高 25%。",
             _=>$"当前水位为 {_water} 级。达到 3 级才能敲响倒钟。现在选择此项会继续等待涨潮。"+tide
         };
     }
 
     private string NailHint(int i)
     {
-        if(i==2)return $"把巨人的心瓣放进棺材，诡城将连续两次攻击自己，分别造成 {118+Buried} 点和 145 点伤害。之后一回合内，诡城受到的攻击伤害提高 25%。";
+        if(i==2)return $"把巨人的心瓣放进棺材，诡城将连续两次攻击自己，分别造成 {HeartDamage} 点和 {RitualDamage} 点伤害。之后一回合内，诡城受到的攻击伤害提高 25%。";
         if(i==1)
         {
             int n=_nails?.Max()??0;
             if(n==0)return "目前没有记录伤害的丧钉，无法拔除，也不会放出怨魂。新钉要等诡城攻击后才会记录伤害。";
-            return $"拔出记录伤害最高的丧钉，消去 {n} 点记录并放出一只怨魂。本轮起至仪式结束，诡城每次攻击额外造成 4 点伤害，多段攻击平分后向下取整。";
+            int hits=MarchHits;
+            int damage=AttackValue((MarchTotal+(_ghosts+1)*4)/hits,hits);
+            string attack=hits>1?$"本轮诡城攻击我方 {hits} 次，每次造成 {damage} 点伤害。":$"本轮诡城对我方造成 {damage} 点伤害。";
+            return $"拔出记录伤害最高的丧钉，消去 {n} 点记录。放出的怨魂会增强攻击，直到仪式结束。"+attack;
         }
         if(Stop==6)return MaySwap
             ? "这次不放入巨人的心瓣，诡城会照常攻击。下一回合，丧钉记录的伤害和怨魂都会增强渡口的仪式。"
             : "目前记录为零的丧钉不足两枚，不能放入心瓣。保留全部丧钉，记录的伤害和怨魂都会增强下一回合的仪式。";
         return Stop%2==0
             ? $"不拔钉，也不放出怨魂。第 {Stop/2+1} 枚丧钉会记录这次攻击造成的实际生命损失。到渡口时至少有两枚记录为零，就能放入心瓣。"
-            : "保留丧钉不会放出怨魂。到渡口时至少有两枚记录为零，就能放入心瓣。否则丧钉和怨魂会使仪式额外造成最多 33 点伤害。";
+            : $"保留丧钉不会放出怨魂。到渡口时至少有两枚记录为零，就能放入心瓣。否则丧钉和怨魂会使仪式额外造成最多 {AttackValue(32+33)-AttackValue(32)} 点伤害。";
     }
 
     private string OrderHint(int i)
     {
         if(i==3)return "三条救援指令都已恢复。结束本回合后，巨兽将拆毁胸前的门框。我方立即获胜，奖励与击败巨兽相同。";
         if(!Accessible)return $"封舱前没有恢复「{Orders[Order]}」。本回合不能用蓝星或攻击铆钉来阻止巨兽，只能攻击巨兽本身。";
-        string aid=Order switch {0=>"下一回合巨兽受到的攻击伤害提高 25%",1=>"巨兽受到 105 点伤害",_=>"全队各恢复 24 点生命"};
+        string aid=Order switch {0=>"下一回合巨兽受到的攻击伤害提高 25%",1=>$"巨兽受到 {RescueDamage} 点伤害",_=>"全队各恢复 24 点生命"};
         if(_rivet>=RivetHp)return $"铆钉已断，不再消耗蓝星。巨兽本回合停止攻击。{aid}。封舱后只能重复使用已恢复的指令。";
         if(i==0)return "直接攻击巨兽，造成的伤害不计入铆钉。巨兽生命降至一半时会封舱。此前若已恢复全部三条救援指令，就可以拆毁门框获胜。";
         if(i==1)return Stars>=StarCost
@@ -149,8 +148,8 @@ public abstract class SfGate : FinaleBoss
     {
         0 when _wrist>=3=>"已经抹去三道刀痕，下一回合只剩两次斩击。继续攻击手腕不会再减少斩击次数。现在可以改为击打刀背或拨动沙漏。",
         0=>$"攻击牌每击中手腕一次，下一回合就少一次斩击。完全格挡也算命中。本回合还可以减少 {3-_wrist} 次斩击。",
-        1 when _reverse=>"已使一次斩击转向斩日者，造成 42 点伤害。本回合不能再次改变方向。若在最近三回合内迎来日落，还会对他造成 58 点伤害。",
-        1=>"用攻击牌击中刀背后，本回合少受一次斩击，斩日者受到 42 点伤害。每回合限一次。日落时，最近三回合每次改变方向还会对他造成 58 点伤害。",
+        1 when _reverse=>$"已使一次斩击转向斩日者，造成 {BladeDamage} 点伤害。本回合不能再次改变方向。若在最近三回合内迎来日落，还会对他造成 {DuskDamage} 点伤害。",
+        1=>$"用攻击牌击中刀背后，本回合少受一次斩击，斩日者受到 {BladeDamage} 点伤害。每回合限一次。日落时，最近三回合每次改变方向还会对他造成 {DuskDamage} 点伤害。",
         _ when _heldTurn==Turn=>"本回合已经用过沙漏。锁定的攻击牌会在下一回合开始时自动打出，造成 2.7 倍伤害。若原目标死亡则失效。现在可以改选其他部位。",
         _=>"下一张手动打出的攻击牌立即支付费用并锁定目标，下一回合开始时自动打出，造成 2.7 倍伤害。若原目标死亡则失效。每回合限一次。"
     };
@@ -159,17 +158,17 @@ public abstract class SfGate : FinaleBoss
     {
         if(_scrap==7)return i==1
             ? "三个部件均已拆除。结束回合后，我方踩着残骸穿过大门。终检官将判定整座尖塔不合格，我方直接获胜。"
-            : "继续攻击塔心。如果本回合未能摧毁它，我方将受到 63 点雷属性伤害。下一回合仍可以踩着残骸穿过大门。";
+            : $"继续攻击塔心。如果本回合未能摧毁它，我方将受到 {AttackValue(63)} 点雷属性伤害。下一回合仍可以踩着残骸穿过大门。";
         if(Module==0)return i==0
-            ? "保留雷炮的电量。雷炮将攻击我方 6 次，每次造成 9 点雷属性伤害。机械腿不会踩踏，但雷炮通过验收，仍可继续使用。"
-            : "将剩余电量转给机械腿。我方先受到 8 点土属性伤害，再受到 6 次各 9 点的雷属性伤害。雷炮因缺电被拆除，下回合尖塔受到的攻击伤害提高 25%。";
+            ? $"保留雷炮的电量。雷炮将攻击我方 6 次，每次造成 {AttackValue(9,6)} 点雷属性伤害。机械腿不会踩踏，但雷炮通过验收，仍可继续使用。"
+            : $"将剩余电量转给机械腿。我方先受到 {AttackValue(8)} 点土属性伤害，再受到 6 次各 {AttackValue(9,6)} 点的雷属性伤害。雷炮因缺电被拆除，下回合尖塔受到的攻击伤害提高 25%。";
         if(Module==1)return i==0
-            ? "直接攻击塔身，伤害不变。击破所有格挡仍可拆除制冷层。否则尖塔通过验收，对我方造成 51 点冰属性伤害。"
-            : $"瞄准制冷层时，攻击伤害提高 25%。击破剩余 {Creature.Block} 点格挡后，尖塔本次只造成 28 点冰属性伤害，制冷层被拆除。";
-        if(_impact>=118)return "维修已经中断，改选也不会恢复。尖塔无法恢复 65 点生命，本轮只造成 26 点伤害。零号实验体被拆除，下一回合尖塔受到的攻击伤害提高 25%。";
+            ? $"直接攻击塔身，伤害不变。击破所有格挡仍可拆除制冷层。否则尖塔通过验收，对我方造成 {AttackValue(51)} 点冰属性伤害。"
+            : $"瞄准制冷层时，攻击伤害提高 25%。击破剩余 {Creature.Block} 点格挡后，尖塔本次只造成 {AttackValue(28)} 点冰属性伤害，制冷层被拆除。";
+        if(_impact>=RepairLimit)return $"维修已经中断，改选也不会恢复。尖塔无法恢复 65 点生命，本轮只造成 {AttackValue(26)} 点伤害。零号实验体被拆除，下一回合尖塔受到的攻击伤害提高 25%。";
         return i==0
-            ? "选中期间的伤害不会打断维修。如果维修成功，尖塔将恢复 65 点生命，再对我方造成 41 点伤害。零号实验体将通过验收。"
-            : $"本回合再使尖塔失去 {118-_impact} 点生命，可阻止它恢复 65 点生命并将攻击降至 26 点。零号实验体被拆除后，下一回合尖塔受到的攻击伤害提高 25%。";
+            ? $"选中期间的伤害不会打断维修。如果维修成功，尖塔将恢复 65 点生命，再对我方造成 {AttackValue(41)} 点伤害。零号实验体将通过验收。"
+            : $"本回合再使尖塔失去 {RepairLimit-_impact} 点生命，可阻止它恢复 65 点生命并将攻击降至 {AttackValue(26)} 点。零号实验体被拆除后，下一回合尖塔受到的攻击伤害提高 25%。";
     }
 
     private string EchoHint(int i)
@@ -209,7 +208,8 @@ public abstract class SfGate : FinaleBoss
     private int Bow => Heads.Length<2 ? -1 : Heads[((Turn-1)/2*2+1)%Heads.Length];
     private int HunterAim => Half ? 2 : 1;
     private bool Volley => Turn%2==0;
-    private int Backfire => 54+Heads.Length*19;
+    private int TrophyDamage => GateValue(60);
+    private int Backfire => GateValue(54+Heads.Length*19);
     private string HunterElement(int id)=>id switch
     {
         0=>"wind",1=>"poison",2=>"dark",3=>"dark",4=>"earth",5=>"wind",_=>""
@@ -231,7 +231,7 @@ public abstract class SfGate : FinaleBoss
         if(source<0)source=face;
         string pair=face<0?"猎人亲自攻击":$"使用{HeadName(Volley && arrow>=0?arrow:face)}的首级";
         if(Volley && _scent>0)
-            return new(pair,$"箭雨将射毁{HeadName(face)}的首级，猎人受到 60 点伤害。",["攻击猎人","瞄准猎旗"]);
+            return new(pair,$"箭雨将射毁{HeadName(face)}的首级，猎人受到 {TrophyDamage} 点伤害。",["攻击猎人","瞄准猎旗"]);
         int hits=source switch { 0=>6, 2=>3, 3=>2, 4=>3, _=>1 };
         int dmg=source switch { 0=>6, 1=>48, 2=>11, 3=>22, 4=>11, 5=>38, _=>36 };
         if(Volley && face==2){hits++; dmg=17;}
@@ -259,7 +259,7 @@ public abstract class SfGate : FinaleBoss
         if(divert && marked>=0)
         {
             _lost|=1<<marked;
-            await Hurt(60);
+            await Hurt(TrophyDamage);
             return;
         }
         await Attack(move);
@@ -273,7 +273,10 @@ public abstract class SfGate : FinaleBoss
     // of the deck or a new monster. Empty turns take the same transition.
     private bool _below,_wreck,_swallowing;
     private int _guns,_water;
-    private int TideBurst => 172+_guns*67;
+    private int ShipDamage => GateValue(75);
+    private int CannonDamage => GateValue(95);
+    private int BellDamage(int guns) => GateValue(172+guns*67);
+    private int TideBurst => BellDamage(_guns);
     private FinalePlan Harbor()
     {
         if(!_below)
@@ -281,7 +284,7 @@ public abstract class SfGate : FinaleBoss
             if(Turn>=5)return new("灯母将吞下整个码头",$"打出一张牌后立即进入灯母腹中，可用舰炮有 {_guns} 门。若直接结束回合，灯母会吞下码头，但不会攻击。",[]);
             if(!Volley)
                 return new($"引导第 {(Turn+1)/2} 艘幽灵船",Choice==1?
-                    "幽灵船先对灯母造成 75 点伤害，并留下一门舰炮。":
+                    $"幽灵船先对灯母造成 {ShipDamage} 点伤害，并留下一门舰炮。":
                     "最先参战的玩家恢复 18 点生命，灯母获得 45 点格挡。",
                     ["引导幽灵船靠岸","让幽灵船撞击灯母"],26,1,"water");
             string next=Turn==2?"下回合引导第二艘船。":"下回合灯母将吞下码头。";
@@ -290,7 +293,7 @@ public abstract class SfGate : FinaleBoss
         }
         int level=Choice==2?Math.Max(0,_water-2):Choice==3 && _water==3?0:_water;
         string action=Choice switch {
-            1 when _guns>0=>"舰炮先对灯母造成 95 点伤害。",1=>"没有可用的舰炮。",2=>$"放水后水位降至 {level} 级。",
+            1 when _guns>0=>$"舰炮先对灯母造成 {CannonDamage} 点伤害。",1=>"没有可用的舰炮。",2=>$"放水后水位降至 {level} 级。",
             3 when _water==3=>$"倒钟先对灯母造成 {TideBurst} 点伤害。",3=>"水位未达 3 级，无法敲钟。",_=>"涨至 3 级时全队增加 2 层潮湿。"};
         return new("灯母腹中的水压",$"水位 {_water} 级，舰炮 {_guns} 门。{action}",
             ["等待涨潮","发射一门舰炮","打开鳃缝放水","敲响倒钟"],32+level*7,1,"water");
@@ -315,13 +318,13 @@ public abstract class SfGate : FinaleBoss
             if(!Volley)
             {
                 _wreck=Choice==1;
-                if(_wreck){_guns++;await Hurt(75);}
+                if(_wreck){_guns++;await Hurt(ShipDamage);}
                 else {await HealHero(18);await Guard(45);}
             }
             await Attack(plan);
             return;
         }
-        if(Choice==1 && _guns>0){_guns--; await Hurt(95);}
+        if(Choice==1 && _guns>0){_guns--; await Hurt(CannonDamage);}
         else if(Choice==2)_water=Math.Max(0,_water-2);
         else if(Choice==3 && _water>=3)
         {
@@ -341,27 +344,33 @@ public abstract class SfGate : FinaleBoss
     // loss from poison, a player's relic, or a different enemy is not a nail.
     private int[]? _nails;
     private int Stop => (Turn-1)%8;
+    private int MarchTotal => Stop switch {0=>32,1=>36,2=>36,3=>39,4=>42,5=>30,_=>38};
+    private int MarchHits => Stop is 1 or 3?3:1;
     private int _blood,_ghosts;
     private bool _recording,_exchanged;
     private int Pull => Choice==1 && Stop<7 && _nails?.Max()>0 ?
         Array.IndexOf(_nails,_nails.Max()) : -1;
     private bool MaySwap => Stop==6 && (_nails?.Count(n=>n>0)??0)<=1;
     private int Buried => _nails?.Sum()??0;
+    // The nails already recorded the party's actual loss. Only the fixed
+    // damage of the exchange scales with the city's health.
+    private int HeartDamage => GateValue(118)+Buried;
+    private int RitualDamage => GateValue(145);
     private FinalePlan Funeral()
     {
         string station=Stop switch {<2=>"骷髅抬棺出城",<4=>"修道院注入疫毒",<6=>"信标唤醒抬棺者",_=>"抵达幽魂渡口"};
         string ledger=$"丧钉共记录 {Buried} 点伤害。";
         if(Stop==7)
-            return _exchanged ? new("送葬仪式反转","诡城将对自己造成 145 点伤害。下一回合，诡城受到的攻击伤害提高 25%。",[]) :
+            return _exchanged ? new("送葬仪式反转",$"诡城将对自己造成 {RitualDamage} 点伤害。下一回合，诡城受到的攻击伤害提高 25%。",[]) :
                 new("船夫举行送葬仪式",ledger+"本次攻击已计入丧钉和怨魂，随后清空。",[],32+Math.Min(33,Buried+_ghosts*4),1,"dark");
         bool swap=MaySwap && Choice==2;
-        if(swap)return new("放入巨人的心瓣",$"诡城本回合对自己造成 {118+Buried} 点伤害，下一回合再对自己造成 145 点伤害。",["保留全部丧钉","拔出伤害最高的丧钉","放入巨人的心瓣"]);
+        if(swap)return new("放入巨人的心瓣",$"诡城本回合对自己造成 {HeartDamage} 点伤害，下一回合再对自己造成 {RitualDamage} 点伤害。",["保留全部丧钉","拔出伤害最高的丧钉","放入巨人的心瓣"]);
         int ghosts=_ghosts+(Pull>=0?1:0);
         string action=Pull>=0?$"拔钉会消去 {_nails![Pull]} 点记录，放出一只怨魂。":Choice==1?"没有记录伤害的丧钉可拔。":
             Stop==6?(MaySwap?"可以放入巨人的心瓣。":"拔钉可削弱下一回合的仪式。"):
             Stop%2==0?$"第 {Stop/2+1} 枚钉将记录实际生命损失。":Stop==5?"诡城获得 65 点格挡。":"拔钉会放出一只怨魂。";
-        int total=Stop switch {0=>32,1=>36,2=>36,3=>39,4=>42,5=>30,_=>38};
-        int hits=Stop is 1 or 3?3:1;
+        int total=MarchTotal;
+        int hits=MarchHits;
         return new(station,ledger+action,MaySwap?["保留全部丧钉","拔出伤害最高的丧钉","放入巨人的心瓣"]:["保留全部丧钉","拔出伤害最高的丧钉"],
             (total+ghosts*4)/hits,hits,Stop is 2 or 3?"poison":"dark");
     }
@@ -373,7 +382,7 @@ public abstract class SfGate : FinaleBoss
         if(pull>=0){_nails[pull]=0; _ghosts++;}
         if(Stop==7)
         {
-            if(_exchanged){_openTurn=Turn+1;await Hurt(145);}
+            if(_exchanged){_openTurn=Turn+1;await Hurt(RitualDamage);}
             else await Attack(plan);
             Array.Clear(_nails);
             _exchanged=false;
@@ -383,7 +392,7 @@ public abstract class SfGate : FinaleBoss
         if(MaySwap && Choice==2)
         {
             _exchanged=true;
-            await Hurt(118+Buried);
+            await Hurt(HeartDamage);
             return;
         }
         _recording=Stop is 0 or 2 or 4;
@@ -401,14 +410,20 @@ public abstract class SfGate : FinaleBoss
     // controller is a combat victory, using the native kill path for rewards.
     private static readonly string[] Orders=["照亮航道","牵引失事舰船","维持生命"];
     private static readonly string[] Hijacked=["光尘聚焦炮","牵引陨星","维修守门装甲"];
-    private static readonly string[] Rescued=["巨兽标出弱点，下一回合受到的攻击伤害提高 25%。","巨兽撕裂门框，受到 105 点伤害。","全队各恢复 24 点生命。"];
+    private int RescueDamage => GateValue(105);
+    private string Rescued => Order switch
+    {
+        0=>"巨兽标出弱点，下一回合受到的攻击伤害提高 25%。",
+        1=>$"巨兽撕裂门框，受到 {RescueDamage} 点伤害。",
+        _=>"全队各恢复 24 点生命。"
+    };
     private int Order => (Turn-1)%3;
     private int _orders,_rivet;
     private bool _sealed;
     private bool Locked => _sealed || Half;
     private bool Accessible => !Locked || (_orders&(1<<Order))!=0;
     private int StarCost => Order+3;
-    private int RivetHp => 112+Order*25;
+    private int RivetHp => GateValue(112+Order*25);
     private int Stars => Players.Sum(p=>p.PlayerCombatState?.Stars??0);
     private bool Restored => Accessible && (Choice==1 && Stars>=StarCost || _rivet>=RivetHp);
     private FinalePlan Ark()
@@ -420,7 +435,7 @@ public abstract class SfGate : FinaleBoss
             return new("检测到望乡号的生还者","巨兽将亲手拆毁门框，让望乡号的幸存者撤离。结束本回合即可获胜。",choices);
         int count=System.Numerics.BitOperations.PopCount((uint)_orders);
         string link=$"已恢复 {count} 条救援指令。";
-        if(Restored)return new("恢复救援指令「"+Orders[Order]+"」",link+Rescued[Order],choices);
+        if(Restored)return new("恢复救援指令「"+Orders[Order]+"」",link+Rescued,choices);
         string text=!Accessible?"已封舱，无法恢复该指令。":Choice==2?$"铆钉还差 {RivetHp-_rivet} 点伤害。":
             Choice==1?$"全队有 {Stars} 颗蓝星。":link;
         return new(title,text+(Order==2?"巨兽恢复 42 点生命，获得 88 点格挡。":""),
@@ -448,7 +463,7 @@ public abstract class SfGate : FinaleBoss
         {
             _orders|=1<<Order;
             if(Order==0)_openTurn=Turn+1;
-            else if(Order==1)await Hurt(105);
+            else if(Order==1)await Hurt(RescueDamage);
             else foreach(var p in Players.ToArray())await CreatureCmd.Heal(p.Creature,24);
             return;
         }
@@ -503,18 +518,20 @@ public abstract class SfGate : FinaleBoss
     private CardModel? _future;
     private int DuskBlades => (_history?.Sum(x=>x.Cuts-(x.Turned?1:0))??0)+_cuts-(_reverse?1:0);
     private int DuskReturn => (_history?.Count(x=>x.Turned)??0)+(_reverse?1:0);
+    private int BladeDamage => GateValue(42);
+    private int DuskDamage => GateValue(58);
     private FinalePlan Duel()
     {
         if(Half && !_set)
         {
             int n=DuskBlades;
-            string returned=DuskReturn==0?"没有斩击被反弹。":$"反弹的 {DuskReturn} 刀对斩日者造成 {DuskReturn*58} 点伤害。";
+            string returned=DuskReturn==0?"没有斩击被反弹。":$"反弹的 {DuskReturn} 刀对斩日者造成 {DuskReturn*DuskDamage} 点伤害。";
             return new("日落时三道身影合一",returned,[],n>0?Math.Max(4,67/n):0,Math.Max(1,n),"fire");
         }
         if(_set)
             return new("日落后的斩击",Volley?"每次击穿格挡都会施加 1 层灼烧。":"斩日者先获得 48 点格挡。",[],Volley?9:53,Volley?5:1,"fire");
         string time=Turn==_heldTurn?"已延迟一张攻击牌。":Choice==2?"下一张攻击牌将被延迟。":"本回合仍可使用沙漏。";
-        string line=$"下回合斩击 {5-_wrist} 次。"+(_reverse?"斩日者受到 42 点伤害。":time);
+        string line=$"下回合斩击 {5-_wrist} 次。"+(_reverse?$"斩日者受到 {BladeDamage} 点伤害。":time);
         return new("斩日者的三道身影",line,["攻击斩日者的手腕","击打刀背反弹斩击","拨动沙漏延迟出牌"],9,_cuts-(_reverse?1:0),"fire");
     }
     internal bool HoldNext(CardModel card)
@@ -532,7 +549,7 @@ public abstract class SfGate : FinaleBoss
         {
             _set=true;
             int n=DuskReturn;
-            if(n>0)await Hurt(n*58);
+            if(n>0)await Hurt(n*DuskDamage);
             _openTurn=Turn+1;
         }
         else if(!_set)
@@ -542,7 +559,7 @@ public abstract class SfGate : FinaleBoss
             while(_history.Count>2)_history.Dequeue();
             _cuts=5-_wrist;
             _wrist=0;
-            if(_reverse)await Hurt(42);
+            if(_reverse)await Hurt(BladeDamage);
             _reverse=false;
         }
         else if(!Volley)await Guard(48);
@@ -554,9 +571,11 @@ public abstract class SfGate : FinaleBoss
     private static readonly string[] Units=["雷炮","制冷层","零号实验体"];
     private int _scrap,_impact,_testing;
     private bool _cracked;
+    private int CoolingBlock => GateValue(94);
+    private int RepairLimit => GateValue(118);
     private bool Disarmed(int i) => (_scrap&(1<<i))!=0;
     private int Module => Enumerable.Range(0,3).Select(n=>(_testing+n)%3).FirstOrDefault(n=>!Disarmed(n));
-    private bool Fail => Module switch {0=>Choice==1,1=>_cracked, _=>_impact>=118};
+    private bool Fail => Module switch {0=>Choice==1,1=>_cracked, _=>_impact>=RepairLimit};
     private FinalePlan Inspection()
     {
         if(_scrap==7)
@@ -571,10 +590,10 @@ public abstract class SfGate : FinaleBoss
             2 when !Fail=>["直接攻击塔身","攻击实验体打断维修"],
             _=>[]
         };
-        string check=i switch {0=>"雷炮齐射后必须留有余电。",1=>"尖塔获得 94 点格挡。击破格挡可拆除制冷层。",_=>"零号实验体必须完成维修。"};
+        string check=i switch {0=>"雷炮齐射后必须留有余电。",1=>$"尖塔获得 {CoolingBlock} 点格挡。击破格挡可拆除制冷层。",_=>$"验收时对零号实验体造成 {RepairLimit} 点生命损失可打断维修。"};
         if(!Volley)return new(label,check+"下回合验收。",options,Disarmed(0)?28:34,1,i==0?"volt":i==1?"ice":"");
-        string text=Fail?(i==0?"机械腿先造成 8 点土属性伤害。雷炮不合格，将被拆除。":Units[i]+"不合格，将被拆除。"):
-            i switch {0=>"把余电转给机械腿可以让雷炮无法通过验收。",1=>"击破格挡就能拆除制冷层。",_=>$"再造成 {118-_impact} 点伤害可阻止尖塔恢复 65 点生命。"};
+        string text=Fail?(i==0?$"机械腿先造成 {AttackValue(8)} 点土属性伤害。雷炮不合格，将被拆除。":Units[i]+"不合格，将被拆除。"):
+            i switch {0=>"把余电转给机械腿可以让雷炮无法通过验收。",1=>"击破格挡就能拆除制冷层。",_=>$"再使尖塔失去 {RepairLimit-_impact} 点生命可阻止它恢复 65 点生命。"};
         int dmg=i switch {0=>9,1=>Fail?28:51,_=>Fail?26:41};
         return new(label,text,options,dmg,i==0?6:1,i==0?"volt":i==1?"ice":"");
     }
@@ -592,7 +611,7 @@ public abstract class SfGate : FinaleBoss
         {
             _cracked=false;
             _impact=0;
-            if(!Disarmed(1))await Guard(i==1?94:30);
+            if(!Disarmed(1))await Guard(i==1?CoolingBlock:30);
             if(!Disarmed(2) && i!=2)await Mend(18);
             await Attack(plan);
             return;

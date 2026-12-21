@@ -129,6 +129,14 @@ func has_body_target() -> bool:
 		14:return state[0]==7 or (state[2]==1 and state[1] in [1,2] and state[5]==0)
 	return false
 
+# Both conditions come from the same tower snapshot as the actual damage.
+# Standalone previews can still supply the original, shorter array.
+func cooling_block() -> int:
+	return state[8] if state.size()>8 and state[8]>0 else 639
+
+func repair_limit() -> int:
+	return state[9] if state.size()>9 and state[9]>0 else 802
+
 func perform(action):
 	if action=="Hit":
 		hurt=.36
@@ -585,10 +593,11 @@ func _tower():
 		if j==1 and test and state[4]>0:
 			_fracture(p,18.,8. if old[4]>0 else age,MIST)
 		if j==2 and state[3]>0:
-			if state[3]>=118:
-				_fracture(p,18.,8. if old[3]>=118 else age,FIRE)
+			var needed=repair_limit()
+			if state[3]>=needed:
+				_fracture(p,18.,8. if old[3]>=needed else age,FIRE)
 			else:
-				draw_arc(p,29.,-PI/2,TAU*minf(1.,state[3]/118.)-PI/2,48,FIRE,3,true)
+				draw_arc(p,29.,-PI/2,TAU*minf(1.,float(state[3])/needed)-PI/2,48,FIRE,3,true)
 				if old[3]<state[3]:_burst(p,age*1.5,FIRE)
 		if j==0 and swing>0.:
 			var bolt=PackedVector2Array()
