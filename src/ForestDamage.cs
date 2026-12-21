@@ -70,6 +70,7 @@ public static class ForestDamage
 
     internal static string IntentElement(Creature c)
     {
+        if(c.Monster is SfLamp lamp)return lamp.Element;
         if(EngineSession.Current is {Region:"factory" or "ruins"}) {
             if(c.Monster is FoundryMonster f && f.Announced is {} a)return f.Effective(a).Element;
             if(c.Monster is not ForestMonster)return c.Monster?.GetType().Name switch {

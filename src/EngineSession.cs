@@ -39,13 +39,23 @@ internal sealed partial class EngineSession
     private readonly Dictionary<PotionModel, int> _bottles = new(ReferenceEqualityComparer.Instance);
     internal void ShowExpeditionMap()
     {
-        if (_entered && !_leaving && !IsPrologue) _overlay.Call("battle_map");
+        if (_entered && !_leaving && !IsPrologue && !IsLamp) _overlay.Call("battle_map");
     }
 
     private readonly CanvasLayer _overlay;
     private readonly string _input;
     private string _key = "";
     private string _encounterName="";
+    internal int LampCheckpoint {get;private set;}
+    internal bool LeaveLamp()
+    {
+        // Share the native turn / player-ready / modal checks used by active gear.
+        if (!IsLamp || _overlay.GetTree().Paused || GearState()!=1) return false;
+        QueueReturn(new JsonObject{["lampMenu"]=true});
+        return true;
+    }
+    internal bool IsLamp => _encounterName==nameof(SfLampFight);
+    internal GodotObject Lantern => _overlay.Get("lantern").AsGodotObject();
     internal bool IsPrologue => _encounterName==nameof(SfFirstTideFight);
     internal bool Counterstroke;
     private int _max;
@@ -84,6 +94,8 @@ internal sealed partial class EngineSession
             Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 200) / 100m;
             _max = request.GetProperty("max").GetInt32();
             var encounterName = _encounterName = request.GetProperty("encounter").GetString()!;
+            if (IsLamp && request.TryGetProperty("checkpoint",out var cp) && OS.GetCmdlineArgs().Contains("--sf-lantern-dev"))
+                LampCheckpoint=Math.Clamp(cp.GetInt32(),0,4);
             // Keep the undisguised scene id on the wire and derive the same formation on replicas.
             if(Mirage)encounterName=(Convert.ToUInt32(_key[..8],16)%5) switch {
                 0=>nameof(SfTwoTimesFight),1=>"SoulNexusElite",2=>nameof(SfGateShotFight),
@@ -158,6 +170,7 @@ internal sealed partial class EngineSession
             await run.EnterMapCoordDebug(State.Map.StartingMapPoint.coord, encounter.RoomType,
                 model: encounter.ToMutable(), showTransition: false);
             _entered=true;
+            if (IsLamp) CombatManager.Instance.DebugOnlyGetState()?.Enemies.Select(c=>c.Monster).OfType<SfLamp>().Single().Bind(this);
             RecordSightings(CombatManager.Instance);
 #if FRONTIER_TEST
             if (!IsReplica) EngineProbe.Entered(this);

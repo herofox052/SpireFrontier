@@ -97,6 +97,7 @@ internal static class MenuHook
             overlay.Set("gear_locked", Callable.From<int,bool>(slot => EngineSession.Current?.GearLocked(slot)??true));
             overlay.Set("gear_state", Callable.From<int>(() => EngineSession.Current?.GearState()??-1));
             overlay.Set("use_gear", Callable.From<int,bool>(slot => EngineSession.Current?.ClickRelic(slot)==true));
+            overlay.Set("leave_lamp",Callable.From(()=>EngineSession.Current?.LeaveLamp()??false));
             overlay.Set("launch_engine", Callable.From<string>(json => EngineSession.Start(overlay, json)));
             overlay.Set("read_save", Callable.From(() => storage.ReadText(FileName) ?? ""));
             overlay.Set("backup_save", Callable.From<string, bool>(json => storage.WriteText("camp-before-reset.json", json)));

@@ -1608,6 +1608,37 @@ internal static class EngineProbe
             await Delay(1.5);
             if (NModalContainer.Instance?.OpenModal != null) NModalContainer.Instance.Clear();
             G.Call("fresh",Tag.StartsWith("tide") && !Tag.Contains("replay"));
+            if(Tag.StartsWith("lamp"))
+            {
+                var trial=view.Get("lantern").AsGodotObject();
+                if(Tag.Contains("dev"))
+                {
+                    await Until(()=>trial.Get("mode").AsString()=="index","select");
+                    await Capture("lampSelect");
+                    trial.Call("segment",8.67);
+                    await Delay(.55);
+                    await Capture("lampLight");
+                    trial.Call("pause_clip");
+                    trial.Call("step",1.0);
+                    trial.Call("rate");
+                    trial.Call("mark");
+                    await Delay(.55);
+                    trial.Call("index");
+                    trial.Call("encounter",4);
+                    return;
+                }
+                trial.Call("begin");
+                if(trial.Get("mode").AsString()!="intro") throw new Exception("cannot enter intro");
+                if (Tag.Contains("movie"))
+                {
+                    await Until(()=>trial.Get("stage").AsGodotObject().Get("waiting").AsBool(),"climb",500);
+                    await Capture("lampTop");
+                    trial.Call("light");
+                    await Until(()=>trial.Get("mode").AsString()=="duel","transition",600);
+                }
+                else trial.Call("fight");
+                return;
+            }
             view.Call("open_game");
             if(Tag.StartsWith("tide"))
             {
@@ -2664,6 +2695,166 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag.StartsWith("lamp"))
+            {
+                var trial=session.Lantern;
+                var enemy=state.HittableEnemies.Single();
+                var boss=(SfLamp)enemy.Monster!;
+                async Task WaitTurn()
+                {
+                    int old=pc.TurnNumber;
+                    queue.RequestEnqueue(new EndPlayerTurnAction(player,old));
+                    await Until(()=>pc.TurnNumber>old && queue.CombatState.ToString()=="PlayPhase","bell turn",400);
+                    await Delay(.18);
+                    GD.Print($"SF_TEST LAMP turn={pc.TurnNumber} move={boss.NextMove.Id} hp={enemy.CurrentHp} water={boss.Water} guns={boss.Ships} phase={trial.Get("phase")}");
+                }
+                if(Tag.Contains("retry"))
+                {
+                    if (enemy.CurrentHp!=184 || player.Creature.CurrentHp!=76 || boss.Ships!=0 || boss.Water!=0 ||
+                        pc.TurnNumber!=1 || !session.IsLamp || hand.Count!=5 || boss.NextMove.Id!="FIRST_MOVE")
+                        throw new Exception("unclean first turn");
+                    if (Round==0)
+                    {
+                        trial.Call("choose",1);
+                        await WaitTurn();
+                        if (boss.Ships!=1)throw new Exception("missing ship before defeat");
+                        await CreatureCmd.Kill(player.Creature,force:true);
+                    }
+                    else
+                    {
+                        GD.Print("SF_TEST LAMP RETRY CLEAN");
+                        await CreatureCmd.Kill(enemy,force:true);
+                        await CombatManager.Instance.CheckWinCondition();
+                    }
+                    return;
+                }
+                if(Tag.Contains("dev"))
+                {
+                    int cp=session.LampCheckpoint;
+                    await Delay(1.3);
+                    GD.Print($"SF_TEST LAMP checkpoint={cp} move={boss.NextMove.Id} ships={boss.Ships} water={boss.Water} inside={boss.Inside}");
+                    if (cp==4)
+                    {
+                        if(!boss.Inside || boss.Water!=3 || boss.Ships!=2)throw new Exception("flood setup");
+                        await Capture("lampHigh");
+                        trial.Call("choose",3);
+                        await WaitTurn();
+                        if(boss.Water!=1 || boss.Ships!=0 || enemy.CurrentHp!=enemy.MaxHp-66)throw new Exception("full tide");
+                    }
+                    else if(cp==2)
+                    {
+                        if(boss.NextMove.Id!="GULP_MOVE")throw new Exception("gulp setup");
+                        await WaitTurn();
+                        if(!boss.Inside || boss.Ships!=2)throw new Exception("gulp handoff");
+                    }
+                    else if(cp==3)
+                    {
+                        trial.Call("choose",1);
+                        await WaitTurn();
+                        trial.Call("choose",2);
+                        await WaitTurn();
+                        if(!boss.Inside || boss.Water!=1 || boss.Ships!=1)throw new Exception("drain");
+                    }
+                    else if(cp==1 && (boss.NextMove.Id!="SECOND_MOVE" || boss.Ships!=1))throw new Exception("second setup");
+                    trial.Call("index");
+                    return;
+                }
+                if(Tag.Contains("play"))
+                {
+                    for (int t=1;t<=15 && enemy.IsAlive && player.Creature.IsAlive;t++)
+                    {
+                        if(boss.Inside)trial.Call("choose",boss.Water>=3 ? 3 : boss.Ships>0 ? 1 : 0);
+                        else if(t==1 || t==3)trial.Call("choose",1);
+                        await Delay(.7);
+                        if(t==1)await Capture("lampSurface");
+                        if(t==6)await Capture("lampBelly");
+                        for(int step=0;step<5 && enemy.IsAlive;step++)
+                        {
+                            var chosen=hand.FirstOrDefault(c=>c.GetType().Name=="WayfarerElixir") ??
+                                (pc.Energy>0?hand.FirstOrDefault(c=>c.Type.ToString()=="Attack")??hand.FirstOrDefault():null);
+                            if(chosen==null)break;
+                            queue.RequestEnqueue(new PlayCardAction(chosen,chosen.TargetType.ToString()=="AnyEnemy"?enemy:null));
+                            await Until(()=>!hand.Contains(chosen) || !enemy.IsAlive,"trial play");
+                            if(t==5 && step==0)
+                            {
+                                await Until(()=>trial.Get("stage").AsGodotObject().Get("swallow").AsDouble()>.49,"teeth",150);
+                                if(Tag.Contains("img")) View.GetViewport().GetTexture().GetImage().SavePng("user://lampTeeth.png");
+                                if(Tag.Contains("pause"))
+                                {
+                                    var tree=View.GetTree();
+                                    var layer=View.Get("book").AsGodotObject() as Control;
+                                    var teeth=layer!.GetChildren().OfType<Node2D>().Single(n=>n.Get("teeth_only").AsBool());
+                                    var back=trial.Get("stage").AsGodotObject();
+                                    int energy=pc.Energy;
+                                    var same=hand.ToArray();
+                                    tree.Paused=true;
+                                    try
+                                    {
+                                        double frame=teeth.Get("swallow").AsDouble();
+                                        double sky=back.Get("swallow").AsDouble();
+                                        await Delay(1.15);
+                                        if (session.LeaveLamp() || boss.Inside ||
+                                            Math.Abs(teeth.Get("swallow").AsDouble()-frame)>.001 ||
+                                            Math.Abs(back.Get("swallow").AsDouble()-sky)>.001)
+                                            throw new Exception("paused cutscene drift");
+                                    }
+                                    finally {tree.Paused=false;}
+                                    await Until(()=>trial.Get("phase").AsInt32()==3,"resume");
+                                    if (pc.Energy!=energy || !same.SequenceEqual(hand) || pc.TurnNumber!=5)
+                                        throw new Exception("swallow changed hand or energy");
+                                    GD.Print("SF_TEST LAMP PAUSE PASS");
+                                }
+                                await Until(()=>trial.Get("phase").AsInt32()==3,"new stage");
+                            }
+                            await Delay(.53);
+                        }
+                        if(!enemy.IsAlive || EngineSession.Current!=session)return;
+                        int old=pc.TurnNumber;
+                        queue.RequestEnqueue(new EndPlayerTurnAction(player,old));
+                        await Until(()=>!enemy.IsAlive || !player.Creature.IsAlive || (pc.TurnNumber>old && queue.CombatState.ToString()=="PlayPhase"),"ordinary play",320);
+                        if(!enemy.IsAlive || !player.Creature.IsAlive)return;
+                    }
+                    throw new Exception("trial lasted too long");
+                }
+                trial.Call("choose",1);
+                await Delay(1.35);
+                await Capture("lampSurface");
+                await WaitTurn();
+                if(boss.Ships!=1 || boss.Element!="dark")throw new Exception("ship collision");
+                await WaitTurn();
+                await WaitTurn();
+                if(boss.Element!="water")throw new Exception("resupply");
+                await WaitTurn();
+                if(boss.NextMove.Id!="GULP_MOVE")throw new Exception("bell");
+                if(!Tag.Contains("pass"))
+                {
+                    var play=hand.First();
+                    queue.RequestEnqueue(new PlayCardAction(play,play.TargetType.ToString()=="AnyEnemy"?enemy:null));
+                    await Until(()=>trial.Get("stage").AsGodotObject().Get("swallow").AsDouble()>.48,"jaws",120);
+                    if(Tag.Contains("img")) View.GetViewport().GetTexture().GetImage().SavePng("user://lampTeeth.png");
+                    await Until(()=>boss.Inside && trial.Get("phase").AsInt32()==3,"swallow",230);
+                    if(pc.TurnNumber!=5 || pc!=player.PlayerCombatState || hand.Count!=4) throw new Exception("native hand");
+                    await Delay(.55);
+                    await Capture("lampBelly");
+                }
+                await WaitTurn();
+                if(!boss.Inside || boss.Ships!=1)throw new Exception("no swallow");
+                if(Tag.Contains("pass"))await Capture("lampBelly");
+                trial.Call("choose",1);
+                int oldHp=enemy.CurrentHp;
+                await WaitTurn();
+                if(boss.Ships!=0 || enemy.CurrentHp!=oldHp-24) throw new Exception("cannon");
+                await WaitTurn();
+                await WaitTurn();
+                if(boss.Water!=3)throw new Exception("no high tide");
+                oldHp=enemy.CurrentHp;
+                trial.Call("choose",3);
+                await WaitTurn();
+                if(boss.Water!=1 || enemy.CurrentHp!=oldHp-42)throw new Exception("no reversal");
+                await CreatureCmd.Kill(enemy,force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if(Tag=="ascent33")
             {
                 var hero=player.Creature;
@@ -3828,6 +4019,35 @@ internal static class EngineProbe
                 if(Stage!="loot" || Data["bosses"].AsInt32()!=1 || result["win"]?.GetValue<bool>()!=true)
                     throw new Exception("bog boss settlement");
                 GD.Print("SF_TEST VANTOM PASS");
+                view.GetTree().Quit();
+                return;
+            }
+            if(Tag.StartsWith("lamp"))
+            {
+                var trial=view.Get("lantern").AsGodotObject();
+                if(Tag.Contains("retry") && Round==0)
+                {
+                    if(Stage!="camp" || trial.Get("win").AsBool() || trial.Get("mode").AsString()!="result" ||
+                       result["win"]?.GetValue<bool>()!=false) throw new Exception("defeat not isolated");
+                    await Capture("lampDefeat");
+                    var oldKey=trial.Get("key").AsString();
+                    Round++;
+                    trial.Call("fight");
+                    if(trial.Get("key").AsString()==oldKey)throw new Exception("stale trial retry");
+                    return;
+                }
+                if(Tag.Contains("dev"))
+                {
+                    if (trial.Get("mode").AsString()!="index")throw new Exception("not back");
+                    GD.Print("SF_TEST LAMP DEV RETURN");
+                    await Delay(.65);
+                    if(++Round<4)trial.Call("encounter",new int[]{4,2,3,1}[Round]);
+                    else {GD.Print("SF_TEST LAMP DEV PASS");view.GetTree().Quit();}
+                    return;
+                }
+                if(Stage!="camp" || !trial.Get("win").AsBool() || trial.Get("mode").AsString()!="result")throw new Exception("trial settlement");
+                await Capture("lampResult");
+                GD.Print("SF_TEST LAMP PASS");
                 view.GetTree().Quit();
                 return;
             }

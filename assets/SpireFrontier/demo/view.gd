@@ -41,6 +41,8 @@ var camp_ui
 var camp_names=false
 var label_switch
 const Native=preload("res://SpireFrontier/demo/native.gd")
+var leave_lamp:Callable
+var lantern=preload("res://SpireFrontier/demo/lantern_trial.gd").new(self)
 var tide=preload("res://SpireFrontier/demo/prologue.gd").new(self)
 var tutorial=preload("res://SpireFrontier/demo/tutorial.gd").new(self)
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
@@ -124,13 +126,13 @@ func _ready():
 	launcher.tooltip_text="SpireFrontier   /   搜索、战斗、撤离"
 	var from_disk=""
 	if embedded:
-		if read_save.is_valid():from_disk=read_save.call()
+		if not lantern.active() and read_save.is_valid():from_disk=read_save.call()
 	else:
 		var args=OS.get_cmdline_user_args()
 		var master=ProjectSettings.globalize_path("res://").path_join("../data/cards.csv").simplify_path()
 		if args.size() and args[0].ends_with(".csv"):master=args[0]
 		if sheet.is_empty():sheet=FileAccess.get_file_as_string(master)
-		if not demo_test and FileAccess.file_exists("user://expedition-v2.json"):from_disk=FileAccess.get_file_as_string("user://expedition-v2.json")
+		if not lantern.active() and not demo_test and FileAccess.file_exists("user://expedition-v2.json"):from_disk=FileAccess.get_file_as_string("user://expedition-v2.json")
 	g.native_engine=embedded and launch_engine.is_valid()
 	fatal=g.setup(sheet)
 	if fatal=="" and from_disk=="" and not demo_test:g.fresh(true)
@@ -151,6 +153,9 @@ func _ready():
 	refresh_account()
 	reframe()
 	if not embedded:open_game()
+	elif lantern.active() and fatal=="":
+		lantern.pending=true
+		launcher.text="沉钟之门    F8"
 
 func reframe():
 	last_size=get_viewport().get_visible_rect().size
@@ -158,7 +163,7 @@ func reframe():
 	field.scale=Vector2.ONE*factor
 	field.position=(last_size-V*factor)*.5
 func checkpoint():
-	if fatal!="" or demo_test:return
+	if lantern.active() or fatal!="" or demo_test:return
 	# Camera state is local even when the host replaces the guest snapshot.
 	var save=s.duplicate()
 	save.erase("assist")
@@ -184,6 +189,9 @@ func checkpoint():
 	save_error="" if ok else "存档写入失败，请勿关闭"
 func open_game():
 	if opened:return
+	if lantern.pending or (embedded and lantern.active()):
+		lantern.begin()
+		return
 	if embedded and can_open.is_valid() and not can_open.call():return
 	opened=true
 	launcher.hide()
@@ -246,6 +254,15 @@ func battle_map():
 	book=prev
 
 func _input(event):
+	if lantern.mode!="" and lantern.developer and lantern.keys(event):
+		get_viewport().set_input_as_handled()
+		return
+	if lantern.mode!="" and not inside_engine and event is InputEventKey:
+		if event.pressed and not event.echo:
+			if event.keycode==KEY_ESCAPE:lantern.leave()
+			elif event.keycode in [KEY_SPACE,KEY_ENTER]:lantern.light()
+		get_viewport().set_input_as_handled()
+		return
 	if opened and not inside_engine and s.get("stage") in ["camp","report"] and g.advances and event is InputEventKey:
 		if event.pressed and not event.echo and event.keycode in [KEY_ENTER,KEY_ESCAPE,KEY_SPACE]:accept_advances()
 		get_viewport().set_input_as_handled()
@@ -307,6 +324,12 @@ func _input(event):
 func _process(_delta):
 	if not net:return
 	if get_viewport().get_visible_rect().size!=last_size:reframe()
+	if lantern.mode!="":
+		lantern.tick()
+		return
+	if lantern.pending and can_open.is_valid() and can_open.call():
+		lantern.begin()
+		return
 	if net.now()>=next_identity:refresh_account()
 	if auto_join:try_invitation()
 	if not opened:
@@ -684,6 +707,10 @@ func render():
 	# higher draw index. Keep it above any map rebuilt by network updates.
 	if is_instance_valid(reveal) and reveal.visible:reveal.move_to_front()
 	book.size=V
+	if lantern.mode!="":
+		lantern.draw()
+		refreshing=false
+		return
 	var next=s.get("stage","")+tab+str(district)+str(page)+str(building)+str(tier)+str(category)
 	var entering=shown!=next
 	if entering:
@@ -2023,6 +2050,9 @@ func engine_return(payload):
 	assisting.clear()
 	if is_instance_valid(squad_note):squad_note.queue_free()
 	var response=g.integers(JSON.parse_string(payload))
+	if lantern.mode=="duel":
+		lantern.result(response)
+		return
 	if tide.mode=="duel":
 		tide.result(response)
 		return
