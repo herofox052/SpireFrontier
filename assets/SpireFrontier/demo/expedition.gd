@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Finale=preload("res://SpireFrontier/demo/finale.gd")
 const Gifts=preload("res://SpireFrontier/demo/ancient_gifts.gd")
 const Journey=preload("res://SpireFrontier/demo/journey.gd")
 const Growth=preload("res://SpireFrontier/demo/advancement.gd")
@@ -61,6 +62,7 @@ func depart():
 	if s.get("cache_copy",false):
 		leave_cache()
 		if s.stage=="loot":s.stage="map"
+	if s.has("door") and s.stage=="map":Finale.close_gate(self,false,true)
 	s.erase("assist")
 	s.erase("reinforcement")
 	s.duo=false
@@ -151,13 +153,14 @@ func setup(sheet):
 		world.monsters[id]=[u.name,u.hp,u.moves.map(func(move):return move.get("damage",0))]
 		world.native_encounters[id]=u.encounter
 	if native_engine:
+		Finale.register(world)
 		# Field descriptions mirror the native v0.115.0 models. The actual
 		# turn and potion effects are always handled by the game in combat.
 		world.potions.block_potion[2]=12
 		world.potions.poison_potion[2]=6
 		world.potions.strength_potion[2]=2
 		world.relics.blood_vial[1]="首回合回血"
-	fingerprint = (("engine-23/" if native_engine else "preview-23/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
+	fingerprint = (("engine-24/" if native_engine else "preview-24/") + raw + sheet.replace("\r","").replace("\ufeff","")).sha256_text()
 	cards.clear()
 	previews.clear()
 	var lines = sheet.replace("\r","").replace("\ufeff","").split("\n",false)
@@ -422,6 +425,7 @@ func fresh(opening=false):
 	"invite":"","clue":false,"vault":[],"bottles":[],"energy":3,"quest":"offered" if opening else "search","rep":{},"errands":{},"bag":[],"news":"捏奥的委托 · 寻找铁甲战士","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
 	for key in stock_keys():
 		if not s.has(key):s[key]=0
+	Finale.init(self)
 	Chronicle.init(self)
 	remember_materials()
 
@@ -519,6 +523,7 @@ func restore(text):
 				var slot=k.get_slice("@",1).trim_suffix("+")
 				if not slot.is_valid_int() or int(slot)<0 or int(slot)>=s.departure.size() or plain(k)!=s.departure[int(slot)]:return false
 	if not world.maps.has(s.map):return false
+	if not Finale.restore(self):return false
 	if s.stage=="camp":update_kit()
 	if not s.has("departure") and s.stage in ["map","battle","loot","rescue","event"]:bind_deck()
 	if s.stage=="battle" and s.has("battle_key") and not native_engine:return false
@@ -1040,17 +1045,24 @@ func launch_issue():
 		if worn_count(t)>Growth.relics(s.lv,t):return relic_cap_message(t)
 	return ""
 
-func launch():
-	var fail=launch_issue()
+func launch(door=-1,waiting=false):
+	var fail=Finale.gate_issue(self,door) if door!=-1 else launch_issue()
 	if fail!="":return refuse(fail)
 	s.erase("layout")
+	s.erase("hidden_won")
+	if door!=-1:
+		s.door=door
+		s.return_map=s.map
+		s.map=Finale.MAPS[mini(door,7)]
+		s.door_potions=s.potions.size()
 	s.erase("fire")
 	s.brought=s.relics.duplicate()
 	Chronicle.depart(self)
 	bind_deck()
 	s.offers=[]
 	s.pity=-5
-	if region().has("generator"):s.layout=Route.generate(region().generator,rng.randi())
+	if door!=-1:s.layout=Finale.arena(door)
+	elif region().has("generator"):s.layout=Route.generate(region().generator,rng.randi())
 	s.duo=buddy!=null
 	s.stage="map"
 	s.pos=0
@@ -1068,9 +1080,14 @@ func launch():
 	s.defeated_bosses=[]
 	s.party=[]
 	var loss=Gifts.depart(self)+Journey.depart(self)
-	Gifts.card_reward(self)
 	s.party.append({"hp":maxi(1,maxhp()-loss)})
 	s.news=""
+	if door!=-1:
+		s.stage="map"
+		s.offers=[]
+		if waiting:Gifts.before_fight(self)
+		else:fight(Finale.gate_id(door),"boss")
+	else:Gifts.card_reward(self)
 	return true
 
 # Only immutable terrain indices survive the fog. Never store live occupants
@@ -1242,7 +1259,7 @@ func move(to,who,shared=null):
 	if kind=="boss" and not shared and boss_cleared(to):
 		s.news="首领已击败，可以安全通过。"
 		return true
-	if kind in BATTLES:
+	if kind in BATTLES or (shared and to==0 and shared.enemy.id==Finale.wild_id(Finale.MAPS.find(s.map))):
 		if shared:
 			fight(shared.enemy.id,shared.enemy.kind)
 			s.battle_key=shared.battle_key
@@ -1420,6 +1437,7 @@ func refill_gifts():
 			if s.deck.size()>=minimum():break
 
 func finish(win):
+	if s.has("door"):return Finale.close_gate(self,win)
 	if s.stage=="battle":wear_down()
 	s.erase("gift")
 	s.erase("locked_cache")
@@ -1980,6 +1998,8 @@ func dispatch(op,arg,who):
 			"fuse":return fuse(arg.split(","))
 			"seek","cancel_seek","invite","errand","deliver","report_job","lesson","trade":return Jobs.interact(self,op,arg)
 			"launch":return launch()
+			"hear_finale":return Finale.hear(self)
+			"gate":return arg in ["0","1","2","3","4","5","6","7","8"] and launch(i)
 			"equip_kit":return equip_kit()
 			"camp_swap":
 				var right=arg.get_slice("/",1)
@@ -2017,6 +2037,7 @@ func dispatch(op,arg,who):
 		finish(false)
 		if team:buddy.depart_battle()
 		return true
+	if s.stage=="map" and op=="hidden":return Finale.hidden(self)
 	if op in ["secure","unseal"]:return Chronicle.secure(self,op,arg)
 	if s.stage=="map" and op=="inspect_site":return Chronicle.inspect_site(self,arg)
 	if s.stage=="map" and op=="fire_repair":return fire_repair(arg)
@@ -2058,7 +2079,7 @@ func dispatch(op,arg,who):
 		Gifts.card_reward(self)
 		return true
 	if s.stage=="map" and op=="exit" and region().nodes[s.pos][3]=="exit":
-		if s.visited.size()<2:return refuse("至少先探索一个地点")
+		if s.visited.size()<2 and not s.get("hidden_won",false):return refuse("至少先探索一个地点")
 		return finish(true)
 	if s.stage=="rescue" and op in ["recruit","skip"]:
 		if s.quest=="talk":
@@ -2139,8 +2160,13 @@ func award(relic_uses=[],observed=null):
 	recharge_equipment(relic_uses)
 	wear_down()
 	s.cleared+=1
+	var trace=""
 	if s.enemy.kind=="boss":
 		s.bosses+=1
+		if Finale.boss_name(s.enemy.id)!="":
+			Finale.won(self)
+			return
+		trace=Finale.trace_boss(self,s.pos)
 		record_boss()
 	for h in s.party:
 		h.hp=maxi(1,h.hp)
@@ -2153,7 +2179,7 @@ func award(relic_uses=[],observed=null):
 	for n in s.party[0].get("hunt",0):
 		offer(s.enemy.kind)
 	Gifts.card_reward(self)
-	s.news="击败"+s.enemy.name+"！ "+s.news
+	s.news="击败"+s.enemy.name+"！ "+trace+" "+s.news
 
 
 # The suffix identifies a physical card in this fight. Persistent deck IDs stay untouched.
@@ -2198,15 +2224,16 @@ func record_species(ids):
 func fight(id,kind):
 	Gifts.before_fight(self)
 	Chronicle.entered(self,id)
-	var definition=world.monsters[id]
 	if native_engine:
+		var name=world.monsters[id][0] if world.monsters.has(id) else Finale.boss_name(id)
 		s.stage="battle"
 		s.battle_key=Crypto.new().generate_random_bytes(12).hex_encode()
-		s.enemy={"id":id,"name":definition[0],"kind":kind,"companions":Chronicle.allies(self)}
+		s.enemy={"id":id,"name":name,"kind":kind,"companions":Chronicle.allies(self)}
 		if id=="ruby_raiders" and party_needs_rescue():s.enemy.escort=true
 		s.party=[{"hp":my().hp,"done":false}]
 		s.news="进入独立战斗"
 		return
+	var definition=world.monsters[id]
 	record_species(world.scouts.get(id,[id]))
 	my().hp=Journey.hp_at_entry(self,kind)
 	var hp=1 if s.pos in s.get("gift",{}).get("marked",[]) else roundi(definition[1]*danger(s.pos)/100.)
@@ -2936,6 +2963,11 @@ func engine_cards(deck):
 
 func engine_request(target=null):
 	var battle=target if target else s
+	var final_boss=Finale.boss_name(battle.enemy.id)!=""
+	# Replica requests only carry the encounter ID, position and battle key.
+	if not battle.enemy.has("kind"):
+		battle=battle.duplicate()
+		battle.enemy=battle.enemy.merged({"kind":"boss" if final_boss else region().nodes[battle.pos][3]})
 	var loadout=engine_cards(s.deck)
 	var bottles=[]
 	for i in s.bag.size():
@@ -2969,8 +3001,12 @@ func engine_request(target=null):
 		for npc in Chronicle.allies(self,battle.enemy.id):
 			if npc not in companions:companions.append(npc)
 	var gifts=Gifts.battle(self,battle,loadout,relics)
-	return {"ancient":gifts,"map":s.map,"companions":companions,"oath":Chronicle.PACTS[s.hex][1] if s.hex else "","escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":danger(battle.pos),"encounter":name,"hp":Journey.hp_at_entry(self,battle.enemy.kind),"max":maxhp(),
+	var request={"ancient":gifts,"map":s.map,"companions":companions,"oath":Chronicle.PACTS[s.hex][1] if s.hex else "","escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":100 if final_boss else danger(battle.pos),"encounter":name,"hp":Journey.hp_at_entry(self,battle.enemy.kind),"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects,"blessing":s.get("loan","").get_slice(":",0)}
+	if name==Finale.LAST:
+		var gates=s.get("assist",{}).get("order",battle.get("finale",s.finale).gates)
+		request.gate_order=gates.map(func(id):return Finale.MAPS.find(id))
+	return request
 
 func can_settle(receipt):
 	if not in_engine():return false
@@ -2999,13 +3035,14 @@ func settle(receipt):
 	record_species(receipt.get("observed",[]))
 	my().hp=receipt.hp
 	if receipt.get("tail",false):s.tail_used=true
-	if not receipt.win:
-		return finish(false)
-	s.fed=s.get("fed",0)+receipt.growth
 	var used=receipt.used.duplicate()
 	used.sort()
 	used.reverse()
-	for i in used:remove_item(i)
+	for i in used:
+		if s.has("door") and i<s.door_potions:s.door_potions-=1
+		remove_item(i)
+	if not receipt.win:return finish(false)
+	s.fed=s.get("fed",0)+receipt.growth
 	my().hunt=receipt.hunt
 	award(receipt.get("relicUses",[]),receipt.get("participants",receipt.get("observed",[])))
 	return true

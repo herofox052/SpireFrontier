@@ -48,6 +48,37 @@ func _initialize() -> void:
             quit(1)
             return
         unit.free()
+    for scene_name in ["finale_actor", "finale_hud"]:
+        var node = load("res://SpireFrontier/demo/"+scene_name+".tscn").instantiate()
+        if not node.has_method("form" if scene_name=="finale_actor" else "present"):
+            push_error("Incomplete finale scene "+scene_name)
+            quit(1)
+            return
+        node.free()
+    for module in ["finale_action", "finale_gate_fx", "finale_wild_fx", "finale_meters", "finale_fx", "ninth_door", "door_art", "threshold", "threshold_machine", "threshold_echo", "threshold_organic"]:
+        var code = load("res://SpireFrontier/demo/"+module+".gd")
+        if not code or not code.can_instantiate():
+            push_error("Missing finale script "+module)
+            quit(1)
+            return
+    var attacks = load("res://SpireFrontier/demo/finale_action.gd")
+    for id in attacks.BEATS:
+        var keys = attacks.pose_list(id)
+        var sheet = load(attacks.BASE % id)
+        if keys.size() != 6 or not sheet is Texture2D:
+            push_error("Incomplete attack for boss %s" % id)
+            quit(1)
+            return
+        for key in keys:
+            if not Rect2(Vector2.ZERO, sheet.get_size()).encloses(key[0]) or not key[1].has_area():
+                push_error("Invalid attack region on boss %s" % id)
+                quit(1)
+                return
+    for name in ["integral_a","integral_b","gate_a","gate_b","wild_a","wild_b","maker","summit","great_tree","doors","camp_gate","atelier","plans","pilgrim","organic_props_a","organic_props_b","machine_props","machine_props_echo","battle_props"]:
+        if not load("res://SpireFrontier/demo/art/finale/"+name+".png") is Texture2D:
+            push_error("Missing finale artwork "+name)
+            quit(1)
+            return
     var ui = demo.instantiate()
     var view = load("res://SpireFrontier/demo/native.gd")
     var ready = ui.has_method("render") and view != null and view.can_instantiate()

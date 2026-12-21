@@ -14,34 +14,34 @@ func stair(i):
 	var a=2.96-i*.089
 	return Vector2(cos(a)*(162.-i*1.4),(20.-i)*19.+sin(a)*16.-19.)
 
+const RIG=preload("res://SpireFrontier/demo/art/finale/pilgrim.png")
+
 func lens(d,p,amount,w,r):
-	d.glow(p,r*4,FIRE,amount*(1.5+.24*sin(w*6.2)))
-	d.draw_circle(p,r+5,INK)
-	d.draw_arc(p,r+2.,0.,TAU,40,BRASS,3.,true)
-	if amount<.03:return
-	d.draw_circle(p,r,Color("b64c22",amount))
-	for i in range(1,12):
-		var y=r*.15*(i-6.)
-		var extent=sqrt(r*r-y*y)
-		d.ray(p+Vector2(-extent,y*amount),p+Vector2(extent,y*amount),FIRE,amount*r*.16)
-	d.draw_circle(p,r*.61*amount,WARM)
-	d.ray(p-Vector2(0,r*.67*amount),p+Vector2(0,r*.67*amount),Color("361117",amount),r*.22*amount)
-	d.draw_circle(p+Vector2(5,-7),3,Color.WHITE)
+	var rect=Rect2(p-Vector2.ONE*(r+6),Vector2.ONE*(r+6)*2.)
+	var optic=Rect2(9,0,489,502)
+	# The lower rim stays in place as the shutter opens across the glass.
+	d.draw_texture_rect_region(RIG,rect,optic,Color(.15,.19,.23))
+	if amount<=0:return
+	d.glow(p,r*4,FIRE,amount*(1.32+.18*sin(w*6.2)))
+	var body=Rect2(rect.position+Vector2(0,rect.size.y*.5*(1.-amount)),Vector2(rect.size.x,rect.size.y*amount))
+	var lens_uv=Rect2(optic.position+Vector2(0,optic.size.y*.5*(1.-amount)),Vector2(optic.size.x,optic.size.y*amount))
+	d.draw_texture_rect_region(RIG,body,lens_uv)
+
+func limb(d,patch,top,foot,width,pivot,side):
+	var right=(foot-top).normalized().orthogonal()*width*side
+	var a=top-right*pivot
+	var b=foot-right*pivot
+	var uv=patch.position/RIG.get_size()
+	var size=patch.size/RIG.get_size()
+	var x=Vector2(size.x,0)
+	var y=Vector2(0,size.y)
+	d.draw_polygon(PackedVector2Array([a,a+right,b+right,b]),PackedColorArray([Color.WHITE]),PackedVector2Array([uv,uv+x,uv+size,uv+y]),RIG)
 
 func paint(d,k,t,w,opening):
 	d.draw_texture_rect(BEACON,Rect2(-307,-252,614,921),false)
 	for i in 3:d.glow(Vector2(0,74+i*151),34,FIRE,.67+.21*sin(w*4+i))
-	for j in 2:
-		var a=Vector2(0,-214.+j*6)
-		var b=a+Vector2(-87-j*22,sin(5*w+j)*6+10+j*11)
-		for i in 16:
-			var u=i/16.
-			var v=(i+1)/16.
-			var m=a.lerp(b,u)+Vector2(0,sin(5*w-6*u)*4*u)
-			var n=a.lerp(b,v)+Vector2(0,sin(5*w-6*v)*4*v)
-			var col=(RED if j==0 else Color("631f28")).lightened(.072*sin(w*5.-u*6.))
-			d.poly([m,n,n+Vector2(0,11*(1-v)),m+Vector2(0,11*(1-u))],col)
-			d.ray(m,n,Color("ecae51") if j==0 else INK,.85)
+	var tip=Vector2(-104,-231+sin(4*w)*3.)
+	d.draw_texture_rect_region(RIG,Rect2(tip,Vector2(105,57)),Rect2(1024,605,512,336))
 	var lit=smoothstep(9.36,9.94,t)
 	var p=Vector2(0,-53)
 	if lit>0:
@@ -96,15 +96,8 @@ func draw_pilgrim(d,k,t,w,lit):
 	var arm=smoothstep(8.88,9.45,t)*(1.-smoothstep(9.74,10.3,t))
 	for f in [a,b]:
 		var knee=(hip+f)*.5+Vector2(dir*sqrt(maxf(4.,930.-hip.distance_squared_to(f)*.25)),0)
-		d.ray(hip,knee,INK,14)
-		d.ray(knee,f-Vector2(0,4),INK,11)
-		d.ray(f-Vector2(0,4),f+Vector2(dir*10,-4),INK,8)
-		d.ray(knee+Vector2(-1,5),f-Vector2(0,8),Color("473740"),6)
-		d.ray(f-Vector2(0,10),f-Vector2(0,13),BRASS,8)
-		d.ray(hip,knee,Color("29263b"),10.)
-		d.ray(hip+Vector2(2,0),knee+Vector2(2,0),Color("43445b"),4.)
-		d.ray(f-Vector2(0,4),f+Vector2(dir*8,-4),Color("413744"),4)
-		d.ray(f-Vector2(0,19),f-Vector2(0,16),Color("835638"),8)
+		limb(d,Rect2(626,515,285,507),hip,knee+Vector2(0,5),17.,.51,dir)
+		limb(d,Rect2(112,514,328,510),knee-Vector2(0,2),f+Vector2(0,1),20.,.34,dir)
 	# The asymmetric hood, cape and scarf share one painted torso pivot.
 	var sz=Vector2(132,117)
 	d.draw_texture_rect(BODY,Rect2(hip+Vector2(-93 if dir>0 else -39,-78),Vector2(dir*sz.x,sz.y)),false)
@@ -116,11 +109,7 @@ func draw_pilgrim(d,k,t,w,lit):
 	d.ray(elbow,palm,Color("4e3941"),9)
 	d.ray(elbow-Vector2(0,2),palm-Vector2(0,2),Color("91613f"),2)
 	d.ray(palm.lerp(elbow,.24),palm.lerp(elbow,.36),BRASS,11)
-	d.draw_circle(palm,7,INK)
-	d.draw_circle(palm-Vector2(0,1),5,Color("5c4650"))
-	var flame=palm+Vector2(dir*6,-12)
-	d.ray(palm,flame,INK,4)
-	d.glow(flame,34+5*sin(12*w),FIRE,1.63)
-	d.poly([flame-Vector2(6,0),flame+Vector2(-5*dir,-18-3.*sin(w*22)),flame+Vector2(6,1)],FIRE)
-	d.draw_circle(flame,5,WARM)
+	var flame=palm+Vector2(dir*5,-15)
+	d.draw_texture_rect_region(RIG,Rect2(palm-Vector2(11,26),Vector2(23,36)),Rect2(1167,0,312,502))
+	d.glow(flame,30+5*sin(12*w),FIRE,1.38)
 	if lit>0:d.glow(head+Vector2(-10,0),45,FIRE,lit*.79)

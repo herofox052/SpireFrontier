@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf33-4-field"
+const PROTOCOL="sf34-0-finale"
 const INVITE_MS=300000
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
@@ -27,6 +27,10 @@ var ready=false
 var account=""
 var online=false
 var failure=""
+# Lobby-only playback. A scene can never launch a fight or modify a save.
+var intro=-1
+var triggered=false
+var last_door=false
 var ready_seq=0
 var preparing=false
 var prepare_time=0
@@ -44,6 +48,9 @@ func _init(model):
 	game=model
 
 func clear_link():
+	intro=-1
+	triggered=false
+	last_door=false
 	frame={}
 	frame_text=""
 	revision=0
@@ -221,6 +228,34 @@ func send_obj(packet,dest=0):
 		return
 	c.sent=now()
 
+func start_intro(i):
+	if i<0 or i>=8 or not can_start() or game.s.stage!="camp":return false
+	var issue=game.Finale.gate_issue(game,i)
+	if issue:
+		inform(issue)
+		return false
+	for member in peers.values():
+		issue=game.Finale.gate_issue(member.player,i)
+		if issue:
+			inform("%dP  ·  "%(member.slot+1)+issue)
+			return false
+	intro=i
+	triggered=false
+	last_door=game.s.finale.gates.size()==7 and game.Finale.MAPS[i] not in game.s.finale.gates
+	publish()
+	return intro==i
+
+func cue_intro():
+	if not hosting or intro<0 or running:return
+	triggered=true
+	publish()
+
+func cancel_intro():
+	if not hosting or intro<0:return
+	intro=-1
+	triggered=false
+	publish()
+
 func publish():
 	if not hosting:return
 	# The host keeps the persistent pile when joining a guest already on site.
@@ -228,12 +263,15 @@ func publish():
 		game.s.erase("cache_copy")
 		for person in game.cache_neighbors(game.s.pos):person.s.cache_copy=true
 	peer_ready=live and peers.values().all(func(c):return c.live and c.ready and c.player!=null)
+	if running or not can_start():
+		intro=-1
+		triggered=false
 	update_roster(roster_for_host())
 	for i in peers.keys():
 		var c=peers.get(i)
 		if not c or not c.live:continue
 		if running and c.player:send_obj({"t":"state","s":c.player.s,"roster":roster},i)
-		else:send_obj({"t":"lobby","map":game.s.map,"roster":roster,"ready":c.ready,"ack":c.ack},i)
+		else:send_obj({"t":"lobby","map":game.s.map,"roster":roster,"ready":c.ready,"ack":c.ack,"intro":intro,"triggered":triggered,"last_door":last_door},i)
 	if running and members().values().all(func(m):return m.s.stage=="camp"):end_session()
 
 func end_session():
@@ -268,7 +306,7 @@ func prepare():
 	trace_step("request ready="+str(not ready)+" seq="+str(ready_seq))
 	inform("等待队长确认…")
 	send_obj({"t":"ready","seq":ready_seq,"on":not ready,"deck":game.s.deck,"potions":game.s.potions,"relics":game.s.relics,
-		"chronicle":game.Chronicle.pack(game.s),"vault":game.s.vault,"invite":game.s.invite,"clue":game.s.clue,"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"xp":game.s.xp,"fed":game.s.get("fed",0),"armor":game.s.armor})
+		"finale":game.s.finale,"chronicle":game.Chronicle.pack(game.s),"vault":game.s.vault,"invite":game.s.invite,"clue":game.s.clue,"quest":game.s.quest,"crew":game.s.crew,"level":game.s.lv,"xp":game.s.xp,"fed":game.s.get("fed",0),"armor":game.s.armor})
 
 func receive_loadout(d,c):
 	c.ready=false
@@ -309,6 +347,9 @@ func receive_loadout(d,c):
 	m.s.quest=d.get("quest","return" if "铁甲战士" in m.s.crew else "search")
 	if m.s.quest not in ["search","return","done"] or (m.s.quest=="search")==("铁甲战士" in m.s.crew):return false
 	if d.has("chronicle") and not m.Chronicle.load_party(m,d.chronicle):return false
+	if d.has("finale"):
+		if not m.Finale.valid(m,d.finale):return false
+		m.s.finale=d.finale.duplicate(true)
 	m.s.lv=clampi(int(d.level),1,1000)
 	m.s.armor=clampi(int(d.armor),0,8)
 	m.s.fed=clampi(int(str(d.get("fed",0))),0,10000)
@@ -377,23 +418,30 @@ func receive_state(d):
 	dirty=true
 
 # The expedition host assigns a reservation to exactly one combat owner.
+func reserve(a,owner,id,slot):
+	if a==game:clear_link()
+	a.leave_cache()
+	a.s.assist={"key":owner.s.battle_key,"to":owner.s.pos,"leader":id,"slot":slot}
+	var seats=owner.s.get("reinforcement",{})
+	seats[str(slot)]=a.engine_request(owner.s)
+	if owner.s.enemy.id==game.Finale.LAST:a.s.assist.order=owner.s.finale.gates.duplicate()
+	owner.s.reinforcement=seats
+	a.s.serial+=1
+	return true
+
 func route(slot,op,arg,who=0):
 	var group=members()
 	var a=group[slot]
 	if a.s.has("assist"):return a.refuse("正在增援队友")
-	if running and a.native_engine and op=="move" and a.s.stage=="map":
+	if running and a.native_engine and op in ["move","hidden"] and a.s.stage=="map":
+		var to=0 if op=="hidden" else int(arg)
 		for id in group:
 			var owner=group[id]
-			if id==slot or not owner.in_engine() or owner.s.pos!=int(arg):continue
-			if not a.neighbors().has(int(arg)):return a.refuse("只能走到相连的地点")
-			if a==game:clear_link()
-			a.leave_cache()
-			a.s.assist={"key":owner.s.battle_key,"to":owner.s.pos,"leader":id,"slot":slot}
-			var seats=owner.s.get("reinforcement",{})
-			seats[str(slot)]=a.engine_request(owner.s)
-			owner.s.reinforcement=seats
-			a.s.serial+=1
-			return true
+			if id==slot or not owner.in_engine() or owner.s.pos!=to or owner.s.map!=a.s.map:continue
+			if op=="hidden":
+				if a.s.pos!=0 or owner.s.enemy.id!=game.Finale.wild_id(game.Finale.MAPS.find(a.s.map)):return false
+			elif not a.neighbors().has(to):return a.refuse("只能走到相连的地点")
+			return reserve(a,owner,id,slot)
 	if op=="abandon" and a.s.has("reinforcement"):release(a)
 	return a.act(op,arg,who)
 
@@ -403,9 +451,11 @@ func release(leader):
 	for other in members().values():
 		if other.s.has("assist") and other.s.assist.key==leader.s.get("battle_key"):
 			other.s.erase("assist")
-			if other.cache_neighbors(other.s.pos):other.enter_cache()
+			if other.s.has("door"):game.Finale.close_gate(other,false,true)
+			else:
+				if other.cache_neighbors(other.s.pos):other.enter_cache()
+				other.s.news="增援结束，留在原地"
 			other.s.serial+=1
-			other.s.news="增援结束，留在原地"
 			if other==game:clear_link()
 
 func settle_team(leader,receipt):
@@ -419,13 +469,19 @@ func settle_team(leader,receipt):
 		var other=group.get(int(k))
 		if not other:continue # A disconnect can cross the final receipt.
 		if other==leader or not other.s.has("assist") or other.s.assist.key!=leader.s.battle_key:return false
-		if other.s.assist.to!=leader.s.pos or not other.neighbors().has(leader.s.pos):return false
+		if other.s.assist.to!=leader.s.pos or other.s.map!=leader.s.map:return false
+		var same_exit=other.s.pos==0 and leader.s.pos==0 and game.Finale.boss_name(leader.s.enemy.id)!=""
+		if not same_exit and not other.neighbors().has(leader.s.pos):return false
+		if other.s.get("door")!=leader.s.get("door"):return false
 		if not other.valid_result(results[k],leader.s.battle_key):return false
 		accepted.append(k)
 	# Validate all receipts before charging anyone durability or moving them.
 	for k in accepted:
 		var other=group[int(k)]
-		if not other.move(leader.s.pos,0,leader.s):return false
+		if other.s.pos==leader.s.pos:
+			other.fight(leader.s.enemy.id,"boss")
+			other.s.battle_key=leader.s.battle_key
+		elif not other.move(leader.s.pos,0,leader.s):return false
 		other.s.erase("assist")
 		if other==game:clear_link()
 		if not other.settle(results[k]):return false
@@ -485,17 +541,18 @@ func action(op,arg="",actor=0):
 		pending=now()+2200
 		send_obj({"t":"act","op":op,"a":str(arg),"seq":game.s.serial})
 		return true
-	if op=="launch" and failure!="":
+	if op in ["gate","launch"] and failure!="":
 		inform(failure)
 		return false
-	if op=="launch" and guest:
+	if op in ["gate","launch"] and guest:
 		prepare()
 		return false
 	if guest and (ready or preparing):
 		inform("先取消准备再更换配装")
 		return false
-	if op=="launch" and hosting:
-		var blocked=game.launch_issue()
+	if op in ["gate","launch"] and hosting:
+		if op=="gate" and str(arg) not in ["0","1","2","3","4","5","6","7","8"]:return false
+		var blocked=game.Finale.gate_issue(game,int(arg)) if op=="gate" else game.launch_issue()
 		if blocked!="":
 			inform(blocked)
 			return false
@@ -504,19 +561,23 @@ func action(op,arg="",actor=0):
 			return false
 		for c in peers.values():
 			c.player.s.map=game.s.map
-			if c.player.launch_issue()!="":
-				inform("队友的配装不符合地图要求")
+			blocked=game.Finale.gate_issue(c.player,int(arg)) if op=="gate" else c.player.launch_issue()
+			if blocked!="":
+				inform("%dP  ·  "%(c.slot+1)+blocked)
 				return false
 		bind_members()
 		# All members are validated before anyone leaves camp.
 		for c in peers.values():
-			if not c.player.act("launch"):
+			var launched=c.player.launch(int(arg),true) if op=="gate" else c.player.act("launch")
+			if not launched:
 				disconnect_peer("队伍出发失败，请重新组队")
 				return false
 			c.arrived=false
 		running=true
 		trace_step("leader launch players="+str(peers.size()+1))
 	if route(0,op,arg,actor):
+		if op=="gate" and running:
+			for slot in peers:reserve(peers[slot].player,game,0,slot)
 		if op=="launch" and running and game.s.has("layout"):
 			for c in peers.values():
 				c.player.s.layout=game.s.layout.duplicate(true)
@@ -643,7 +704,7 @@ func decode(d,src=0):
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
 				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
 				steam("mismatch")
-				disconnect_peer("版本或数据不同，请双方安装完整的 v0.33.4 并重启游戏")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.34.0 并重启游戏")
 				return
 			me=int(d.slot)
 			trace_step("hello matched seat="+str(me))
@@ -675,6 +736,8 @@ func decode(d,src=0):
 		if d.t in ["state","lobby"] and d.get("roster") is Array:
 			update_roster(game.integers(d.roster))
 			if d.t=="state" and d.get("s") is Dictionary and d.s.get("schema")==2:
+				intro=-1
+				triggered=false
 				receive_state(d)
 			elif d.t=="lobby":
 				if running:end_session()
@@ -687,6 +750,10 @@ func decode(d,src=0):
 					ready=d.get("ready",false)
 					if preparing:trace_step("confirmed ready="+str(ready)+" seq="+str(ack))
 					preparing=false
+				var number=d.get("intro",-1)
+				intro=int(number) if ready and (number is float or number is int) and number>=0 and number<8 and number==int(number) else -1
+				triggered=intro>=0 and d.get("triggered",false)==true
+				last_door=intro>=0 and d.get("last_door",false)==true
 			if live:inform("")
 		elif d.t=="error":
 			pending=0
@@ -726,7 +793,7 @@ func decode(d,src=0):
 			return
 		publish()
 		return
-	if d.t!="act" or not d.get("op") in ["search_cache","inspect_site","secure","unseal","play","choose","field_add","field_store","field_wear","field_stow","fire_repair","swap","reward","reroll","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
+	if d.t!="act" or not d.get("op") in ["hidden","search_cache","inspect_site","secure","unseal","play","choose","field_add","field_store","field_wear","field_stow","fire_repair","swap","reward","reroll","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
 	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>8:return
 	if d.op=="fire_repair":
 		if d.a.count("/")!=1 or d.a.get_slice("/",0) not in ["deck","bag"] or not d.a.get_slice("/",1).is_valid_int():return

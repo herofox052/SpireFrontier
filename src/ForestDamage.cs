@@ -70,6 +70,7 @@ public static class ForestDamage
 
     internal static string IntentElement(Creature c)
     {
+        if(c.Monster is FinaleBoss final)return final.CurrentElement;
         if(c.Monster is SfLamp lamp)return lamp.Element;
         if(EngineSession.Current is {Region:"factory" or "ruins"}) {
             if(c.Monster is FoundryMonster f && f.Announced is {} a)return f.Effective(a).Element;
@@ -201,7 +202,7 @@ public static class ForestDamage
             combatState is CombatState {Encounter:SfSpinyPackFight})
             __result=Math.Round(__result*2m/3,MidpointRounding.AwayFromZero);
         if (amount>0 && __result>0 && power is StrengthPower && target?.IsEnemy==true &&
-            giver.IsEnemy && giver.Monster is { IsPerformingMove:true } and not ForestMonster &&
+            giver.IsEnemy && giver.Monster is { IsPerformingMove:true } and not (ForestMonster or FinaleBoss) &&
             EngineSession.Current is {IsHarbor:false,Region:not ("hive" or "dune" or "factory" or "ruins")} session && ReferenceEquals(combatState.RunState,session.State))
             __result+=1;
     }

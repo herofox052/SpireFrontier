@@ -185,17 +185,8 @@ func _draw():
 		draw_set_transform(Vector2.ZERO)
 		if eye>0.:
 			var p=Vector2(994-70*eye,723-399*eye+641*plunge)
-			for j in 36:
-				var f=j/35.
-				var point=p+Vector2(52*sin(f*3+wind*.49)*f,14*j)
-				draw_circle(point,10+f*16,Color("0a1224"))
-				draw_circle(point+Vector2(-6,0),5+f*10,Color("144250"))
-				if j%3==1:draw_circle(point+Vector2(-8,0),2,SKY)
-			draw_texture_rect_region(MAW,Rect2(p-Vector2(58,60),Vector2(116,119)),Rect2(40,125,135,136))
-			for k in 4:
-				var q=p+Vector2(25-k*5,-54-k*4)
-				ray(q,q+Vector2(19,-1),Color("7d4723"),7-k)
-				ray(q,q+Vector2(16,-2),GOLD,1)
+			p.x+=sin(wind*1.57)*6.
+			draw_texture_rect_region(Tower.RIG,Rect2(p-Vector2(285,140),Vector2(339,536)),Rect2(614,0,362,496))
 			tower.lens(self,p,eye*open,wind,26.)
 	if zoom<1:
 		waves(669,14,.65*(1-zoom),Color("082336"),shake*64.)

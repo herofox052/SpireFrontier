@@ -170,6 +170,7 @@ internal sealed partial class EngineSession
             await run.EnterMapCoordDebug(State.Map.StartingMapPoint.coord, encounter.RoomType,
                 model: encounter.ToMutable(), showTransition: false);
             _entered=true;
+            BindFinale(request);
             if (IsLamp) CombatManager.Instance.DebugOnlyGetState()?.Enemies.Select(c=>c.Monster).OfType<SfLamp>().Single().Bind(this);
             RecordSightings(CombatManager.Instance);
 #if FRONTIER_TEST
@@ -245,6 +246,7 @@ internal sealed partial class EngineSession
 
     private void Detach()
     {
+        DetachFinale();
         RemoveSupportHooks();
         if (!_subscribed) return;
         CombatManager.Instance.CombatWon -= OnWon;

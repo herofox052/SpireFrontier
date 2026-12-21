@@ -256,8 +256,9 @@ func controls():
 	summary=v.tx("",54,734,852,37,19,v.GOLD)
 	hint=v.tx("",55,770,941,28,15,v.IVORY)
 	if not preview:
+		v.finale.field()
 		if g.at_cache():node_action()
-		elif m.nodes[g.s.pos][3]=="exit" and g.s.visited.size()>1:node_action(true)
+		elif m.nodes[g.s.pos][3]=="exit" and (g.s.visited.size()>1 or g.s.get("hidden_won",false)):node_action(true)
 		if g.fires_left():
 			v.button("调整牌组   ·   营火修理 ×%d"%g.fires_left(),965,746,254,41,v.go.bind("field_deck"),1,17)
 		else:v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17)

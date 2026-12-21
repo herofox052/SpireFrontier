@@ -142,9 +142,29 @@ internal sealed partial class EngineSession
                         if(a[0].GetString() is {} screen && Paths.Contains(screen))
                             VfxCmd.PlayFullScreenInCombat(screen,_actors[a[1].GetInt32()]);
                         break;
+                    // The boss can be temporarily absent from the living-enemy
+                    // list during a resurrection. Its room HUD stays attached.
+                    case "finaleAnnouncement":
+                        if(IsReplica && GodotObject.IsInstanceValid(_finaleHud) &&
+                           a.GetArrayLength()==1 && a[0].GetString() is { Length: >0 and <=512 } message)
+                            _finaleHud!.Call("announce",message);
+                        break;
+                    case "finaleBite":
+                        if(IsReplica && _encounterName==nameof(SfGate1Fight) && GodotObject.IsInstanceValid(_finaleHud))
+                            _finaleHud!.Call("bite");
+                        break;
                     case "anim":
                         if(a[1].GetString() is not {Length:>0 and <=80} trigger)break;
                         var actor=Actor();
+                        if(actor.Entity.Monster is FinaleBoss finale && a.GetArrayLength()>=5)
+                        {
+                            // A delayed bite must not turn into a bell attack after the transition.
+                            if(a[4].GetInt32()!=finale.DisplayForm)break;
+                            finale.ReplayWindup=Math.Clamp(a[3].GetSingle(),0f,.32f);
+                            try { actor.SetAnimationTrigger(trigger); }
+                            finally { finale.ReplayWindup=null; }
+                            break;
+                        }
                         if(actor.Entity.Monster is ForestMonster wild)wild.ReplayElement=a[2].GetString() switch {"wind"=>"wind","poison"=>"poison","water"=>"water","dark"=>"dark","earth" or "fire" or "fire+earth" or "earth+dark" or "poison+water" or "poison+wind" or "poison+earth" or "water+wind" or "water+earth" or "light+dust" or "light" or "dust" or "doom" or "dark+doom" or "wind+doom" or "wind+doom+dark"=>a[2].GetString()!,_=>""};
                         if(trigger!="Hatch" || actor.Entity.Monster is not MegaCrit.Sts2.Core.Models.Monsters.ToughEgg {IsHatched:true})
                             actor.SetAnimationTrigger(trigger);
@@ -241,7 +261,11 @@ internal static class SceneCues
     private static void Trigger(NCreature __instance,string trigger)
     {
         if(EngineSession.Recording is {} s && __instance.Entity.CombatId is uint id)
-            s.CueEvent("anim",0,id,trigger,(__instance.Entity.Monster as ForestMonster)?.Strike??"");
+        {
+            if(__instance.Entity.Monster is FinaleBoss boss)
+                s.CueEvent("anim",0,id,trigger,"",FinaleBoss.AttackWindup,boss.DisplayForm);
+            else s.CueEvent("anim",0,id,trigger,(__instance.Entity.Monster as ForestMonster)?.Strike??"");
+        }
     }
     [HarmonyPostfix,HarmonyPatch(typeof(NKinPriestBeamVfx),nameof(NKinPriestBeamVfx.Fire))]
     private static void Beam(NKinPriestBeamVfx __instance)=>EngineSession.Recording?.RecordSpecial(__instance,"beam",null);

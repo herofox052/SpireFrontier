@@ -187,6 +187,6 @@ internal static class LampScene
     private static void Animate(NCreature __instance,string trigger)
     {
         if (__instance.Entity.Monster is SfLamp && trigger is "Hit" or "Attack" or "Heart")
-            __instance.Visuals.Body.Call("perform",trigger);
+            __instance.Visuals.Body.Call("perform",trigger,FinaleBoss.AttackWindup);
     }
 }

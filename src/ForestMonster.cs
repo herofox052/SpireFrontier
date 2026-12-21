@@ -222,7 +222,7 @@ internal static class ForestPresentation
     [HarmonyPostfix, HarmonyPatch(typeof(NIntent),nameof(NIntent.UpdateIntent))]
     private static void Tint(NIntent __instance, AbstractIntent intent, Creature owner)
     {
-        if (owner.Monster is not ForestMonster && EngineSession.Current is not ({IsHarbor:true} or {Region:"dune" or "factory" or "ruins"})) return;
+        if (owner.Monster is not (ForestMonster or FinaleBoss) && EngineSession.Current is not ({IsHarbor:true} or {Region:"dune" or "factory" or "ruins"})) return;
         if(EngineSession.Current?.Mirage==true && owner.GetCreatureNode()?.Visuals is {} figure)
             figure.Modulate=new Color(.54f,1.12f,1.27f,.79f);
         if (owner.Monster is ForestMonster burrow && (burrow is BurrowMonster || burrow.Key=="court_clerk") && owner.GetCreatureNode()?.Visuals.Body is {} actor &&

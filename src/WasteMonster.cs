@@ -236,6 +236,7 @@ internal static class WasteHooks
     [HarmonyPostfix,HarmonyPatch(typeof(NCombatRoom),nameof(NCombatRoom.SetUpBackground))]
     private static void Background(NCombatRoom __instance)
     {
+        if (EngineSession.Current is {IsFinale:true})return;
         if (EngineSession.Current is not ({IsWastes:true} or {IsAstral:true} or {Region:"hive" or "dune" or "factory" or "ruins"}))return;
         string field=EngineSession.Current.IsWastes?"waste":EngineSession.Current.Region;
         var art=new TextureRect {Name=field+"Sky",Texture=ResourceLoader.Load<Texture2D>(ForestMonster.ArtRoot+$"art/{field}_field.png"),

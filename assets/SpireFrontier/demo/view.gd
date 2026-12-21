@@ -41,6 +41,8 @@ var camp_ui
 var camp_names=false
 var label_switch
 const Native=preload("res://SpireFrontier/demo/native.gd")
+var finale=preload("res://SpireFrontier/demo/finale_view.gd").new(self)
+var finale_dev=preload("res://SpireFrontier/demo/finale_dev.gd").new(self)
 var leave_lamp:Callable
 var lantern=preload("res://SpireFrontier/demo/lantern_trial.gd").new(self)
 var tide=preload("res://SpireFrontier/demo/prologue.gd").new(self)
@@ -126,13 +128,13 @@ func _ready():
 	launcher.tooltip_text="SpireFrontier   /   搜索、战斗、撤离"
 	var from_disk=""
 	if embedded:
-		if not lantern.active() and read_save.is_valid():from_disk=read_save.call()
+		if not lantern.active() and not finale_dev.active() and read_save.is_valid():from_disk=read_save.call()
 	else:
 		var args=OS.get_cmdline_user_args()
 		var master=ProjectSettings.globalize_path("res://").path_join("../data/cards.csv").simplify_path()
 		if args.size() and args[0].ends_with(".csv"):master=args[0]
 		if sheet.is_empty():sheet=FileAccess.get_file_as_string(master)
-		if not lantern.active() and not demo_test and FileAccess.file_exists("user://expedition-v2.json"):from_disk=FileAccess.get_file_as_string("user://expedition-v2.json")
+		if not lantern.active() and not finale_dev.active() and not demo_test and FileAccess.file_exists("user://expedition-v2.json"):from_disk=FileAccess.get_file_as_string("user://expedition-v2.json")
 	g.native_engine=embedded and launch_engine.is_valid()
 	fatal=g.setup(sheet)
 	if fatal=="" and from_disk=="" and not demo_test:g.fresh(true)
@@ -150,6 +152,12 @@ func _ready():
 			camera_ready=true
 	net=Link.new(g)
 	net.transport=steam_api
+	if finale_dev.active():
+		net.transport=Callable()
+		reframe()
+		launcher.text="终章试炼   F8"
+		finale_dev.pending=fatal==""
+		return
 	refresh_account()
 	reframe()
 	if not embedded:open_game()
@@ -163,7 +171,7 @@ func reframe():
 	field.scale=Vector2.ONE*factor
 	field.position=(last_size-V*factor)*.5
 func checkpoint():
-	if lantern.active() or fatal!="" or demo_test:return
+	if finale_dev.active() or lantern.active() or fatal!="" or demo_test:return
 	# Camera state is local even when the host replaces the guest snapshot.
 	var save=s.duplicate()
 	save.erase("assist")
@@ -189,6 +197,9 @@ func checkpoint():
 	save_error="" if ok else "存档写入失败，请勿关闭"
 func open_game():
 	if opened:return
+	if finale_dev.active() and fatal=="":
+		finale_dev.begin()
+		return
 	if lantern.pending or (embedded and lantern.active()):
 		lantern.begin()
 		return
@@ -206,6 +217,10 @@ func show_upgrades(keys,source,temporary=false):
 	reveal.present(self,keys,source,temporary)
 
 func close_game():
+	net.cancel_intro()
+	finale.sharing=false
+	finale.following=false
+	finale.mode=""
 	if is_instance_valid(reveal):reveal.dismiss()
 	if (net.hosting or net.guest) and tab!="leave":
 		go("leave")
@@ -235,7 +250,7 @@ func close_chart():
 	battle_chart=null
 
 func battle_map():
-	if not inside_engine or tide.mode!="" or mirror_picks!="":return
+	if s.has("door") or not inside_engine or tide.mode!="" or mirror_picks!="":return
 	if is_instance_valid(battle_chart):
 		close_chart()
 		return
@@ -254,6 +269,13 @@ func battle_map():
 	book=prev
 
 func _input(event):
+	if opened and not inside_engine and finale.keys(event):
+		get_viewport().set_input_as_handled()
+		return
+	if opened and finale_dev.menu and event is InputEventKey:
+		if event.pressed and event.keycode==KEY_ESCAPE:close_game()
+		get_viewport().set_input_as_handled()
+		return
 	if lantern.mode!="" and lantern.developer and lantern.keys(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -327,6 +349,10 @@ func _process(_delta):
 	if lantern.mode!="":
 		lantern.tick()
 		return
+	if finale_dev.active():
+		if finale_dev.pending and can_open.is_valid() and can_open.call():finale_dev.begin()
+		if inside_engine:gear_ui.refresh()
+		return
 	if lantern.pending and can_open.is_valid() and can_open.call():
 		lantern.begin()
 		return
@@ -374,7 +400,8 @@ func _process(_delta):
 		checkpoint()
 	if net.changed:
 		net.changed=false
-		render()
+		finale.follow()
+		if not (finale.mode=="climb" and s.stage=="camp" or finale.mode=="ending" and s.stage=="report"):render()
 
 func box(fill,border="45616a",radius=7):
 	var st=StyleBoxFlat.new()
@@ -620,7 +647,7 @@ func act(op,arg=""):
 		if not upgrading:sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
-	if op in ["abandon","camp","launch","exit","skip","recruit","pass","event"] and ok:tab=""
+	if op in ["abandon","camp","gate","hidden","launch","exit","skip","recruit","pass","event"] and ok:tab=""
 	render()
 	if ok and upgrading:
 		var changed=[]
@@ -707,6 +734,10 @@ func render():
 	# higher draw index. Keep it above any map rebuilt by network updates.
 	if is_instance_valid(reveal) and reveal.visible:reveal.move_to_front()
 	book.size=V
+	if finale_dev.menu:
+		finale_dev.draw()
+		refreshing=false
+		return
 	if lantern.mode!="":
 		lantern.draw()
 		refreshing=false
@@ -742,6 +773,9 @@ func render():
 		current=s.stage
 		page=0
 		confirming=false
+	if tide.mode=="" and finale.draw():
+		refreshing=false
+		return
 	if s.has("assist") and tab!="leave":
 		if sync_mirror.is_valid() and not net.frame.is_empty() and replica_failed!=s.assist.key:
 			begin_replica.call_deferred()
@@ -910,7 +944,7 @@ func reset_allowed():
 	return opened and not inside_engine and not net.live and not net.guest and not net.hosting and not net.running and tutorial.step<0 and tab=="" and district==4 and s.stage=="camp" and fatal==""
 
 func reset_profile():
-	if not reset_allowed():return
+	if finale_dev.active() or not reset_allowed():return
 	var previous=g.s
 	var old_text=JSON.stringify(previous)
 	var backed=false
@@ -972,7 +1006,7 @@ func reset_control():
 	b.mouse_exited.connect(cancel)
 	b.button_up.connect(cancel)
 	b.button_down.connect(func():
-		if not reset_allowed():return
+		if finale_dev.active() or not reset_allowed():return
 		b.text="松开取消"
 		meter.size.x=0
 		meter.show()
@@ -982,6 +1016,7 @@ func reset_control():
 			if is_instance_valid(b) and b.is_visible_in_tree():reset_profile()))
 
 func camp():
+	finale.camp()
 	if district!=4 and not g.Jobs.present(s,resident):
 		button("‹ 返回营地总览",37,78,185,45,change_zone.bind(4),0,17).name="BackToCamp"
 	elif district==4 and tutorial.step<0:reset_control()
@@ -1055,6 +1090,7 @@ func refresh_account():
 	if opened and s.get("stage")=="camp":net.changed=true
 
 func steam_invite_error(msg):
+	if finale_dev.active():return
 	net.trace_step("invitation unavailable")
 	if not net.hosting and not net.guest:
 		invitation=""
@@ -1064,6 +1100,7 @@ func steam_invite_error(msg):
 		launcher.text="邀请失效   F8"
 
 func steam_invited(friend_name):
+	if finale_dev.active():return
 	invitation=friend_name if friend_name!="" else "Steam 好友"
 	launcher.text="远征邀请   F8"
 	# Never replace an existing room, interrupt a run or skip the prologue.
@@ -1942,7 +1979,7 @@ func begin_replica():
 	squad_note.add_theme_constant_override("outline_size",5)
 	squad_note.add_theme_color_override("font_color",Color(GOLD))
 	squad_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	squad_note.position=Vector2(466,77)
+	squad_note.position=Vector2(908,66) if g.Finale.boss_name(enemy)!="" else Vector2(466,77)
 	squad_note.size=Vector2(508,38)
 	squad_note.text="正在同步战斗"
 	field.add_child(squad_note)
@@ -2029,7 +2066,7 @@ func begin_native():
 	squad_note.add_theme_color_override("font_outline_color",Color("172229"))
 	squad_note.add_theme_color_override("font_color",Color(GOLD))
 	squad_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	squad_note.position=Vector2(489,82)
+	squad_note.position=Vector2(923,70) if g.Finale.boss_name(s.enemy.id)!="" else Vector2(489,82)
 	squad_note.size=Vector2(462,38)
 	field.add_child(squad_note)
 	var req=g.engine_request()
@@ -2050,6 +2087,9 @@ func engine_return(payload):
 	assisting.clear()
 	if is_instance_valid(squad_note):squad_note.queue_free()
 	var response=g.integers(JSON.parse_string(payload))
+	if finale_dev.active():
+		finale_dev.result(response)
+		return
 	if lantern.mode=="duel":
 		lantern.result(response)
 		return

@@ -9,11 +9,14 @@ func _init(view):
 
 const Flame=preload("res://SpireFrontier/demo/relic_flame.gd")
 
+func sheet_for(id):
+	return v.texture("res://SpireFrontier/demo/art/"+(v.g.world.active[id].atlas+"_relics.png" if v.g.world.active[id].has("atlas") else "astral_relics.png" if v.g.world.active[id].get("astral",false) else "waste_relics.png" if v.g.world.active[id].get("waste",false) else "harbor_relics.png" if v.g.world.active[id].get("harbor",false) else "relics/relics.png"))
+
 func icon(k,x,y,sz):
 	var id=k.get_slice(":",0)
 	var tile=int(v.g.world.active[id].cell)
 	var tier=v.g.grade(k)
-	var sheet=v.texture("res://SpireFrontier/demo/art/"+(v.g.world.active[id].atlas+"_relics.png" if v.g.world.active[id].has("atlas") else "astral_relics.png" if v.g.world.active[id].get("astral",false) else "waste_relics.png" if v.g.world.active[id].get("waste",false) else "harbor_relics.png" if v.g.world.active[id].get("harbor",false) else "relics/relics.png"))
+	var sheet=sheet_for(id)
 	var key="relic/%s/%d/%d"%[id,tier,sz]
 	if not v.tex_cache.has(key):
 		var ink=ShaderMaterial.new()

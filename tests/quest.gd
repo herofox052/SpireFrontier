@@ -50,6 +50,7 @@ func _initialize():
 	var before=g.s.duplicate(true)
 	check(not g.act("turn_in",signed) and g.s==before,"insufficient inventory")
 	g.s.metal=45
+	g.s[g.world.materials.ore.stock]=45
 	g.s.herb=45
 	g.s.energy=45
 	g.s.dust=45
@@ -63,6 +64,7 @@ func _initialize():
 		g.s=start.duplicate(true)
 		if name in g.world.npc and name not in g.s.crew:g.s.crew.append(name)
 		g.s.metal=45
+		g.s[g.world.materials.ore.stock]=45
 		g.s.herb=45
 		g.s.dust=45
 		check(g.act("errand",name) and g.act("deliver",name),"contract "+name)

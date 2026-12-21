@@ -384,6 +384,12 @@ internal sealed partial class EngineSession
             RunManager.Instance.ActionQueueSynchronizer.CombatState.ToString()=="PlayPhase" &&
             !manager.IsPlayerReadyToEndTurn(p);
     }
+    // Shared mechanisms stay operable by the battle owner after a knockout
+    // while a living reinforcement still has an open player turn.
+    internal bool CanChooseFinale() => IsFinale && !IsReplica && Player!=null &&
+        (GearState()==1 || (Player.Creature.IsDead && NModalContainer.Instance?.OpenModal==null &&
+            State?.Players.Any(p=>!IsCompanion(p) && CanActivate(p))==true));
+
     internal int GearState()
     {
         if(Player==null || !_entered || _leaving || IsPrologue)return -1;

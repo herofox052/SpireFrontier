@@ -128,8 +128,33 @@ func scenario():
 	await press(guest,"取消准备")
 	await settle()
 	verify(not guest.net.ready and not host.net.can_start(),"cancel ready")
+	for member in views:
+		member.g.native_engine=true
+		member.s.finale.keys=member.g.Finale.MAPS.duplicate()
+		member.s.finale.heard=true
 	await press(guest,"准备就绪")
 	await settle()
+	host.finale.enter(3)
+	await settle()
+	verify(guest.finale.following and guest.finale.mode=="climb" and guest.finale.at==3,"synced rescue call")
+	if guest.finale.following:
+		var left=host.finale.stage
+		var right=guest.finale.stage
+		left.t=3.8
+		await settle()
+		await press(host,"回应救援信号")
+		await settle()
+		verify(guest.net.triggered,"early gesture received")
+		right.t=3.8
+		await settle()
+		verify(right.r>=0 and not right.waiting and guest.s.stage=="camp","late client catches up")
+		host.finale.back()
+		await settle()
+		verify(not guest.finale.active() and not guest.finale.following and guest.net.ready,"cancel returns both to lobby")
+	host.finale.mode=""
+	for member in views:member.g.native_engine=false
+	host.net.remote.native_engine=false
+	host.render()
 	host.net.peers[1].last=host.net.now()-13000
 	host.net.tick()
 	verify(not host.net.can_start(),"heartbeat stale")
@@ -189,7 +214,7 @@ func scenario():
 	guest.g.fingerprint="wrong"
 	guest.steam_invited(accounts[0])
 	await settle()
-	verify("v0.33.4" in guest.net.failure and not guest.net.live,"incompatible peer")
+	verify("v0.34.0" in guest.net.failure and not guest.net.live,"incompatible peer")
 	for u in views:u.net.stop()
 	print("LOBBY_UI_DONE failures=",failures)
 	fixture.release()

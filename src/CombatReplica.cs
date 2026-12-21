@@ -206,6 +206,9 @@ internal sealed partial class EngineSession
         ShowImpacts(f,room);
         foreach(var old in remaining)
         {
+            // A transitioning boss can be absent while the author is crossing
+            // out the win. Keep its HUD and native creature until the room ends.
+            if(old.Monster is FinaleBoss)continue;
             if(room.GetCreatureNode(old) is {} node)
             {
                 node.StartDeathAnim(true);
@@ -297,6 +300,7 @@ internal sealed partial class EngineSession
             _moveKeys[id]=keyName;
             monster.SetMoveImmediate(move,true);
         }
+        if(unit.Monster is FinaleBoss boss)boss.Replica(row);
         if(unit.Monster is FoundryMonster machine)machine.Display(row);
         if(unit.Monster is MegaCrit.Sts2.Core.Models.Monsters.ToughEgg {IsHatched:false} egg &&
             row.TryGetProperty("hatched",out var hatched) && hatched.GetBoolean())

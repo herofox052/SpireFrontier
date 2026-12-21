@@ -327,7 +327,7 @@ internal sealed partial class EngineSession
                     foes=combat.Enemies.Where(c=>c.IsAlive).Select(c=>new {id=c.CombatId, name=(c.Monster as ForestMonster)?.Key ?? c.Monster!.Id.Entry.ToLowerInvariant(),
                         hatched=c.Monster is MegaCrit.Sts2.Core.Models.Monsters.ToughEgg {IsHatched:true},
                         model=c.Monster!.Id.Entry,slot=c.SlotName,move=c.Monster.NextMove?.Id,effects=Effects(c),
-                        element=ForestDamage.IntentElement(c),forecast=(c.Monster as FoundryMonster)?.Forecast(),
+                        element=ForestDamage.IntentElement(c),finale=(c.Monster as FinaleBoss)?.Snapshot(),forecast=(c.Monster as FoundryMonster)?.Forecast(),
                         seq=(c.Monster as ForestMonster)?.MotionSerial ?? 0, motion=(c.Monster as ForestMonster)?.Motion ?? "",
                         motionElement=(c.Monster as ForestMonster)?.MotionElement ?? "",
                         title=c.Name,intent=Intent(c,combat),powers=Powers(c),hp=c.CurrentHp,max=c.MaxHp,block=c.Block,valid=c.IsHittable}),
