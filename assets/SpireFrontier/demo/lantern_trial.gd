@@ -247,8 +247,17 @@ func menu():
 		v.button("%02d   %s"%[i+6,FIGHTS[i]],1048,230+i*61,270,49,encounter.bind(i),0 if i<3 else 3,18)
 	v.tx("战斗选段使用初始牌组。跳过的船只按投灯处理。",757,540,565,40,16,v.IVORY)
 	v.tx("F6 返回选段     F9 保存画面     空格点灯",757,578,565,34,16,v.IVORY)
-	v.button("打开截图目录",757,644,266,49,folder,3,17)
-	v.button("返回主菜单",1048,644,270,49,leave,3,17)
+	v.tx("截图目录",757,620,110,32,16,v.GOLD)
+	var path=LineEdit.new()
+	path.name="CapturePath"
+	path.text=ProjectSettings.globalize_path(CAPTURES)
+	path.editable=false
+	path.select_all_on_focus=true
+	path.tooltip_text=path.text
+	path.add_theme_font_override("font",v.font)
+	path.add_theme_font_size_override("font_size",15)
+	v.put(path,757,657,345,42)
+	v.button("返回主菜单",1120,654,198,48,leave,3,17)
 	v.button("从头体验    ›",81,658,259,60,segment.bind(0.),1,22)
 
 func segment(sec):
@@ -326,9 +335,6 @@ func keys(e):
 				_:return false
 	return true
 
-func folder():
-	DirAccess.make_dir_recursive_absolute(CAPTURES)
-	OS.shell_open(ProjectSettings.globalize_path(CAPTURES))
 func mark():
 	if last_screen>0 and Time.get_ticks_msec()-last_screen<400:return
 	last_screen=Time.get_ticks_msec()

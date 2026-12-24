@@ -30,6 +30,8 @@ func test():
 	var l=ui.lantern
 	l.begin()
 	check(l.mode=="index" and reads==0 and ui.fatal=="","isolated menu despite corrupt campaign")
+	var path=ui.book.get_node_or_null("CapturePath")
+	check(path is LineEdit and not path.editable and path.selecting_enabled and path.text==ProjectSettings.globalize_path(l.CAPTURES),"copyable capture path without external launch")
 	ui.checkpoint()
 	check(writes==0,"no save during developer session")
 	for i in 5:
