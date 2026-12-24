@@ -120,6 +120,66 @@ static func fringes(cells,biomes):
 			if zones.get(p+d,-1)!=biomes[i]:result[i]+=1
 	return result
 
+# Use road distance, not the apparent distance on the warped map. Compute
+# once at generation. The host sends the final sites with the shared layout.
+static func road_steps(size,edges):
+	var links=[]
+	var steps=[]
+	for i in size:
+		links.append([])
+		steps.append(-1)
+	for e in edges:
+		links[e[0]].append(e[1])
+		links[e[1]].append(e[0])
+	var queue=[0]
+	steps[0]=0
+	var head=0
+	while head<queue.size():
+		var i=queue[head]
+		head+=1
+		for j in links[i]:
+			if steps[j]<0:
+				steps[j]=steps[i]+1
+				queue.append(j)
+	return steps
+
+# Story data refers to named landmarks by their original place numbers.
+# Keep the starter campfire, caches and roads usable, but move the names
+# and their corresponding interactions together. Never replace a biome
+# encounter, another landmark, a raider site, an echo or an extraction.
+static func place_landmarks(config,nodes,cells,rings,biomes,camp,steps,suffix,rng):
+	var sites={}
+	var free=[]
+	for i in nodes.size():
+		if steps[i]>=6 and rings[i]>=5 and biomes[i]<0 and i not in camp and not config.places.has(str(i)):
+			free.append(i)
+	free=shuffled(free,rng)
+	for key in config.places:
+		var home=int(key)
+		var kind=nodes[home][3]
+		if steps[home]>=6 or kind not in ["normal","cache","plain","rest"]:continue
+		var goal=rng.randi_range(6,11)
+		var best=-1
+		var score=INF
+		for i in free:
+			if nodes[i][3] not in [kind,"plain"]:continue
+			var cost=absi(steps[i]-goal)
+			if nodes[i][3]!=kind:cost+=6
+			var p=Vector2i(cells[i][0],cells[i][1])
+			for other in sites.values():
+				if distance(p-Vector2i(cells[other][0],cells[other][1]))<3:cost+=8
+			if cost<score:
+				score=cost
+				best=i
+		if best<0:continue
+		free.erase(best)
+		sites[key]=best
+		var old=nodes[best][0] if nodes[best][3]==kind else config.woods[0]+suffix[kind]
+		nodes[best][0]=nodes[home][0]
+		nodes[best][3]=kind
+		nodes[home][0]=old
+	return sites
+
 static func generate(config,seed_value):
 	var rng=RandomNumberGenerator.new()
 	rng.seed=seed_value
@@ -295,16 +355,18 @@ static func generate(config,seed_value):
 			if rng.randi_range(1,100)<=config.surge.chance:
 				boost=rng.randi_range(config.surge.min,config.surge.max)
 		surges.append(boost)
-	# Choose a connected cluster just beyond sight. Do not overwrite a
+	var steps=road_steps(nodes.size(),edges)
+	# Keep the first rescue closer than the outer landmarks. Do not overwrite a
 	# landmark, a crossing, an echo or any of the biome guarantees.
 	var camp=[]
 	if config.get("raiders",false):
 		var free_sites=[]
 		for i in nodes.size():
-			if rings[i] in [3,4,5] and biomes[i]<0 and not config.places.has(str(i)) and nodes[i][3] not in ["exit","echo"]:
+			if rings[i]>=4 and steps[i]>=5 and biomes[i]<0 and not config.places.has(str(i)) and nodes[i][3] not in ["exit","echo"]:
 				free_sites.append(i)
 		free_sites=shuffled(free_sites,rng)
-		free_sites.sort_custom(func(a,b):return rings[a]<rings[b])
+		var rescue_goal=rng.randi_range(5,7)
+		free_sites.sort_custom(func(a,b):return absi(steps[a]-rescue_goal)<absi(steps[b]-rescue_goal))
 		for i in free_sites:
 			var group=[i]
 			for edge in edges:
@@ -318,7 +380,8 @@ static func generate(config,seed_value):
 			nodes[i][0]=["强盗营地","营地哨塔","营地栅门"][n]
 			nodes[i][3]="normal"
 			surges[i]=0
-	return {"camp":camp,"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"cells":cells,"fringe":fringe,"surges":surges}
+	var sites=place_landmarks(config,nodes,cells,rings,biomes,camp,steps,suffix,rng)
+	return {"quest_sites":sites,"camp":camp,"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"cells":cells,"fringe":fringe,"surges":surges}
 
 static func cell(map,i):
 	if map.has("cells"):return Vector2i(map.cells[i][0],map.cells[i][1])

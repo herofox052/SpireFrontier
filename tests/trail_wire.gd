@@ -30,6 +30,8 @@ func legacy():
 	for abandon in [true,false]:
 		m=seed_model()
 		check(m.act("launch"),"solo departure")
+		# A pre-relocation expedition keeps using its saved landmark positions.
+		m.s.layout.erase("quest_sites")
 		m.s.pos=5
 		check(not m.act("inspect_site",slot) and m.s.leads.is_empty(),"cannot inspect future point")
 		m.s.pos=3
@@ -43,8 +45,8 @@ func legacy():
 		m.s.visited.append(3)
 		check(m.act("abandon" if abandon else "exit") and m.act("camp"),"return")
 		check(LINE in m.s.taking and not C.ready(m,LINE) and C.story(m,LINE).step==1 and m.act("launch") and m.s.leads.is_empty(),"partial trail reset")
-		m.s.pos=3
-		check(m.act("inspect_site",slot),"restart")
+		m.s.pos=C.target(m,LINE)
+		check(m.s.pos!=3 and m.act("inspect_site",slot),"restart at relocated site")
 		m.fight(C.story(m,LINE).enemy,"elite")
 		check(m.settle({"key":m.s.battle_key,"win":false,"hp":0,"growth":0,"hunt":0,"used":[]}),"loss")
 		check(m.s.stage=="report" and LINE in m.s.taking and not m.s.leads and not m.s.proven,"loss reset")
@@ -73,22 +75,24 @@ func _initialize():
 	cycle()
 	# Shorten walks without altering the encounter, packet or reward logic.
 	var probe=host.game
+	var first=C.target(probe,LINE)
+	var last=probe.s.layout.quest_sites["5"]
 	probe.s.leads[LINE]=1
 	var combat=C.target(probe,LINE)
 	probe.s.leads.clear()
 	check(combat>0,"elite")
 	for m in host.members().values():
-		m.s.layout.nodes[3][3]="plain"
-		m.s.layout.nodes[5][3]="plain"
-		m.s.layout.edges.append_array([[0,3],[0,combat],[3,combat],[combat,5],[0,5]])
+		check(C.target(m,LINE)==first and m.s.layout.quest_sites["5"]==last,"shared investigation sites")
+		m.s.layout.nodes[first][3]="plain"
+		m.s.layout.edges.append_array([[0,first],[0,combat],[first,combat],[combat,last],[0,last]])
 	host.publish()
 	cycle()
 	for i in [0,1,2]:
-		send(i,"move",3)
+		send(i,"move",first)
 		send(i,"inspect_site",slot)
 		var m=clients[i].game
 		check(C.target(m,LINE)==combat and C.story(m,LINE).step==2,"step two on seat "+str(i))
-	check(C.target(clients[3].game,LINE)==3,"fourth does not see second step")
+	check(C.target(clients[3].game,LINE)==first,"fourth does not see second step")
 	for i in [1,0,2,3]:send(i,"move",combat)
 	var owner=clients[1]
 	check(owner.game.in_engine() and owner.game.s.reinforcement.size()==3,"non-host leads encounter")
@@ -100,10 +104,10 @@ func _initialize():
 	cycle()
 	for i in 4:
 		var m=clients[i].game
-		check(m.s.stage=="loot" and C.target(m,LINE)==(3 if i==3 else 5),"actual participants only")
+		check(m.s.stage=="loot" and C.target(m,LINE)==(first if i==3 else last),"actual participants only")
 		send(i,"pass")
 		if i in [0,1]:
-			send(i,"move",5)
+			send(i,"move",last)
 			send(i,"inspect_site",slot)
 			check(LINE in m.s.found and not C.ready(m,LINE),"requires extraction")
 	for i in [2,0,1,3]:

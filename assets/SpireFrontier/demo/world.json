@@ -571,8 +571,8 @@
       ],
       "mythic_per_10000": 10,
       "sight": 2,
-      "blueprint_percent": {"cache": 5, "elite": 8, "boss": 15},
-      "basic_cache": {"stone":[100,1,2], "herb":[60,1,2], "essence":[22,1,1], "ore":[40,1,2], "energy":[25,1,1]},
+      "blueprint_percent": {"cache": 10, "elite": 16, "boss": 30},
+      "basic_cache": {"stone":[100,2,3], "herb":[48,1,2], "water":[75,2,4], "essence":[22,1,1], "ore":[40,1,2], "energy":[25,1,1]},
       "cache_materials": {
         "墨灵沼泽": ["ink","slime","shale"],
         "蔓生林地": ["fungus","vine","sap","parasite"],
@@ -925,7 +925,9 @@
           "herb",
           "ore",
           "energy",
-          "essence"
+          "essence",
+          "stone",
+          "water"
         ]
       },
       "trophies": {
@@ -1637,8 +1639,8 @@
       "art": "grove/stone.tres",
       "chance": 100,
       "amount": [
-        2,
-        5
+        3,
+        7
       ]
     },
     "herb": {
@@ -1646,7 +1648,7 @@
       "stack": 10,
       "stock": "herb",
       "art": "grove/herb.tres",
-      "chance": 85,
+      "chance": 70,
       "amount": [
         2,
         4
@@ -1657,8 +1659,8 @@
       "stack": 15,
       "stock": "water",
       "art": "grove/water.tres",
-      "chance": 94,
-      "amount": [4, 8],
+      "chance": 88,
+      "amount": [3, 7],
       "source": "各地搜刮点和普通战斗"
     },
     "essence": {

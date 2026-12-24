@@ -13,7 +13,7 @@ func _initialize():
 	for t in 4:
 		g.fresh()
 		var key="Backflip:"+str(t)
-		var cap=[35,20,12,5][t]
+		var cap=[80,60,35,20][t]
 		var price=1+3*t
 		check(g.uses(key)==cap and g.repair_cost(key)==price,"wear "+key)
 		check(g.valid_card(key+"~"+str(cap)) and not g.valid_card(key+"~"+str(cap+1)),"valid "+key)
@@ -51,8 +51,18 @@ func _initialize():
 	g.s=old
 	check(g.act("move",0) and g.act("move",4) and g.my().hp==38 and not g.fires_left(),"no farming")
 	g.fresh()
-	g.s.stash=["FeralBite:3~6","Backflip:1~2+"]
-	check(g.restore(JSON.stringify(g.s)) and g.s.stash==["FeralBite:3~5","Backflip:1~2+"],"old wear")
+	g.s.stash=["FeralBite:3~21","Backflip:1~2+"]
+	check(g.restore(JSON.stringify(g.s)) and g.s.stash==["FeralBite:3~20","Backflip:1~2+"],"wear bounds")
+	g.fresh()
+	g.s.stash=["FeralBite:3~4","Backflip:1~2+","PommelStrike:2!hearth~10+","Backflip:0~0"]
+	g.s.deck[2]="PommelStrike:0~33+"
+	check(g.act("launch"),"old departure")
+	g.s.erase("wear_version")
+	g.s.bag.append("Backflip:1~18")
+	check(g.restore(JSON.stringify(g.s)) and g.s.stash==["FeralBite:3~19","Backflip:1~42+","PommelStrike:2!hearth~33+","Backflip:0~0"],"old wear preserves use count")
+	check(g.s.deck[2]=="PommelStrike:0~78@2+" and g.s.departure[2]=="PommelStrike:0~78+" and g.s.bag.back()=="Backflip:1~58","in-flight migration")
+	check(g.restore(JSON.stringify(g.s)) and g.uses(g.s.deck[2])==78 and g.uses(g.s.deck[0])==-1,"only migrate once")
+	g.fresh()
 	g.s.relics=["anchor:0","blood_vial:1","lantern:0"]
 	g.s.vault=["vajra:0"]
 	check(g.relic_limit()==10 and g.act("launch") and g.relic_limit()==-1,"slots")

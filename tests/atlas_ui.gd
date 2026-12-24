@@ -64,7 +64,7 @@ func test():
 	await snap("fire")
 	click(Vector2(285,414))
 	await process_frame
-	verify(g.fires_left()==1 and g.carried("stone")==6 and g.carried("water")==1 and g.uses(g.s.deck[1])==20,"repair from deck")
+	verify(g.fires_left()==1 and g.carried("stone")==6 and g.carried("water")==1 and g.uses(g.s.deck[1])==60,"repair from deck")
 	ui.go("stores")
 	await snap("materials")
 	ui.go("relics")

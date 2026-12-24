@@ -102,7 +102,7 @@ func _initialize():
 	var tiers=[0,0,0,0]
 	for roll in range(1,1001):tiers[g.cache_tier(roll)]+=1
 	check(tiers==[750,235,10,5],"cache tiers")
-	check(abs(totals[0]-4800)<220 and abs(totals[1]-1200)<160 and abs(totals[2]-600)<120,"regional rolls")
+	check(abs(totals[0]-4800)<220 and abs(totals[1]-1200)<160 and abs(totals[2]-1200)<160,"regional rolls")
 	check(totals[3]>neutral*18,"richer biome supplies")
 	g.s.floor=["mat/stone/9","mat/stone/3","mat/herb/1","mat/essence/5","mat/essence/1"]
 	check(g.act("take_all") and g.occupied()==7 and g.s.bag.slice(2)==["mat/stone/10","mat/stone/2","mat/herb/1","mat/essence/5","mat/essence/1"],"automatic stacks")

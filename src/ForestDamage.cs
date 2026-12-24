@@ -63,7 +63,9 @@ public static class ForestDamage
         try
         {
             VfxCmd.PlayOnCreatureCenter(target,element==ForestElement.Wind?"vfx/vfx_attack_slash":"vfx/vfx_attack_blunt");
-            await CreatureCmd.Damage(ctx,target,n,ValueProp.Move,source,null,null);
+            // Fixed relic damage must not inherit Strength, Weak or Vulnerable.
+            // Elemental hit effects are tracked separately by Classify.
+            await CreatureCmd.Damage(ctx,target,n,ValueProp.Unpowered,source,null,null);
         }
         finally { Relic.Value=old; }
     }
@@ -102,9 +104,10 @@ public static class ForestDamage
         if (SfScorch.IsTick(target,dealer,card)) return new(ForestElement.Fire,false);
         if (IsTick(target,dealer,props,card)) return new(ForestElement.Poison,false);
         if (IsExtra(target,dealer,props,card)) return new(ForestElement.Wind,false);
-        var attack=props.HasFlag(ValueProp.Move);
-        if (attack && card==null && Relic.Value is {} item && item.Source==dealer && item.Target==target &&
-            item.Element!=ForestElement.Physical) return new(item.Element,true);
+        bool relicHit=props==ValueProp.Unpowered && card==null && Relic.Value is {} hit &&
+            hit.Source==dealer && hit.Target==target;
+        if (relicHit && Relic.Value is {Element:not ForestElement.Physical} item) return new(item.Element,true);
+        var attack=props.HasFlag(ValueProp.Move) || relicHit;
         if (attack && card is ElementCard elemental) return new(elemental.Element,true);
         if (attack && dealer?.Monster!=null && card==null)
         {

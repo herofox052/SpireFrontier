@@ -46,12 +46,20 @@ func _initialize():
 			check(g.act("take",0) and g.act("pass") and g.act("abandon") and g.s[id+"_tooth"]==0,"lost on defeat")
 	g.s=home.duplicate(true)
 	var potions=0
+	var materials={"stone":0,"water":0,"herb":0}
 	for i in 3000:
 		g.loot(["weak","normal"][i%2])
 		var k=g.s.floor[0]
 		if g.world.potions.has(k):potions+=1
+		elif g.material_id(k) in materials:
+			var id=g.material_id(k)
+			check(g.amount(k)==(3 if id=="water" else 1),"ordinary bundle "+id)
+			materials[id]+=g.amount(k)
 		check(g.s.floor.size()==1 and g.s.offers.is_empty() and (g.world.potions.has(k) or g.material_id(k) in ["stone","herb","water","essence","ore","energy"]),"ordinary")
 	check(abs(potions-1200)<100,"ordinary weights")
+	# Per 3,000 ordinary fights that did not award a species trophy.
+	check(abs(materials.stone-514)<90 and abs(materials.water-771)<170 and abs(materials.herb-257)<70,"ordinary material weights")
+	print("COMMON_DROPS potions=",potions," materials=",materials)
 	g.s.layout.surges[0]=45
 	var hits=0
 	for i in 300:

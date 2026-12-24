@@ -133,17 +133,13 @@ func setup(sheet):
 	var journey=FileAccess.get_file_as_string("res://SpireFrontier/demo/journey_relics.json")
 	Journey.register(self,integers(JSON.parse_string(journey)))
 	raw+=journey+str(Chronicle.TIDES)
-	# Regional drops stay in the map data. Common inputs are shared by all workshops.
-	for map in world.maps.values():
-		map.basic_cache.water=[82,2,5]
-		map.common_battle.materials.append_array(["water","water"])
 	for cost in world.craft.potion.values():
 		cost.herb=maxi(1,cost.get("herb",0))
 		cost.water=2
 	for cost in world.craft.relic.values():cost.ore=maxi(2,cost.get("ore",0))
 	Chronicle.register(self)
 	var lessons=FileAccess.get_file_as_string("res://SpireFrontier/demo/lessons.json")
-	raw+=wildlife+element_data+catalog+stories+lessons+str(watcher)+JSON.stringify(DANGER_RANGES)
+	raw+=wildlife+element_data+catalog+stories+lessons+str(watcher)+JSON.stringify(DANGER_RANGES)+str(DURABILITY)
 	for id in world.craft.values:
 		var row=world.potions[id]
 		var values=world.craft.values[id]
@@ -224,7 +220,8 @@ func setup(sheet):
 	fresh()
 	return ""
 
-const DURABILITY=[35,20,12,5]
+const PREVIOUS_DURABILITY=[35,20,12,5]
+const DURABILITY=[80,60,35,20]
 func durability(k):return DURABILITY[clampi(grade(k),0,3)]
 
 func cap_wear(k):
@@ -441,7 +438,7 @@ func objective():
 
 func fresh(opening=false):
 	advances.clear()
-	s={"schema":2,"seen":[],"kit":true,"kit_version":KIT_VERSION,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":reserve_gifts(),
+	s={"schema":2,"wear_version":1,"seen":[],"kit":true,"kit_version":KIT_VERSION,"offers":[],"stage":"camp","map":"overgrowth","lv":1,"xp":0,"wins":0,"deck":starter(),"stash":reserve_gifts(),
 	"relics":["anchor:0"],"potions":["blood_potion","fire_potion"],"metal":6,"herb":5,"water":6,"dust":2,"armor":0,"bench":[1,1,1,1,1,1,1],"plans":[],"recipes":[],"known_materials":[],"crew":["捏奥"],
 	"invite":"","clue":false,"vault":[],"bottles":[],"energy":3,"quest":"offered" if opening else "search","rep":{},"errands":{},"bag":[],"news":"捏奥的委托 · 寻找铁甲战士","report":"","serial":0,"duo":false,"rescued":[],"ready":false,"claimed":[],"floor":[]}
 	for key in stock_keys():
@@ -469,15 +466,26 @@ func original_card_key(k):
 	if key.length()!=id.length()+2 or key.right(1) not in ["0","1","2","3"]:return k
 	return id+":"+str(ORIGINAL_ONLY[id])+k.substr(key.length())
 
-func migrate_tiers(value):
+# Upgrade the slot and its departure copy together. Keep the number of
+# battles already spent, without reviving broken cards or touching gifts.
+func migrate_wear(key):
+	if "~" not in key or not is_card(key) or not valid_card(key):return key
+	var left=uses(key)
+	if left<=0:return key
+	var used=maxi(0,PREVIOUS_DURABILITY[grade(key)]-left)
+	return key.replace("~"+str(left),"~"+str(durability(key)-used))
+
+func migrate_tiers(value,old_wear=false):
 	if value is Array:
-		for i in value.size():value[i]=migrate_tiers(value[i])
+		for i in value.size():value[i]=migrate_tiers(value[i],old_wear)
 	elif value is Dictionary:
 		for old in value.keys():
 			var key=original_card_key(old)
-			value[key]=migrate_tiers(value[old])
+			value[key]=migrate_tiers(value[old],old_wear)
 			if key!=old:value.erase(old)
-	elif value is String:return original_card_key(value)
+	elif value is String:
+		var key=original_card_key(value)
+		return migrate_wear(key) if old_wear else key
 	return value
 
 # Biome names are persisted in finale.lines, map labels and quest history.
@@ -501,8 +509,10 @@ func restore(text):
 	if not s.get("seen") is Array:s.seen=[]
 	if s.stage not in ["camp","report"] and not s.has("brought"):s.brought=s.relics.duplicate()
 	if s.stage not in ["map","loot"]:s.erase("fire")
-	for zone in ["deck","stash","bag","departure","floor","offers","party"]:
-		if s.has(zone):s[zone]=migrate_tiers(s[zone])
+	var old_wear=not s.has("wear_version")
+	for zone in ["deck","stash","bag","departure","safe","floor","offers","party"]:
+		if s.has(zone):s[zone]=migrate_tiers(s[zone],old_wear)
+	s.wear_version=1
 	s.erase("steps") # Retire pre-0.19 travel budgets without regenerating the map.
 	s.quest=s.get("quest","return" if "铁甲战士" in s.crew else "search")
 	if s.quest not in ["offered","search","talk","return","done"]:return false
@@ -1403,8 +1413,9 @@ func loot(kind,enemy_id="",observed=null):
 		var table=map.common_battle
 		if rng.randi_range(1,100)<=table.potion_percent:s.floor.append(regional_potion(map))
 		else:
+			# Repeated entries weight the draw. A water bundle is three units.
 			var id=random_item(table.materials)
-			merge_material(s.floor,id,2 if id=="water" else 1,-1)
+			merge_material(s.floor,id,3 if id=="water" else 1,-1)
 		return
 	var special=trophy_relic(locale_at(s.get("pos",-1)),kind)
 	if special!="":

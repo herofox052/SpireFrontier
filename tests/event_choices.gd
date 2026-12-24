@@ -84,8 +84,8 @@ static func exercise(g,index,verify):
 			denied(g,idx,verify,branch+" short "+id)
 			g.s.bag.append(g.stack(id,1))
 		if choice.has("repair"):
-			# 4/35 is more worn than 3/20. The second 4/35 loses the tie.
-			g.s.deck[1]="Backflip:1~3@1"
+			# 4/80 is more worn than 4/60. The second 4/80 loses the tie.
+			g.s.deck[1]="Backflip:1~4@1"
 			g.s.deck[2]="PommelStrike:0~4@2"
 			for i in [1,2]:g.s.departure[i]=g.plain(g.s.deck[i])
 		var camp=g.s.duplicate()
@@ -100,8 +100,8 @@ static func exercise(g,index,verify):
 			var stock=g.world.materials[id].stock
 			verify.call(g.s[stock]==camp[stock],branch+" camp unchanged "+id)
 		if choice.has("repair"):
-			var left=mini(35,4+choice.repair)
-			var marker="" if left==35 else "~"+str(left)
+			var left=mini(80,4+choice.repair)
+			var marker="" if left==80 else "~"+str(left)
 			deck[0]="PommelStrike:0!hearth"+marker+"@0+"
 			departure[0]="PommelStrike:0!hearth"+marker+"+"
 		verify.call(g.s.deck==deck and g.s.departure==departure,branch+" deck and departure")
@@ -109,7 +109,7 @@ static func exercise(g,index,verify):
 		if choice.has("repair"):
 			g.s=snapshot.duplicate(true)
 			prepare(g,choice)
-			g.s.deck[0]="PommelStrike:0!hearth~34@0+"
+			g.s.deck[0]="PommelStrike:0!hearth~79@0+"
 			var stale=g.s.duplicate(true)
 			verify.call(not g.act("event",idx) and g.s==stale,branch+" stale departure link")
 			g.s.departure[0]=g.plain(g.s.deck[0])

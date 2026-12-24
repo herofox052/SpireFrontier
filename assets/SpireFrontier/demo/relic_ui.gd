@@ -48,14 +48,33 @@ func inspecting():
 func dismiss():
 	if inspecting():v.get_node("ExpeditionRelicInspection").call("Close")
 
+# While the native replica is unavailable there is no local combat inventory.
+# The fallback and its inspector must use the owner's original slot indices.
+func support_frame():
+	if v.replica=="" and v.s.has("assist") and v.net.frame.get("key")==v.s.assist.key:
+		return v.net.frame
+	return {}
+
+func charges_left(k,slot,frame=null):
+	if not v.g.rechargeable(k):return -1
+	if frame:return maxi(0,v.g.charges(k)-frame.relicUses[slot])
+	if slot>=0 and v.gear_left.is_valid():
+		var left=v.gear_left.call(slot)
+		if left>=0:return left
+	return v.g.charges(k)
+
+func slot_locked(slot,frame=null):
+	if frame:return slot in frame.spentRelics
+	return slot>=0 and v.gear_locked.is_valid() and v.gear_locked.call(slot)
+
 func details(k,slot=-1):
 	var text=v.g.describe(k)
+	var frame=support_frame() if slot>=0 else {}
 	if v.g.rechargeable(k):
-		var left=v.gear_left.call(slot) if slot>=0 and v.gear_left.is_valid() else -1
-		if left<0:left=v.g.charges(k)
+		var left=charges_left(k,slot,frame)
 		var recharge="已充满" if left==v.g.MAX_CHARGE else "再战%d场恢复1点"%(2-v.g.charge_units(k)%2)
 		text=text.replace("每次消耗 1 点充能 · ","消耗1点充能。")+"\n充能 %d/%d（%s）"%[left,v.g.MAX_CHARGE,recharge]
-	elif slot>=0 and v.g.active_item(k) and not v.g.passive_item(k) and v.gear_locked.is_valid() and v.gear_locked.call(slot):
+	elif slot>=0 and v.g.active_item(k) and not v.g.passive_item(k) and slot_locked(slot,frame):
 		text+="\n本场已使用"
 	return text
 
@@ -172,8 +191,8 @@ func refresh():
 		var cell=cells[i]
 		var b=cell.button
 		if not is_instance_valid(b):continue
-		var locked=state>=0 and v.gear_locked.is_valid() and v.gear_locked.call(i)
-		var remaining=v.gear_left.call(i) if cell.charged else -1
+		var locked=state>=0 and slot_locked(i)
+		var remaining=charges_left(cell.key,i) if cell.charged else -1
 		var empty=remaining==0 if cell.charged else locked
 		b.disabled=empty or locked or not enabled
 		b.modulate=Color("857d7ec6") if empty else Color.WHITE if enabled else Color("bebaba")

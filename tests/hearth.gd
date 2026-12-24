@@ -27,7 +27,7 @@ func _initialize():
 	check(request.deck[22].hearth and not request.deck[21].hearth,"native flags")
 	var loss={"key":request.key,"hp":0,"win":false,"used":[],"growth":0,"hunt":0}
 	check(g.settle(loss) and not g.settle(loss),"one settlement")
-	check(g.s.deck.size()==21 and g.s.deck[-1]=="WanderStrike:0!hearth~34+" and g.s.deck.all(func(k):return g.has_keyword(k,g.HEARTH)),"deck loss")
+	check(g.s.deck.size()==21 and g.s.deck[-1]=="WanderStrike:0!hearth~79+" and g.s.deck.all(func(k):return g.has_keyword(k,g.HEARTH)),"deck loss")
 	check(g.s.stash==["FeralBite:0","Backflip:0","WanderStrike:0~i+","FeralBite:0!hearth","WanderStrike:0~i"] and g.s.bag.is_empty(),"stash and bag")
 	check(g.s.report.contains("遗失 3 张") and g.act("camp") and g.act("equip_kit") and g.s.deck.has("WanderStrike:0~i+"),"kit retains upgrade")
 	g.fresh()

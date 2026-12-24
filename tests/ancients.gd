@@ -69,6 +69,7 @@ func _initialize():
 		var dry=0
 		var searches=0
 		for id in g.world.maps:
+			g.s.map=id
 			var map=g.world.maps[id]
 			var zone=map.cache_materials.keys()[0] if local else ""
 			for j in 500:
@@ -80,7 +81,11 @@ func _initialize():
 					var mat=g.material_id(item)
 					if totals.has(mat):totals[mat]+=g.amount(item)
 				if totals.water==before:dry+=1
-		check(totals.water>maxi(totals.stone,totals.herb) and dry>0,"water is abundant but random")
+		# Per search including misses, previously 3.50/2.55/5.64 and 1.50/0.90/2.87.
+		var average={"stone":5.0,"herb":2.10,"water":4.40} if local else {"stone":2.5,"herb":0.72,"water":2.25}
+		for mat in average:
+			check(absf(float(totals[mat])/searches-average[mat])<0.12,"cache yield "+mat+" local="+str(local))
+		check(totals.stone>totals.water and totals.water>totals.herb and dry>0,"stone first, water frequent but random")
 		print("CACHE local=",local," searches=",searches," dry=",dry," materials=",totals)
 	print("ANCIENTS_DONE patrons=8 gifts=",C.TIDES.size()," relics=",relics," potions=",g.world.craft.potion.size()," failures=",failures)
 	quit(int(failures>0))

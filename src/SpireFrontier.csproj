@@ -38,5 +38,6 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(FrontierTest)' == 'true'">
     <Compile Include="../tests/EngineProbe.cs" Link="EngineProbe.cs"/>
+    <Compile Include="../tests/RelicProbe.cs" Link="RelicProbe.cs"/>
   </ItemGroup>
 </Project>

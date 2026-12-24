@@ -98,7 +98,7 @@ func copy_invite(slot):
 	v.render()
 
 func network():
-	v.title("多人远征",account_line()+"     /     v0.35.1")
+	v.title("多人远征",account_line()+"     /     v0.35.2")
 	if net.guest or net.running:
 		guest_panel()
 		return

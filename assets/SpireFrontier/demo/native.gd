@@ -717,18 +717,32 @@ func support_view():
 		var x=8+57*(j%10)+(0 if previous else 37)
 		var y=2+64*int(j/10)+(0 if previous else 86)
 		v.icon(k,x+4,y+4,46)
-		var spent=i in f.spentRelics
-		var left=g.charges(k)-f.relicUses[i] if g.rechargeable(k) else -1
-		var b=hit(k,x,y,54,54,net.send_order.bind("relic",i,-1),g.item_title(k)+"\n"+g.relic_tip(k,left))
-		b.mouse_filter=Control.MOUSE_FILTER_PASS
-		b.disabled=not active or picking or spent or left==0
-		if spent:v.panel(x,y,54,54,"121621bc","252525")
-		if left>=0 or not b.disabled:v.gear_ui.flame(x+27,y+50,i,left)
+		support_relic(i,x,y,f)
 	if previous:v.book=previous
 	caption("能量   %d"%f.energy,12,573,178,62,26)
 	caption("抽牌 %d   弃牌 %d"%[f.draw,f.discard],6,648,191,36,17)
 	if picking:v.button("确认选择",1248,598,167,58,net.send_order.bind("choose"),1,21).disabled=f.count<f.min
 	else:v.button("结束回合",1248,598,167,58,net.send_order.bind("end"),1,21).disabled=not active
+
+func support_relic(i,x,y,f):
+	var k=s.relics[i]
+	var ui=v.gear_ui
+	var passive=g.passive_item(k)
+	var click=ui.inspect_slot.bind(i,s.relics,true) if passive else net.send_order.bind("relic",i,-1)
+	var b=hit(k,x,y,54,54,click,g.item_title(k)+"\n"+ui.details(k,i))
+	b.mouse_filter=Control.MOUSE_FILTER_PASS
+	ui.attach(b,k,i,s.relics,true)
+	if passive:
+		b.disabled=not v.inspect_relic.is_valid()
+		return b
+	var left=ui.charges_left(k,i,f)
+	var locked=ui.slot_locked(i,f)
+	var empty=left==0 if left>=0 else locked
+	b.disabled=not net.live or not f.active or f.ack!=net.last_order or not f.pick.is_empty() or locked or empty
+	if empty:v.panel(x,y,54,54,"121621bc","252525")
+	if left>=0 or not b.disabled:ui.flame(x+27,y+50,i,left)
+	return b
+
 func focus_foe(id):
 	v.aim=id
 	v.render()

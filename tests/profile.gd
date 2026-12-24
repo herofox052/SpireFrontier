@@ -50,7 +50,7 @@ func _initialize():
 			if not old.has(zone):continue
 			for i in old[zone].size():
 				var k=old[zone][i]
-				var expected=g.promote_gift(k)
+				var expected=g.promote_gift(k if old.has("wear_version") else g.migrate_wear(k))
 				if g.s[zone][i]!=expected:quit(17);return
 		var once=JSON.stringify(g.s)
 		if not g.restore(once) or JSON.stringify(g.s)!=once:quit(10);return

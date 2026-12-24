@@ -584,7 +584,8 @@ static func target(g,k):
 	if k not in s.taking or k in s.found or k in s.proven or not s.has("layout"):return -1
 	var row=story(g,k)
 	if row.get("map","overgrowth")!=s.map:return -1
-	if row.get("site") is int:return row.site
+	# In-progress saves from before landmark placement keep their original IDs.
+	if row.get("site") is int:return s.layout.get("quest_sites",{}).get(str(row.site),row.site)
 	if row.get("site")=="echo":return g.Jobs.site(g.region(),H)
 	if not row.has("enemy"):return -1
 	var m=g.region()
@@ -594,7 +595,9 @@ static func target(g,k):
 		var z=m.biomes[i]
 		var kind=m.nodes[i][3]
 		if z<0 or kind not in ["elite","boss"] or g.boss_cleared(i):continue
-		if row.enemy in m.generator.biomes[z][kind] and (best<0 or m.rings[i]<m.rings[best]):best=i
+		if row.enemy not in m.generator.biomes[z][kind]:continue
+		# Mark the farther encounter on new maps without displacing rare enemies.
+		if best<0 or (m.rings[i]>m.rings[best] if m.has("quest_sites") else m.rings[i]<m.rings[best]):best=i
 	return best
 
 static func inspect_site(g,arg):

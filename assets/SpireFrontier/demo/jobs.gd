@@ -85,7 +85,11 @@ static func site(map,name):
 		elif n[3]!=type or i in map.get("camp",[]):continue
 		candidates.append(i)
 	if not candidates.size():return -1
-	candidates.sort_custom(func(a,b):return map.rings[a]<map.rings[b])
+	if map.has("quest_sites"):
+		var distant=candidates.filter(func(i):return map.rings[i]>=6)
+		if distant:candidates=distant
+		candidates.sort_custom(func(a,b):return absi(map.rings[a]-8)<absi(map.rings[b]-8))
+	else:candidates.sort_custom(func(a,b):return map.rings[a]<map.rings[b])
 	return candidates[INVITES.keys().find(name)%mini(3,candidates.size())]
 
 # title, material, quantity, unlocked relic

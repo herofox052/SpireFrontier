@@ -53,11 +53,7 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
         public bool Passive => passive;
         private int _turns;
 
-        internal async Task StartTurn(Player player)
-        {
-            if (!passive) return;
-            int t=++_turns;
-            bool due=id switch {
+        internal static bool Due(string id,int t) => id switch {
                 "cryo_timer" or "cap_band" or "fire_gauge" or "old_gavel" or "eternal_loop" or "tear_flame" or "whale_harp"=>t%2==0,
                 "gear_raven" or "king_lights" or "feather_scale" or "seven_halo"=>t==2,
                 "storm_circlet" or "green_vial" or "memory_lamp" or "wing_mask"=>t%3==0,
@@ -74,17 +70,23 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
                 "lotus_bowl" or "lure_lamp" or "red_chain"=>t%3==0,
                 _=>t==1
             };
-            if (due)await Fire(player);
+
+        internal async Task StartTurn(Player player,bool overflowAtStart)
+        {
+            if (passive && Due(id,++_turns))await Fire(player,overflowAtStart);
         }
         public int Used;
         public int Remaining => initial-Used;
         public bool Queued;
 
-        internal async Task Fire(Player player)
+        internal async Task Fire(Player player,bool overflowAtStart=false)
         {
             var self=player.Creature;
             var foes=self.CombatState!.HittableEnemies.ToArray();
-            if(foes.Length==0)return;
+            // Untargetable enemies still count for defensive passives. Self buffs
+            // and draws must work even if every enemy is currently hiding.
+            if(foes.Length==0 && !passive)return;
+            int LivingFoes()=>self.CombatState!.Enemies.Count(enemy=>enemy.IsAlive);
             var ctx=new ThrowingPlayerChoiceContext();
             int n=amount;
             Task Hit(Creature foe,int strength,ForestElement element=ForestElement.Physical) =>
@@ -107,8 +109,9 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
                 case "volt_spear":await Hit(foes.MaxBy(c=>c.CurrentHp)!,n,ForestElement.Volt);break;
                 case "palm_gun":await Sweep(n,ForestElement.Fire|ForestElement.Poison);break;
                 case "spring_punch":
-                    await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);
-                    await Hit(foes.MinBy(c=>c.CurrentHp)!,n);break;
+                    int gained=(int)await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);
+                    if(gained>0)await Hit(foes.MinBy(c=>c.CurrentHp)!,gained);
+                    break;
                 case "law_book":
                     await Sweep(n);
                     foreach(var c in foes.Where(c=>c.IsAlive))await PowerCmd.Apply<VulnerablePower>(ctx,c,1,self,null);
@@ -174,15 +177,15 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
                 case "hawk_talon":await PowerCmd.Apply<VigorPower>(ctx,self,n,self,null);break;
                 case "star_maw":await Hit(foes.MaxBy(c=>c.CurrentHp)!,n+2*Math.Min(5,player.PlayerCombatState!.Stars));break;
                 case "dawn_halo":await PowerCmd.Apply<ArtifactPower>(ctx,self,n,self,null);break;
-                case "wing_censer":await CreatureCmd.GainBlock(self,n+(self.HasPower<SfOverflow>()?4:0),ValueProp.Unpowered,null);break;
+                case "wing_censer":await CreatureCmd.GainBlock(self,n+(overflowAtStart || self.HasPower<SfOverflow>()?4:0),ValueProp.Unpowered,null);break;
                 case "sun_dial":
                     if(self.GetPower<SfOverflow>() is {} glow)await PowerCmd.Remove(glow);
                     await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
                 case "deity_tear":await PowerCmd.Apply<PlatingPower>(ctx,self,n,self,null);break;
                 case "eclipse_veil":await PowerCmd.Apply<WeakPower>(ctx,foes,n,self,null);break;
                 case "prism_eye":await Sweep(n,ForestElement.Light);break;
-                case "fleet_key":await CreatureCmd.GainBlock(self,n+2*foes.Length,ValueProp.Unpowered,null);break;
-                case "captain_mark":await CreatureCmd.GainBlock(self,n*foes.Length,ValueProp.Unpowered,null);break;
+                case "fleet_key":await CreatureCmd.GainBlock(self,n+2*LivingFoes(),ValueProp.Unpowered,null);break;
+                case "captain_mark":await CreatureCmd.GainBlock(self,n*LivingFoes(),ValueProp.Unpowered,null);break;
                 case "rescue_call":
                     foreach(var foe in foes)if(foe.GetPower<ArtifactPower>() is {} plate)await PowerCmd.Decrement(plate);
                     await PowerCmd.Apply<VulnerablePower>(ctx,foes,n,self,null);break;
@@ -205,7 +208,7 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
                     }
                     await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
                 case "last_bell":await PowerCmd.Apply<DoomPower>(ctx,foes,n,self,null);break;
-                case "ossuary":await CreatureCmd.GainBlock(self,n*foes.Length,ValueProp.Unpowered,null);break;
+                case "ossuary":await CreatureCmd.GainBlock(self,n*LivingFoes(),ValueProp.Unpowered,null);break;
                 case "kings_pistol":await Hit(foes.MinBy(c=>c.CurrentHp)!,n,ForestElement.Doom);break;
                 case "raven_pin":await PowerCmd.Apply<SfBlind>(ctx,foes,n,self,null);break;
                 case "black_prism":await Sweep(n,ForestElement.Dark);break;
@@ -225,7 +228,7 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
                 case "passage":await CardPileCmd.Draw(ctx,n,player);await PlayerCmd.GainEnergy(1,player);break;
                 case "soul_dial":await PowerCmd.Apply<SfSway>(ctx,foes,n,self,null);break;
                 case "grave_anchor":await Sweep(n,ForestElement.Wind|ForestElement.Doom);break;
-                case "antler_call":await PowerCmd.Apply<VigorPower>(ctx,self,n*foes.Length,self,null);break;
+                case "antler_call":await PowerCmd.Apply<VigorPower>(ctx,self,n*LivingFoes(),self,null);break;
                 case "wolf_mantle":
                     await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);
                     await PowerCmd.Apply<DexterityPower>(ctx,self,1,self,null);break;
@@ -347,6 +350,16 @@ internal sealed partial class EngineSession
         return counts;
     }
 
+    // Overflow resolves and clears before the side-start relics. Remember
+    // only this turn's participants, not the previous party or another run.
+    private readonly HashSet<Player> _overflowAtStart=new();
+    internal void SnapshotGearTurn(IReadOnlyList<Creature> participants)
+    {
+        _overflowAtStart.Clear();
+        foreach (var c in participants)
+            if (c.Player is {} p && c.HasPower<SfOverflow>())_overflowAtStart.Add(p);
+    }
+
     internal async Task StartGearTurn(Task previous,IReadOnlyList<Creature> participants)
     {
         await previous;
@@ -354,7 +367,7 @@ internal sealed partial class EngineSession
         foreach (var unit in participants)
             if (unit.Player is {} p && _gear.TryGetValue(p,out var gear))
                 foreach (var slot in gear.Values)
-                    if (unit.IsAlive && Current==this && !_leaving) await slot.StartTurn(p);
+                    if (unit.IsAlive && Current==this && !_leaving) await slot.StartTurn(p,_overflowAtStart.Contains(p));
     }
 
     internal int GearLeft(int slot)
@@ -447,6 +460,17 @@ internal sealed partial class EngineSession
 internal static class ActiveRelicTray
 {
     private static void Postfix(NRelicInventory __instance)=>EngineSession.Current?.MountGear(__instance);
+}
+
+[HarmonyPatch(typeof(MegaCrit.Sts2.Core.Hooks.Hook),nameof(MegaCrit.Sts2.Core.Hooks.Hook.BeforeSideTurnStart))]
+internal static class RelicTurnSnapshot
+{
+    private static void Prefix(ICombatState combatState,CombatSide side,IReadOnlyList<Creature> participants)
+    {
+        if (side==CombatSide.Player && EngineSession.Current is {IsReplica:false} session &&
+            ReferenceEquals(combatState.RunState,session.State))
+            session.SnapshotGearTurn(participants);
+    }
 }
 
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Hooks.Hook),nameof(MegaCrit.Sts2.Core.Hooks.Hook.AfterSideTurnStart))]

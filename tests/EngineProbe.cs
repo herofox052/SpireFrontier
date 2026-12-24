@@ -25,8 +25,26 @@ internal static class EngineProbe
 {
     private static CanvasLayer View = null!;
     private static string Tag = "";
+    private static (string Map,string Encounter,string[] Actors) AllyFixture=>Tag switch
+    {
+        "ally352pair"=>("overgrowth","wisp_bear",["铁甲战士"]),
+        "ally352team"=>("wastes","raven_guard",["捏奥","铁匠·烬锤","静默猎手"]),
+        "ally352m2"=>("underdocks","deep_kraken",["静默猎手"]),
+        "ally352m3"=>("wastes","giant_skull",["捏奥"]),
+        "ally352m4"=>("astral","lighthouse",["储君"]),
+        "ally352m5"=>("hive","choir_newt",["愚者"]),
+        "ally352m6"=>("dune","mask_idol",["佩尔"]),
+        "ally352m7"=>("factory","rod_forge",["捏奥"]),
+        "ally352m8"=>("ruins","alch_forge",["药师·芦苇"]),
+        _=>("overgrowth","sylph_crown",["捏奥"])
+    };
     internal static void PrepareStory(EngineSession s)
     {
+        if(Tag.StartsWith("ally352"))
+        {
+            foreach(var actor in AllyFixture.Actors)s.RegisterCompanion(actor);
+            return;
+        }
         if(Tag.StartsWith("crew31"))
         {
             if(Tag=="crew31bar")HarmonyLib.AccessTools.Field(typeof(EngineSession),"_names").SetValue(s,new[]{"灰烬旅人","Lin","River","舟"});
@@ -2509,6 +2527,18 @@ internal static class EngineProbe
                 Act("move",1);
                 return;
             }
+            if(Tag.StartsWith("ally352"))
+            {
+                Engine.TimeScale=4;
+                G.Call("fresh");
+                Data["map"]=AllyFixture.Map;
+                Data["armor"]=24; // The human passes every turn, even against late bosses.
+                Act("launch");
+                FixturePool(AllyFixture.Encounter);
+                Data["relics"]=new Godot.Collections.Array();
+                Act("move",1);
+                return;
+            }
             if(Tag.StartsWith("charm351"))
             {
                 Engine.TimeScale=3;
@@ -3169,6 +3199,23 @@ internal static class EngineProbe
                 Act("move",1);
                 return;
             }
+            if (Tag.StartsWith("relicscan") || Tag=="wingcheck")
+            {
+                Engine.TimeScale=5;
+                Act("launch");
+                FixturePool("sylph_crown");
+                Data["relics"]=Tag=="wingcheck" ? new Godot.Collections.Array{"wing_censer:1"} : new Godot.Collections.Array();
+                Act("move",1);
+                return;
+            }
+            if (Tag=="bowcheck")
+            {
+                Act("launch");
+                FixturePool("sylph_crown");
+                Data["relics"]=new Godot.Collections.Array{"grove_bow:1","vajra:2","bog_sting:1","grove_bow:1"};
+                Act("move",1);
+                return;
+            }
             if (Tag.StartsWith("gear"))
             {
                 Data["crew"].AsGodotArray().Add("铁甲战士");
@@ -3611,6 +3658,33 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag.StartsWith("ally352"))
+            {
+                var actors=state.Players.Where(session.IsCompanion).ToArray();
+                if(actors.Length!=AllyFixture.Actors.Length || session.Region!=AllyFixture.Map)throw new Exception("NPC roster/region");
+                var enemies=state.Enemies.ToArray();
+                int start=enemies.Sum(e=>e.MaxHp);
+                for(int n=0;n<3;n++)
+                {
+                    int turn=pc.TurnNumber;
+                    await Until(()=>actors.All(a=>CombatManager.Instance.IsPlayerReadyToEndTurn(a)),"NPC play",480);
+                    // Count lost HP, including summon damage even after the rods leave play.
+                    int dealt=CombatManager.Instance.History.Entries.OfType<MegaCrit.Sts2.Core.Combat.History.Entries.DamageReceivedEntry>()
+                        .Where(e=>e.Receiver.IsEnemy).Sum(e=>e.Result.UnblockedDamage);
+                    GD.Print($"SF_TEST ALLY {Tag} {AllyFixture.Encounter} round={n+1} actors={actors.Length} hp={start} dealt={dealt} scale={session.Scale}");
+                    if(n==0 && (dealt<=0 || dealt*10>start*3 || actors.Any(a=>a.Creature.Block==0)))
+                        throw new Exception("NPC opening");
+                    if(n==2)
+                    {
+                        if(dealt*10<start*4 || dealt*10>start*6)throw new Exception("NPC output");
+                        break;
+                    }
+                    queue.RequestEnqueue(new EndPlayerTurnAction(player,turn));
+                    await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","NPC turn",480);
+                }
+                GD.Print("SF_TEST ALLY PASS "+Tag);
+                View.GetTree().Quit();return;
+            }
             if(Tag.StartsWith("charm351"))
             {
                 var hero=player.Creature;
@@ -4324,6 +4398,55 @@ internal static class EngineProbe
                 }
                 await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
                 await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
+            if(Tag.StartsWith("relicscan"))
+            {
+                await RelicProbe.Run(player,state.HittableEnemies.Single(),Tag[^1]-'0');
+                View.GetTree().Quit();
+                return;
+            }
+            if(Tag=="wingcheck")
+            {
+                int turn=pc.TurnNumber;
+                var hero=player.Creature;
+                var ctx=new ThrowingPlayerChoiceContext();
+                await PowerCmd.Apply<SfOverflow>(ctx,hero,1,state.HittableEnemies.Single(),null);
+                queue.RequestEnqueue(new EndPlayerTurnAction(player,turn));
+                await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","wing turn",480);
+                GD.Print($"SF_TEST CENSER block={hero.Block}");
+                if(hero.Block!=10 || hero.HasPower<SfOverflow>())throw new Exception("overflow at turn start");
+                GD.Print("SF_TEST CENSER PASS");
+                View.GetTree().Quit();
+                return;
+            }
+            if(Tag=="bowcheck")
+            {
+                var actor=player.Creature;
+                var foe=state.HittableEnemies.Single();
+                var context=new ThrowingPlayerChoiceContext();
+                await PowerCmd.Apply<VulnerablePower>(context,foe,2,actor,null);
+                if(actor.GetPowerAmount<StrengthPower>()<3 || foe.GetPowerAmount<VulnerablePower>()!=2)throw new Exception("setup");
+                async Task Fire(int slot,int expected)
+                {
+                    int before=foe.CurrentHp;
+                    if(!session.ClickRelic(slot))throw new Exception("bow activation");
+                    await Until(()=>session.GearLeft(slot)==0 && foe.CurrentHp<before,"fire");
+                    await Delay(1.6);
+                    int loss=before-foe.CurrentHp;
+                    GD.Print($"SF_TEST RELIC {slot} str={actor.GetPowerAmount<StrengthPower>()} vuln={foe.GetPowerAmount<VulnerablePower>()} expected={expected} actual={loss}");
+                    if(loss!=expected || session.ClickRelic(slot))throw new Exception("fixed damage, one activation");
+                }
+                await Fire(0,16);
+                if(foe.GetPowerAmount<SfWindRecovery>()!=2)throw new Exception($"two wind marks got {foe.GetPowerAmount<SfWindRecovery>()}, dex={foe.GetPowerAmount<DexterityPower>()}");
+                await Fire(2,16);
+                if(foe.GetPowerAmount<PoisonPower>()!=2)throw new Exception("two venom marks");
+                await PowerCmd.Apply<SfSway>(context,foe,5,actor,null);
+                await CreatureCmd.GainBlock(foe,14,ValueProp.Unpowered,null);
+                await Fire(3,14);
+                if(foe.GetPowerAmount<SfWindRecovery>()!=3 || foe.Block!=0)throw new Exception("Sway and block");
+                GD.Print("SF_TEST RELIC DAMAGE PASS");
+                View.GetTree().Quit();
                 return;
             }
             if(Tag.StartsWith("gear"))

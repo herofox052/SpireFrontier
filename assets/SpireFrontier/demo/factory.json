@@ -424,20 +424,25 @@
       "mythic_per_10000": 10,
       "sight": 2,
       "blueprint_percent": {
-        "cache": 5,
-        "elite": 8,
-        "boss": 15
+        "cache": 10,
+        "elite": 16,
+        "boss": 30
       },
       "basic_cache": {
         "stone": [
           100,
+          2,
+          3
+        ],
+        "herb": [
+          48,
           1,
           2
         ],
-        "herb": [
-          60,
-          1,
-          2
+        "water": [
+          75,
+          2,
+          4
         ],
         "essence": [
           22,
@@ -720,7 +725,9 @@
           "herb",
           "ore",
           "energy",
-          "essence"
+          "essence",
+          "stone",
+          "water"
         ]
       },
       "trophies": {
