@@ -1,91 +1,133 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
+using MegaCrit.Sts2.Core.ValueProps;
 
 namespace SpireFrontier;
 
-// The host publishes the row index along with the move. Neither a late spectator
-// nor a client hovering an alternative may roll or apply a second effect.
-internal sealed record FinaleTactic(int Slot,string Name,Disruption? Effect=null,int Strength=0,
-                                    int Artifact=0,bool Prepare=false)
+// These six-turn schedules are data shared by the host and late arrivals.
+// Never resolve effects on a client, nor roll them during tooltip refresh.
+internal sealed record FinaleTactic(string Name,Disruption[] Effects,string Buff="",int Amount=0,
+    int Armor=0,bool Prepare=false)
 {
-    internal string Text
+    private IEnumerable<string> Describe()
     {
-        get
+        if(Armor>0)yield return $"敌人获得{Armor}点格挡";
+        if(Amount>0)yield return $"敌人获得{Amount}层{Buff}";
+        foreach(var effect in Effects)
         {
-            string effect=Effect switch
-            {
-                {Card.Length:>0} e=>$"将1张「{e.CardName}」"+(e.Shuffle?"洗入每位玩家的抽牌堆。":"放入每位玩家的弃牌堆。"),
-                {} e=>$"对每位玩家施加{e.Layers}层{e.DebuffName}。",
-                _ when Strength>0=>$"敌人获得{Strength}点力量。",
-                _=>$"敌人获得{Artifact}层人工制品。"
-            };
-            return $"{Name}　"+(Prepare?"":"攻击后，")+effect;
+            if(effect.Card.Length>0)yield return $"每人{(effect.Shuffle?"抽":"弃")}牌堆加入{effect.Count}张「{effect.CardName}」";
+            else yield return $"每人获得{effect.Layers}层{effect.DebuffName}";
         }
     }
-    internal IEnumerable<AbstractIntent> Icons() =>
-        Effect?.Intents(Name) ?? [new BuffIntent()];
-
+    internal string Text=>$"{Name}　{(Prepare?"":"攻击后，")}"+string.Join("，",Describe())+"。";
+    internal IEnumerable<AbstractIntent> Icons()
+    {
+        if(Armor>0)yield return new DefendIntent();
+        if(Amount>0)yield return new BuffIntent();
+        foreach(var effect in Effects)
+            foreach(var icon in effect.Intents(Name))yield return icon;
+    }
     internal async Task Apply(FinaleBoss boss,EngineSession session)
     {
         var self=boss.Creature;
         var ctx=new ThrowingPlayerChoiceContext();
-        if(Effect!=null)
+        if(Armor>0)await CreatureCmd.GainBlock(self,Armor,ValueProp.Unpowered,null);
+        async Task Gain<T>() where T:PowerModel =>
+            await PowerCmd.Apply<T>(ctx,self,Amount,self,null);
+        if(Amount>0 && self.IsAlive)
         {
-            var heroes=boss.CombatState.Players.Where(p=>p.Creature.IsAlive && !session.IsCompanion(p))
-                .Select(p=>p.Creature).ToArray();
-            await Effect.Apply(self,heroes);
+            await (Buff switch
+            {
+                "力量"=>Gain<StrengthPower>(), "人工制品"=>Gain<ArtifactPower>(),
+                "凝岩"=>Gain<SfBedrock>(), "风鸣"=>Gain<SfChimePower>(),
+                "浓缩毒液"=>Gain<SfConcentrate>(), "暗能量涌动"=>Gain<SfDarkSurge>(),
+                "燃烧增幅"=>Gain<SfHeat>(), "冰霜充能球"=>Gain<SfIceSphere>(),
+                "闪电充能球"=>Gain<SfVoltSphere>(), "荆棘"=>Gain<ThornsPower>(),
+                "多层护甲"=>Gain<PlatingPower>(), _=>throw new InvalidOperationException(Buff)
+            });
         }
-        else if(Strength>0)await PowerCmd.Apply<StrengthPower>(ctx,self,Strength,self,null);
-        else if(Artifact>0)await PowerCmd.Apply<ArtifactPower>(ctx,self,Artifact,self,null);
+        if(Effects.Length==0 || !self.IsAlive)return;
+        var heroes=boss.CombatState.Players.Where(p=>p.Creature.IsAlive && !session.IsCompanion(p))
+            .Select(p=>p.Creature).ToArray();
+        foreach(var effect in Effects)
+            if(self.IsAlive)await effect.Apply(self,heroes);
     }
 }
 
 internal static class FinaleTactics
 {
-    private static FinaleTactic Steady(int slot,string name,int amount=1,bool prepare=false) =>
-        new(slot,name,Artifact:amount,Prepare:prepare);
-    private static FinaleTactic Grow(int slot,string name,int amount=1) =>
-        new(slot,name,Strength:amount);
-    private static FinaleTactic Weaken(int slot,string name,string id,int count=1) =>
-        new(slot,name,new(Debuff:id,Layers:count));
-    private static FinaleTactic Jam(int slot,string name,string card,bool draw=false) =>
-        new(slot,name,new(Card:card,Shuffle:draw));
+    private static Disruption D(string type,int layers=2)=>new(Debuff:type,Layers:layers);
+    private static Disruption C(string type,int copies=2,bool draw=false)=>new(Card:type,Shuffle:draw,Count:copies);
+    private static FinaleTactic Hex(string name,params Disruption[] curses)=>new(name,curses);
+    private static FinaleTactic Grow(string name,string buff,int n,params Disruption[] effects)=>new(name,effects,buff,n);
+    private static FinaleTactic Guard(string name,int n,params Disruption[] effects)=>new(name,effects,Armor:n);
+    private static FinaleTactic Rest(string name,string buff,int n,int armor,params Disruption[] effects)=>new(name,effects,buff,n,armor,true);
 
-    // One six-round cycle per opponent. Scripted cancellations, rescues and
-    // non-attacking phases always take precedence over these follow-ups.
+    // Extra wind-ups replace one ordinary attack. Special cancellations have priority.
     private static readonly FinaleTactic[][] Rows=[
-        [Weaken(1,"缠足根须","frail"), Jam(4,"林径消隐","lost",true), Steady(5,"树脂封角")],
-        [Weaken(2,"回流","wet",2), Jam(3,"灌舱","drowning",true), Grow(5,"吞潮",2)],
-        [Jam(2,"瘟疫游行","pod"), Grow(3,"拾骨",2), Weaken(6,"送葬钟声","weak")],
-        [Jam(2,"星屑坠落","drift"), Steady(3,"重启屏障",2,true), Weaken(5,"眩光","blind",2)],
-        [Weaken(2,"蚀甲虫液","frail"), Grow(4,"蜕壳"), Jam(6,"群蛀","gnaw",true)],
-        [Jam(1,"镜砂","splinter"), Weaken(3,"日盲","blind",2), Grow(5,"聚焦",2)],
-        [Jam(2,"短路","overload",true), Steady(4,"检修外壳",2,true), Weaken(6,"冷却剂泄漏","frost",2)],
-        [Jam(1,"借来的阴影","eclipse"), Steady(3,"逢凶化吉"), Weaken(5,"厄运转赠","weak")],
-        [Weaken(1,"钩索缠身","weak"), Grow(3,"猎手磨箭"), Jam(5,"兽径迷踪","lost",true)],
-        [Jam(2,"幽灵水手","drowning"), Weaken(4,"咸潮","wet",2), Grow(6,"吞灯",2)],
-        [Weaken(1,"丧钟","frail"), Jam(3,"棺中余毒","spill"), Grow(5,"怨魂附体",2)],
-        [Jam(1,"求救频道中断","farewell",true), Steady(3,"装甲闭合"), Weaken(5,"导航失明","blind",2)],
-        [Steady(1,"琥珀护衣"), Weaken(3,"王丝束缚","weak"), Jam(5,"旧壳蛀蚀","gnaw")],
-        [Jam(2,"残阳","glare"), Grow(3,"淬刃",2), Weaken(5,"裂甲","frail")],
-        [Steady(1,"机体镀层"), Jam(3,"驳回验收","writ",true), Weaken(5,"低温泄压","frost",2)],
-        [Jam(2,"烧尽的余烬","searing"), Weaken(4,"影子缠身","blind",2), Steady(6,"倒影护符")],
-        // Architect, writing hand, and the separate revision clock.
-        [Jam(2,"划去初稿","rejected",true), Weaken(4,"封笔","weak"), Grow(6,"加固笔锋",2)],
-        [Weaken(1,"墨迹遮眼","blind",2), Jam(3,"涂销","rejected",true), Grow(5,"落款",2)],
-        [Steady(1,"封存旧律",2,true), Jam(4,"退回重写","rejected",true), Weaken(6,"删去护甲","frail")]
+        [Hex("缠足根须",D("frail"),D("sway",3)), Grow("角上毒素","浓缩毒液",3),
+         Guard("树脂护甲",44,C("pod")), Hex("林间迷路",C("lost",2,true),D("weak")),
+         Grow("树皮硬化","人工制品",3,D("frail")), Hex("风暴来袭",D("sway",4),C("pod"))],
+        [Grow("吞灯","暗能量涌动",3), Hex("回流",D("wet",3),D("blind",4)),
+         Hex("灌舱",C("drowning",2,true),D("frail")), Rest("封港","凝岩",3,70,D("weak")),
+         Grow("吞潮","力量",5,D("wet",3)), Hex("深海水压",D("blind",4),C("eclipse",3))],
+        [Grow("腐肉护体","暗能量涌动",3), Hex("瘟疫游行",C("pod",3),D("weak")),
+         Grow("拾骨","力量",4,D("frail")), Hex("尸毒",D("blind",4),D("wet",2)),
+         Rest("回收尸骸","浓缩毒液",4,65,C("spill",2,true)), Hex("送葬钟声",D("weak"),D("vulnerable"))],
+        [Guard("舰壳屏障",48,D("blind",4)), Hex("星屑坠落",C("drift",3),D("dust",3)),
+         Rest("重启屏障","人工制品",3,80,D("weak")), Grow("星核加压","力量",4),
+         Hex("眩光",D("blind",4),D("burnout",3)), Hex("断开通讯",C("farewell",2,true),D("dust",3))],
+        [Grow("腹部毒腺","浓缩毒液",3), Hex("蚀甲虫液",D("frail"),D("wet",3)),
+         Guard("蜕壳",58,D("blind",4)), Grow("羽化","力量",5,D("weak")),
+         Rest("重生硬壳","凝岩",3,75,D("burden",2)), Hex("群蛀",C("gnaw",3,true),D("frail"))],
+        [Hex("镜砂",C("splinter",3),D("blind",3)), Grow("淬火","燃烧增幅",3),
+         Hex("日盲",D("blind",5),D("wet",3)), Rest("逆转沙漏","凝岩",3,70,D("burden")),
+         Grow("聚焦","力量",5,D("scorch",4)), Hex("沙尘暴",C("grit",3),D("frail"))],
+        [Guard("冰封管道",54,D("shock",3)), Hex("短路",C("overload",2,true),D("frost",4)),
+         Grow("过载供电","力量",4), Rest("检修外壳","人工制品",3,80,D("weak")),
+         Grow("冷却循环","冰霜充能球",5,D("shock",3)), Hex("冷却剂泄漏",D("frost",4),D("frail"))],
+        [Hex("借来的阴影",C("eclipse",2),D("blind",3)), Grow("胶质护身","多层护甲",10),
+         Grow("逢凶化吉","人工制品",3,D("scorch",3)), Hex("厄运转赠",D("frail"),D("weak")),
+         Rest("乞求赐福","力量",5,72,C("lost",2,true)), Hex("抽走好运",D("vulnerable"),D("blind",4))],
+        [Hex("钩索缠身",D("weak"),D("frail")), Grow("蘸毒","浓缩毒液",3),
+         Grow("猎手磨箭","力量",4), Hex("林间陷阱",D("sway",3),D("blind",3)),
+         Guard("兽径迷踪",50,C("lost",2,true)), Hex("绊索",D("frail"),C("pod",3))],
+        [Grow("亡魂护航","暗能量涌动",3), Hex("幽灵水手",C("drowning",3),D("blind",3)),
+         Guard("海雾",62,D("weak")), Hex("咸潮",D("wet",3),D("frail")),
+         Hex("海底回声",C("eclipse",2,true),D("blind",3)), Grow("吞灯","力量",5,D("wet",3))],
+        [Hex("丧钟",D("frail"),D("blind",4)), Grow("集结亡魂","暗能量涌动",3),
+         Hex("棺中余毒",C("spill",2),D("weak")), Grow("毒烟","浓缩毒液",3),
+         Grow("怨魂附体","力量",5), Guard("合棺",64,C("pod",3))],
+        [Hex("求救频道中断",C("farewell",2,true),D("blind",3)), Grow("重力牵引","凝岩",3),
+         Grow("装甲闭合","人工制品",3,D("dust",3)), Guard("光尘屏障",65,D("burnout",3)),
+         Hex("导航失明",D("blind",5),D("frail")), Grow("增压推进","力量",5,C("drift",3))],
+        [Grow("琥珀护衣","人工制品",3), Hex("虫群包围",D("blind",3),C("gnaw",2)),
+         Hex("王丝束缚",D("weak"),D("frail")), Grow("地脉硬化","凝岩",3),
+         Guard("旧壳蛀蚀",54,C("gnaw",3)), Grow("破茧","力量",5,D("wet",3))],
+        [Grow("刀背生火","燃烧增幅",3), Hex("残阳",C("glare",3),D("blind",4)),
+         Grow("淬刃","力量",4), Guard("回刀格挡",70,D("scorch",4)),
+         Hex("裂甲",D("frail"),D("vulnerable")), Hex("日蚀",D("blind",5),C("searing",2,true))],
+        [Grow("机体镀层","人工制品",3), Hex("放电故障",D("shock",3),D("frail")),
+         Hex("驳回验收",C("writ",2,true),D("weak")), Grow("应急电容","闪电充能球",3),
+         Hex("低温泄压",D("frost",4),D("blind",4)), Grow("强化底座","力量",5)],
+        [Hex("割断藤索",D("sway",3),C("lost")), Guard("涨潮",50,D("wet",3)),
+         Grow("吞食腐肉","力量",4,D("weak")), Hex("星屑遮眼",D("dust",3),D("blind",4)),
+         Grow("借用甲壳","凝岩",3,C("gnaw",3)), Grow("倒影护符","人工制品",3,D("frail"))],
+        [Guard("砌筑高墙",60,D("burden")), Hex("划去初稿",C("rejected",2,true),D("wet",3)),
+         Grow("墨水浸透","力量",5), Hex("封笔",D("weak",3),D("blind",4)),
+         Guard("装甲图纸",88,D("frail",3)), Grow("加固笔锋","力量",6,C("rejected",3))],
+        [Hex("墨迹遮眼",D("blind",5),D("wet",3)), Grow("催促施工","力量",6),
+         Hex("涂销",C("rejected",3,true),D("frail",3)), Guard("封死出口",100,D("weak",3)),
+         Grow("落款","力量",7,D("shock",4)), Hex("判决生效",C("rejected",4),D("vulnerable"),D("blind",4))],
+        [Rest("封存旧律","人工制品",4,100,D("weak",3)), Grow("修改界限","力量",5),
+         Hex("删去余地",D("wet",3),D("blind",5)), Hex("退回重写",C("rejected",3,true),D("weak")),
+         Guard("加固高墙",96,D("shock",4)), Grow("删去护甲","力量",5,D("frail",3),D("vulnerable"))]
     ];
 
-    internal static int Select(int form,int turn)
-    {
-        int slot=(turn-1)%6+1;
-        var moves=Rows[form];
-        for(int i=0;i<moves.Length;i++)
-            if(moves[i].Slot==slot)return form*3+i;
-        return -1;
-    }
-    internal static FinaleTactic? Lookup(int key) =>
-        key>=0 && key<Rows.Length*3 ? Rows[key/3][key%3] : null;
+    internal static int Select(int form,int turn)=>form*6+(turn-1)%6;
+    internal static FinaleTactic? Lookup(int key)=>
+        key>=0 && key<Rows.Length*6 ? Rows[key/6][key%6] : null;
 }

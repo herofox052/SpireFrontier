@@ -90,6 +90,10 @@ func hit(name,x,y,w,height,cb,tip=""):
 	return b
 func hot(button,item):
 	v.Motion.bind(button,item,1.16 if item.size==Vector2(100,78) else 1.055)
+func turn_bottles(by,pages):
+	v.bottle_page=posmod(v.bottle_page+by,pages)
+	v.render()
+
 func bar():
 	var bar=scene("ui/top_bar")
 	if not bar:return
@@ -104,17 +108,21 @@ func bar():
 	label(right.get_node("Deck/DeckCardCount"),s.deck.size(),22)
 	var bag_label=caption("背包 %d / %d"%[g.occupied(),g.capacity()],258,7,137,45,16 if g.capacity()>=100 else 17)
 	hot(hit("背包",254,4,145,54,v.go.bind("bag"),"查看战利品或使用药水"),bag_label)
-	var slot=0
-	for i in s.bag.size():
-		if not g.world.potions.has(s.bag[i]):continue
-		var x=405+slot*48
+	var ids=range(s.bag.size()).filter(func(i):return g.world.potions.has(s.bag[i]))
+	var pages=maxi(1,ceili(ids.size()/8.))
+	v.bottle_page=clampi(v.bottle_page,0,pages-1)
+	for slot in mini(8,ids.size()-8*v.bottle_page):
+		var i=ids[slot+8*v.bottle_page]
+		var x=403+slot*43
 		v.icon(s.bag[i],x,10,36)
-		hot(hit("药水",x,7,42,43,v.act.bind("use",i) if s.stage=="battle" or (s.stage=="map" and s.bag[i].get_slice(":",0)=="blood_potion") else v.go.bind("bag"),g.describe(s.bag[i])),root.get_child(-2))
-		slot+=1
-		if slot>=4:break
-	caption(g.region().title+"   ·   "+g.region().nodes[s.pos][0],592,6,260,47,18)
-	var online=caption("%d 人远征"%net.roster.size() if net.live else "单人远征",943,6,155,47,15,v.TEAL)
-	hot(hit("联机",943,6,155,47,v.go.bind("net")),online)
+		hot(hit("药水",x,7,42,43,v.act.bind("use",i) if s.stage=="battle" or (s.stage=="map" and s.bag[i].get_slice(":",0)=="blood_potion") else v.go.bind("bag"),g.item_title(s.bag[i])+"\n"+g.describe(s.bag[i])),root.get_child(-2))
+	if pages>1:
+		v.button("‹",749,11,32,35,turn_bottles.bind(-1,pages),4,19)
+		caption("%d/%d"%[v.bottle_page+1,pages],781,7,56,44,15)
+		v.button("›",837,11,32,35,turn_bottles.bind(1,pages),4,19)
+	caption(g.region().title+"   ·   "+g.region().nodes[s.pos][0],875 if pages>1 else 750,6,200 if pages>1 else 260,47,15 if pages>1 else 17)
+	var online=caption("%d 人远征"%net.roster.size() if net.live else "单人远征",1079,6,132,47,15,v.TEAL)
+	hot(hit("联机",1079,6,132,47,v.go.bind("net")),online)
 	hot(hit("地图",1230,0,74,60,v.go.bind("route") if s.stage in ["battle","event"] else v.go.bind("help"),"查看地图" if s.stage in ["battle","event"] else "玩法"),right.get_node("Map"))
 	hot(hit("牌组",1304,0,69,60,v.go.bind("field_deck" if s.stage=="map" else "pile_deck"),"调整出战牌组" if s.stage=="map" else "查看出战牌组"),right.get_node("Deck"))
 	hot(hit("设置",1373,0,65,60,v.go.bind("pause"),"远征菜单"),right.get_node("PauseButton"))
@@ -122,7 +130,9 @@ func bar():
 	for i in shown:
 		var key=s.relics[i]
 		v.icon(key,21+i*57,72,39)
-		hot(hit("遗物",15+i*57,67,52,52,v.go.bind("relics"),g.item_title(key)+"  "+g.relic_tip(key)),root.get_child(-2))
+		var gear=hit("遗物",15+i*57,67,52,52,v.go.bind("relics"),g.item_title(key)+"  "+g.relic_tip(key))
+		hot(gear,root.get_child(-2))
+		v.gear_ui.attach(gear,key,i,s.relics)
 		if g.rechargeable(key):v.gear_ui.flame(40+i*57,113,i,g.charges(key),true)
 	var extra=21+shown*57
 	if shown<s.relics.size():
@@ -130,7 +140,9 @@ func bar():
 		extra+=64
 	if s.get("loan",""):
 		v.icon(s.loan,extra,72,39)
-		hot(hit("赐福",extra-6,67,52,52,v.go.bind("relics"),"出发赐福    "+g.item_title(s.loan)+"  "+g.relic_tip(s.loan)),root.get_child(-2))
+		var blessing=hit("赐福",extra-6,67,52,52,v.go.bind("relics"),"出发赐福    "+g.item_title(s.loan)+"  "+g.relic_tip(s.loan))
+		hot(blessing,root.get_child(-2))
+		v.gear_ui.attach(blessing,s.loan,0,[s.loan])
 		extra+=57
 	if s.charm:
 		v.diary.seal(extra,72,40)
@@ -240,7 +252,7 @@ func map_view(preview=false):
 	screen.show()
 	only(screen,["Backstop","TheMap"])
 	var map=screen.get_node("TheMap")
-	only(map,["MapBg","Paths","Points"])
+	only(map,["MapBg"])
 	var bg=map.get_node("MapBg")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	bg.position=Vector2.ZERO
@@ -501,7 +513,7 @@ func combat():
 	creature(heroes,"wanderer",hero_x,430,218)
 	if team:
 		creature(heroes,"wanderer",523,421,190,true)
-		health(523,453,"队友",net.ally.hp,net.ally.max,0,"已结束" if net.ally.done else "行动中")
+		health(523,453,net.ally.get("name","队友"),net.ally.hp,net.ally.max,0,"已结束" if net.ally.done else "行动中")
 	var foe=1042
 	if e.id=="kin_priest":
 		creature(enemies,"kin_follower",878,433,145)
@@ -615,7 +627,7 @@ func support_view():
 		if member.get("seq",0)>0 and v.last_hero_motion.get(i,"")!=token:
 			v.last_hero_motion[i]=token
 			hero.perform(member.motion)
-		health(x,y+41,"铁甲战士" if npc else "同伴" if i!=1 else "你",member.hp,member.max,member.block,"已结束" if member.done else member.powers)
+		health(x,y+41,v.display_name_of(member.get("story","同行者")) if npc else v.party_label(member.get("seat",0)),member.hp,member.max,member.block,"已结束" if member.done else member.powers)
 	if not f.foes.any(func(e):return e.id==v.aim and e.valid):
 		v.aim=-1
 		for enemy in f.foes:
@@ -677,11 +689,17 @@ func support_view():
 				if is_instance_valid(piece):piece.z_index=0)
 		else:
 			v.button(card.title+"  "+str(card.fee),x-spacing*.5,600,spacing,90,play,1 if picking and card.chosen else 0,15).disabled=not allowed
-	for i in f.potions.size():
-		var p=f.potions[i]
+	var pages=maxi(1,ceili(f.potions.size()/8.))
+	v.bottle_page=clampi(v.bottle_page,0,pages-1)
+	if pages>1:
+		v.button("‹",402,35,36,37,turn_bottles.bind(-1,pages),4,19)
+		caption("%d/%d"%[v.bottle_page+1,pages],438,34,58,40,16)
+		v.button("›",496,35,36,37,turn_bottles.bind(1,pages),4,19)
+	for i in mini(8,f.potions.size()-v.bottle_page*8):
+		var p=f.potions[i+v.bottle_page*8]
 		var k=s.bag[p.id]
-		v.icon(k,49+i*72,37,49)
-		var b=hit(k,43+i*72,26,62,74,net.send_order.bind("potion",p.id,v.aim),g.world.potions[k][0])
+		v.icon(k,21+i*47,31,43)
+		var b=hit(k,20+i*47,26,46,51,net.send_order.bind("potion",p.id,v.aim),g.world.potions[k][0])
 		b.disabled=not active or picking or (p.aim and v.aim<0)
 	var slots=range(s.relics.size()).filter(func(i):return g.active_item(s.relics[i]))
 	var previous=v.begin_scroll("active_gear",37,86,614,68,ceili(slots.size()/10.)*64) if slots.size()>10 else null
@@ -753,6 +771,7 @@ func rewards():
 		v.book=rows
 		var b=hit(g.item_title(k),14,5+i*81,345,73,v.act.bind("take",i),g.describe(k) if ok else "背包空间不足")
 		b.disabled=not ok
+		if g.is_relic(k):v.gear_ui.attach(b,k,0,[k])
 		b.mouse_filter=Control.MOUSE_FILTER_PASS
 		if not ok:row.modulate=Color("978c87")
 		else:

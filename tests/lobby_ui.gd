@@ -107,6 +107,10 @@ func scenario():
 	await settle()
 	verify(guest.opened and guest.tab=="net" and host.net.live and guest.net.live,"accepted callback joins from menu")
 	verify(host.net.roster.size()==2 and guest.net.roster[0].name==accounts[0],"actual leader name")
+	for participant in [host,guest]:
+		var request={}
+		participant.combat_names(request)
+		verify(request.get("names",[]).slice(0,2)==accounts and request.slot==participant.net.me,"battle names from party seats")
 	verify(not guest.net.ready and not host.net.can_start(),"no implicit ready")
 	for i in 5:verify(guest.net.action("store",0),"guest can edit in camp")
 	guest.render()
@@ -140,12 +144,12 @@ func scenario():
 	if guest.finale.following:
 		var left=host.finale.stage
 		var right=guest.finale.stage
-		left.t=3.8
+		left.t=left.cue_at
 		await settle()
 		await press(host,"回应救援信号")
 		await settle()
 		verify(guest.net.triggered,"early gesture received")
-		right.t=3.8
+		right.t=right.cue_at
 		await settle()
 		verify(right.r>=0 and not right.waiting and guest.s.stage=="camp","late client catches up")
 		host.finale.back()
@@ -214,7 +218,7 @@ func scenario():
 	guest.g.fingerprint="wrong"
 	guest.steam_invited(accounts[0])
 	await settle()
-	verify("v0.34.1" in guest.net.failure and not guest.net.live,"incompatible peer")
+	verify("v0.35.0" in guest.net.failure and not guest.net.live,"incompatible peer")
 	for u in views:u.net.stop()
 	print("LOBBY_UI_DONE failures=",failures)
 	fixture.release()

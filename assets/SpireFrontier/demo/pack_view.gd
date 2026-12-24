@@ -44,7 +44,7 @@ func attach(view):
 			goods.append(g.stack(id,n))
 		section("stock",goods,250,402,8,0)
 	else:
-		var total=g.relic_limit() if relics else g.capacity()
+		var total=g.relic_limit() if relics else g.potion_limit() if base else g.capacity()
 		var used=s.relics.size() if relics else g.occupied()
 		var top="已装备" if relics else "随身药水" if base else "随身物品"
 		v.tx(top,128,188,209,46,21,v.GOLD)
@@ -66,13 +66,16 @@ func attach(view):
 		if used and total>0:v.panel(128,239,maxf(3,704.*minf(1.,float(used)/total)),5,"ebbe78" if relics else "69cfbe","6da3a5",2)
 		var list=s.relics if relics else g.contents()
 		var extra=base or relics
-		section("relics" if relics else "potions" if base else "bag",list,252 if relics else 265,172 if relics else 157 if extra else 397,5 if relics else 8,g.RELIC_LIMIT if relics and base else 0)
+		section("relics" if relics else "potions" if base else "bag",list,252 if relics else 265,172 if relics else 157 if extra else 397,5 if relics else 8,total if relics and base else 0)
 		if extra:
 			v.ornament(483,427,694)
 			v.tx(("遗物收藏" if base else "背包遗物") if relics else "药水储备",128,442,260,39,19,v.GOLD)
-			if relics and base:
+			if base:
 				var caps=[]
-				for t in range(1,4):caps.append("%s %d/%d"%[g.TIERS[t],g.worn_count(t),g.Growth.relics(s.lv,t)])
+				for t in [2,3]:
+					var count=g.worn_count(t) if relics else g.bottle_count(t)
+					var cap=g.Growth.relics(s.lv,t) if relics else g.Growth.potions(s.lv,t)
+					caps.append("%s %d/%d"%[g.TIERS[t],count,cap])
 				v.tx("    ".join(caps),322,442,403,39,16,v.TEAL,1)
 			var stock=s.bag.filter(g.is_relic) if not base else s.vault if relics else s.bottles
 			v.tx("%d 件"%stock.size(),650,442,182,39,17,v.DIM,2)
@@ -89,7 +92,7 @@ func attach(view):
 	if s.stage=="loot":v.button("返回奖励",612,704,216,43,v.go.bind(""),1,17)
 	elif not base:v.button("返回战斗" if s.stage=="battle" else "继续探索",612,704,216,43,v.go.bind(""),1,17)
 	else:
-		var hint="悬停查看物资用途" if stores else "点击装备或卸下   ·   右键固定升阶预览" if relics else "点击药水放入储备或随身携带"
+		var hint="悬停查看物资用途" if stores else "点击装备或卸下   ·   右键查看详情" if v.inspect_relic.is_valid() and relics else "点击装备或卸下   ·   右键固定升阶预览" if relics else "点击药水放入储备或随身携带"
 		native.caption(hint,173,702,552,43,16,v.DIM)
 
 func section(zone,list,y,height,columns,minimum):
@@ -226,6 +229,10 @@ func context(event,i):
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 		pinned=not pinned or i!=active
 		inspect(i)
+		if g.is_relic(items[i].key) and v.inspect_relic.is_valid():
+			var lot=items.filter(func(item):return g.is_relic(item.key))
+			v.gear_ui.inspect_slot(lot.find(items[i]),lot.map(func(item):return item.key))
+			v.get_viewport().set_input_as_handled()
 
 func interact(i):
 	var lock=not pinned or i!=active

@@ -174,7 +174,7 @@
         "radius": 11,
         "biomes": [
           {
-            "name": "倒悬沙海",
+            "name": "逆时沙海",
             "weak": [
               "time_mist"
             ],
@@ -494,7 +494,7 @@
         ]
       },
       "cache_materials": {
-        "倒悬沙海": [
+        "逆时沙海": [
           "slow_sand",
           "gnomon",
           "fur"
@@ -632,7 +632,7 @@
         },
         {
           "name": "明日的伤口",
-          "biome": "倒悬沙海",
+          "biome": "逆时沙海",
           "painting": 0,
           "atlas": "dune",
           "portrait": "sunken_statue",
@@ -641,7 +641,7 @@
             {
               "label": "取回明天",
               "hp": -8,
-              "local_relic": "倒悬沙海",
+              "local_relic": "逆时沙海",
               "original_only": true
             },
             {
@@ -940,7 +940,7 @@
           "fire_potion",
           "swift_potion"
         ],
-        "倒悬沙海": [
+        "逆时沙海": [
           "droplet_of_precognition",
           "duplicator",
           "swift_potion"
@@ -977,7 +977,7 @@
           "the_boot",
           "bellows"
         ],
-        "倒悬沙海": [
+        "逆时沙海": [
           "pocketwatch",
           "art_of_war",
           "festive_popper"

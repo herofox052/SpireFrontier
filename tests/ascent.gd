@@ -120,6 +120,43 @@ func levels():
 	g.Chronicle.gain(g,"捏奥",32)
 	check(g.advances.back()==["捏奥",0,2] and g.restore(JSON.stringify(g.s)) and not g.advances,"reputation receipt once")
 
+func final_caps():
+	g.fresh()
+	g.s.lv=42
+	g.s.relics=[]
+	for lv in range(1,61):
+		check(g.Growth.relic_slots(lv)==10 and g.Growth.relics(lv,1)==10,"ten total "+str(lv))
+		check(g.Growth.relics(lv,2)==2+int(lv>=10)+int(lv>=30) and g.Growth.relics(lv,3)==1+int(lv>=20)+int(lv>=40),"relic milestones "+str(lv))
+	g.s.potions=[]
+	g.s.deck=[]
+	for i in 18:g.s.deck.append("WanderStrike:0~i")
+	for t in [2,3]:
+		for i in g.limit(t):g.s.deck.append("WanderStrike:%d~i"%t)
+		for i in g.Growth.relics(42,t):g.s.relics.append("strawberry:%d"%t)
+		for i in g.Growth.potions(42,t):g.s.potions.append("block_potion:%d"%t)
+	check(g.minimum()==12 and g.count_tier(3)==4 and g.count_tier(2)==5,"final deck including promoted starter")
+	check(g.relic_limit()==10 and g.worn_count(3)==3 and g.worn_count(2)==4,"final relic tiers")
+	check(g.potion_limit()==32 and g.bottle_count(3)==10 and g.bottle_count(2)==17,"final potion tiers")
+	check(g.launch_issue()=="","loadout at tier cap "+g.launch_issue())
+	for t in [2,3]:
+		g.s.deck.append("WanderStrike:%d~i"%t)
+		check(g.launch_issue()!="","deck over "+str(t))
+		g.s.deck.pop_back()
+		g.s.relics.append("strawberry:%d"%t)
+		check(g.launch_issue()!="","relic over "+str(t))
+		g.s.relics.pop_back()
+		g.s.potions.append("block_potion:%d"%t)
+		check(g.launch_issue()!="","potion over "+str(t))
+		g.s.potions.pop_back()
+	for i in 3:g.s.relics.append("strawberry:0")
+	for i in 5:g.s.potions.append("fire_potion")
+	check(g.launch_issue()=="","total cap")
+	g.s.relics.append("strawberry:3")
+	g.s.potions.append("block_potion:3")
+	check(g.restore(JSON.stringify(g.s)) and g.s.relics.size()==10 and "strawberry:3" in g.s.vault and g.s.potions.size()==32 and "block_potion:3" in g.s.bottles,"stow extras from old camp")
+	check(g.act("launch") and g.relic_limit()==-1,"field uncapped")
+	g.fresh()
+
 func journey():
 	g.fresh()
 	g.s.relics=["mango:0","cauldron:0","whetstone:0","orrery:0","potion_belt:0"]
@@ -156,10 +193,11 @@ func pack_growth():
 	g.s.crew.append("储君")
 	g.s.relics=["potion_belt:3"]
 	check(g.capacity()==120 and g.belt_slots()==6 and "背包" not in g.Growth.differences(g,45)[0],"camp limit")
-	g.s.potions.resize(121)
+	g.s.potions.resize(33)
 	g.s.potions.fill("block_potion")
 	check(not g.act("launch"),"refuse overflow")
-	check(g.act("bottle_out",120) and not g.act("bottle_in",0) and g.act("launch"),"depart 120")
+	check(g.act("bottle_out",32) and not g.act("bottle_in",0) and g.act("launch"),"depart 32")
+	for i in 88:g.s.bag.append("block_potion")
 	check(g.capacity()==126 and g.occupied()==120,"belt on departure")
 	g.s.floor.resize(6)
 	g.s.floor.fill("fire_potion")
@@ -175,8 +213,8 @@ func pack_growth():
 		check(not g.act("swap",bad) and g.s.deck[12]==old,"bad swap "+bad)
 	check(g.act("swap","12/124") and g.s.deck[12]=="Backflip:0" and g.s.bag[124]==old,"late swap")
 	check(g.occupied()==126 and g.restore(JSON.stringify(g.s)) and g.s.bag[124]==old,"save late swap")
-	check(g.finish(true) and g.capacity()==120 and g.s.potions.size()==120 and g.s.bottles.count("fire_potion")==4,"belt expires and overflow banked")
-	check(g.restore(JSON.stringify(g.s)) and g.s.bottles.size()==5,"overflow once")
+	check(g.finish(true) and g.capacity()==120 and g.s.potions.size()==32 and g.s.bottles.count("fire_potion")==4,"belt expires and overflow banked")
+	check(g.restore(JSON.stringify(g.s)) and g.s.bottles.size()==93,"overflow once")
 
 func guest():
 	g.fresh()
@@ -196,7 +234,7 @@ func guest():
 	check(host.finish(true),"guest returns")
 	for i in 2:link.receive_state({"s":host.s.duplicate(true)})
 	check(g.s.lv==2 and g.s.xp==10 and g.advances==[["",1,2]],"guest xp once")
-	check(g.capacity()==24 and g.occupied()==24 and g.s.bottles.size()==7 and g.s.bottles.count("fire_potion")==6,"guest overflow merged once")
+	check(g.capacity()==24 and g.occupied()==13 and g.s.bottles.size()==18 and g.s.bottles.count("fire_potion")==17,"guest overflow merged once")
 	ready.xp=60
 	check(not link.receive_loadout(ready,client),"invalid guest xp")
 
@@ -207,6 +245,7 @@ func _initialize():
 	pools()
 	beasts()
 	levels()
+	final_caps()
 	pack_growth()
 	journey()
 	guest()

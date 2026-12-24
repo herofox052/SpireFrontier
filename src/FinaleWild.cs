@@ -18,8 +18,8 @@ public abstract class SfHidden : FinaleBoss
     {
         // The doe can be interrupted and the city can be permanently exposed.
         // The foundry gets a second chassis and the last boss can revive.
-        0 => 5180, 1 => 4960, 2 => 5460, 3 => 6090,
-        4 => 5100, 5 => 5760, 6 => 4380, _ => 5940
+        0 => 3330, 1 => 3297, 2 => 3586, 3 => 3915,
+        4 => 3381, 5 => 3784, 6 => 2920, _ => 3969
     };
 
     // The prototype is cloned by the game. Never allocate mutable state on it.
@@ -27,8 +27,15 @@ public abstract class SfHidden : FinaleBoss
     private int Wear(int part) => _wear?[part] ?? 0;
     private int Left(int part,int hp) => Math.Max(0,hp-Wear(part));
     private bool Broken(int part,int hp) => Wear(part)>=hp;
-    private void Repair(int part) { if (_wear!=null) _wear[part]=0; }
-    private void RepairAll() => _wear=null;
+    protected override bool CanRestore(int part)=>Index!=3 || !Has(_sealed,part);
+    protected override void RestorePart(int part)
+    {
+        if(_wear==null)return;
+        if(Index==2 && part>=3) _wear[0]=Math.Max(0,_wear[0]-Bones);
+        else _wear[part]=0;
+        if(Index==6)_missing&=~(1<<part);
+        if(Index==4 && Turn>=3)_consumed|=1<<part;
+    }
     private int _openTurn;
     private int Step(int length) => (Turn-1)%length;
     private int Cycle(int length) => (Turn-1)/length;
@@ -130,13 +137,34 @@ public abstract class SfHidden : FinaleBoss
             2 => part switch { 0=>Step(4)==0 && Skeletons>0, 1=>Step(4)!=3 && Beacon, 2=>Firing, _=>false },
             3 => part is >=0 and <3 && !Has(_sealed,part),
             4 => Turn<=3 && part is >=0 and <3 && !Eaten(part) && !Broken(part,Cocoon),
-            5 => !Flipped && (part is 0 or 1 && !Broken(part,Mirror) || part==2 && !Exposed),
+            5 => !Flipped && (part is 0 or 1 && !Broken(part,Mirror) || part==2 && !Exposed && !Broken(2,Glass)),
             6 => !_successor && part is >=0 and <4 && Line(part),
             _ => false
         };
         if (!active) return Task.CompletedTask;
         _wear??=new int[4];
+        int oldBones=Skeletons;
         _wear[part]+=hit;
+        if(Index==2 && part==0)
+        {
+            _wear[0]=Math.Min(3*Bones,Wear(0));
+            for(int i=Skeletons;i<oldBones;i++)FracturePart(3+i,"第"+(i+1)+"具骷髅",3);
+        }
+        else
+        {
+            string? broken=Index switch
+            {
+                0 when Broken(part,part==0?Branch:Sac)=>part==0?"左角":"右角",
+                2 when Broken(part,part==1?Boat:Furnace)=>part==1?"渡船":"暗炉",
+                3 when Broken(part,AreaHp(part))=>Districts[part],
+                4 when Broken(part,Cocoon)=>part switch {0=>"千足",1=>"喉囊",_=>"地脉甲"},
+                5 when Broken(part,part==2?Glass:Mirror)=>part switch {0=>"关城",1=>"绿洲",_=>"沙漏"},
+                6 when Broken(part,LineHp)=>part switch {0=>"冷却管",1=>"供电塔",2=>"机炮",_=>"培养罐"},
+                _=>null
+            };
+            if(Index==5 && part==2 && broken!=null)_hammer=Turn;
+            if(broken!=null)FracturePart(part,broken,Index is 4 or 6 ? 4:Index==2 && part==2?3:2);
+        }
         if (Index==3 && part<3 && Broken(part,AreaHp(part)+Calibration))
             _sealed|=1<<part;
         if (Index==6 && Broken(part,LineHp))
@@ -146,14 +174,14 @@ public abstract class SfHidden : FinaleBoss
     }
 
     // 密林 · 万枝鹿母。Both antlers have to be down at the same time.
-    private const int Branch=378, Sac=336;
+    private const int Branch=243, Sac=216;
     private bool Tree => !Broken(0,Branch);
     private bool Venom => !Broken(1,Sac);
 
     private FinalePlan Doe()
     {
         if (Exposed)
-            return new("鹿首低垂","鹿母本轮不攻击，受到的攻击伤害提高50%。随后双角重生，鹿母获得26点格挡。",["攻击鹿母的头部"]);
+            return new("鹿首低垂","鹿母本轮不攻击，受到的攻击伤害提高50%。鹿母获得26点格挡。",["攻击鹿母的头部"]);
         string[] options=[Part("左角",Left(0,Branch)),Part("右角",Left(1,Sac))];
         if (!Tree && !Venom)
             return new("双角尽折","鹿母本轮无法行动。下一轮攻击鹿母造成的伤害提高50%。",["攻击鹿母"]);
@@ -162,22 +190,20 @@ public abstract class SfHidden : FinaleBoss
         {
             0 => new("风矢穿林",detail+(Tree?"树人多射2箭。":"")+(Venom?"箭上有毒。":""),
                 options,6,Tree ? 6 : 4,Venom ? "poison+wind" : "wind"),
-            1 => new("骨角冲撞",detail+(Venom?"你会得到一张孢囊。":"")+"下轮断角会重生。",
+            1 => new("骨角冲撞",detail+(Venom?"你会得到一张孢囊。":""),
                 options,Tree ? 48 : 38),
-            _ => new("墨影生枝",detail+"断角重生，鹿母获得3点力量和35点格挡。",options)
+            _ => new("墨影生枝",detail+"鹿母获得6点力量和50点格挡。",options)
         };
     }
 
     private async Task Bow()
     {
-        if (Exposed) { RepairAll(); await Guard(26); return; }
+        if (Exposed) { await Guard(26); return; }
         if (!Tree && !Venom) { _openTurn=Turn+1; return; }
         if (Step(3)==2)
         {
-            if (!Tree) Repair(0);
-            if (!Venom) Repair(1);
-            await Guard(35);
-            await Power<StrengthPower>(Creature,3);
+            await Guard(50);
+            await Power<StrengthPower>(Creature,6);
             return;
         }
         if (Step(3)==1 && Venom) await Interfere<SfSporePod>();
@@ -186,7 +212,7 @@ public abstract class SfHidden : FinaleBoss
 
     // 暗港 · 吞灯的海眼。The last rescue determines the current attack;
     // the current choice can only affect the following one.
-    private const int ShipCrash=202;
+    private const int ShipCrash=134;
     private int _saved=-1;
     private FinalePlan Eye()
     {
@@ -225,7 +251,7 @@ public abstract class SfHidden : FinaleBoss
 
     // 腐败荒原 · 抬城的巨尸。The skiff and the dark furnace compete
     // for the remains. Breaking either interrupts that route for this cycle.
-    private const int Bones=141, Boat=308, Furnace=382;
+    private const int Bones=92, Boat=202, Furnace=251;
     private int _aboard,_plagued;
     private int Skeletons => 3-Math.Min(3,Wear(0)/Bones);
     private bool Beacon => !Broken(1,Boat);
@@ -268,15 +294,14 @@ public abstract class SfHidden : FinaleBoss
         {
             if (!Firing) _openTurn=Turn+1;
             _aboard=_plagued=0;
-            RepairAll();
         }
     }
 
     // 星界坟场 · 先子星。Overkill is also calibration damage. Spending
     // stars requires an explicit end-of-turn selection, never the default aim.
     private int _sealed;
-    private const int Calibration=168;
-    private static int AreaHp(int part) => part switch {0=>364, 1=>420, _=>322};
+    private const int Calibration=108;
+    private static int AreaHp(int part) => part switch {0=>234, 1=>270, _=>207};
     private bool Online(int part) => !Has(_sealed,part) && !Broken(part,AreaHp(part));
     private int[] Ruins() => Hero.PlayerCombatState?.Stars>0 ?
         Enumerable.Range(0,3).Where(i=>!Has(_sealed,i) && !Online(i)).ToArray() : [];
@@ -326,7 +351,6 @@ public abstract class SfHidden : FinaleBoss
         if (Step(3)==2)
         {
             if (Online(2)) await Guard(36);
-            for (int i=0;i<3;i++) if (!Has(_sealed,i)) Repair(i);
         }
         await AttackPlan(plan);
     }
@@ -334,7 +358,7 @@ public abstract class SfHidden : FinaleBoss
     // 巢穴 · 万巢一身。An intact organ is eaten once. Shattering all
     // the cocoons before the larva can feed exposes the adult on emergence.
     private int _consumed;
-    private const int Cocoon=285, WallCrash=165;
+    private const int Cocoon=189, WallCrash=109;
     private bool Eaten(int part) => Has(_consumed,part);
     private string Organ(int part,string name) => Eaten(part) ? name+"已被吞下" : Part(name,Left(part,Cocoon));
     private int NextOrgan()
@@ -390,10 +414,11 @@ public abstract class SfHidden : FinaleBoss
     // 灼热沙漠 · 行走的正午。The hourglass swaps the real and
     // reflected gun posts every second round; direct hits can force a switch.
     private bool _inverted;
-    private const int Mirror=268, Glass=362;
+    private const int Mirror=176, Glass=238;
     private bool Oasis => ((Cycle(2)&1)!=0)^_inverted;
     private int Solid => Oasis ? 1 : 0;
-    private bool Flipped => !Exposed && Broken(2,Glass);
+    private bool Flipped => _hammer==Turn;
+    private int _hammer;
     private bool Cracked => Broken(Solid,Mirror);
     private FinalePlan Noon()
     {
@@ -423,12 +448,11 @@ public abstract class SfHidden : FinaleBoss
             if (Step(2)==1) await Interfere<SfGrit>();
         }
         await AttackPlan(plan);
-        RepairAll();
     }
 
     // 构装体工厂 · 自造母机。Record destroyed lines even on the
     // lethal hit, before the native death prevention hook assembles the heir.
-    private const int LineHp=546, OverloadDamage=192;
+    private const int LineHp=364, OverloadDamage=128;
     private bool _successor;
     private int _missing;
     private bool Line(int part) => !Has(_missing,part);
@@ -474,7 +498,7 @@ public abstract class SfHidden : FinaleBoss
 
     // 先古遗迹 · 最幸运的人。A set bit means the FIRST blessing was
     // returned. Four independent bits give all sixteen final forms.
-    private const int StatueDamage=138;
+    private const int StatueDamage=92;
     private int _returned,_pairs,_finalTurn;
     private bool _revived,_offered,_foresaw;
     private int _pierced,_hearth,_eyes=1,_inkTurn,_salvage,_gel;
@@ -715,7 +739,7 @@ public abstract class SfHidden : FinaleBoss
 
     private string DoeChoice(int option)
     {
-        if (Exposed) return "本轮攻击鹿母的头部可以多造成50%伤害。鹿母不攻击，行动时两只鹿角重生并获得26点格挡。";
+        if (Exposed) return "本轮攻击鹿母的头部可以多造成50%伤害。鹿母不攻击，行动时获得26点格挡。";
         if (!Tree && !Venom) return "两只鹿角都已折断，鹿母本轮无法行动。你仍可以攻击鹿母，下轮对她造成的攻击伤害提高50%。";
         if (option==0 && !Tree || option==1 && !Venom)
             return "这只鹿角已经折断。继续攻击只会伤到鹿母。改选另一只鹿角并将它也折断，就能阻止鹿母本轮的行动。";
@@ -751,7 +775,7 @@ public abstract class SfHidden : FinaleBoss
         }
         string name=Districts[option];
         if (Has(_sealed,option)) return name+"已被永久关闭。继续攻击只会伤到星核。改选其他建筑可以阻止它们重建。";
-        if (!Online(option)) return $"{name}已经被摧毁。再对它造成{Left(option,AreaHp(option)+Calibration)}点伤害即可免费校准，永久阻止重建。每3轮结束时，未校准的建筑都会重建。";
+        if (!Online(option)) return $"{name}已经被摧毁。再对它造成{Left(option,AreaHp(option)+Calibration)}点伤害即可免费校准，永久阻止重建。未校准的建筑会逐座重建。";
         string effect=option switch {0=>"取消城墙提供的42点格挡",1=>"取消神眼的两次追加攻击",_=>"取消维修蜂提供的36点格挡"};
         return $"攻击星核时会同时伤害{name}。再造成{Left(option,AreaHp(option))}点伤害即可摧毁它，{effect}。之后再造成{Calibration}点伤害可免费校准，永久阻止重建。";
     }
@@ -777,11 +801,11 @@ public abstract class SfHidden : FinaleBoss
         if (option==2) return Exposed
             ? "沙漏本轮无法使用。选择此项只会攻击敌人本体，造成的攻击伤害提高25%。也可以改为攻击实体镜面。"
             : $"攻击敌人时会同时伤害沙漏。再造成{Left(2,Glass)}点伤害可打碎沙漏。敌人改用{AttackValue(24)}点土属性攻击，随后实体与倒影互换。下轮敌人受到的攻击伤害提高25%。";
-        if (Solid!=option) return "这里是倒影，打破它无法削弱敌人的本轮行动。两面镜子每轮都会修复，改为攻击实体或沙漏可以阻止敌人强化。";
-        if (Cracked) return "实体镜面已破，本轮敌人的攻击已经减弱。继续攻击只会伤到敌人本体，下轮镜面会修复。";
+        if (Solid!=option) return "这里是倒影，打破它无法削弱敌人的本轮行动。改为攻击实体或沙漏可以阻止敌人强化。";
+        if (Cracked) return "实体镜面已破，本轮敌人的攻击已经减弱。继续攻击只会伤到敌人本体。";
         return Oasis
-            ? $"攻击敌人时会同时伤害绿洲。再造成{Left(1,Mirror)}点伤害即可打碎镜面，阻止敌人回复28点生命。水与暗属性伤害从{AttackValue(39)}点降到{AttackValue(25)}点。下轮镜面修复。"
-            : $"攻击敌人时会同时伤害关城。再造成{Left(0,Mirror)}点伤害即可打碎镜面，阻止敌人获得32点格挡。镜炮从4次攻击减为3次。下轮镜面修复。";
+            ? $"攻击敌人时会同时伤害绿洲。再造成{Left(1,Mirror)}点伤害即可打碎镜面，阻止敌人回复28点生命。水与暗属性伤害从{AttackValue(39)}点降到{AttackValue(25)}点。"
+            : $"攻击敌人时会同时伤害关城。再造成{Left(0,Mirror)}点伤害即可打碎镜面，阻止敌人获得32点格挡。镜炮从4次攻击减为3次。";
     }
 
     private string FoundryChoice(int option)
@@ -794,7 +818,7 @@ public abstract class SfHidden : FinaleBoss
             return option==0 ? $"本轮攻击前，你获得8点格挡。母机攻击{hits}次，每次造成{normal}点伤害。母机不会受到过载伤害。"
                 : $"本轮攻击前，母机失去{OverloadDamage}点生命。你放弃8点格挡，母机攻击{hits}次，每次伤害从{normal}点提高到{overload}点。";
         }
-        if (!Line(option)) return "这条生产线已拆除，新机体不会继承。继续攻击只会伤到母机，改选其他生产线可以进一步削弱新机体。";
+        if (!Line(option)) return "生产线修好之前，新机体无法继承它。继续攻击只会伤到母机，改选其他生产线可以进一步削弱新机体。";
         string effect=option switch
         {
             0=>"移除冰属性和30点格挡",
@@ -885,6 +909,7 @@ internal static class FinaleBrief
             "ice+volt"=>"冰与雷","poison+wind"=>"风与毒","fire+earth"=>"火与土",
             "earth+dust"=>"土与星尘","dark+water"=>"暗与水","earth+dark"=>"土与暗","water+dark"=>"水与暗","water+earth"=>"水与土",
             "water+wind"=>"水与风","poison+dark"=>"毒与暗","poison+earth"=>"毒与土","light+dust"=>"光与星尘",
+            "dark+doom"=>"暗与灾厄","wind+doom"=>"风与灾厄","wind+doom+dark"=>"风、灾厄与暗",
             _=>""
         };
         string damage=type=="" ? "伤害" : type+"属性伤害";

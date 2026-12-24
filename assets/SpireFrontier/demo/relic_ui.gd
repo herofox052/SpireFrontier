@@ -12,16 +12,17 @@ const Flame=preload("res://SpireFrontier/demo/relic_flame.gd")
 func sheet_for(id):
 	return v.texture("res://SpireFrontier/demo/art/"+(v.g.world.active[id].atlas+"_relics.png" if v.g.world.active[id].has("atlas") else "astral_relics.png" if v.g.world.active[id].get("astral",false) else "waste_relics.png" if v.g.world.active[id].get("waste",false) else "harbor_relics.png" if v.g.world.active[id].get("harbor",false) else "relics/relics.png"))
 
-func icon(k,x,y,sz):
+func icon_material(k,sz,large=false):
 	var id=k.get_slice(":",0)
 	var tile=int(v.g.world.active[id].cell)
 	var tier=v.g.grade(k)
 	var sheet=sheet_for(id)
-	var key="relic/%s/%d/%d"%[id,tier,sz]
+	var key="relic/%s/%d/%d"%[id,tier,sz]+("/inspect" if large else "")
 	if not v.tex_cache.has(key):
 		var ink=ShaderMaterial.new()
 		ink.shader=preload("res://SpireFrontier/demo/relic_ink.gdshader")
 		ink.set_shader_parameter("relic_sheet",sheet)
+		if large:ink.set_shader_parameter("padding",1.15)
 		var rect=v.g.world.active[id].get("rect",[])
 		if rect:ink.set_shader_parameter("region",Vector4(rect[0],rect[1],rect[2],rect[3]))
 		ink.set_shader_parameter("tile",Vector2(tile%6,int(tile/6)))
@@ -29,10 +30,76 @@ func icon(k,x,y,sz):
 		ink.set_shader_parameter("tint",Color(v.C[tier]))
 		ink.set_shader_parameter("level",maxf(0.,log(sheet.get_width()/(6.*sz))/log(2.)))
 		v.tex_cache[key]=ink
+	return v.tex_cache[key]
+
+func icon(k,x,y,sz):
+	var sheet=sheet_for(k.get_slice(":",0))
 	var art=v.Motion.sprite(v.book,sheet,Vector2(x,y)+Vector2.ONE*sz*.5,Vector2.ONE*sz*1.48)
 	art.stretch_mode=TextureRect.STRETCH_SCALE
 	art.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.material=v.tex_cache[key]
+	art.material=icon_material(k,sz)
+
+# Use exactly the same details in the native hover tip and the inspector.
+# Resolve one page on demand so large vaults do not load every atlas.
+func inspecting():
+	var screen=v.get_node_or_null("ExpeditionRelicInspection")
+	return screen!=null and screen.visible
+
+func dismiss():
+	if inspecting():v.get_node("ExpeditionRelicInspection").call("Close")
+
+func details(k,slot=-1):
+	var text=v.g.describe(k)
+	if v.g.rechargeable(k):
+		var left=v.gear_left.call(slot) if slot>=0 and v.gear_left.is_valid() else -1
+		if left<0:left=v.g.charges(k)
+		var recharge="已充满" if left==v.g.MAX_CHARGE else "再战%d场恢复1点"%(2-v.g.charge_units(k)%2)
+		text=text.replace("每次消耗 1 点充能 · ","消耗1点充能。")+"\n充能 %d/%d（%s）"%[left,v.g.MAX_CHARGE,recharge]
+	elif slot>=0 and v.g.active_item(k) and not v.g.passive_item(k) and v.gear_locked.is_valid() and v.gear_locked.call(slot):
+		text+="\n本场已使用"
+	return text
+
+func page(index,keys,combat):
+	var k=keys[index]
+	var id=k.get_slice(":",0)
+	var custom=v.g.active_item(k)
+	var model=v.g.relic_model(id)
+	var tier=v.g.grade(k)
+	var note=""
+	if custom:
+		var biome=v.g.world.active[id].get("biome","")
+		note="来自"+biome+"。" if biome else ""
+		if v.g.passive_item(k):note+="装备后自动生效。"
+		else:note+="在自己的回合，点击遗物图标发动。"
+	return {"id":model,"tier":tier,"name":v.g.relic(k)[0],"rarity":v.g.TIERS[tier],
+		"text":details(k,index if combat else -1),"note":note,"custom":custom,
+		"texture":sheet_for(id) if custom else v.texture("res://images/atlases/relic_atlas.sprites/"+model+".tres"),
+		"material":icon_material(k,212,true) if custom else null}
+
+func inspect_slot(index,keys,combat=false):
+	if not v.inspect_relic.is_valid() or inspecting() or index<0 or index>=keys.size():return
+	v.inspect_relic.call(index,keys.duplicate(),combat)
+
+func right_click(event,index,keys,combat):
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
+		inspect_slot(index,keys,combat)
+		v.get_viewport().set_input_as_handled()
+
+func show_tip(b,k,slot):
+	if not is_instance_valid(b) or not b.is_visible_in_tree() or inspecting():return
+	var text=details(k,slot)
+	var action=slot>=0 and not v.g.passive_item(k) and not b.disabled
+	if action:text+="\n左键发动    右键查看"
+	elif slot>=0 and v.g.passive_item(k):text+="\n点击查看"
+	else:text+="\n右键查看"
+	v.tip_relic.call(b,v.g.relic_base(k),v.g.item_title(k),text)
+
+func attach(b,k,index,keys,combat=false):
+	if not v.tip_relic.is_valid():return
+	b.tooltip_text=""
+	b.mouse_entered.connect(show_tip.bind(b,k,index if combat else -1))
+	b.mouse_exited.connect(v.tip_relic.bind(b,"","",""))
+	b.gui_input.connect(right_click.bind(index,keys,combat))
 
 func flame(x,y,seed,points=-1,resting=false):
 	var wick=Flame.new()
@@ -75,8 +142,10 @@ func mount(inventory):
 		b.add_child(inner)
 		v.book=inner
 		v.icon(key,6,3,52)
+		attach(b,key,i,v.s.relics,true)
 		if v.g.passive_item(key):
-			b.mouse_default_cursor_shape=Control.CURSOR_ARROW
+			v.Motion.bind(b,inner,1.16)
+			b.pressed.connect(inspect_slot.bind(i,v.s.relics,true))
 			continue
 		var charged=v.g.rechargeable(key)
 		var wick=flame(32,56,i,v.g.charges(key) if charged else -1)
@@ -88,6 +157,7 @@ func mount(inventory):
 	refresh()
 
 func trigger(i):
+	if inspecting():return
 	if v.use_gear.is_valid() and v.use_gear.call(i):
 		v.sfx("gain")
 		v.Motion.burst(v,v.field.get_local_mouse_position(),Color(v.GOLD),14)
@@ -114,7 +184,8 @@ func refresh():
 			cell.status=status
 			cell.left=remaining
 			var info="\n"+v.g.charge_label(cell.key,remaining) if cell.charged else ""
-			b.tooltip_text=cell.tip+info+"\n"+status
+			if not v.tip_relic.is_valid():b.tooltip_text=cell.tip+info+"\n"+status
+			elif b.is_inside_tree() and b.get_viewport().gui_get_hovered_control()==b:show_tip(b,cell.key,i)
 
 func open(k=""):
 	selected=v.g.relic_base(k) if k else ""
@@ -154,6 +225,7 @@ func smelt():
 		v.tx(g.item_title(k),100,y+14,303,47,20,v.C[g.grade(k)])
 		v.tx("%d / %d"%[stock[k],g.smelt_count(k)],411,y+14,81,47,19,v.TEAL if ready else v.DIM,2)
 		var hit=v.Native.new(v).hit(k,1,y,521,77,choose.bind(k),g.describe(k))
+		attach(hit,k,i,keys)
 		v.Motion.bind(hit,row,1.008)
 	v.book=prev
 	var from=selected

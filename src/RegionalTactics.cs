@@ -14,11 +14,13 @@ using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 namespace SpireFrontier;
 
 // Native and regional statuses are never added to the expedition deck.
-internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",bool Shuffle=false)
+internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",bool Shuffle=false,int Count=1)
 {
     internal string DebuffName => Debuff switch
     {
         "frost"=>"凝霜","lag"=>"时延","wet"=>"潮湿","blind"=>"视野受限","weak"=>"虚弱","frail"=>"脆弱",
+        "sway"=>"摇曳","toxin"=>"免疫虚弱","shock"=>"感电","dust"=>"星尘附着","burnout"=>"光能量溢出",
+        "burden"=>"岩石包袱","scorch"=>"灼烧","vulnerable"=>"易伤","ember"=>"火种",
         _=>throw new ArgumentException(Debuff)
     };
     internal string CardName => Card switch
@@ -64,13 +66,22 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
         {
             case "frost":foreach(var hero in heroes)await FoundryElements.Stack(ctx,hero,source,false,Layers);break;
             case "lag":await Weaken<SfLag>();break;
+            case "sway":await Weaken<SfSway>();break;
+            case "toxin":await Weaken<SfImmuneWeakness>();break;
+            case "shock":foreach(var hero in heroes)await FoundryElements.Stack(ctx,hero,source,true,Layers);break;
+            case "dust":await Weaken<SfStarDust>();break;
+            case "burnout":await Weaken<SfOverflow>();break;
+            case "burden":await Weaken<SfBurden>();break;
+            case "scorch":await Weaken<SfScorch>();break;
+            case "ember":await Weaken<SfCinderMark>();break;
+            case "vulnerable":await Weaken<VulnerablePower>();break;
             case "wet":await Weaken<SfWet>();break;
             case "blind":await Weaken<SfBlind>();break;
             case "weak":await Weaken<WeakPower>();break;
             case "frail":await Weaken<FrailPower>();break;
         }
         Task Deal<T>() where T:CardModel => CardPileCmd.AddToCombatAndPreview<T>(heroes,
-            Shuffle?PileType.Draw:PileType.Discard,1,null,Shuffle?CardPilePosition.Random:CardPilePosition.Bottom);
+            Shuffle?PileType.Draw:PileType.Discard,Count,null,Shuffle?CardPilePosition.Random:CardPilePosition.Bottom);
         switch(Card)
         {
             case "frozen":await Deal<SfFrozen>();break;
@@ -112,15 +123,24 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
             {
                 "lag"=>"下一张牌立即付费，下回合开始结算。原目标死亡则失效。",
                 "wet"=>"每层使下次获得的格挡减少 15%。",
+                "shock"=>"每回合首次被非雷攻击打穿格挡时，每层再受到 2 点雷伤。回合结束减少 1 层。",
+                "frost"=>"打出一张牌可消除 1 层。回合结束时，每层造成 2 点冰伤。",
+                "sway"=>"每层使受到的风伤增加 15%。回合结束减少 1 层。",
+                "toxin"=>"每层使受到的毒伤增加 20%。",
+                "dust"=>"回合开始时每层受到 1 点伤害，获得 1 颗蓝星，随后减少 1 层。",
+                "burnout"=>"下回合开始时每层受到 2 点伤害，获得 1 点能量和 1 点力量，然后清空。",
+                "burden"=>"每层使你获得的格挡增加 10%，造成的伤害减少 10%。回合结束时清空。",
+                "scorch"=>"回合结束时，每层造成 2 点火伤，随后减少 2 层。",
+                "ember"=>SfCinderMark.Text,
                 "blind"=>"下一次攻击的每段伤害按层数降低。",
                 _=>""
             }),original.Icon);
     }
-    private sealed class Obstruction(string name,Disruption rule) : StatusIntent(1), IDetail
+    private sealed class Obstruction(string name,Disruption rule) : StatusIntent(rule.Count), IDetail
     {
-        public string Label => $"{rule.CardName} ×1";
+        public string Label => $"{rule.CardName} ×{rule.Count}";
         public HoverTip Tooltip(HoverTip original) => new(IntentTitle,
-            $"{name}将 1 张「{rule.CardName}」"+(rule.Shuffle?"洗入抽牌堆。":"放入弃牌堆。")+rule.CardHint,original.Icon);
+            $"{name}将 {rule.Count} 张「{rule.CardName}」"+(rule.Shuffle?"洗入抽牌堆。":"放入弃牌堆。")+rule.CardHint,original.Icon);
     }
 }
 

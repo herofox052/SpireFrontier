@@ -108,7 +108,7 @@ func targets() -> Dictionary:
 				return {1:Vector3(flag.x,flag.y,68)}
 		11:
 			var order=state[1]
-			if state[2]<state[3] and (not state[4] or (state[0]&(1<<order))):
+			if state[2]<state[3] and (not state[4] or state[2]>0 or (state[0]&(1<<order))):
 				var rivet=RIVETS[order]
 				return {2:Vector3(rivet.x,rivet.y,42)}
 		13:
@@ -132,10 +132,10 @@ func has_body_target() -> bool:
 # Both conditions come from the same tower snapshot as the actual damage.
 # Standalone previews can still supply the original, shorter array.
 func cooling_block() -> int:
-	return state[8] if state.size()>8 and state[8]>0 else 639
+	return state[8] if state.size()>8 and state[8]>0 else 423
 
 func repair_limit() -> int:
-	return state[9] if state.size()>9 and state[9]>0 else 802
+	return state[9] if state.size()>9 and state[9]>0 else 531
 
 func perform(action):
 	if action=="Hit":
@@ -433,9 +433,12 @@ func _ark():
 	var current=RIVETS[order]
 	for i in 3:
 		var p=RIVETS[i]
-		if (state[0]&(1<<i)) and order!=i:
-			_fracture(p,32.,8. if before[0]&(1<<i) else round_age,WATER)
-		if i!=order:continue
+		if i!=order:
+			if state.size()>=15 and state[9+i]>0:
+				var ratio=clampf(float(state[9+i])/state[12+i],0.,1.)
+				if ratio>=1.:_fracture(p,32.,8.,WATER)
+				else:draw_arc(p,30.,-PI*.5,-PI*.5+ratio*TAU,30,WATER,2.,true)
+			continue
 		if state[2]>=state[3]:
 			_fracture(p,32.,age,MIST)
 		elif _focus()==2:
@@ -482,9 +485,11 @@ func _queen():
 		var p=faces[i]
 		var color=[GOLD,MIST,VIOLET][i]
 		var shell=Vector2(-266.-64.*i,-67.-45.*i+6*sin(2.*clock+i))
-		if i<severed:
-			_fracture(p,23.,age if old[1]<=i else 4.,color)
-			if old[1]<=i and age<.62:
+		var broken=bool(state[5]&(1<<i)) if state.size()>=7 else i<severed
+		var previous=bool(old[5]&(1<<i)) if old.size()>=7 else i<old[1]
+		if broken:
+			_fracture(p,23.,4. if previous else age,color)
+			if not previous and age<.62:
 				var fall=smoothstep(.0,.62,age)
 				_show_item(Organic.prop(Organic.HUSK+i%2),shell+Vector2(-32*fall,49.*fall*fall),82.,-1.62*fall,Color(1,1,1,1.-fall))
 				_burst(shell,fall,color)
@@ -494,7 +499,7 @@ func _queen():
 				_burst(p,age*1.5,color,75.)
 				shell=p.lerp(shell,smoothstep(.0,.64,age))
 			_show_item(Organic.prop(Organic.HUSK+i%2),shell,83.,.08*sin(clock*1.77+i),Color.WHITE.lerp(color,.17))
-		if i==severed and i<levels and _focus()==1 and not revealed:
+		if i==(state[6] if state.size()>=7 else severed) and i<levels and _focus()==1 and not revealed:
 			_edge(_ellipse(p,28,27),BLOOD)
 			var contact=shell.lerp(moth,.25)
 			_ray(shell,moth,Color(GOLD,.72),1.5)
@@ -606,6 +611,15 @@ func _tower():
 			draw_polyline(bolt,LIGHT,2,true)
 			_glow(p,56,WATER,1.8)
 
+var copied_cards=[]
+func mirror_hand(cards):
+	copied_cards.clear()
+	for path in cards:
+		var local=path.begins_with("res://") and not path.contains("..") and path.get_extension() in ["png","tres","svg","webp"]
+		var picture=load(path) if local and ResourceLoader.exists(path,"Texture2D") else null
+		copied_cards.append(picture if picture is Texture2D else null)
+	queue_redraw()
+
 func _other():
 	var center=Vector2(940.5,940.5)
 	var fire=Vector2(-166,-66)
@@ -615,19 +629,19 @@ func _other():
 		_edge(_trace([660,1187,676,1158,682,1115,705,1156,712,1113,722,1156,744,1167,747,1192,685,1198],center),FIRE)
 	else:
 		_edge(_ellipse(medallion,18,22,.31),GOLD)
-	if state[3] and old[3]==0:_burst(moves[0],age*1.6,GOLD,72.)
-	if state[4] and round_age<1.:
+	if state.size()<7 and state[3] and old[3]==0:_burst(moves[0],age*1.6,GOLD,72.)
+	if state.size()<7 and state[4] and round_age<1.:
 		var sent=fire.lerp(Vector2(-455,-95),round_age)+Vector2(0,-68.*sin(PI*round_age))
 		_show_item(pieces[Prop.GUARD],sent,85.,-.32*round_age,Color(1,1,1,1.-round_age))
-	for j in 3:
+	for j in (5 if state.size()>=7 else 3):
 		var type=state[j]
 		if not type:continue
 		var tint=[BRASS,FIRE,WATER,VIOLET][type]
-		var slot=Vector2(-393+j*68,-237.-34.*(j%2)+sin(clock*1.7+j)*6.)
+		var slot=Vector2(-441+j*62,-186.-17.*(j%2)+sin(clock*1.7+j)*6.)
 		var deal=smoothstep(.0,.43,round_age-j*.095)
-		var p=moves[j].lerp(slot,deal)
-		var angle=(j-1)*.24
-		var erased=j==0 and state[3]
+		var p=moves[j%3].lerp(slot,deal)
+		var angle=(j-2)*.13
+		var erased=state.size()<7 and j==0 and state[3]
 		if erased:
 			var burnt=smoothstep(.0,.42,age) if old[3]==0 else 1.
 			_show_item(pieces[Prop.EMBER],p,91.,angle,Color(1,1,1,1.-burnt*.44))
@@ -636,7 +650,11 @@ func _other():
 		var u=clampf((.83-swing)*2.-j*.18,0.,1.) if swing>0. else .0
 		var shine=sin(PI*u)
 		_glow(p,56,tint,.48+shine)
-		_show_item(pieces[Prop.STRIKE+type-1],p,91.+15.*shine,angle)
+		_show_item(pieces[Prop.STRIKE+type-1],p,85.+15.*shine,angle)
+		if j<copied_cards.size() and copied_cards[j]:
+			draw_set_transform(p,angle)
+			draw_texture_rect(copied_cards[j],Rect2(-20,-24,40,34),false)
+			draw_set_transform(Vector2.ZERO)
 		if shine>.0:
 			var pos=p.lerp(Vector2(-445,-103+j*17),u)
 			_flare(pos,21,tint,shine)

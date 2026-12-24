@@ -95,10 +95,25 @@ func run():
 		if i:v.act("region",F.MAPS[i])
 		if not tap(node("PartyLaunch"),"depart "+str(i)):return
 		if not check(v.s.stage=="map" and v.s.pos==0,"expedition origin"):return
-		if not i:await snapshot("trace")
+		if not i:
+			if not check(node("TraceUnlocked")!=null and node("SpeakerIcon")!=null,"neow marks the hidden boss"):return
+			await snapshot("unlocked")
+			if not tap(button("acknowledge"),"acknowledge hidden boss"):return
+			await snapshot("trace")
 		if not tap(node("TraceBeyond"),"hidden encounter"):return
+		if not check(v.finale.mode=="story" and node("HiddenStory")!=null and not v.inside_engine,"readable history"):return
+		if i==7:
+			check(v.book.find_children("*","Label",true,false).any(func(n):return "八位先古之民" in n.text),"the lost traveller's history")
+			await snapshot("history")
+		if not tap(button("fight_hidden"),"challenge hidden"):return
 		if not await battle(F.wild_id(i)):return
 		if not check(v.s.stage=="map" and v.s.visited==[0] and v.s.finale.keys.size()==i+1,"immediate extraction after hidden boss"):return
+		if i in [3,7]:
+			if not check(v.finale.mode=="farewell" and node("FarewellWords")!=null,"dedicated hidden boss dialogue"):return
+			check(("满员准备接引" if i==3 else "第一次见到我的时候，我长什么样？") in node("FarewellWords").text,"original farewell text")
+			await snapshot("letter" if i==3 else "farewell")
+			if not tap(node("CloseMemory"),"read personal story"):return
+			check(not v.s.has("key_story") and not v.finale.active(),"story closed")
 		if i==3:await snapshot("key")
 		if not tap(node("SafeExit"),"safe extraction"):return
 		if not tap(button("act","camp"),"return to camp"):return
@@ -125,7 +140,11 @@ func run():
 	if not check(node("FinaleLedger")!=null,"restore hall after dialogue"):return
 	for i in 8:
 		if not ledger():return
-		if i==0:await snapshot("hall")
+		if i==0:
+			await snapshot("hall")
+			if not tap(button("read_memory",7),"reread the lucky traveller"):return
+			check(v.finale.mode=="memory" and node("FarewellWords")!=null,"replay on demand")
+			if not tap(node("CloseMemory"),"close memory"):return
 		if not tap(button("pick",i),"gate "+str(i)):return
 		if not check(v.finale.mode=="preview" and v.finale.at==i,"preview "+str(i)):return
 		if i==1:await snapshot("gate")
@@ -145,6 +164,8 @@ func run():
 	if not ledger():return
 	tap(button("pick",8),"visit summit")
 	tap(button("enter",8),"architect")
+	if not check(v.finale.mode=="climb" and v.finale.stage.idx==8,"summit intro"):return
+	if not tap(button("skip"),"skip summit intro"):return
 	if not await battle(F.LAST):return
 	if not check(v.finale.mode=="ending" and v.s.finale.won,"draw the ninth door"):return
 	await snapshot("ending")
@@ -170,7 +191,13 @@ func run():
 	check(door.sent,"door opens")
 	await snapshot("exit")
 	tap(button("extract"),"ultimate safe extraction")
-	check(v.s.stage=="camp" and v.s.finale.won and not v.finale.active(),"return after ending")
+	check(v.s.stage=="camp" and v.s.finale.won and node("FinaleCongratulations")!=null,"return after ending")
+	await snapshot("congratulations")
+	if not tap(button("resume_camp"),"stay at sanctuary"):return
+	check(not v.finale.active() and v.district==3,"return to sanctuary")
+	check(F.gate_issue(v.g,8)=="" and F.gate_issue(v.g,0)=="","replay all gates")
+	if not ledger():return
+	check(button("pick",8)!=null,"replay summit button")
 	check(launches==17,"all seventeen encounters exactly once")
 
 func test():
@@ -189,6 +216,7 @@ func test():
 	# tests/finale.gd verifies the 47 individual site wins. Here start with
 	# a completed ledger and no keys, then use the actual map buttons.
 	for id in F.MAPS:g.s.finale.lines[id]=g.world.maps[id].generator.biomes.map(func(z):return z.name)
+	g.s.finale.notice=F.MAPS[0]
 	save=JSON.stringify(g.s)
 	await run()
 	check(launches==17 and v.s.finale.won,"complete story")

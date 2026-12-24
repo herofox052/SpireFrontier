@@ -13,11 +13,11 @@ namespace SpireFrontier;
 
 // One mutable monster per door. Card previews may call Plan many times, including
 // between hits. Only actual card, damage and turn callbacks advance the fight.
-public abstract class SfGate : FinaleBoss
+public abstract partial class SfGate : FinaleBoss
 {
     private static readonly (int Original,int Tuned)[] GateHealth=[
-        (1160,7540), (1250,8000), (1270,8128), (1330,9044),
-        (1260,8064), (1380,8694), (1450,9860), (1440,8640)
+        (1160,4988), (1250,5250), (1270,5334), (1330,5985),
+        (1260,5292), (1380,5934), (1450,6525), (1440,5760)
     ];
     public override int MinInitialHp => GateHealth[Index].Tuned;
 
@@ -45,14 +45,13 @@ public abstract class SfGate : FinaleBoss
         0=>[_lost,Mark,Bow,_scent,HunterAim,Volley?1:0,_lastChoice],
         1=>[_guns,_water,_wreck?1:0,_below?1:0,_lastChoice],
         2=>[Stop,_nails?[0]??0,_nails?[1]??0,_nails?[2]??0,_ghosts,_exchanged?1:0,MaySwap?1:0,_lastChoice],
-        3=>[_orders,Order,_rivet,RivetHp,Locked?1:0,Restored?1:0,Stars,StarCost,_lastChoice],
-        4=>[Layers,_cut,Shown?1:0,QueenBare?1:0,_lastChoice],
+        3=>[_orders,Order,_rivet,RivetHp,Locked?1:0,Restored?1:0,Stars,StarCost,_lastChoice,
+            _rivets?[0]??0,_rivets?[1]??0,_rivets?[2]??0,GateValue(112),GateValue(137),GateValue(162)],
+        4=>[Layers,_cut,Shown?1:0,QueenBare?1:0,_lastChoice,ShellMask,NextShell],
         5=>[_cuts,_wrist,_reverse?1:0,_heldTurn==Turn?1:0,_set?2:Half?1:0,DuskBlades,DuskReturn,_lastChoice],
-        6=>[_scrap,Module,Volley?1:0,_impact,_cracked?1:0,Fail?1:0,Creature.Block,_lastChoice,CoolingBlock,RepairLimit],
-        _=>[EchoType(0),EchoType(1),EchoType(2),_erased?1:0,_gift==Turn?1:0,_lastChoice]
+        6=>[_failed==7?7:_scrap,Module,Volley?1:0,_impact,_cracked?1:0,Fail?1:0,Creature.Block,_lastChoice,CoolingBlock,RepairLimit],
+        _=>MirrorState()
     };
-    private int EchoType(int n) => _ready?.ElementAtOrDefault(n) is {} echo
-        ? echo.Power?3:echo.Hit>0?1:2 : 0;
 
     public override FinalePlan BasePlan() => Index switch
     {
@@ -72,11 +71,11 @@ public abstract class SfGate : FinaleBoss
     {
         if(_scent>=HunterAim)return Half
             ? $"箭雨已转向树心，改选也不会改变目标。猎人将受到 {Backfire} 点伤害，下一回合受到的攻击伤害提高 25%。"
-            : $"箭雨已转向{HeadName(Mark)}的首级，改选也不会改变目标。猎人将受到 {TrophyDamage} 点伤害，之后无法再使用这颗首级。";
+            : $"箭雨已转向{HeadName(Mark)}的首级，改选也不会改变目标。猎人将受到 {TrophyDamage} 点伤害，修好之前无法使用这颗首级。";
         if(i==0)return $"直接攻击{(Half?"树身":"猎人")}，命中次数不计入猎旗。若没有及时击中猎旗，猎人会向我方射出箭雨。";
         return Half
             ? $"用攻击牌再击中猎旗 {2-_scent} 次，完全格挡也算命中。箭雨会转向树心，猎人受到 {Backfire} 点伤害，下一回合受到的攻击伤害提高 25%。"
-            : $"用攻击牌击中猎旗一次，完全格挡也算命中。箭雨将射毁{HeadName(Mark)}的首级，猎人受到 {TrophyDamage} 点伤害，此后无法再使用这颗首级。";
+            : $"用攻击牌击中猎旗一次，完全格挡也算命中。箭雨将射毁{HeadName(Mark)}的首级，猎人受到 {TrophyDamage} 点伤害，修好之前无法使用这颗首级。";
     }
 
     private string ShipHint(int i)
@@ -119,15 +118,15 @@ public abstract class SfGate : FinaleBoss
 
     private string OrderHint(int i)
     {
-        if(i==3)return "三条救援指令都已恢复。结束本回合后，巨兽将拆毁胸前的门框。我方立即获胜，奖励与击败巨兽相同。";
+        if(i==3)return "结束本回合，巨兽会拆毁门框。我方获胜，奖励与击败它相同。"+FarewellOpen+FarewellWait;
         if(!Accessible)return $"封舱前没有恢复「{Orders[Order]}」。本回合不能用蓝星或攻击铆钉来阻止巨兽，只能攻击巨兽本身。";
         string aid=Order switch {0=>"下一回合巨兽受到的攻击伤害提高 25%",1=>$"巨兽受到 {RescueDamage} 点伤害",_=>"全队各恢复 24 点生命"};
-        if(_rivet>=RivetHp)return $"铆钉已断，不再消耗蓝星。巨兽本回合停止攻击。{aid}。封舱后只能重复使用已恢复的指令。";
+        if(_rivet>=RivetHp)return $"铆钉已断，不再消耗蓝星。巨兽本回合停止攻击。{aid}。破坏后至少隔三轮才会修复，已恢复的指令保留。";
         if(i==0)return "直接攻击巨兽，造成的伤害不计入铆钉。巨兽生命降至一半时会封舱。此前若已恢复全部三条救援指令，就可以拆毁门框获胜。";
         if(i==1)return Stars>=StarCost
             ? $"回合结束时，全队共支付 {StarCost} 颗蓝星，恢复「{Orders[Order]}」，取消巨兽本次攻击。{aid}。"
             : $"全队还缺 {StarCost-Stars} 颗蓝星。回合结束时若凑足，会自动支付并取消巨兽的攻击。{aid}。若不足则不扣蓝星，巨兽照常攻击。";
-        return $"选中后，本回合再使巨兽失去 {RivetHp-_rivet} 点生命即可取消这次攻击。{aid}。未完成的进度在回合结束时清空，封舱后无法恢复新指令。";
+        return $"选中后，本回合再使巨兽失去 {RivetHp-_rivet} 点生命即可取消这次攻击。{aid}。本枚铆钉会保留伤害，下次轮到它时可以继续攻击。";
     }
 
     private string ShellHint(int i)
@@ -135,13 +134,13 @@ public abstract class SfGate : FinaleBoss
         if(i==2)return $"立即免费打出王蛹，无法撤回。还有 {Active} 具旧壳，每打出一张攻击牌就击落一具。全部击落后，白蛾本回合受到的攻击伤害提高 25%。";
         if(Layers==3)
         {
-            if(i==1 && Active>0)return $"女王行动前剪断{Robes[_cut]}的牵线，这具旧壳将永久停止攻击。因为没有打出王蛹，每人的弃牌堆都会加入一张蛀页。";
+            if(i==1 && Active>0)return $"女王行动前剪断{Robes[NextShell]}的牵线，修好前这具旧壳无法攻击。因为没有打出王蛹，每人的弃牌堆都会加入一张蛀页。";
             return (i==1?"没有可剪断牵线的旧壳。":"")+"本回合保留王蛹和所有旧壳，每人的弃牌堆都会加入一张蛀页。下一回合仍可免费打出王蛹。";
         }
         if(i==0)return "直接攻击女王，造成完整伤害。女王的生命降到 75%、50%、25% 时，各脱下一具旧壳。旧壳会继续攻击我方。";
         return Active==0
             ? "还没有脱落的旧壳。选中期间对女王造成的伤害减半。如果本回合有旧壳脱落，女王行动前会自动剪断它的牵线。"
-            : $"选中期间对女王造成的伤害减半。女王行动前会剪断{Robes[_cut]}的牵线，使它永久停止攻击。提前改选则不会剪断。";
+            : $"选中期间对女王造成的伤害减半。女王行动前会剪断{Robes[NextShell]}的牵线，修好前它无法攻击。提前改选则不会剪断。";
     }
 
     private string BladeHint(int i) => i switch
@@ -156,8 +155,8 @@ public abstract class SfGate : FinaleBoss
 
     private string TestHint(int i)
     {
-        if(_scrap==7)return i==1
-            ? "三个部件均已拆除。结束回合后，我方踩着残骸穿过大门。终检官将判定整座尖塔不合格，我方直接获胜。"
+        if(_failed==7)return i==1
+            ? "三个部件都曾验收失败。结束回合后，我方踩着残骸穿过大门。终检官将判定整座尖塔不合格，我方直接获胜。"
             : $"继续攻击塔心。如果本回合未能摧毁它，我方将受到 {AttackValue(63)} 点雷属性伤害。下一回合仍可以踩着残骸穿过大门。";
         if(Module==0)return i==0
             ? $"保留雷炮的电量。雷炮将攻击我方 6 次，每次造成 {AttackValue(9,6)} 点雷属性伤害。机械腿不会踩踏，但雷炮通过验收，仍可继续使用。"
@@ -169,14 +168,6 @@ public abstract class SfGate : FinaleBoss
         return i==0
             ? $"选中期间的伤害不会打断维修。如果维修成功，尖塔将恢复 65 点生命，再对我方造成 {AttackValue(41)} 点伤害。零号实验体将通过验收。"
             : $"本回合再使尖塔失去 {RepairLimit-_impact} 点生命，可阻止它恢复 65 点生命并将攻击降至 {AttackValue(26)} 点。零号实验体被拆除后，下一回合尖塔受到的攻击伤害提高 25%。";
-    }
-
-    private string EchoHint(int i)
-    {
-        if(i==1)return "本回合倒影额外获得 20 点格挡。下一回合每人获得一张带归火的临时防御牌，费用为 1。打出后消耗，未打出则在回合结束时消耗。";
-        string text=_erased?"本回合已抹去第一招，不能重复抹去。":Echoes.Any()?
-            "本回合首次打出归火牌可以抹去倒影的第一招。":"本回合没有可以抹去的招式。";
-        return "保留余烬，倒影不会获得额外格挡。"+text+"下一回合它会模仿本场最常用的三种非归火牌。";
     }
 
     protected override async Task Resolve()
@@ -259,6 +250,7 @@ public abstract class SfGate : FinaleBoss
         if(divert && marked>=0)
         {
             _lost|=1<<marked;
+            FracturePart(marked,Trophy[marked]+"的首级",4);
             await Hurt(TrophyDamage);
             return;
         }
@@ -418,10 +410,26 @@ public abstract class SfGate : FinaleBoss
         _=>"全队各恢复 24 点生命。"
     };
     private int Order => (Turn-1)%3;
-    private int _orders,_rivet;
-    private bool _sealed;
+    private int _orders;
+    private int[]? _rivets;
+    private int _rivet
+    {
+        get=>_rivets?[Order]??0;
+        set=>(_rivets??=new int[3])[Order]=Math.Min(RivetHp,value);
+    }
+    private const string FarewellOpen="救援单位「望乡号，接引通道已经打开。」";
+    private const string FarewellWait="救援单位「这次，我会等到最后一个人过去。」";
+    private bool _sealed,_survivorsRegistered,_rescueCommitted;
+    private void RegisterSurvivors()
+    {
+        // A multi-hit card can cross half HP, break a rivet and kill the
+        // guardian in the same play. Never pause or intercept incoming hits.
+        if(_survivorsRegistered || !Half || !Live)return;
+        _survivorsRegistered=true;
+        Announce("救援单位「已将你登记为望乡号的生还者。挡住撤离通道的，是我的心脏。」");
+    }
     private bool Locked => _sealed || Half;
-    private bool Accessible => !Locked || (_orders&(1<<Order))!=0;
+    private bool Accessible => !Locked || _rivet>0 || (_orders&(1<<Order))!=0;
     private int StarCost => Order+3;
     private int RivetHp => GateValue(112+Order*25);
     private int Stars => Players.Sum(p=>p.PlayerCombatState?.Stars??0);
@@ -445,7 +453,22 @@ public abstract class SfGate : FinaleBoss
     {
         var plan=Ark();
         _sealed|=Half;
-        if(_sealed && _orders==7 && Choice==3){await CreatureCmd.Kill(Creature,force:true);return;}
+        if(_sealed && _orders==7 && Choice==3)
+        {
+            // Only resolving the selected order commits this ending. Looking
+            // at its preview or killing the body never starts a cutscene.
+            if(_rescueCommitted || !Live)return;
+            _rescueCommitted=true;
+            var session=EngineSession.Current;
+            foreach(var line in new[]{FarewellOpen,FarewellWait})
+            {
+                Announce(line);
+                await Pause(2.6);
+                if(!Live || EngineSession.Current!=session)return;
+            }
+            await CreatureCmd.Kill(Creature,force:true);
+            return;
+        }
         bool restore=Restored;
         if(restore && _rivet<RivetHp)
         {
@@ -458,7 +481,6 @@ public abstract class SfGate : FinaleBoss
                 if(left==0)break;
             }
         }
-        _rivet=0;
         if(restore)
         {
             _orders|=1<<Order;
@@ -474,6 +496,8 @@ public abstract class SfGate : FinaleBoss
     // 05. Detached shells are ordered (skirt, breastplate, crown). They persist
     // beyond the next threshold until cut loose or sacrificed for the moth.
     private int _cut,_cocoonTurn,_crowned;
+    private int NextShell=>Enumerable.Range(0,Layers).FirstOrDefault(i=>!IsBroken(i));
+    private int ShellMask=>(IsBroken(0)?1:0)|(IsBroken(1)?2:0)|(IsBroken(2)?4:0);
     private int Layers => Creature.CurrentHp*4<=Creature.MaxHp?3:
         Creature.CurrentHp*2<=Creature.MaxHp?2:Creature.CurrentHp*4<=Creature.MaxHp*3?1:0;
     private int Active => Math.Max(0,Layers-_cut);
@@ -484,16 +508,16 @@ public abstract class SfGate : FinaleBoss
     private FinalePlan Queen()
     {
         int shell=Layers;
-        int saved=_cut+Scissors;
+        bool water=!(IsBroken(1) || Scissors==1 && NextShell==1);
         int units=Active-Scissors+(shell<3?1:0);
         string effect=shell==3?Shown?(Active==0?"本回合白蛾受到的攻击伤害提高 25%。":"每打出一张攻击牌，就击落一具旧壳。"):
             "保留王蛹，每人获得一张蛀页。":shell switch {0=>"女王获得 44 点格挡。",1=>"百喉胸甲发动水属性攻击。",_=>"下回合抽到的第一张牌会被弃掉。"};
-        if(Choice==1 && Scissors>0)effect=Robes[_cut]+"将停止攻击。"+effect;
+        if(Choice==1 && Scissors>0)effect=Robes[NextShell]+"将停止攻击。"+effect;
         else if(shell<3 && Choice==1)effect="攻击伤害减半。"+effect;
         string[] options=Shown?[]:shell==3?["保留王蛹","剪断旧壳的牵线","免费打出王蛹"]:["直接攻击女王","剪断旧壳的牵线"];
         return new(Robes[shell]+$"（剩余 {Active} 具旧壳）",effect,options,
             units==0?0:units==1?34:units==2?23:20,Math.Max(1,units),
-            saved<=1 && shell>=1?"water":"earth");
+            water && shell>=1?"water":"earth");
     }
     protected override void OnChosen(int i)
     {
@@ -502,8 +526,12 @@ public abstract class SfGate : FinaleBoss
     private async Task Molt()
     {
         var plan=Queen();
-        _cut+=Scissors;
-        if(_cut==0)await Guard(44);
+        if(Scissors>0)
+        {
+            FracturePart(NextShell,Robes[NextShell],4);
+            _cut++;
+        }
+        if(!IsBroken(0))await Guard(44);
         if(Layers==3 && !Shown)
             await CardPileCmd.AddToCombatAndPreview<SfGnaw>(Players.Select(p=>p.Creature).ToArray(),PileType.Discard,1,null);
         await Attack(plan);
@@ -567,9 +595,19 @@ public abstract class SfGate : FinaleBoss
     }
 
     // 07. A certificate remains visible for the preparation and the test. A
-    // failed unit never re-enters the schedule and also loses its passive.
+    // failed unit stays offline during repairs. Recorded failures always count.
     private static readonly string[] Units=["雷炮","制冷层","零号实验体"];
-    private int _scrap,_impact,_testing;
+    private int _scrap,_impact,_testing,_failed;
+    protected override void RestorePart(int part)
+    {
+        switch(Index)
+        {
+            case 0:_lost&=~(1<<part);break;
+            case 3:if(_rivets!=null)_rivets[part]=0;break;
+            case 4:_cut=Math.Max(0,_cut-1);break;
+            case 6:_scrap&=~(1<<part);break;
+        }
+    }
     private bool _cracked;
     private int CoolingBlock => GateValue(94);
     private int RepairLimit => GateValue(118);
@@ -578,8 +616,8 @@ public abstract class SfGate : FinaleBoss
     private bool Fail => Module switch {0=>Choice==1,1=>_cracked, _=>_impact>=RepairLimit};
     private FinalePlan Inspection()
     {
-        if(_scrap==7)
-            return new("最终验收 · 禁止任何生物通行",Choice==1?"我方踩着残骸穿过大门，终检官将判定整座尖塔不合格。我方直接获胜。":"可以继续攻击塔心，或踩着残骸穿过大门。",
+        if(_failed==7)
+            return new("最终验收 · 任何生物不得通过此门",Choice==1?"我方踩着残骸穿过大门，终检官将判定整座尖塔不合格。我方直接获胜。":"可以继续攻击塔心，或踩着残骸穿过大门。",
                 ["继续攻击塔心","踩着残骸穿过大门"],Choice==1?0:63,1,"volt");
         int i=Module;
         string label=Units[i]+(Volley?"接受验收":"开始试运行");
@@ -600,7 +638,7 @@ public abstract class SfGate : FinaleBoss
     private async Task Inspect()
     {
         var plan=Inspection();
-        if(_scrap==7)
+        if(_failed==7)
         {
             if(Choice==1)await CreatureCmd.Kill(Creature,force:true);
             else await Attack(plan);
@@ -620,7 +658,8 @@ public abstract class SfGate : FinaleBoss
         if(failed)
         {
             _scrap|=1<<i;
-            Announce(Units[i]+"未通过验收，已被拆除。");
+            _failed|=1<<i;
+            FracturePart(i,Units[i],6);
             if(i==0)await Strike(8,1,"earth");
             _openTurn=Turn+1;
         }
@@ -629,60 +668,11 @@ public abstract class SfGate : FinaleBoss
         await Attack(plan);
     }
 
-    // 08. Rank only cards actually played. Keep a snapshot of the three plans
-    // announced before the draw, even if their ranking changes mid-turn.
-    private sealed record Echo(string Name,int Count,int Hit,int Block,bool Power);
-    private Dictionary<string,Echo>? _book;
-    private Dictionary<CardModel,(int Hit,int Block)>? _sample;
-    private Echo[]? _ready;
-    private int _gift;
-    private bool _erased;
-    private IEnumerable<Echo> Echoes => (_ready??[]).Skip(_erased?1:0);
-    private int BorrowedBlock => Math.Min(85,Echoes.Sum(e=>e.Block));
-    private int BorrowedPower => Echoes.Count(e=>e.Power);
-    private FinalePlan Reflection()
-    {
-        string names=string.Join("、",Echoes.Select(e=>e.Name));
-        if(names.Length>13)names=names[..12]+"…";
-        string title=names!=""?"模仿"+names:_erased?"归火抹去了倒影的招式":"倒影正在观察你的招式";
-        string fire=Choice==1?"下回合获得归火防御。":_erased?"已抹去第一招。":"归火可抹去第一招。";
-        int extra=Echoes.Sum(e=>e.Hit);
-        int block=BorrowedBlock+(Choice==1?20:0);
-        string gain=(block>0?$"倒影获得 {block} 点格挡。":"")+(BorrowedPower>0?$"倒影获得 {BorrowedPower} 点力量。":"");
-        return new(title,gain+fire,["保留营火的余烬","用余烬换取归火防御"],
-            29+Math.Min(34,extra),1,"");
-    }
-    private void Learn(CardModel card)
-    {
-        var (hit,block)=_sample?.GetValueOrDefault(card)??default;
-        _sample?.Remove(card);
-        if(IsHearth(card)){_erased=true;return;}
-        if(card.Type is not (CardType.Attack or CardType.Skill or CardType.Power))return;
-        _book??=[];
-        string id=card.Id.Entry;
-        int count=_book.GetValueOrDefault(id)?.Count??0;
-        int blade=hit>0?Math.Clamp(hit/2,8,25):card.Type==CardType.Attack?9:0;
-        int armor=block>0?Math.Clamp(block,8,55):card.Type==CardType.Skill?10:0;
-        _book[id]=new(card.Title,count+1,blade,armor,card.Type==CardType.Power);
-    }
-    private async Task Replay()
-    {
-        var plan=Reflection();
-        int armor=BorrowedBlock;
-        int power=BorrowedPower;
-        if(Choice==1){_gift=Turn+1;armor+=20;}
-        await Guard(armor);
-        await Attack(plan);
-        if(power>0 && Live)await PowerCmd.Apply<StrengthPower>(Context(),Creature,power,Creature,null);
-        _ready=_book?.OrderByDescending(p=>p.Value.Count).ThenBy(p=>p.Key,StringComparer.Ordinal)
-            .Take(3).Select(p=>p.Value).ToArray();
-        _erased=false;
-    }
-
     public override async Task AfterAddedToRoom()
     {
         await base.AfterAddedToRoom();
         if(Index==6 && Live)await Constructs.Grant(Creature);
+        if(Index==7 && Live)PrepareMirror();
     }
     public override decimal ModifyDamageMultiplicative(Creature? target,decimal amount,ValueProp props,
         Creature? dealer,CardModel? cardSource,CardPlay? cardPlay)
@@ -701,41 +691,30 @@ public abstract class SfGate : FinaleBoss
         if(!Live)return Task.CompletedTask;
         if(_recording && dealer==Creature && target.Player!=null && props.HasFlag(ValueProp.Move))
             _blood+=result.UnblockedDamage;
-        if(target!=Creature || dealer?.Player==null)return Task.CompletedTask;
+        if(target!=Creature)return Task.CompletedTask;
+        if(dealer?.Player==null)
+        {
+            if(Index==3)RegisterSurvivors();
+            return Task.CompletedTask;
+        }
         int n=result.UnblockedDamage;
         bool strike=source?.Type==CardType.Attack && props.HasFlag(ValueProp.Move) && n+result.BlockedDamage>0;
         switch(Index)
         {
             case 0 when Volley && Choice==1 && strike:_scent=Math.Min(2,_scent+1);break;
-            case 3 when Choice==2 && (!_sealed || Accessible):_rivet+=n;break;
+            case 3 when Choice==2 && (!_sealed || Accessible):
+                _rivet+=n;
+                if(_rivet>=RivetHp)FracturePart(Order,"第"+(Order+1)+"枚铆钉",4);
+                break;
             case 5 when strike && !_set && !Half:
                 if(Choice==0)_wrist=Math.Min(3,_wrist+1);
-                if(Choice==1)_reverse=true;
+                if(_wrist>=3)FracturePart(0,"手腕");
+                if(Choice==1){_reverse=true;FracturePart(1,"刀背");}
                 break;
             case 6 when Volley && Module==2 && Choice==1:_impact+=n;break;
         }
+        if(Index==3)RegisterSurvivors();
         Refresh();
-        return Task.CompletedTask;
-    }
-    public override Task AfterDamageGiven(PlayerChoiceContext ctx,Creature? dealer,DamageResult result,
-        ValueProp props,Creature target,CardModel? card)
-    {
-        if(Index==7 && card!=null && target==Creature && dealer?.Player!=null && Live)
-        {
-            _sample??=[];
-            var old=_sample.GetValueOrDefault(card);
-            _sample[card]=(old.Hit+result.BlockedDamage+result.UnblockedDamage,old.Block);
-        }
-        return Task.CompletedTask;
-    }
-    public override Task AfterBlockGained(Creature creature,decimal amount,ValueProp props,CardModel? card)
-    {
-        if(Index==7 && card!=null && creature.Player!=null && Live)
-        {
-            _sample??=[];
-            var old=_sample.GetValueOrDefault(card);
-            _sample[card]=(old.Hit,old.Block+(int)amount);
-        }
         return Task.CompletedTask;
     }
     public override Task AfterBlockBroken(PlayerChoiceContext ctx,Creature target,Creature? breaker)
@@ -749,7 +728,7 @@ public abstract class SfGate : FinaleBoss
     }
     public override async Task AfterCardDrawn(PlayerChoiceContext ctx,CardModel card,bool fromHandDraw)
     {
-        if(Index!=4 || !fromHandDraw || Layers<2 || _cut>=3 || _crowned==Turn || !Live)return;
+        if(Index!=4 || !fromHandDraw || Layers<2 || IsBroken(2) || _crowned==Turn || !Live)return;
         _crowned=Turn;
         Announce("琥珀王冠将「"+card.Title+"」放入弃牌堆。");
         await CardPileCmd.Add(card,PileType.Discard);
@@ -760,21 +739,17 @@ public abstract class SfGate : FinaleBoss
         if(Index==1 && Turn>=5 && !_below)await Submerge();
         if(Index==4 && Shown && Active>0 && play.Card.Type==CardType.Attack)
         {
-            Announce(Robes[_cut]+"已被击碎。");
+            FracturePart(NextShell,Robes[NextShell],4);
             _cut++;
         }
         if(Index==5 && _future==play.Card)_future=null;
-        if(Index==7)Learn(play.Card);
+
         Refresh();
     }
-    public override async Task AfterPlayerTurnStart(PlayerChoiceContext ctx,Player player)
+    public override Task AfterPlayerTurnStart(PlayerChoiceContext ctx,Player player)
     {
-        if(Index!=7 || !Live || _gift!=Turn || !player.Creature.IsAlive)return;
-        var card=CombatState.CreateCard(ModelDb.Card<WanderDefend>(),player);
-        card.AddKeyword(ExpeditionKeywords.Hearthward);
-        card.AddKeyword(CardKeyword.Ethereal);
-        card.AddKeyword(CardKeyword.Exhaust);
-        await CardPileCmd.AddGeneratedCardToCombat(card,PileType.Hand,player);
+        if(Index==7 && Live && player.Creature.IsAlive)PrepareMirror();
+        return Task.CompletedTask;
     }
 }
 

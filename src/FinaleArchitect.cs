@@ -13,13 +13,13 @@ namespace SpireFrontier;
 public sealed class SfArchitect : FinaleBoss
 {
     protected override int Index => 8;
-    public override int MinInitialHp => 21420;
-    private const int MouthHp=644, MortarHp=462, HatchSegment=168, HatchHp=3*HatchSegment;
-    private const int ReturnShot=154, WallBreak=392, GiantBreak=784, FlagHit=588, RigHit=644;
+    public override int MinInitialHp => 14076;
+    private const int MouthHp=423, MortarHp=304, HatchSegment=110, HatchHp=3*HatchSegment;
+    private const int ReturnShot=101, WallBreak=258, GiantBreak=515, FlagHit=386, RigHit=423;
     protected override int TacticForm => _hand ? 17 : Editing ? 18 : 16;
     protected override int TacticTurn => _hand ? 1+System.Numerics.BitOperations.PopCount((uint)_erased)
         : Editing ? Turn-_editStart+1 : Turn;
-    private const int HandHp=7560;
+    private const int HandHp=4968;
     public override int[] Scenery() => _hand ? EngineSession.Current?.GateOrder??[] : Editing && _mortar>0 ? [_mortar,MortarHp] : !Drafting ? [] : Turn==1 ? [_mouth,MouthHp]
         : DrawingTurn ? [_left,_right,PageHp] : [_hatch,HatchHp];
     protected override int Visual => _hand ? 17 : 16;
@@ -76,7 +76,7 @@ public sealed class SfArchitect : FinaleBoss
                 _mouth=_hatch=_turret=0;
                 _spring=false;
                 await ClearLag();
-                Announce("校订 · 从此，规则也能被改写。");
+                Announce("建筑师开始校订，每条新规则会提前一轮公布。");
             }
         }
     }
@@ -85,7 +85,7 @@ public sealed class SfArchitect : FinaleBoss
     // the full value to the drawing. Once one page tears, the other is pinned.
     private static readonly (string Left,string Right)[] Paper=[
         ("密林","暗港"),("腐败荒原","巢穴"),("星界坟场","构装体工厂"),("灼热沙漠","先古遗迹")];
-    private const int PageHp=574;
+    private const int PageHp=377;
     private int _mouth=MouthHp,_left=PageHp,_right=PageHp,_hatch,_turret;
     private bool _spring;
     private int Pair => Math.Max(0,(Turn-2)/2)%4;
@@ -223,11 +223,15 @@ public sealed class SfArchitect : FinaleBoss
             else if (!DrawingTurn) _hatch=Math.Max(0,_hatch-n);
             else if (Choice==1) _left=Math.Max(0,_left-n);
             else _right=Math.Max(0,_right-n);
+            if(Turn==1 && _mouth==0)FracturePart(0,"墙上的嘴");
+            else if(Turn>1 && !DrawingTurn && _hatch==0)FracturePart(1,"虫茧");
+            else if(DrawingTurn && !Both)FracturePart(2+Pair,
+                (_left==0?Paper[Pair].Left:Paper[Pair].Right)+"图纸");
         }
         if (Law(1) && _mortar>0)
         {
             _mortar=Math.Max(0,_mortar-dealt);
-            if (_mortar==0) await FreeWall(WallBreak,false);
+            if (_mortar==0) { FracturePart(6,"封牌墙"); await FreeWall(WallBreak,false); }
         }
         Refresh();
     }
@@ -283,7 +287,7 @@ public sealed class SfArchitect : FinaleBoss
         }
         if (Clause==1)
         {
-            string state=_mortar>0?$"墙还剩{_mortar}点生命。":"每人的第一张牌将封入墙中。";
+            string state=IsBroken(6)?"封牌墙已被摧毁，修复前不能封牌。":_mortar>0?$"墙还剩{_mortar}点生命。":"每人的第一张牌将封入墙中。";
             string effect=Key switch
             {
                 2 or 3 when _wallKey==Window=>"门钥已用过，之后要自己打破墙。",
@@ -382,7 +386,7 @@ public sealed class SfArchitect : FinaleBoss
             if (Key==1)
             {
                 Announce("停机栓把攻击反弹给了建筑师。");
-                await Hurt(plan.Damage*7);
+                await Hurt((plan.Damage*46+5)/10);
             }
             else
             {
@@ -390,7 +394,7 @@ public sealed class SfArchitect : FinaleBoss
                 await Hit(plan);
             }
         }
-        if (Law(1) && book.WallTurn!=Turn && play.Card.Pile?.Type==PileType.Play)
+        if (Law(1) && !IsBroken(6) && book.WallTurn!=Turn && play.Card.Pile?.Type==PileType.Play)
         {
             book.WallTurn=Turn;
             (book.Bricked??=[]).Add(play.Card);
@@ -665,6 +669,13 @@ public sealed class SfArchitect : FinaleBoss
         }
         int door=SelectedDoor;
         var plan=Erasure();
+        if (door==3)
+        {
+            var session=EngineSession.Current;
+            Announce("救援单位「已检测到生还者。」");
+            await Pause(2.6);
+            if (!Host || !Creature.IsAlive || EngineSession.Current!=session) return;
+        }
         Announce(Doors[door]+" · "+plan.Detail);
         if (door==0) await Hurt(FlagHit);
         if (door==6) await Hurt(RigHit);

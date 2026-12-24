@@ -8,11 +8,13 @@ const Wanderer=preload("res://SpireFrontier/demo/wanderer.gd")
 const Lamp=preload("res://SpireFrontier/demo/lantern_stage.gd")
 const F=preload("res://SpireFrontier/demo/finale.gd")
 const DIR="res://SpireFrontier/demo/art/"
-const PLATES=["finale/great_tree","lantern/sea","waste_field","astral_field","hive_field","dune_field","factory_field","ruins_field"]
-const TINT=["ffd883","7bdafc","bce3a0","77e6ff","ffc855","ffb44e","9bf5ee","ffce9b"]
+const PLATES=["finale/great_tree","lantern/sea","waste_field","astral_field","hive_field","dune_field","factory_field","ruins_field","finale/summit"]
+const TINT=["ffd883","7bdafc","bce3a0","77e6ff","ffc855","ffb44e","9bf5ee","ffce9b","ffdc86"]
 const SIZE=Vector2(1440,810)
 const CUE=3.8
 const REVEAL=4.4
+var cue_at=CUE
+var reveal_time=REVEAL
 var idx=0
 var last_gate=false
 var font
@@ -27,11 +29,18 @@ var closed=false
 var t=0.
 var r=-1.
 var text=""
+var speaker=""
 var glow
 var mist
 
 func configure(v,i):
 	idx=i
+	if i==3:
+		cue_at=6.3
+		reveal_time=9.9
+	elif i==8:
+		cue_at=7.6
+		reveal_time=6.2
 	font=v.font
 	backdrop=load(DIR+PLATES[idx]+".png")
 	hero=part(load(Wanderer.SHEET),Wanderer.POSES[0])
@@ -39,7 +48,21 @@ func configure(v,i):
 	# Resolve the two ink washes once with the combat sprite's own shader.
 	# Other canvas commands (halos, dialogue, etc.) retain their alpha.
 	var ink=Actor.cutout(idx+8)
-	if ink:
+	var rig=Actor.native_figure() if i==8 else null
+	if rig:
+		# Use the same actor as the battle, rendered behind the moving pages.
+		var canvas=SubViewport.new()
+		canvas.transparent_bg=true
+		canvas.disable_3d=true
+		canvas.size=Vector2i(664,666)
+		canvas.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+		add_child(canvas)
+		canvas.add_child(rig)
+		rig.position=Vector2(344,614)
+		rig.scale=Vector2.ONE*1.23
+		Actor.loop_track(rig.get_node("Visuals"))
+		boss=canvas.get_texture()
+	elif ink:
 		var canvas=SubViewport.new()
 		canvas.transparent_bg=true
 		canvas.disable_3d=true
@@ -52,13 +75,13 @@ func configure(v,i):
 		cutout.material=ink
 		canvas.add_child(cutout)
 		boss=canvas.get_texture()
-	last_gate=v.s.finale.gates.size()==7 and F.MAPS[idx] not in v.s.finale.gates
+	last_gate=i<8 and v.s.finale.gates.size()==7 and F.MAPS[idx] not in v.s.finale.gates
 	if i in [2,7]:
 		for k in v.s.relics:
 			var picture=relic(v,k)
 			if picture:relics.append(picture)
 	if i in [0,2,4]:director=preload("res://SpireFrontier/demo/threshold_organic.gd").new()
-	elif i in [3,6]:director=preload("res://SpireFrontier/demo/threshold_machine.gd").new()
+	elif i in [3,6,8]:director=preload("res://SpireFrontier/demo/threshold_machine.gd").new()
 	else:director=preload("res://SpireFrontier/demo/threshold_echo.gd").new()
 	glow=ramp([Color.WHITE,Color(1,1,1,.44),Color(1,1,1,.1),Color(1,1,1,0)])
 	mist=ramp([Color(0,0,0,0),Color(0,0,0,.04),Color(0,0,0,.3),Color(0,0,0,.96)])
@@ -101,11 +124,11 @@ func _process(delta):
 	t+=dt
 	if r>=0.:
 		r+=dt
-		if r>=REVEAL:
+		if r>=reveal_time:
 			closed=true
 			finished.emit()
 			return
-	elif not waiting and t>=CUE:
+	elif not waiting and t>=cue_at:
 		waiting=true
 		reached.emit()
 	queue_redraw()
@@ -126,7 +149,7 @@ func play_once(id):
 	var p=AudioStreamPlayer.new()
 	add_child(p)
 	p.stream=Lamp.SFX[id]
-	p.pitch_scale=[.82,1.,.65,1.2,1.4,.9,.74,.83][idx]
+	p.pitch_scale=[.82,1.,.65,1.2,1.4,.9,.74,.83,1.][idx]
 	p.volume_db=-5.
 	p.finished.connect(p.queue_free)
 	p.play()
@@ -142,8 +165,9 @@ func halo(pos,radius,color):
 	if radius<=0:return
 	draw_texture_rect(glow,Rect2(pos-Vector2.ONE*radius,Vector2.ONE*radius*2.),false,color)
 
-func caption(line):
+func caption(line,who=""):
 	text=line
+	speaker=who
 
 func _draw():
 	draw_rect(Rect2(-2500,-2000,6500,5200),Color("030713"))
@@ -154,6 +178,7 @@ func _draw():
 	draw_texture_rect(backdrop,Rect2(center-dim*.5,dim),false)
 	draw_rect(Rect2(Vector2.ZERO,SIZE),Color("040b1b",.15 if idx==0 else .42))
 	text=""
+	speaker=""
 	director.paint(self,idx,t,r)
 	draw_set_transform(Vector2.ZERO)
 	draw_texture_rect(mist,Rect2(-268,-112,1976,1034),false,Color("050917bd"))
@@ -163,15 +188,18 @@ func _draw():
 		draw_rect(Rect2(0,803.-j*11,1440,11),Color("060912",.92*(1.-smoothstep(7.,20.,float(j)))))
 	if font:
 		var accent=Color(TINT[idx])
-		var title=F.DOORS[idx]
+		var title="塔顶 · 建筑师" if idx==8 else F.DOORS[idx]
 		draw_string(font,Vector2(0,63),title,HORIZONTAL_ALIGNMENT_CENTER,1440,26,accent)
 		for side in [-1,1]:
 			var dot=Vector2(720+side*85,53)
 			draw_circle(dot,3.,accent)
 			draw_line(dot,dot+Vector2(75*side,0),Color(accent,.6),1.4,true)
+		if speaker:
+			draw_string_outline(font,Vector2(58,629),speaker,HORIZONTAL_ALIGNMENT_CENTER,1324,21,6,Color("080911"))
+			draw_string(font,Vector2(58,629),speaker,HORIZONTAL_ALIGNMENT_CENTER,1324,21,accent)
 		if text:
 			var size=24 if text.length()<=48 else 20
 			draw_string_outline(font,Vector2(58,672),text,HORIZONTAL_ALIGNMENT_CENTER,1324,size,6,Color("080911"))
 			draw_string(font,Vector2(58,672),text,HORIZONTAL_ALIGNMENT_CENTER,1324,size,Color("fff3d5"))
-	var veil=maxf(1.-smoothstep(0.,.37,t),smoothstep(REVEAL-.44,REVEAL,r))
+	var veil=maxf(1.-smoothstep(0.,.37,t),smoothstep(reveal_time-.44,reveal_time,r))
 	if veil>0:draw_rect(Rect2(Vector2.ZERO,SIZE),Color("030611",veil))

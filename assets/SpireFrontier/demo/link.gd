@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf34-1-finale"
+const PROTOCOL="sf35-ember"
 const INVITE_MS=300000
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
@@ -229,7 +229,7 @@ func send_obj(packet,dest=0):
 	c.sent=now()
 
 func start_intro(i):
-	if i<0 or i>=8 or not can_start() or game.s.stage!="camp":return false
+	if i<0 or i>8 or not can_start() or game.s.stage!="camp":return false
 	var issue=game.Finale.gate_issue(game,i)
 	if issue:
 		inform(issue)
@@ -241,7 +241,7 @@ func start_intro(i):
 			return false
 	intro=i
 	triggered=false
-	last_door=game.s.finale.gates.size()==7 and game.Finale.MAPS[i] not in game.s.finale.gates
+	last_door=i<8 and game.s.finale.gates.size()==7 and game.Finale.MAPS[i] not in game.s.finale.gates
 	publish()
 	return intro==i
 
@@ -704,7 +704,7 @@ func decode(d,src=0):
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
 				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
 				steam("mismatch")
-				disconnect_peer("版本或数据不同，请双方安装完整的 v0.34.1 并重启游戏")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.35.0 并重启游戏")
 				return
 			me=int(d.slot)
 			trace_step("hello matched seat="+str(me))
@@ -751,7 +751,7 @@ func decode(d,src=0):
 					if preparing:trace_step("confirmed ready="+str(ready)+" seq="+str(ack))
 					preparing=false
 				var number=d.get("intro",-1)
-				intro=int(number) if ready and (number is float or number is int) and number>=0 and number<8 and number==int(number) else -1
+				intro=int(number) if ready and (number is float or number is int) and number>=0 and number<=8 and number==int(number) else -1
 				triggered=intro>=0 and d.get("triggered",false)==true
 				last_door=intro>=0 and d.get("last_door",false)==true
 			if live:inform("")
@@ -793,7 +793,7 @@ func decode(d,src=0):
 			return
 		publish()
 		return
-	if d.t!="act" or not d.get("op") in ["hidden","search_cache","inspect_site","secure","unseal","play","choose","field_add","field_store","field_wear","field_stow","fire_repair","swap","reward","reroll","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
+	if d.t!="act" or not d.get("op") in ["read_trace","read_key_story","hidden","search_cache","inspect_site","secure","unseal","play","choose","field_add","field_store","field_wear","field_stow","fire_repair","swap","reward","reroll","event","end","move","take","take_all","unpack","use","pass","drop","recruit","skip","exit","abandon","camp"]:return
 	if typeof(d.get("a"))!=TYPE_STRING or d.a.length()>8:return
 	if d.op=="fire_repair":
 		if d.a.count("/")!=1 or d.a.get_slice("/",0) not in ["deck","bag"] or not d.a.get_slice("/",1).is_valid_int():return

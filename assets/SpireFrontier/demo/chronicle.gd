@@ -442,7 +442,7 @@ static func advance_lead(g,k):
 static func lead_hint(g):
 	if not g.s.leads:return ""
 	var row=story(g,g.s.leads.keys().back())
-	return row.prompt+"    "+objective_text(g,row)
+	return "新线索　"+row.prompt+"\n任务目标　"+objective_text(g,row)
 
 static func task(g,key):
 	var k=key.get_slice("/",0)

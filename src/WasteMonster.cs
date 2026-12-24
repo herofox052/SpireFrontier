@@ -239,12 +239,18 @@ internal static class WasteHooks
         if (EngineSession.Current is {IsFinale:true})return;
         if (EngineSession.Current is not ({IsWastes:true} or {IsAstral:true} or {Region:"hive" or "dune" or "factory" or "ruins"}))return;
         string field=EngineSession.Current.IsWastes?"waste":EngineSession.Current.Region;
-        var art=new TextureRect {Name=field+"Sky",Texture=ResourceLoader.Load<Texture2D>(ForestMonster.ArtRoot+$"art/{field}_field.png"),
+        var art=new TextureRect {Name="RegionSky",Texture=ResourceLoader.Load<Texture2D>(ForestMonster.ArtRoot+$"art/{field}_field.png"),
             MouseFilter=Control.MouseFilterEnum.Ignore,ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode=TextureRect.StretchModeEnum.KeepAspectCovered,Size=new Vector2(1920,1080)};
+            StretchMode=TextureRect.StretchModeEnum.KeepAspectCovered};
         __instance.GetNode<Control>("%BgContainer").AddChild(art);
-        art.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        art.CustomMinimumSize=new Vector2(1920,1080);
+        FitBackdrop();
+    }
+    // The native container is centred and moves once more on entry.
+    internal static void FitBackdrop()
+    {
+        if(NCombatRoom.Instance?.GetNodeOrNull<TextureRect>("%BgContainer/RegionSky") is not {} art)return;
+        art.Size=art.GetViewportRect().Size/art.GetGlobalTransformWithCanvas().Scale.Abs();
+        art.GlobalPosition=Vector2.Zero;
     }
 
     [HarmonyPostfix,HarmonyPatch(typeof(Hook),nameof(Hook.BeforeCombatStart))]

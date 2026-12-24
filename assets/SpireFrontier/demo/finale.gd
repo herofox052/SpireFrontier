@@ -5,7 +5,7 @@ const MAPS=["overgrowth","underdocks","wastes","astral","hive","dune","factory",
 const DOORS=["萌芽之门","沉钟之门","安息之门","归航之门","蜕生之门","正午之门","验收之门","留名之门"]
 const KEYS=["逆生鹿角","倒鸣钟舌","巨人的最后一搏","先子星的归航坐标","尚未孵化的王印","正午的影子","零号机的停机栓","空白判印"]
 const WILD=["万枝鹿母","吞灯的海眼","抬城的巨尸","先子星·第七千次复原","万巢一身","行走的正午","自造母机","最幸运的人"]
-const GUARDS=["猎尽密林之人","万船灯母","为你送葬的城","回应望乡号的东西","身披千代的女王","斩日者","废案·行走的尖塔","门内的游荡者"]
+const GUARDS=["猎尽密林之人","万船灯母","为你送葬的亡者之城","回应望乡号的东西","身披千代的女王","斩日者","废案·行走的尖塔","门内的游荡者"]
 const ENTRIES=["沿鹿蹄印走进水里","解开水下的缆绳","把耳朵贴在地上","复原望乡号最后一次观测","敲击甬道的墙壁","站到自己影子的另一端","提交一件不存在的订单","查阅第一份赐福记录"]
 const LAST="SfArchitectFight"
 
@@ -40,6 +40,7 @@ static func valid(g,f):
 		for id in f[field]:
 			if id not in MAPS or f[field].count(id)!=1:return false
 	if f.heard and f.keys.is_empty():return false
+	if f.has("notice") and f.notice not in MAPS:return false
 	if f.gates and (f.keys.size()!=MAPS.size() or not f.heard):return false
 	if f.won and f.gates.size()!=MAPS.size():return false
 	for id in f.lines:
@@ -81,7 +82,9 @@ static func trace_boss(g,pos):
 	if zone in known:return ""
 	known.append(zone)
 	s.finale.lines[s.map]=known
-	if known.size()==total(g,i):return "你已击败这张地图的所有群落首领。返回起点即可挑战隐藏首领。"
+	if known.size()==total(g,i):
+		if s.map not in s.finale.keys:s.finale.notice=s.map
+		return "你已击败这张地图的所有群落首领。返回起点即可挑战隐藏首领。"
 	return "你已击败%s的首领。这张地图已完成%d/%d个群落。"%[zone,known.size(),total(g,i)]
 
 static func can_wild(g):
@@ -122,8 +125,10 @@ static func won(g):
 	var first=s.map not in s.finale.keys
 	if first:s.finale.keys.append(s.map)
 	s.hidden_won=true
+	s.finale.erase("notice")
 	s.stage="map"
 	s.news="你击败了%s。"%WILD[i]
+	if i in [3,7]:s.key_story=s.map
 	if first:
 		s.news+="你获得了门钥「%s」，阵亡时不会丢失。"%KEYS[i]
 		if not s.finale.heard:s.news+="返回营地后请与涅奥交谈。"

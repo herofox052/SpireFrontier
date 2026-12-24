@@ -63,25 +63,92 @@ func reputation(k,x,y,w):
 	v.panel(x,y+37,w,6,"071720","34525b",2)
 	if ratio>0:v.panel(x,y+37,maxf(3,w*ratio),6,"63cbbb","9edbcb",2)
 
+# Keep greetings stable across redraws. Advance on a new visit or an explicit
+# chat, never on mouse movement, lobby refresh or a journal tab change.
+const GREETINGS={
+	"捏奥":["你回来啦。把行囊放下吧，我想听听你在路上的见闻。","在外面睡得好吗？这里的水声能让人睡个好觉。","欢迎回来，游荡者。今天打算去哪儿？","又添了一双脚印。我认得出哪双是你的。"],
+	"铁甲战士":["坐吧。锅里还有肉，我给你留了一碗。","手上磨出茧子了？握剑的时候别攥得太死。","我刚把训练用的木桩换了。想过两招吗？","你来得正好，帮我看看肩甲后面的扣子。"],
+	"静默猎手":["我听见你了。下回试试避开那片落叶。","火边那块石头是干的，坐那儿吧。","你衣角上有颗草籽。给我吧，我想看看它能长成什么。"],
+	"达弗":["来看看我的新货。光看当然不收钱。","你来得正好，我正愁没人帮我试试这副镜片。","驮兽又把地图啃了一角。你还记得北边那条路吗？"],
+	"诺奴佩普":["把手伸到水里来，赶了这么久的路，凉快一下吧。","你也听见海浪了吗？我总会在这个时候想家。","今天收获怎样？我给你留了个装小东西的贝壳。"],
+	"亡灵契约师":["别踩着那根指骨。我那位大朋友正到处找它。","火边给你空了个位置。他想听你讲讲今天的战斗。","你昨晚睡着以后还在数牌，我可都听见了。"],
+	"瓦库":["坐近一点，我可不想再从你衣领里捉虫子了。","那张让你头疼的牌还在吗？让我看看。","晚上别怕做噩梦，醒来记得把梦讲给我听。"],
+	"储君":["坐吧，今天免礼。我们聊聊下一次远征。","我给行囊多缝了个内袋。针脚的事就别提了。","要不要我指给你看先子星的方向？今晚天很晴。"],
+	"欧洛巴斯":["看着我。嗯，你眼里还有没睡够的红血丝。","把牌摊开吧，我来替你找出磨损的那几张。","刚才是谁从我身后溜过去了？我只看见一截尾巴。"],
+	"愚者":["来，抽一张！要是抽中了我的晚饭，记得分我一半。","我学了首新曲子。你先答应我，听完再走。","我替你守了会儿火，顺便烤了两个土豆。"],
+	"坦克斯":["今天想练进攻，还是练站稳了挨打？","肩放松。你在营地里，不用一直举着盾。","坐下来喝口水。我看你已经跑了一整天了。"],
+	"特兹卡塔拉":["汤快好了。替我尝尝，还缺什么？","锅边太热，往后退半步。你想先学哪道菜？","我把最脆的那一块留给你了。趁热吃吧。"],
+	"佩尔":["好久不见。你带的那件遗物让我再看一眼好吗？","把斗篷挂起来吧，花粉沾在上面可难洗了。","你坐在这儿等我一会儿，我去拿几朵刚开的花。"],
+	"故障机器人":["识别完成。欢迎回来，朋友。","充能完毕。可以听你讲故事了。","今日巡逻结束。发现一只睡在齿轮里的小鸟。"],
+	"观者":["茶已经沏好了。先坐下来歇一歇吧。","听见那阵风了吗？它刚刚从你身边过去。","闭上眼，慢慢呼吸。今天走得还顺利吗？"],
+	"铁匠·烬锤":["把磨损的东西放到右边。小心，炉子还热着。","带回什么好材料了？放桌上让我瞧瞧。","我刚收拾好兽印台。想试试那两种兽牙吗？"],
+	"药师·芦苇":["袖子卷起来，让我看看那道伤口。","有新鲜的药草吗？我正好要煮一锅药。","走之前来我这里一趟，别把药水忘在架子上。"],
+	"巡林人·萨因":["看你靴底沾的泥，路上又下雨了？","地图借我一下。我替你把刚探过的路标上。","今晚我守第一班。你去睡吧。"]}
+var chats={}
+func greet(k):
+	var options=GREETINGS[k]
+	chats[k]=(chats.get(k,-1)+1)%options.size()
+
+func chat():
+	greet(v.resident)
+	v.render()
+
+func avatar(k,x,y,size):
+	var art
+	var crop
+	if k in v.Camp.ANCIENTS:
+		art=v.Camp.new(v).ancient_art(v.Camp.ANCIENTS[k])
+	elif k in v.Camp.HEROES:
+		var id=v.Camp.FACES[v.Camp.HEROES.find(k)]
+		art=v.texture(v.Camp.ART+"pilgrim.png" if id=="watcher" else "res://images/packed/character_select/char_select_"+id+".png")
+		if id=="watcher":crop=Rect2(.30,.01,.38,.45)
+	else:
+		var center={v.Camp.SMITH:Vector2(635,257),v.Camp.APOTHECARY:Vector2(646,413),v.Camp.SCOUT:Vector2(1434,395)}.get(k)
+		if center:
+			art=v.texture(v.Camp.path(0 if k==v.Camp.SMITH else 1))
+			crop=Rect2((center-Vector2(121,121))/Vector2(1672,941),Vector2(242,242)/Vector2(1672,941))
+	v.panel(x,y,size,size,"08131e","b39760",11).name="DialoguePortrait"
+	if not art:
+		v.tx(k.left(1),x,y,size,size,22,v.GOLD,1)
+		return
+	if crop:
+		var cut=AtlasTexture.new()
+		cut.atlas=art
+		cut.region=Rect2(crop.position*art.get_size(),crop.size*art.get_size())
+		cut.filter_clip=true
+		art=cut
+	var icon=v.Motion.sprite(v.book,art,Vector2(x+size*.5,y+size*.5),Vector2(size-4,size-4))
+	icon.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.name="SpeakerIcon"
+
+func quote(k,speech,x,y,w,h):
+	v.panel(x,y,w,h,"281f1ef2","92724f",12).name="Dialogue"
+	avatar(k,x+13,y+(h-68)*.5,68)
+	v.tx(k,x+96,y+6,w-112,25,16,v.GOLD)
+	v.tx("「"+speech+"」",x+96,y+29,w-119,h-35,18 if speech.length()<=48 else 17,"fff3dc",0,true).name="Speech"
+
+func guidance(text):
+	v.panel(559,409,765,119,"102f3ff7","426882",12).name="MissionGuide"
+	v.tx("任务目标",577,415,680,28,16,v.TEAL)
+	v.tx(text,577,441,726,46,17,"d4ecff",0,true)
+
 func talk():
 	var k=v.resident
 	var available=C.LINES.filter(func(id):return C.unlocked(g,id) and g.world.story.meta[id].owner==k)
 	var active=available.filter(func(id):return C.ready(g,id))
 	var focus=active[0] if active else available[0] if available else k
 	var row=C.story(g,focus) if available else {}
-	var speech=g.world.npc[k][0]
 	var intro=k==C.N and s.quest!="done"
-	if intro:speech="去密林的强盗营地。他一个人撑不了太久。跟他一起杀出重围，带他回来。" if s.quest!="return" else "我听见铠甲碰撞的声音了。谢谢你把他带回来，游荡者。"
-	elif row:speech=row.prompt
-	elif k!=C.N and C.required_rank(g,k)>C.level(s,k):
-		speech="等我们再熟悉些，我还有一件事想告诉你。\n下一章在声望 %d 级开放。"%C.required_rank(g,k)
-	elif k==C.N:speech="你听，篝火旁又多了一个人的呼吸。要不要带走一份潮水的赐福？"
+	var speech=GREETINGS[k][chats.get(k,0)]
+	if intro and not chats.get(k,0):
+		speech="密林的强盗营地有个被围困的战士。帮他脱身，带他回来吧。" if s.quest!="return" else "我听见铠甲碰撞的声音了。谢谢你把他带回来，游荡者。"
 	var scrim=ColorRect.new()
 	scrim.color=Color("060f19c9")
 	v.put(scrim,0,59,1440,677)
 	scrim.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:v.camp_ui.dismiss())
 	v.camp_ui.portrait(k,speech)
+	v.button("再聊聊",663,538,145,36,chat,3,16).name="SmallTalk"
 	var left=920
 	v.panel(892,98,487,580,"0b1c27fc","a18655",16).mouse_filter=Control.MOUSE_FILTER_STOP
 	v.tx(k,left+8,111,267,51,29,v.GOLD)
@@ -98,7 +165,7 @@ func talk():
 	var ready=s.quest=="return" if intro else C.ready(g,focus)
 	var status="可交付" if ready else "已接取" if focus in s.taking or (intro and s.quest!="offered") else "可接取" if row else "回顾"
 	if k!=C.N and not row and C.required_rank(g,k)>lv:
-		title="声望 %d 级续写"%C.required_rank(g,k)
+		title="声望 %d 级解锁下个任务"%C.required_rank(g,k)
 	objective("主线任务" if cat==0 else "支线任务",title,status,open.bind(cat,k,"opening" if intro else focus))
 	var signed=s.contracts.filter(func(key):return key in s.boards[k])
 	var priority=signed.filter(func(key):return C.funded(g,C.task(g,key)))
@@ -165,11 +232,11 @@ func option(title,detail,icon,y,fill,accent,cb):
 	v.book.add_child(arrow)
 	v.book=parent
 
-func heading(title,who,quote):
+func heading(title,who,words):
 	v.tx(who,566,192,746,33,17,v.TEAL)
 	v.tx(title,566,227,748,55,30,v.GOLD)
 	v.ornament(949,294,748)
-	v.tx("「"+quote+"」",570,302,742,100,20,v.IVORY,0,true)
+	quote(who.get_slice(" ",0),words,558,296,766,101)
 
 func pay_block(row,y):
 	var x=566
@@ -208,8 +275,8 @@ func done():
 
 func opening():
 	var back=s.quest=="return"
-	heading("寻找铁甲战士","序章    ·    捏奥","我听见了铠甲碰撞的声音。让他留下吧，你们会需要彼此。" if back else "强盗营地的火还没熄。去把那个独自守在火边的战士带回来。")
-	v.tx("回到先古圣所，向捏奥复命。" if back else "在强盗营地并肩击退红宝石劫掠者，战后与铁甲战士交谈。",566,420,733,88,19,v.IVORY,0,true)
+	heading("寻找铁甲战士","捏奥    ·    序章","我听见了铠甲碰撞的声音。让他留下吧，你们会需要彼此。" if back else "强盗营地的火还没熄。去把那个独自守在火边的战士带回来。")
+	guidance("回到先古圣所，向捏奥复命。" if back else "在强盗营地并肩击退红宝石劫掠者，战后与铁甲战士交谈。")
 	v.tx("声望 +10      精华 ×2",566,551,728,41,18,v.GOLD)
 	if back and s.stage=="camp" and v.resident!=C.N:v.button("拜访捏奥",1046,634,260,50,v.visit.bind(C.N),1,18)
 	elif back and s.stage=="camp":v.button("向捏奥复命",1046,634,260,50,v.act.bind("report_job",C.N),1,18)
@@ -221,8 +288,8 @@ func chapter(k):
 	var text=C.objective_text(g,row)
 	if k in s.proven:text="已带回"+row.proof
 	elif k in s.found:text="已找到"+row.proof+"，请安全撤离。"
-	v.tx(text if text else "交付下列物资",566,404,748,69,18,v.TEAL,0,true)
-	pay_block(row,480)
+	guidance(text if text else "交付下列物资")
+	pay_block(row,485)
 	reward_line(row)
 	status_badge("可接取" if k not in s.taking else "可交付" if C.ready(g,k) else "已接取",566,637,125)
 	if row.has("step"):
@@ -240,7 +307,8 @@ func contract(key):
 	var k=key.get_slice("/",0)
 	var signed=key in s.contracts
 	heading(row.title,k+"    ·    普通委托",row.prompt)
-	v.tx("交付物资",566,404,480,40,18,v.GOLD)
+	v.panel(559,408,765,122,"102f3ff7","426882",12).name="MissionGuide"
+	v.tx("任务目标    ·    交付物资",577,410,470,33,16,v.TEAL)
 	status_badge("可接取" if not signed else "可交付" if C.funded(g,row) else "已接取",1182,404,125)
 	pay_block(row,446)
 	var sources=[]
@@ -349,7 +417,7 @@ func board():
 		var k=selected.get_slice("/",1)
 		var row=g.world.story.lines[k][int(selected.get_slice("/",2))]
 		heading(row.title,g.world.story.meta[k].owner+"    ·    已完成",row.prompt)
-		v.tx("「"+row.end+"」",568,410,746,100,19,v.TEAL,0,true)
+		quote(g.world.story.meta[k].owner,row.end,558,413,766,101)
 		reward_line(row)
 	elif selected=="opening":opening()
 	elif selected in C.LINES:chapter(selected)
@@ -551,6 +619,7 @@ func locker():
 			var b=v.button("",3,j*68,547,60,v.act.bind("unseal" if i else "secure",j),3 if i else 5,16)
 			b.mouse_filter=Control.MOUSE_FILTER_PASS
 			b.tooltip_text=g.relic_tip(item)
+			if g.is_relic(item):v.gear_ui.attach(b,item,0,[item])
 			b.disabled=not i and s.safe.size()>=C.box_size(s)
 			v.icon(item,24,j*68+9,42)
 			v.tx(g.item_title(item),85,j*68+6,439,48,18,v.IVORY)

@@ -29,6 +29,7 @@ internal static class EngineProbe
     {
         if(Tag.StartsWith("crew31"))
         {
+            if(Tag=="crew31bar")HarmonyLib.AccessTools.Field(typeof(EngineSession),"_names").SetValue(s,new[]{"灰烬旅人","Lin","River","舟"});
             foreach(string n in Tag.EndsWith("B")? new[]{"观者","愚者","巡林人·萨因"} : new[]{"捏奥","铁匠·烬锤","静默猎手"})s.RegisterCompanion(n);
             return;
         }
@@ -1085,6 +1086,66 @@ internal static class EngineProbe
         "choir_newt shroud_moth coffin_weaver loom_mother clay_fae clay_mass stone_guard clay_king terraform widow hopper exo_three exo_four spiny spiny_pack bowl_two bowl_three sleepy ovi bee_mage crab_duo burrower twin_myte louse_mother milli sand_maw grub_three bite_pair hunter_killer obscura prism codex drum_pair frog_knight slime_rage toad_nest silk_three widow_moth clay_three clay_pair clay_wall "+
         "mirage_blade mirage_blade mirage_blade mirage_blade mirage_blade").Split(' ');
 
+    private static async Task CheckSandsea(EngineSession session,CombatState state)
+    {
+        var player=session.Player!;
+        var pc=player.PlayerCombatState!;
+        var hero=player.Creature;
+        var boss=state.Enemies.Single();
+        var actor=boss.Monster!;
+        var ctx=new ThrowingPlayerChoiceContext();
+        void Need(bool ok,string note){if(!ok)throw new Exception("hourglass "+note);}
+        var sky=NCombatRoom.Instance!.GetNode<TextureRect>("%BgContainer/RegionSky");
+        GD.Print($"SF_TEST SKY rect={sky.GetGlobalRect()} screen={sky.GetViewportRect()} transform={sky.GetGlobalTransformWithCanvas()}");
+        Need(sky.GlobalPosition.IsZeroApprox() && (sky.Size*sky.GetGlobalTransformWithCanvas().Scale.Abs()).IsEqualApprox(sky.GetViewportRect().Size),"background");
+        Need(boss.GetPowerAmount<SfRefluxTide>()==2 && !boss.Powers.OfType<WitheringPresencePower>().Any(),"passive");
+        var pileSize=player.Deck.Cards.Count;
+        async Task<SfReflux> Passive()
+        {
+            for(int i=0;i<6;i++)
+            {
+                var def=pc.AllCards.OfType<WanderDefend>().First();
+                if(def.Pile!=pc.Hand)await CardPileCmd.Add(def,pc.Hand);
+                await CardCmd.AutoPlay(ctx,def,null);
+                Need(hero.GetPowerAmount<SfRefluxCount>()==(i+1)%6,"counter "+i);
+            }
+            var newCard=pc.Hand.Cards.OfType<SfReflux>().Single();
+            Need(newCard.Keywords.Contains(CardKeyword.Ethereal) && newCard.Portrait is AtlasTexture,"temporary card");
+            return newCard;
+        }
+        async Task End(SfRefluxBase card,int damage)
+        {
+            hero.LoseBlockInternal(hero.Block);
+            int before=hero.CurrentHp, lag=hero.GetPowerAmount<SfLag>();
+            var resolve=HarmonyLib.AccessTools.Method(typeof(CombatManager),"ResolveTurnEndCardEffects");
+            GD.Print($"SF_TEST GLASS {card.Title} {card.GetDescriptionForPile(PileType.Hand)}");
+            await (Task)resolve.Invoke(CombatManager.Instance,[card,ctx,Task.CompletedTask])!;
+            Need(hero.CurrentHp==before-damage && hero.GetPowerAmount<SfLag>()==lag+1,"turn end "+damage+" hp="+hero.CurrentHp+" lag="+hero.GetPowerAmount<SfLag>());
+            Need((card.Pile?.Type==PileType.Exhaust)==(card is SfReflux),"ethereal");
+        }
+        var first=await Passive();
+        await End(first,2);
+        await PowerCmd.Remove(hero.GetPower<SfLag>()!);
+        var second=await Passive();
+        foreach(int damage in new[]{4,6})
+        {
+            var move=(MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine.MoveState)actor.MoveStateMachine!.States["INCREASING_INTENSITY_MOVE"];
+            actor.SetMoveImmediate(move,true);
+            await actor.PerformMove();actor.RollMove([hero]);
+            Need(boss.GetPowerAmount<SfRefluxTide>()==damage && pc.AllCards.OfType<SfRefluxBase>().All(c=>c.DynamicVars["Reflux"].IntValue==damage),"scaling "+damage);
+        }
+        var lasting=pc.AllCards.OfType<SfLastingReflux>().First();
+        Need(!lasting.Keywords.Contains(CardKeyword.Ethereal) && !pc.AllCards.Any(c=>c.GetType().Name=="Wither"),"lasting");
+        await CardPileCmd.Add(lasting,pc.Hand);
+        await Delay(.6);
+        using(var img=View.GetViewport().GetTexture().GetImage())img.SavePng("user://sandsea.png");
+        await End(second,6);
+        await End(lasting,6);
+        Need(hero.GetPowerAmount<SfLag>()==2 && pileSize==player.Deck.Cards.Count,"stacks");
+        GD.Print("SF_TEST GLASS PASS passive, intent, damage=2/4/6, lag=2");
+        View.GetTree().Quit();
+    }
+
     private static void StartBurrow()
     {
         G.Call("fresh");
@@ -1603,8 +1664,8 @@ internal static class EngineProbe
     private static bool FinalTour => GateProof || Tag.StartsWith("finals",StringComparison.Ordinal);
     private static readonly string[] FinalMaps=["overgrowth","underdocks","wastes","astral","hive","dune","factory","ruins"];
     private static readonly int[] FinalHealth=[
-        5180,4960,5460,6090,5100,5760,4380,5940,
-        7540,8000,8128,9044,8064,8694,9860,8640,21420
+        3330,3297,3586,3915,3381,3784,2920,3969,
+        4988,5250,5334,5985,5292,5934,6525,5760,14076
     ];
     private static string FinalName => Round<8?$"SfHidden{Round}Fight":Round<16?$"SfGate{Round-8}Fight":"SfArchitectFight";
     private static string FinalSave="";
@@ -1632,7 +1693,12 @@ internal static class EngineProbe
             var card=request["deck"].AsGodotArray().Select(v=>v.AsGodotDictionary()).First(d=>d["id"].AsString()=="WanderStrike");
             card["hearth"]=false;
             var deck=new Godot.Collections.Array();
-            for(int n=0;n<48;n++)deck.Add(card.Duplicate(true));
+            for(int n=0;n<48;n++)
+            {
+                var entry=card.Duplicate(true);
+                entry["hearth"]=Round==15 && n>=5;
+                deck.Add(entry);
+            }
             request["deck"]=deck;
             request["hp"]=request["max"]=2400;
         }
@@ -1656,13 +1722,13 @@ internal static class EngineProbe
         var plan=boss.Plan();
         if(boss.Creature.MaxHp!=FinalHealth[Round] || boss.Creature.CurrentHp!=FinalHealth[Round])
             throw new Exception($"finals opening health {Round} {boss.Creature.CurrentHp}/{boss.Creature.MaxHp} expected {FinalHealth[Round]}");
-        if(Round==16 && boss.Scenery() is not [644,644])
+        if(Round==16 && boss.Scenery() is not [423,423])
             throw new Exception("architect mouth durability");
         if(string.IsNullOrWhiteSpace(plan.Title))throw new Exception("empty final intent "+Round);
         GD.Print($"SF_TEST FINALS ENTERED {Round} {boss.StoryTitle} {plan.Title} {plan.Damage}x{plan.Hits} {plan.Element}");
         if(plan.Damage!=FinaleBoss.AttackValue(boss.BasePlan().Damage,boss.BasePlan().Hits))
             throw new Exception("mismatched damage preview");
-        if(Tag is "finalstactics" or "finalsprepare"){await CheckTactics(session,boss);return;}
+        if(Tag is "finalstactics" or "finalsprepare" or "finalsparts"){await CheckTactics(session,boss);return;}
         if(GateProof){await ProveGate(session,(SfGate)boss);return;}
         if(Tag=="finalsburst"){await BurstVictory(session,boss,35000);return;}
         await Delay(.65);
@@ -1678,7 +1744,7 @@ internal static class EngineProbe
             // and the GearState check, before committing the first order.
             await Until(()=>session.GearState()==1,"finals HUD ready");
             var hud=View.Get("field").As<Control>().GetChildren().OfType<Control>().Single(c=>c.HasMethod("init_boss"));
-            var button=hud.Get("frame").As<Control>().GetChildren().OfType<Button>().ElementAt(1);
+            var button=hud.Get("frame").As<Control>().FindChildren("*","Button",true,false).OfType<Button>().First(b=>b.Text.Contains("撞击灯母"));
             if(!button.IsVisibleInTree() || !button.Text.Contains("撞击灯母"))throw new Exception("missing ship choice");
             var center=button.GetGlobalTransformWithCanvas()*(button.Size/2);
             var pos=View.Get("book").As<Control>().GetGlobalTransformWithCanvas().AffineInverse()*center;
@@ -1739,7 +1805,7 @@ internal static class EngineProbe
         if(Round==16)await CheckArchitectTransition(boss,player.Creature);
         if(Round==9)
         {
-            if(opening-boss.Creature.CurrentHp!=480 || boss.Plan().Element!="dark")
+            if(opening-boss.Creature.CurrentHp!=315 || boss.Plan().Element!="dark")
                 throw new Exception($"ship redirect {opening}->{boss.Creature.CurrentHp}, {boss.Plan()}");
             await BurstVictory(session,boss,opening+100);
             return;
@@ -1769,12 +1835,29 @@ internal static class EngineProbe
         {
             var sequence=Enumerable.Range(1,6).Select(i=>FinaleTactics.Lookup(FinaleTactics.Select(form,i)))
                 .OfType<FinaleTactic>().ToArray();
-            Verify(sequence.Length==3 && sequence.All(x=>x.Icons().Count()==1 && x.Text.Length>6) &&
-                sequence.Any(x=>x.Effect==null) && sequence.Any(x=>x.Effect?.Card is {Length:>0}) &&
-                sequence.Any(x=>x.Effect?.Debuff is {Length:>0}),"rotation "+form);
+            Verify(sequence.Length==6 && sequence.All(x=>x.Icons().Any() && x.Text.Length>6) &&
+                sequence.Any(x=>x.Amount>0) && sequence.SelectMany(x=>x.Effects).Any(e=>e.Card.Length>0 && e.Count>=2) &&
+                sequence.SelectMany(x=>x.Effects).Any(e=>e.Debuff.Length>0 && e.Layers>=2),"rotation "+form);
         }
         await Delay(.55);
-        if(Tag=="finalsprepare")
+        if(Tag=="finalsparts")
+        {
+            var hud=View.Get("field").As<Control>().GetChildren().OfType<Control>().Single(c=>c.HasMethod("init_boss"));
+            var enemy=boss.Creature;
+            foreach(int i in new[]{0,1})
+            {
+                hud.Call("_pick",i);
+                await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(),enemy,270,ValueProp.Move,hero,null,null);
+            }
+            Verify(enemy.GetPowerAmount<SfStructureDamage>()==2 && boss.Scenery() is [0,0,..],"two fractures");
+            await Next();await Next();
+            Verify(enemy.GetPowerAmount<SfStructureDamage>()==2 && boss.Scenery() is [0,0,..],"repair cooldown");
+            await Next();
+            Verify(enemy.GetPowerAmount<SfStructureDamage>()==1 && boss.Scenery() is [243,0,..],"repair first");
+            await Next();
+            Verify(enemy.GetPowerAmount<SfStructureDamage>()==0 && boss.Scenery() is [243,216,..],"repair second");
+        }
+        else if(Tag=="finalsprepare")
         {
             await Next();await Next();
             var p=boss.Plan();
@@ -1784,7 +1867,7 @@ internal static class EngineProbe
             // The previous two attacks leave stardust ticking on the player.
             int tick=hero.GetPowerAmount<SfStarDust>()+pc.Hand.Cards.OfType<SfDrift>().Count();
             await Next();
-            Verify(boss.Creature.GetPowerAmount<ArtifactPower>()==amount+2,"shield stacks");
+            Verify(boss.Creature.GetPowerAmount<ArtifactPower>()==amount+3,"shield stacks");
             Verify(before-hero.CurrentHp==tick && hero.GetPowerAmount<SfStarDust>()==Math.Max(0,tick-1),
                 $"preparation damage {before-hero.CurrentHp}, expected stardust only ({tick})");
         }
@@ -1816,9 +1899,11 @@ internal static class EngineProbe
             int hp=hero.CurrentHp;
             await Next();
             Verify(hp-hero.CurrentHp==60,"architect opener 20x3");
-            Verify(FinaleTactics.Lookup(boss.Plan().Tactic)?.Effect?.Card=="rejected","draft forecast");
+            Verify(FinaleTactics.Lookup(boss.Plan().Tactic)?.Effects.Any(e=>e.Card=="rejected" && e.Count==2)==true,"draft forecast");
             await Next();
-            var card=pc.Hand.Cards.Concat(pc.DrawPile.Cards).OfType<SfRejectedDraft>().Single();
+            var drafts=pc.Hand.Cards.Concat(pc.DrawPile.Cards).OfType<SfRejectedDraft>().ToArray();
+            Verify(drafts.Length==2,"two rejected drafts");
+            var card=drafts[0];
             Verify(player.Deck.Cards.Count==deck && card.Portrait is AtlasTexture {Region.Size.X:1536} &&
                    card.Keywords.Contains(CardKeyword.Exhaust) && card.Keywords.Contains(CardKeyword.Ethereal),"draft");
             if(!pc.Hand.Cards.Contains(card))await CardPileCmd.Add(card,pc.Hand);
@@ -1834,7 +1919,7 @@ internal static class EngineProbe
             await Until(()=>card.Pile?.Type==PileType.Exhaust,"spend energy");
             Verify(pc.Energy==energy-1 && hero.GetPowerAmount<WeakPower>()==weak+1 && player.Deck.Cards.Count==deck,"draft paid");
             await Next();
-            Verify(FinaleTactics.Lookup(boss.Plan().Tactic)?.Effect?.Debuff=="weak","weakness forecast");
+            Verify(FinaleTactics.Lookup(boss.Plan().Tactic)?.Effects.Any(e=>e.Debuff=="weak" && e.Layers==3)==true,"weakness forecast");
             await Next();
             Verify(hero.GetPowerAmount<WeakPower>()>0,"apply weakness");
         }
@@ -1856,7 +1941,7 @@ internal static class EngineProbe
         var before=boss.Scenery();
         int hp=boss.Creature.CurrentHp;
         int Choice()=>System.Text.Json.JsonSerializer.SerializeToElement(boss.Snapshot()).GetProperty("choice").GetInt32();
-        if(card is not WanderStrike || Choice()!=0 || before[0]!=378 || before[1]!=336)throw new Exception("aim invalid strike fixture");
+        if(card is not WanderStrike || Choice()!=0 || before[0]!=243 || before[1]!=216)throw new Exception("aim invalid strike fixture");
         Vector2 RightHorn()
         {
             var area=parts.Call("targets").AsGodotDictionary()[1].AsVector3();
@@ -1980,13 +2065,13 @@ internal static class EngineProbe
                 Check(boss.Plan().Damage==0,"redirect arrow");
                 int beforeArrow=enemy.CurrentHp;
                 await Next();
-                Check(beforeArrow-enemy.CurrentHp==390,"trophy backfire");
+                Check(beforeArrow-enemy.CurrentHp==258,"trophy backfire");
                 await Hit(enemy.CurrentHp-enemy.MaxHp/2);await Next();
                 await Pick(1);await StrikeCard();await StrikeCard();
                 Check(boss.Plan().Damage==0,"redirect roots");
                 int beforeRoots=enemy.CurrentHp;
                 await Next();
-                Check(beforeRoots-enemy.CurrentHp==969,"five remaining trophies");
+                Check(beforeRoots-enemy.CurrentHp==641,"five remaining trophies");
                 Check(boss.Exposed,"root wound");
                 break;
             case 1:
@@ -1998,10 +2083,10 @@ internal static class EngineProbe
                 await Until(()=>boss.Plan().Title.Contains("灯母腹中"),"gate swallow",110);
                 await Next();await Next();await Next();
                 await Pick(3);
-                Check(boss.Plan().Detail.Contains("1958"),"two cannons");
+                Check(boss.Plan().Detail.Contains("1285"),"two cannons");
                 int beforeBell=enemy.CurrentHp;
                 await Next();
-                Check(beforeBell-enemy.CurrentHp==1958,"bell damage");
+                Check(beforeBell-enemy.CurrentHp==1285,"bell damage");
                 Check(boss.Exposed,"bell");
                 break;
             case 2:
@@ -2013,18 +2098,21 @@ internal static class EngineProbe
                 int recorded=boss.Scenery().Skip(1).Take(3).Sum();
                 int beforeRites=enemy.CurrentHp;
                 await Next();await Next();
-                Check(beforeRites-enemy.CurrentHp==755+recorded+928,"heart exchange damage");
+                Check(beforeRites-enemy.CurrentHp==496+recorded+609,"heart exchange damage");
                 Check(boss.Exposed,"reflected rites");
                 break;
             case 3:
-                foreach(int n in new[]{762,932,1102})
+                await Pick(2);await Hit(100,partHit:true);await Next();
+                await Next();await Next();
+                Check(boss.Scenery()[2]==100,"rivet retained damage across all three orders");
+                foreach(int n in new[]{504,617,729})
                 {
                     Check(boss.Scenery()[3]==n,"rivet health "+n);
-                    await Pick(2);await Hit(n,partHit:true);
+                    await Pick(2);await Hit(n-boss.Scenery()[2],partHit:true);
                     Check(boss.Plan().Title.Contains("恢复救援指令"),"rescue");
                     int beforeRescue=enemy.CurrentHp;
                     await Next();
-                    if(n==932)Check(beforeRescue-enemy.CurrentHp==714,"rescue recoil");
+                    if(n==617)Check(beforeRescue-enemy.CurrentHp==473,"rescue recoil");
                 }
                 await Hit(enemy.CurrentHp-enemy.MaxHp/2);await Pick(3);
                 Check(boss.Plan().Title.Contains("生还者"),"rescue exit");
@@ -2045,31 +2133,52 @@ internal static class EngineProbe
                 await Pick(1);await StrikeCard();await Hit(2205);
                 int beforeReverse=enemy.CurrentHp;
                 await Next();
-                Check(beforeReverse-enemy.CurrentHp==265,"reversed slash");
+                Check(beforeReverse-enemy.CurrentHp==181,"reversed slash");
                 await Hit(enemy.CurrentHp-enemy.MaxHp/2);
                 Check(boss.Plan().Title.Contains("日落") && boss.Plan().Detail.Contains("反弹的 1 刀"),"sunset");
                 int beforeDusk=enemy.CurrentHp;
                 await Next();
-                Check(beforeDusk-enemy.CurrentHp==365,"sunset damage");
+                Check(beforeDusk-enemy.CurrentHp==249,"sunset damage");
                 Check(boss.Exposed,"sunset wound");
                 break;
             case 6:
                 await Next();await Pick(1);await Next();await Next();
-                Check(enemy.Block>=639 && boss.Scenery()[8]==639,"ice plating");
+                Check(enemy.Block>=423 && boss.Scenery()[8]==423,"ice plating");
                 await Pick(1);await Hit(1200,false);
                 Check(boss.Plan().Detail.Contains("不合格"),"cracked");
                 await Next();await Next();
-                Check(boss.Scenery()[9]==802,"prototype durability");
-                await Pick(1);await Hit(802,partHit:true);await Next();
+                Check(boss.Scenery()[9]==531,"prototype durability");
+                await Pick(1);await Hit(531,partHit:true);await Next();
                 Check(boss.Plan().Title.Contains("最终验收"),"tower core");
                 await Pick(1);
                 door=true;
                 break;
             case 7:
-                await StrikeCard();await Pick(1);await Next();
-                Check(boss.Plan().Damage>FinaleBoss.AttackValue(29),"learn strike");
-                await StrikeCard(true);
-                Check(boss.Plan().Damage==FinaleBoss.AttackValue(29),"erase strike");
+                Check(boss.Scenery().Take(5).Count(v=>v==1)==5 && boss.Plan().Detail.Contains("打击"),"five copied attacks");
+                Check(boss.Scenery()[7]==5 && player.Deck.Cards.Count(card=>card.Keywords.Contains(ExpeditionKeywords.Hearthward))==43,
+                    "only non-hearthward copies");
+                var models=Loadout.Models();
+                Dictionary<string,string> coverage=[];
+                foreach(var record in G.Get("cards").AsGodotDictionary().Values)
+                {
+                    var item=record.AsGodotDictionary();
+                    var id=item["id"].AsString();
+                    if(coverage.ContainsKey(id) || !models.TryGetValue(id,out var model) ||
+                        item.TryGetValue("inactive",out var inactive) && inactive.AsBool())continue;
+                    var values=item["v"].AsGodotArray();
+                    var spec=new CardSpec(id,item["tier"].AsInt32(),values[0].AsInt32Array(),values[1].AsInt32Array());
+                    try{coverage[id]=SfGate.MirrorAudit(model,spec);}
+                    catch(Exception error){throw new Exception("mirror snapshot "+id,error);}
+                }
+                GD.Print($"SF_TEST MIRROR SUPPORTED {coverage.Count(k=>k.Value=="")}/{coverage.Count}");
+                foreach(var group in coverage.Where(k=>k.Value!="").GroupBy(k=>k.Value))
+                    GD.Print($"SF_TEST MIRROR SKIP {group.Key} {string.Join(",",group.Select(k=>k.Key))}");
+                int start=hero.CurrentHp;
+                int baseDamage=boss.Plan().Damage*boss.Plan().Hits;
+                await StrikeCard();await Next();
+                Check(start-hero.CurrentHp>=baseDamage+5*6 && boss.Explain(0).Contains("花费5点能量"),"five paid strikes and a base attack");
+                Check(boss.Scenery().Take(5).Count(v=>v==1)==5,"mirror refills");
+                Check(player.Deck.Cards.Count==48,"player deck untouched");
                 break;
         }
         GD.Print($"SF_TEST GATE MECHANIC PASS {Round} {(door?"door":"combat")}");
@@ -2104,7 +2213,7 @@ internal static class EngineProbe
         if(Tag=="finals16")
         {
             await Delay(1.1);
-            if(boss.Scenery() is not [574,574,574])throw new Exception("architect blueprint durability");
+            if(boss.Scenery() is not [377,377,377])throw new Exception("architect blueprint durability");
             var layer=hud.Get("fx").As<Node2D>();
             var point=layer.GetGlobalTransformWithCanvas()*new Vector2(793,411);
             var view=hud.GetViewport();
@@ -2128,7 +2237,7 @@ internal static class EngineProbe
         bool voided=Banner().Contains("作废");
         await defeat;
         int form=System.Text.Json.JsonSerializer.SerializeToElement(boss.Snapshot()).GetProperty("form").GetInt32();
-        if(!won || !voided || form!=17 || enemy.MaxHp!=7560 || enemy.CurrentHp!=7538 || boss.Plan().Options.Length!=8)
+        if(!won || !voided || form!=17 || enemy.MaxHp!=4968 || enemy.CurrentHp!=4946 || boss.Plan().Options.Length!=8)
             throw new Exception($"architect hand won={won} voided={voided} form={form} hp={enemy.CurrentHp}/{enemy.MaxHp} doors={boss.Plan().Options.Length}");
         GD.Print("SF_TEST FINALS HAND PASS form=17 overkill=22 doors=8");
         if(Tag=="finals16")
@@ -2184,6 +2293,28 @@ internal static class EngineProbe
             await Delay(1.5);
             if (NModalContainer.Instance?.OpenModal != null) NModalContainer.Instance.Clear();
             G.Call("fresh",Tag.StartsWith("tide") && !Tag.Contains("replay"));
+            if(Tag=="ember")
+            {
+                // Enter through the normal campaign, not the disposable selector.
+                var story=Data["finale"].AsGodotDictionary();
+                var regions=new Godot.Collections.Array();
+                foreach(var map in FinalMaps)regions.Add(map);
+                story["keys"]=regions;
+                story["gates"]=regions.Duplicate();
+                story["heard"]=true;
+                view.Call("open_game");
+                var f=view.Get("finale").AsGodotObject();
+                f.Call("enter",8);
+                if(f.Get("mode").AsString()!="climb")throw new Exception("missing summit approach");
+                await Until(()=>f.Get("stage").AsGodotObject().Get("waiting").AsBool(),"summit interaction",200);
+                await Delay(.25);
+                var summit=f.Get("stage").AsGodotObject();
+                if(summit.Get("speaker").AsString()!="建筑师" || !summit.Get("text").AsString().Contains("它们只是这座塔的八种材料"))throw new Exception("missing architect line");
+                using(var img=View.GetViewport().GetTexture().GetImage())img.SavePng("user://summit-scene.png");
+                f.Call("ignite");
+                await Until(()=>Stage=="battle","summit start",180);
+                return;
+            }
             if(FinalTour)
             {
                 if(GateProof)
@@ -2195,7 +2326,7 @@ internal static class EngineProbe
                 }
                 else if(Tag=="finalstactics")Round=16;
                 else if(Tag=="finalsprepare")Round=3;
-                else if(Tag=="finalsaim")Round=0;
+                else if(Tag is "finalsaim" or "finalsparts")Round=0;
                 else if(Tag=="finalsburst")Round=16;
                 else if(Tag!="finals" && (!int.TryParse(Tag[6..],out Round) || Round is <0 or >16))
                     throw new Exception("expected finals or finals0..finals16");
@@ -2252,11 +2383,53 @@ internal static class EngineProbe
                 return;
             }
             GD.Print($"SF_TEST {Tag} ready {view.Get("opened")} {view.Get("fatal")}");
+            if(Tag=="inspect35img")
+            {
+                G.Call("fresh");Data["lv"]=42;
+                Data["relics"]=new Godot.Collections.Array{"ink_lotus:1","anchor:0","gate_gauge:2","ink_lotus:3:2"};
+                view.Call("go","relics");
+                await Delay(.5);
+                var ui=view.Get("gear_ui").AsGodotObject();
+                var campSlot=View.Get("book").As<Control>().GetGlobalTransformWithCanvas()*new Vector2(200,292);
+                view.GetViewport().PushInput(new InputEventMouseMotion{Position=campSlot,GlobalPosition=campSlot},true);
+                await Delay(.3);
+                foreach(var pressed in new[]{true,false})
+                    view.GetViewport().PushInput(new InputEventMouseButton{Position=campSlot,GlobalPosition=campSlot,ButtonIndex=MouseButton.Right,Pressed=pressed},true);
+                await Capture("inspect-camp");
+                var gallery=View.GetNode<Control>("ExpeditionRelicInspection");
+                if(!gallery.Visible || gallery.GetNode<Label>("%RelicName").Text!="夜墨莲盏")
+                    throw new Exception("relic screen did not open");
+                gallery.Call("SetRelic",1);
+                await Capture("inspect-anchor");
+                if(gallery.GetNode<TextureRect>("%RelicImage").Material!=null || gallery.GetNode<Label>("%RelicName").Text=="夜墨莲盏")
+                    throw new Exception("native page not restored");
+                ui.Call("dismiss");await Delay(.65);
+                if(gallery.Visible)throw new Exception("relic screen still up");
+                view.Call("go","");Act("launch");FixturePool("sylph_crown");
+                await Delay(.4);
+                var fieldPoint=View.Get("book").As<Control>().GetGlobalTransformWithCanvas()*new Vector2(40,89);
+                view.GetViewport().PushInput(new InputEventMouseMotion{Position=fieldPoint,GlobalPosition=fieldPoint},true);
+                await Capture("inspect-field");
+                Act("move",1);
+                return;
+            }
+            if(Tag=="glass35")
+            {
+                Engine.TimeScale=4;
+                G.Call("fresh");Data["map"]="dune";Act("launch");FixturePool("hourglass");
+                Data["relics"]=new Godot.Collections.Array();Act("move",1);return;
+            }
             if(Tag.StartsWith("crew31") || Tag=="plays31" || Tag.StartsWith("storm31"))
             {
                 Engine.TimeScale=4;
                 G.Call("fresh");Act("launch");
                 FixturePool("sylph_crown");
+                if(Tag=="crew31bar")
+                {
+                    var bag=Data["bag"].AsGodotArray();
+                    bag.Clear();
+                    for(int i=0;i<32;i++)bag.Add(i==31?"block_potion:3":"energy_potion");
+                }
                 if(Tag=="plays31" || Tag.StartsWith("storm31"))
                 {
                     var deck=Data["deck"].AsGodotArray();
@@ -3291,6 +3464,82 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag=="inspect35img")
+            {
+                await Delay(1);
+                var node=View.GetTree().Root;
+                var active=(Button)node.FindChild("Gear_0",true,false);
+                var passive=(Button)node.FindChild("Gear_2",true,false);
+                var gallery=View.GetNode<Control>("ExpeditionRelicInspection");
+                var vp=View.GetViewport();
+                async Task Point(Control button,MouseButton mouse)
+                {
+                    var pt=button.GetGlobalTransformWithCanvas()*(button.Size/2f);
+                    vp.PushInput(new InputEventMouseMotion{Position=pt,GlobalPosition=pt},true);
+                    await Delay(.3);
+                    if(mouse==MouseButton.None)return;
+                    foreach(var down in new[]{true,false})
+                        vp.PushInput(new InputEventMouseButton{Position=pt,GlobalPosition=pt,ButtonIndex=mouse,Pressed=down},true);
+                    await Delay(.55);
+                }
+                await Point(active,MouseButton.None);
+                await Capture("inspect-hover");
+                if(!node.FindChildren("*","",true,false).OfType<MegaCrit.Sts2.Core.Nodes.HoverTips.NHoverTipSet>().Any(t=>t.IsVisibleInTree()))throw new Exception("no native tip");
+                await Point(active,MouseButton.Right);
+                await Capture("inspect-combat");
+                if(!gallery.Visible || session.GearLeft(0)!=2)throw new Exception("view spent charge");
+                await Point(gallery.GetNode<Control>("%RightArrow"),MouseButton.Left);
+                if(gallery.GetNode<TextureRect>("%RelicImage").Material!=null)throw new Exception("right arrow");
+                await Click(55,353);await Delay(.6);
+                if(gallery.Visible)throw new Exception("close");
+                await Point(passive,MouseButton.Left);
+                await Capture("inspect-passive");
+                if(!gallery.Visible || gallery.GetNode<Label>("%Rarity").Text!="传说")throw new Exception("passive");
+                await Click(55,353);await Delay(.6);
+                await Point(active,MouseButton.Left);
+                await Until(()=>session.GearLeft(0)==1,"activation");
+                if(session.GearLeft(3)!=1)throw new Exception("duplicate charge");
+                await Point(active,MouseButton.Right);
+                await Capture("inspect-charges");
+                if(!gallery.Visible || !gallery.GetNode<RichTextLabel>("%RelicDescription").GetParsedText().Contains("1/3"))throw new Exception("charges not refreshed");
+                gallery.Call("SetRelic",3);
+                if(gallery.GetNode<Label>("%Rarity").Text!="神话" || !gallery.GetNode<RichTextLabel>("%RelicDescription").GetParsedText().Contains("抽 4"))throw new Exception("wrong duplicate");
+                await Capture("inspect-mythic");
+                gallery.Call("Close");
+                GD.Print("SF_TEST INSPECT PASS native tooltip, duplicate, arrows, live charges, left/right, passive");
+                View.GetTree().Quit();return;
+            }
+            if(Tag=="glass35")
+            {
+                await CheckSandsea(session,state);return;
+            }
+            if(Tag=="ember")
+            {
+                if(!session.IsFinale || state.HittableEnemies.Single().Monster is not FinaleBoss {Art:16} architect)
+                    throw new Exception("wrong campaign encounter");
+                await Delay(.85);
+                var hud=View.Get("field").As<Control>().GetChildren().OfType<Control>().Single(c=>c.HasMethod("init_boss"));
+                var panel=hud.Get("frame").As<Control>();
+                var origin=panel.Position;
+                var start=hud.GetGlobalTransformWithCanvas()*(origin+new Vector2(120,18));
+                var end=hud.GetGlobalTransformWithCanvas()*(origin+new Vector2(425,120));
+                hud.Call("_input",new InputEventMouseButton {Position=start,ButtonIndex=MouseButton.Left,Pressed=true});
+                hud.Call("_input",new InputEventMouseMotion {Position=end,ButtonMask=MouseButtonMask.Left});
+                hud.Call("_input",new InputEventMouseButton {Position=end,ButtonIndex=MouseButton.Left,Pressed=false});
+                if(panel.Position.DistanceTo(origin)<280)throw new Exception("panel drag");
+                var placed=panel.Position;
+                hud.Get("fold").As<Button>().EmitSignal(Button.SignalName.Pressed);
+                await Delay(.3);
+                if(hud.Get("frame").As<Control>().Size.Y>50)throw new Exception("panel fold");
+                using(var img=View.GetViewport().GetTexture().GetImage())img.SavePng("user://summit-folded.png");
+                hud.Get("fold").As<Button>().EmitSignal(Button.SignalName.Pressed);
+                await Delay(.3);
+                if(hud.Get("frame").As<Control>().Position!=placed || hud.Get("frame").As<Control>().Size.Y<100)
+                    throw new Exception("panel restore");
+                GD.Print("SF_TEST EMBER PANEL PASS");
+                await BurstVictory(session,architect,35000);
+                return;
+            }
             if(FinalTour){await CheckFinal(session,state);return;}
             if(Tag.StartsWith("lamp"))
             {
@@ -3483,7 +3732,35 @@ internal static class EngineProbe
             {
                 await Until(()=>state.Players.Where(session.IsCompanion).All(p=>CombatManager.Instance.IsPlayerReadyToEndTurn(p)),"story actors");
                 var actors=state.Players.Where(session.IsCompanion).ToArray();
-                if(actors.Length!=3 || actors.Any(p=>p.Creature.Name!=session.StoryName(p) || p.Creature.Block<1))throw new Exception("story AI");
+                if(actors.Length!=3 || actors.Any(p=>p.Creature.Name!=EngineSession.PublicName(session.StoryName(p)) || p.Creature.Block<1))throw new Exception("story AI");
+                if(Tag=="crew31bar")
+                {
+                    var bar=NRun.Instance!.GlobalUi.TopBar;
+                    var rack=bar.PotionContainer;
+                    var row=rack.GetNode<Control>("MarginContainer/PotionHolders");
+                    await Delay(.55);
+                    using(var img=View.GetViewport().GetTexture().GetImage())img.SavePng("user://expedition-kit.png");
+                    if(bar.RoomIconsContainer.Visible || bar.BossIcon.IsVisibleInTree() || rack.Holders.Count!=32 ||
+                       rack.Holders.Count(p=>p.IsVisibleInTree())!=8)throw new Exception($"belt size {rack.Holders.Count}");
+                    foreach(var p in actors)
+                    {
+                        var name=MegaCrit.Sts2.Core.Platform.PlatformUtil.GetPlayerNameRaw(RunManager.Instance.NetService.Platform,p.NetId);
+                        if(name!=session.DisplayName(p))throw new Exception("wrong actor label "+name);
+                    }
+                    row.GetNode<Button>("SfPrev").EmitSignal(Button.SignalName.Pressed);
+                    await Delay(.25);
+                    using(var img=View.GetViewport().GetTexture().GetImage())img.SavePng("user://expedition-belt.png");
+                    if(!rack.Holders[31].IsVisibleInTree() || rack.Holders[0].IsVisibleInTree() || rack.Holders.Count(p=>p.IsVisibleInTree())!=8 || row.GetNode<Label>("SfPage").Text!="4/4")throw new Exception("belt last page");
+                    if(MegaCrit.Sts2.Core.Platform.PlatformUtil.GetPlayerNameRaw(RunManager.Instance.NetService.Platform,player.NetId)!="灰烬旅人")throw new Exception("seat name");
+                    await Until(()=>queue.CombatState.ToString()=="PlayPhase" && !CombatManager.Instance.IsPlayerReadyToEndTurn(player),"potion window",400);
+                    GD.Print($"SF_TEST POTION pre {rack.Holders[31].HasPotion} {player.Creature.Block} {player.Potions.Count()}");
+                    await rack.Holders[31].UsePotion();
+                    await Delay(.7);
+                    GD.Print($"SF_TEST POTION post {rack.Holders[31].HasPotion} {player.Creature.Block} {player.Potions.Count()}");
+                    await Until(()=>!rack.Holders[31].HasPotion && player.Creature.Block>=12,"last potion",460);
+                    if(!rack.Holders[0].HasPotion)throw new Exception("wrong item consumed");
+                    GD.Print("SF_TEST BELT PASS names=3 last=31");
+                }
                 GD.Print("SF_TEST CREW "+string.Join(",",actors.Select(p=>p.Creature.Name+"="+p.Creature.Block)));
                 View.GetTree().Quit();return;
             }
@@ -4493,6 +4770,32 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if(Tag=="ember")
+            {
+                var f=view.Get("finale").AsGodotObject();
+                if(Stage!="report" || f.Get("mode").AsString()!="ending" || result["win"]?.GetValue<bool>()!=true)
+                    throw new Exception("architect result");
+                var door=f.Get("door").AsGodotObject();
+                door.Call("finish");
+                await Until(()=>door.Get("sent").AsBool(),"exit");
+                await Delay(.8);
+                f.Call("extract");
+                await Delay(.65);
+                if(Stage!="camp" || f.Get("mode").AsString()!="congrats" ||
+                  view.Get("book").As<Control>().FindChild("FinaleCongratulations",true,false)==null)
+                    throw new Exception("summit return");
+                using(var img=View.GetViewport().GetTexture().GetImage())img.SavePng("user://summit-return.png");
+                f.Call("resume_camp");
+                await Delay(.5);
+                if(view.Get("district").AsInt32()!=3 || !G.Call("restore",Json.Stringify(Data)).AsBool() ||
+                    !Data["finale"].AsGodotDictionary()["won"].AsBool())throw new Exception("summit save");
+                f.Call("pick",8);
+                await Delay(.3);
+                using(var img=View.GetViewport().GetTexture().GetImage())img.SavePng("user://summit-replay.png");
+                if(!G.Call("act","gate","8").AsBool())throw new Exception("replay locked");
+                GD.Print("SF_TEST EMBER RETURN PASS ending, camp, congratulations, reload, repeat");
+                view.GetTree().Quit();return;
+            }
             if(FinalTour){await FinishFinal(result);return;}
             if(Tag.StartsWith("tide"))
             {

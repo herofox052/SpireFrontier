@@ -121,6 +121,8 @@ internal sealed partial class EngineSession
             Player.Creature.SetMaxHpInternal(_max);
             Player.Creature.SetCurrentHpInternal(request.GetProperty("hp").GetInt32());
 
+            if(request.TryGetProperty("names",out var names))
+                _names=names.EnumerateArray().Take(4).Select(n=>(n.GetString()??"").Trim()).ToArray();
             _roster[Player]=request.TryGetProperty("slot",out var slot)?slot.GetInt32():0;
             if(request.TryGetProperty("partySize",out var count))PartySize=Math.Clamp(count.GetInt32(),1,4);
             if(!IsReplica && request.TryGetProperty("escort",out var escort) && escort.GetBoolean())
@@ -170,6 +172,7 @@ internal sealed partial class EngineSession
             await run.EnterMapCoordDebug(State.Map.StartingMapPoint.coord, encounter.RoomType,
                 model: encounter.ToMutable(), showTransition: false);
             _entered=true;
+            if(!IsFinale)WasteHooks.FitBackdrop();
             BindFinale(request);
             if (IsLamp) CombatManager.Instance.DebugOnlyGetState()?.Enemies.Select(c=>c.Monster).OfType<SfLamp>().Single().Bind(this);
             RecordSightings(CombatManager.Instance);

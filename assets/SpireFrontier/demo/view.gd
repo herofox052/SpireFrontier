@@ -16,6 +16,7 @@ var shown=""
 var district=4
 var assist_tick:Callable
 var sync_mirror:Callable
+var bottle_page=0
 var replica=""
 var replica_failed=""
 var mirror_frame=""
@@ -66,6 +67,8 @@ var embedded=false
 var launch_engine:Callable
 var inside_engine=false
 var battle_chart
+var tip_relic:Callable
+var inspect_relic:Callable
 var use_gear:Callable
 var gear_state:Callable
 var gear_left:Callable
@@ -125,7 +128,7 @@ func _ready():
 	field.size=V
 	field.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	book=field
-	launcher=button("雾境远征   F8",1170,663,232,54,open_game,1,21)
+	launcher=button(g.MOD_TITLE+"   F8",1170,663,232,54,open_game,1,21)
 	launcher.tooltip_text="SpireFrontier   /   搜索、战斗、撤离"
 	var from_disk=""
 	if embedded:
@@ -270,6 +273,7 @@ func battle_map():
 	book=prev
 
 func _input(event):
+	if gear_ui.inspecting():return
 	if opened and not inside_engine and finale.keys(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -394,8 +398,12 @@ func _process(_delta):
 					var status="选牌" if body.pick.size() else "已结束" if body.done else "行动中"
 					assisting[seat]="%d/%d %s"%[mate.hp,mate.max,"" if body.enemy else status]
 					net.send_snapshot(s.battle_key,seat,payload)
-				statuses.append("%dP  "%(seat+1)+assisting[seat])
-			if statuses and is_instance_valid(squad_note):squad_note.text="    ·    ".join(statuses)
+				statuses.append(party_label(seat).left(9)+"  "+assisting[seat])
+			if statuses and is_instance_valid(squad_note):
+				squad_note.text="\n".join(statuses)
+				squad_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+				squad_note.size=Vector2(395,27*statuses.size())
+				squad_note.position=Vector2(1012,86)
 	if net.dirty:
 		net.dirty=false
 		checkpoint()
@@ -1049,6 +1057,7 @@ func visit(name):
 		return
 	district=3 if name in Camp.ANCIENTS else 0 if name==Camp.SMITH else 2 if name in Camp.HEROES else 1
 	resident=name
+	diary.greet(name)
 	go("")
 
 func contact():
@@ -1131,7 +1140,7 @@ func connect_friend(id,paste=false):
 	notice=""
 	if net.connect_friend(id,paste) or id=="":
 		invitation=""
-		launcher.text="雾境远征   F8"
+		launcher.text=g.MOD_TITLE+"   F8"
 	render()
 
 func disconnect_friend():
@@ -1702,6 +1711,10 @@ func recipe_book(potion,n):
 		var blocked=g.make_block(key,potion)
 		panel(5,y+2,893,117,"16303e","527181" if blocked else "b29455",12)
 		icon(key,17,y+19,73)
+		if not potion and inspect_relic.is_valid():
+			var preview=Native.new(self).hit("查看遗物",14,y+16,79,79,gear_ui.inspect_slot.bind(0,[key]))
+			preview.mouse_filter=Control.MOUSE_FILTER_PASS
+			gear_ui.attach(preview,key,0,[key])
 		tx(g.item_title(key),106,y+7,324,35,19,C[g.grade(key)])
 		tx(g.compact_text(key),428,y+7,434,35,16,IVORY,2)
 		cost_row(g.recipe_cost(key),106,y+59,190)
@@ -1888,7 +1901,7 @@ func report():
 	button("回到月栖营地",580,549,280,49,act.bind("camp"),1,18)
 
 func guide():
-	title("雾境远征    /    玩法","捏奥在迷雾里找到了你。你是游荡者，战士与猎人的牌可以自由混搭。")
+	title(g.MOD_TITLE+"    /    玩法","捏奥在迷雾里找到了你。你是游荡者，战士与猎人的牌可以自由混搭。")
 	if s.stage=="camp":
 		button("重看升阶教学",1109,113,207,46,tutorial.review,3,18)
 		if g.native_engine and not (net.live or net.hosting or net.guest or net.running):
@@ -1962,6 +1975,17 @@ func engine_page():
 		engine_queued=true
 		begin_native.call_deferred()
 
+func party_label(seat):
+	for m in net.roster:
+		if m.slot==seat and not str(m.name).strip_edges().is_empty():return str(m.name)
+	if seat==net.me and net.account!="":return net.account
+	return "%dP"%[seat+1]
+
+func combat_names(req):
+	req.slot=net.me
+	if net.live and net.roster.size()>1:
+		req.names=range(4).map(party_label)
+
 func begin_replica():
 	if inside_engine or not s.has("assist") or net.frame.is_empty() or replica_failed==s.assist.key:return
 	var f=net.frame
@@ -1969,6 +1993,7 @@ func begin_replica():
 	if enemy==null:return
 	var req=g.engine_request({"enemy":{"id":enemy},"pos":s.assist.to,"battle_key":s.assist.key})
 	req.companions=f.team.map(func(member):return member.get("story","")).filter(func(k):return k in Camp.HEROES)
+	combat_names(req)
 	req.replica=true
 	req.round=f.round
 	replica=f.key
@@ -2042,6 +2067,7 @@ func replica_return():
 	replica=""
 	mirror_picks=""
 	close_chart()
+	gear_ui.dismiss()
 	gear_ui.cells.clear()
 	inside_engine=false
 	if is_instance_valid(squad_note):squad_note.queue_free()
@@ -2076,7 +2102,7 @@ func begin_native():
 	field.add_child(squad_note)
 	var req=g.engine_request()
 	req.partySize=maxi(1,net.roster.size())
-	req.slot=net.me
+	combat_names(req)
 	launch_engine.call(JSON.stringify(req))
 
 func tide_fallen():
@@ -2087,6 +2113,7 @@ func tide_speaking():
 
 func engine_return(payload):
 	close_chart()
+	gear_ui.dismiss()
 	gear_ui.cells.clear()
 	inside_engine=false
 	assisting.clear()

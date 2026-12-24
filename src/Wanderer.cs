@@ -62,8 +62,8 @@ internal static class Wanderer
     [HarmonyPostfix, HarmonyPatch(typeof(Creature),nameof(Creature.Name),MethodType.Getter)]
     private static void Name(Creature __instance, ref string __result)
     {
-        if (InExpedition(__instance)) __result = "游荡者";
-        else if(__instance.Player is {} p && EngineSession.Current?.StoryName(p) is {Length:>0} name)__result=name;
+        if (InExpedition(__instance)) __result = EngineSession.Current!.DisplayName(__instance.Player!);
+        else if(__instance.Player is {} p && EngineSession.Current?.StoryName(p) is {Length:>0} name)__result=EngineSession.PublicName(name);
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(NTopBarPortrait),nameof(NTopBarPortrait.Initialize))]
@@ -88,7 +88,7 @@ internal static class Wanderer
         if (!ReferenceEquals(EngineSession.Current?.State,runState)) return;
         var title = new LocString("ascension","PORTRAIT_TITLE_NO_ASCENSION");
         title.Add("character","游荡者");
-        __result = new HoverTip(title,"雾境远征");
+        __result = new HoverTip(title,"余烬远征");
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(NEnergyCounter),"RefreshLabel")]

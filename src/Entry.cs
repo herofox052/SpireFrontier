@@ -93,6 +93,7 @@ internal static class MenuHook
                         _ = trail.FadeOut();
                 };
             }));
+            RelicInspection.Bind(overlay);
             overlay.Set("gear_left", Callable.From<int,int>(slot => EngineSession.Current?.GearLeft(slot)??0));
             overlay.Set("gear_locked", Callable.From<int,bool>(slot => EngineSession.Current?.GearLocked(slot)??true));
             overlay.Set("gear_state", Callable.From<int>(() => EngineSession.Current?.GearState()??-1));

@@ -48,6 +48,7 @@ var atlas={}
 func paint(s,i,t,r):
 	if i==3:_distress(s,t,r)
 	elif i==6:_inspection(s,t,r)
+	elif i==8:_summit(s,t,r)
 
 func _frame(sheet,region):
 	if not atlas.has(region):
@@ -132,7 +133,11 @@ func _space(s,t,center,warp,open):
 		var a=t*(.4+j*.11)+j*1.71
 		_glint(s,center+Vector2(radius*cos(a),radius*.61*sin(a)).rotated(phi),10.,BLUE,open)
 
-func _distress(s,t,r):
+func _distress(s,t,elapsed):
+	# Hold the camera on the rescue before the lock strikes. The blue lights
+	# follow broken fleet sections into the lifeboat bays, then turn hostile.
+	var r=elapsed if elapsed<0. else elapsed*.4 if elapsed<=4.8 else 1.92+(elapsed-4.8)*.52
+
 	var ping=smoothstep(.65,1.75,t)
 	var push=smoothstep(.14,1.96,r)
 	var warp=sin(PI*smoothstep(.22,2.1,r))
@@ -173,7 +178,10 @@ func _distress(s,t,r):
 			_glint(s,cable[int(51.*f)],13.,BLUE,ping*wait)
 	if r<0.:
 		_glint(s,star,30.+6.*sin(t*2.9),GOLD,ping)
-		s.caption("「望乡号，这里是救援单位。请报告生还者人数。」" if t<2.9 else "「未收到答复。将按满员准备接引。」")
+		if t<2.15:s.caption("望乡号的求救信号已经发出了很久。今天，有人回信了。")
+		elif t<4.75:s.caption("「望乡号，这里是救援单位。请报告生还者人数。」","救援单位")
+		elif t<5.55:s.caption("……")
+		else:s.caption("「未收到答复。将按满员准备接引。」","救援单位")
 		return
 	if r>.11:s.sound("bell")
 	if r>1.89:s.sound("spark")
@@ -185,28 +193,48 @@ func _distress(s,t,r):
 	var bank=-.32*(1.-push)
 	s.halo(center,355.*push,Color(VIOLET,.29*push))
 	s.sprite(s.boss,center,height,Color(1,1,1,ship_alpha),bank)
+	var arrival=1.-smoothstep(4.4,5.15,elapsed)
+	if arrival>.001:
+		# Mask the brass catches until the attack. Debris from the frigate
+		# drifts along the same vectors that the gold nails will use later.
+		var parts=[Rect2(12,719,480,259),Rect2(515,722,492,238),Rect2(1023,707,511,255)]
+		for j in 3:
+			var lock=center+PIERS[j].rotated(bank)*height/623.
+			var u=smoothstep(.27+.58*j,2.8+.53*j,elapsed)
+			var shift=[Vector2(397,-220),Vector2(-833,-77),Vector2(587,357)][j]
+			var point=lock+shift*(1.-u)+Vector2(0,61.*sin(u*PI))
+			s.halo(lock,height*.13,Color(BLUE,.81*arrival*ship_alpha))
+			_signal(s,lock,t+j,.69*arrival*u)
+			s.sprite(_frame("frigate",parts[j]),point,71.-25.*u,Color(.68,.91,1.,arrival),(.5-j)*.5*(1.-u))
+		if elapsed>2.58:
+			var amount=smoothstep(2.58,3.94,elapsed)
+			for j in 7:
+				var arc=PI*(1.15+.117*j)
+				var spot=center+Vector2.from_angle(arc)*height*(.92-.46*amount)
+				s.sprite(_frame("astral4",Rect2(17,369,309,387)),spot,46.,Color(.67,.91,1.,amount*arrival),arc+PI*.5)
+			_orbit(s,center,height*.5,-.09,Color(BLUE,amount*arrival*.82),4.3,.74)
 	var portal=center+Vector2(-14,23)*height/623.
 	if push>.75:
 		# Light first emerges from the rescue entrance, then three hydraulic
 		# locks strike the three rivets actually painted into the hull.
 		s.halo(portal,138.,Color(GOLD,.28+.21*sin(t*3.)))
 		for k in 3:
-			var elapsed=r-2.01-k*.37
+			var strike_age=r-2.01-k*.37
 			var aim=center+PIERS[k]*height/623.
 			var origin=aim+Vector2(0,-344) if k==0 else aim+Vector2(-402 if k==1 else 402,-180)
-			var reach=smoothstep(-.28,0.,elapsed)
-			if reach>0. and elapsed<.34:
+			var reach=smoothstep(-.28,0.,strike_age)
+			if reach>0. and strike_age<.34:
 				var tip=origin.lerp(aim,reach)
 				var shaft=(aim-origin).normalized()
-				var pin=124.-78.*smoothstep(.0,.32,elapsed)
-				var fade=1.-smoothstep(.15,.34,elapsed)
+				var pin=124.-78.*smoothstep(.0,.32,strike_age)
+				var fade=1.-smoothstep(.15,.34,strike_age)
 				_line(s,origin,tip,Color(GOLD,.23*fade),12.)
 				s.sprite(prop("spike"),tip-shaft*pin*.485,pin,Color(1.,1.,1.,fade),shaft.angle()-PI*.5)
 				_glint(s,tip,18.,GOLD)
-			if elapsed>=0.:
-				_sparks(s,aim,elapsed,GOLD,115.)
-				_discharge(s,aim,portal,t,GOLD,maxf(.0,1.-elapsed*1.81))
-				s.draw_arc(aim,41.,-PI*.5,TAU*smoothstep(0.,.46,elapsed)-PI*.5,52,Color(GOLD,.71),2.8,true)
+			if strike_age>=0.:
+				_sparks(s,aim,strike_age,GOLD,115.)
+				_discharge(s,aim,portal,t,GOLD,maxf(.0,1.-strike_age*1.81))
+				s.draw_arc(aim,41.,-PI*.5,TAU*smoothstep(0.,.46,strike_age)-PI*.5,52,Color(GOLD,.71),2.8,true)
 	if flash>.0:s.draw_rect(Rect2(0,0,1440,810),Color(GOLD,flash*.13))
 	var last=smoothstep(2.7,3.87,r)
 	if last>0.:
@@ -217,7 +245,10 @@ func _distress(s,t,r):
 			var trace=hero-Vector2(0,245-last*138+k*13)
 			_line(s,source,trace,Color(RED,last*.38),1.8)
 			_glint(s,source,18.,RED,last)
-	s.caption("归航坐标亮起，救援舰正向望乡号驶来。" if r<1.86 else "建筑师截住了它，把归航之门钉在它的胸口。")
+	if elapsed<2.58:s.caption("一头星海巨兽赶来救援。它收集沿途的断舰，为整支舰队搭起船坞。")
+	elif elapsed<4.86:s.caption("它把星神残骸裹在外面，替即将登船的人挡住辐射。")
+	elif elapsed<7.4:s.caption("建筑师截住了它，用三颗金色铆钉把归航之门钉进它的胸腔。")
+	else:s.caption("救生舱的对接口转向了你。它们现在成了炮口。")
 
 func _bolt(s,p,angle,scale_factor):
 	s.sprite(prop("bolt"),p,45.*scale_factor,Color.WHITE,angle)
@@ -348,3 +379,69 @@ func _inspection(s,t,r):
 			var dust=sole+Vector2((k-5.5)*(13.+32.*d),-d*(28.+k%4*19.))
 			s.halo(dust,34.+23*d,Color(BRASS,.32*(1.-d)))
 	s.caption("「停机栓已验明。准予通行。」" if r<1.6 else "厂房猛地抬起。你刚刚走过的地面，是这座塔的一只脚。")
+
+const PLANS=preload("res://SpireFrontier/demo/art/finale/plans.png")
+const TOOLS=preload("res://SpireFrontier/demo/art/finale/atelier.png")
+const PAGES=["密林","暗港","腐败荒原","星界坟场","巢穴","灼热沙漠","构装体工厂","先古遗迹"]
+func _summit(s,t,r):
+	# One painted plan per chart. The ink trail traces a real flight path
+	# from the fourth chart into the reading lamp, then the quill draws the wall.
+	var dim=smoothstep(.1,1.8,t)
+	var rise=smoothstep(2.45,4.9,t)
+	var withdraw=smoothstep(.36,1.95,r)
+	var stroke=smoothstep(1.74,3.53,r)
+	var bite=smoothstep(3.6,4.74,r)
+	var lamp=Vector2(1068,266)
+	s.halo(Vector2(704,384),414.,Color(BLUE,.24*dim))
+	var seated=Vector2(1156,343)+Vector2(-110,-12)*withdraw
+	s.sprite(s.boss,seated,486.+73.*withdraw,Color(.74+.26*rise,.78+.22*rise,.89+.11*rise,dim))
+	s.sprite(s.hero,Vector2(213,507),241.,Color(1,1,1,dim))
+	s.draw_set_transform(Vector2(697.,426.).lerp(Vector2(966.,558.),withdraw),0.,Vector2.ONE*(1.-.86*withdraw))
+	# The workbench is wider than its depth. Keep the plans in reading order.
+	s.draw_texture_rect(prop("desk"),Rect2(-405,-297,810,507),false,Color(1.,1.,1.,1.-withdraw))
+	for j in 8:
+		var k=smoothstep(.18+.2*j,.79+.2*j,t)
+		if k<=0. or withdraw>.997:continue
+		var page=Vector2((j%4-1.5)*135.,-154.+153.*int(j/4))
+		var tint=Color(1.,1.,1.,k*(1.-withdraw))
+		var cell=Rect2((j%4)*384+2,int(j/4)*512+2,380,508)
+		s.draw_texture_rect_region(PLANS,Rect2(page-Vector2(58,77)+Vector2(0.,-87.*(1.-k)),Vector2(116,154)),cell,tint)
+		if s.font and k>.97:
+			s.draw_string_outline(s.font,page+Vector2(-63,56),PAGES[j],HORIZONTAL_ALIGNMENT_CENTER,126,16,5,Color("0b1625",1.-withdraw))
+			s.draw_string(s.font,page+Vector2(-63,56),PAGES[j],HORIZONTAL_ALIGNMENT_CENTER,126,16,Color(WHITE,1.-withdraw))
+	s.draw_set_transform(Vector2.ZERO)
+	if t>2.24:
+		var source=Vector2(900,268)
+		s.sprite(prop("pendant"),lamp-Vector2(0,45),128.,Color.WHITE)
+		var star=source.lerp(lamp,rise)-Vector2(0.,93.*sin(PI*rise))
+		_glint(s,star,23.+3.*sin(t*3.),WHITE)
+		s.halo(star,62.+rise*173.,Color(GOLD,.59))
+		if t>4.1:s.sound("bell")
+		for j in 24:
+			var f=fposmod(.22*t+j*.618,1.)
+			s.draw_circle(star+Vector2(sin(j*13.+t)*38.,-128.*f),2.,Color(GOLD,rise*(1.-f)))
+	if r<0:
+		if t<2.45:s.caption("建筑师的桌上，摊着你走过的八张地图。")
+		elif t<5.1:s.caption("他从星界坟场的图纸上取下一颗星，点亮了桌边的灯。")
+		else:s.caption("「你走过了八个世界，但是对我来说，它们只是这座塔的八种材料。」","建筑师")
+		return
+	if r>1.17:
+		var start=Vector2(448,445)
+		var to=Vector2(874,445)
+		var nib=start.lerp(to,stroke)+Vector2(0.,-122.*(1.-smoothstep(1.17,1.76,r)))
+		if stroke>.003:
+			_line(s,start,nib,Color(GOLD,1.-bite),6.)
+			for j in 7:
+				var u=smoothstep(1.95+j*.2,2.48+j*.2,r)
+				var pos=start.lerp(to,(j+.5)/7.)-Vector2(0,42.*u)
+				if u>.01:s.draw_texture_rect_region(TOOLS,Rect2(pos-Vector2(32,84*u),Vector2(64,168*u)),Rect2(790+j*102,0,102,321),Color(1,1,1,1.-bite))
+		s.draw_texture_rect_region(TOOLS,Rect2(nib+Vector2(-9,-110),Vector2(177,117)),Rect2(145,659,571,363),Color(1.,1.,1.,1.-bite))
+		if bite>.0:
+			s.sound("roar")
+			var size=Vector2(438,196)*Vector2(1.,.62+.38*bite)
+			s.draw_texture_rect_region(TOOLS,Rect2(Vector2(661,403)-size*.5,size),Rect2(12,0,739,329),Color(1.,1.,1.,bite))
+			for j in 14:
+				_glint(s,Vector2(661,399)+Vector2.from_angle(j*2.4)*(103.+60.*bite),8.,GOLD,1.-bite)
+	if r<1.91:s.caption("建筑师抬起笔。")
+	elif r<3.89:s.caption("他在你们之间画了一条线。墨迹落地，砌成了一堵墙。")
+	else:s.caption("墙上长出一张嘴，朝你咬来。")

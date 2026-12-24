@@ -173,6 +173,7 @@ func select(k):
 		v.diary.open(1,"","invite/"+k)
 		return
 	v.resident=k
+	v.diary.greet(k)
 	v.render()
 
 func dismiss():
@@ -368,6 +369,4 @@ func portrait(k,speech):
 		var scale=0.96 if k==SMITH else 1.05
 		Motion.sprite(frame,source,Vector2(370,203)+(Layout.SIZE*.5-center)*scale,Layout.SIZE*scale)
 	Motion.appear(frame,0.,12)
-	v.panel(88,525,748,153,"101e2bfa","a38a5b",14).name="Dialogue"
-	native.caption(k,115,536,690,38,22,v.GOLD)
-	v.tx(speech,131,579,662,78,19,v.IVORY,1,true)
+	v.diary.quote(k,speech,88,525,748,153)

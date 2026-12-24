@@ -41,7 +41,7 @@ func _initialize():
 			g.s.crew.append_array(["储君","巡林人·萨因"])
 			g.s.rep["巡林人·萨因"]=g.Chronicle.XP[20]
 			g.s.relics[-1]="potion_belt:0"
-			g.s.potions.resize(118)
+			g.s.potions.resize(32)
 			g.s.potions.fill("block_potion")
 		var net=Link.new(g)
 		net.transport=pipe.bind(i)
@@ -73,6 +73,9 @@ func _initialize():
 	check(initial.size()==17 and scout.game.s.deck==initial and hub.peers[2].player.s.deck==initial,"host enforces guest minimum in field")
 	var porter=clients[3]
 	check(porter.game.capacity()==120 and hub.peers[3].player.capacity()==120 and hub.game.capacity()==24,"personal bag sizes")
+	for i in 86:
+		porter.game.s.bag.append("block_potion")
+		hub.peers[3].player.s.bag.append("block_potion")
 	var first=porter.game.s.deck[0]
 	var other=porter.game.s.deck[10]
 	porter.action("field_store",0)

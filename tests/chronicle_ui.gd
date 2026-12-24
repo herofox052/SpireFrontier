@@ -47,10 +47,16 @@ func test():
 	for k in a.PEOPLE:a.draw(g,k)
 	ui.visit(a.N)
 	await snap("speaker")
+	var greeting=ui.book.find_child("Speech",true,false)
+	var former=greeting.text
+	click(Vector2(723,555))
+	await process_frame
+	verify(former!=ui.book.find_child("Speech",true,false).text and ui.book.find_child("SpeakerIcon",true,false)!=null,"chat and speaker")
 	click(Vector2(1120,339))
 	await process_frame
 	verify(ui.tab=="journal" and ui.diary.section==0,"talk to journal")
 	await snap("main")
+	verify(ui.book.find_child("MissionGuide",true,false)!=null and ui.book.find_child("Dialogue",true,false)!=null,"quote and guidance separated")
 	click(Vector2(1150,661))
 	await process_frame
 	verify(a.N in g.s.taking,"sign chapter")

@@ -35,6 +35,9 @@ func simulate():
 	check(dev.requested(["--sf-fight=17"])==-1 and dev.requested(["--sf-fight=none"])==-1,"reject invalid CLI")
 	dev.begin()
 	check(dev.menu and reads==0 and v.fatal=="","no campaign read")
+	dev.browse_stories()
+	check(v.finale.mode=="memory" and v.book.has_node("KeyMemory"),"replay lost traveller")
+	v.finale.close_memory()
 	if args.size()>4 and args[4]=="image":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[1].path_join("sfFinaleMenu.png"))
@@ -45,7 +48,14 @@ func simulate():
 		b.mouse_entered.emit()
 		check(dev.title.text==dev.name_for(i) and dev.preview.texture!=null,"portrait")
 		b.pressed.emit()
-		if i in range(8,16):
+		if i<8:
+			var past=v.finale
+			check(past.mode=="story" and v.book.get_node_or_null("HiddenStory")!=null,"story "+str(i))
+			past.back()
+			check(dev.menu,"cancel history")
+			dev.choose(i)
+			past.fight_hidden()
+		else:
 			var f=v.finale
 			check(f.mode=="climb","gate intro "+str(i))
 			f.back()
@@ -68,7 +78,7 @@ func simulate():
 			check(not scene.waiting,"gesture "+str(i))
 			for n in 230:
 				scene._process(.065)
-				if n==17 or n==52 or (i==9 and n in [80,177]):await still(args,scene,i,str(n))
+				if n==17 or n==52 or (i==9 and n in [80,177]) or (i==11 and n in [38,64,89,125]) or (i==16 and n in [38,73]):await still(args,scene,i,str(n))
 				if scene.closed:break
 			check(scene.closed,"auto-complete "+str(i))
 			f.skip(scene)
@@ -79,11 +89,15 @@ func simulate():
 		var req=launched.back()
 		check(req.encounter==(dev.F.wild_id(i) if i<8 else dev.F.gate_id(i-8)),"native ID "+str(i))
 		check(req.hp==dev.HEALTH and req.deck.size()==18 and req.relics.size()==10 and req.potions.size()==4,"late kit")
+		check(v.g.worn_count(3)==3 and v.g.worn_count(2)==4,"late gear limits")
 		check(v.s.relics.all(v.g.valid_relic) and v.s.deck.all(v.g.valid_card),"legal deck and equipment")
 		check(req.percent==100 and v.inside_engine,"unscaled trial")
 		v.checkpoint()
-		var win=i%2==0
+		var win=i%2==0 or i in [3,7]
 		v.engine_return(JSON.stringify({"key":req.key,"hp":34 if win else 0,"win":win,"used":[],"growth":0,"hunt":0}))
+		if i in [3,7] and win:
+			check(v.finale.mode=="farewell" and v.book.has_node("FarewellWords"),"hidden boss farewell")
+			v.finale.close_memory()
 		if i==16:
 			check(v.finale.mode=="ending","ninth door")
 			v.finale.extract()

@@ -114,7 +114,8 @@ func dialogue(text,action,callback):
 	v.ornament(720,556,735)
 	v.ornament(720,736,735)
 	v.panel(154,570,4,151,"79cccc","a4e9eb",2)
-	v.Native.new(v).caption("涅奥",175,567,104,44,26,"ffd98c")
+	v.diary.avatar("捏奥",184,559,54)
+	v.Native.new(v).caption("涅奥",252,567,104,44,26,"ffd98c")
 	v.tx(text,198,609,865,101,24,v.IVORY,0,true)
 	v.button(action,1064,640,195,53,callback,1,20).name="TideNext"
 

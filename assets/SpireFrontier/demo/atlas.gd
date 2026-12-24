@@ -286,7 +286,7 @@ func controls():
 			var label=row.title
 			if row.has("step"):
 				label+="  ·  第%d段"%row.step
-				hint_text=row.prompt+"    "+hint_text
+				hint_text="新线索　"+row.prompt+"\n任务目标　"+hint_text
 			if pins.has(where):
 				pins[where][1]+="    ·    "+hint_text
 				pins[where][0]=label+" 等"

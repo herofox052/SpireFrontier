@@ -55,6 +55,8 @@ func solo():
 				first=false
 			count+=1
 		check(F.lines(g,i).size()==F.total(g,i),"all sites "+id)
+		check(g.s.finale.get("notice")==id and g.restore(JSON.stringify(g.s)) and g.s.finale.get("notice")==id,"Neow's unlock dialogue survives save "+id)
+		check(g.act("read_trace") and not g.s.finale.has("notice") and not g.act("read_trace"),"dismiss unlock exactly once "+id)
 		check(not g.act("hidden"),"only original exit")
 		g.s.pos=0
 		check(F.can_wild(g) and g.act("hidden"),"wild "+id)
@@ -216,6 +218,12 @@ func coop():
 	camp()
 	for i in 4:clients[i].game.s.finale.gates=ORDER.map(func(j):return F.MAPS[j]) if i==0 else F.MAPS.duplicate()
 	ready()
+	check(host.start_intro(8),"architecture interlude")
+	cycle()
+	check(clients.all(func(c):return c.intro==8),"summit intro visible to four players")
+	host.cue_intro()
+	cycle()
+	check(clients.all(func(c):return c.triggered),"summit prompt synchronized")
 	check(host.action("gate","8"),"summit")
 	cycle()
 	win=receipt(host.game)

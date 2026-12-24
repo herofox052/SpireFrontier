@@ -6,13 +6,13 @@ const Actor=preload("res://SpireFrontier/demo/finale_actor.gd")
 const Motion=preload("res://SpireFrontier/demo/motion.gd")
 const HEALTH=220
 const DECK=[
-	"DemonForm:3+","Footwork:3+","Barricade:3+","TwinStrike:3+","SwordBoomerang:3+",
-	"DaggerSpray:3+","PommelStrike:3+","Backflip:3+","ShrugItOff:3+","Impervious:3+",
-	"WayfarerElixir:2~i+","WayfarerElixir:2~i+","CrushingSweep:2~i+","TwinStrike:2+",
-	"ShrugItOff:2+","LegSweep:2+","Backflip:2+","Adrenaline:2+"]
+	"DemonForm:3+","Footwork:3+","Barricade:3+","TwinStrike:3+","SwordBoomerang:1+",
+	"DaggerSpray:1+","PommelStrike:2+","Backflip:1+","ShrugItOff:1+","Impervious:2+",
+	"WayfarerElixir:2~i+","WayfarerElixir:2~i+","CrushingSweep:2~i+","TwinStrike:1+",
+	"ShrugItOff:1+","LegSweep:1+","Backflip:1+","Adrenaline:1+"]
 const EQUIPMENT=[
 	"anchor:3","vajra:3","oddly_smooth_stone:3","bag_of_preparation:1","bag_of_marbles:2",
-	"lantern:1","strawberry:3","seed_heart:3","bark_gate:3","bone_horn:2"]
+	"lantern:1","strawberry:1","seed_heart:2","bark_gate:2","bone_horn:2"]
 var v
 var developer=OS.get_cmdline_args().has("--sf-finale-dev")
 var pending=developer
@@ -53,7 +53,7 @@ func begin():
 		first=false
 		var direct=requested(OS.get_cmdline_args())
 		if direct>=0 and not v.fatal and v.g.native_engine:
-			choose(direct)
+			choose(direct,true)
 			return
 	v.render()
 
@@ -78,7 +78,7 @@ static func outfit(g,i):
 	elif i==16:s.finale.gates=F.MAPS.duplicate()
 	s.news=""
 
-func choose(i):
+func choose(i,quick=false):
 	if not active() or not menu or v.inside_engine or i<0 or i>16:return
 	if not v.g.native_engine or v.fatal:return
 	selection=i
@@ -93,10 +93,14 @@ func choose(i):
 		return
 	print("[SpireFrontier] Finale trial ",i," · ",name_for(i))
 	if i>=8:
-		v.finale.enter(i-8)
+		if quick:
+			v.finale.at=i-8
+			v.finale.launch()
+		else:v.finale.enter(i-8)
 		return
 	if v.g.act("launch") and F.can_wild(v.g):
-		v.act("hidden")
+		if quick:v.act("hidden")
+		else:v.finale.story(i)
 		return
 	message=v.g.reason if v.g.reason else "无法挑战隐藏首领。"
 	begin()
@@ -109,7 +113,7 @@ func result(response):
 	elif not v.g.settle(response):message="战斗结果与本次试炼不符，请重新选择首领。"
 	else:
 		message="你击败了%s，剩余%d点生命。"%[name_for(selection),response.hp] if response.win else "挑战失败。你可以重新挑战这名首领，也可以选择其他首领。"
-		if selection==16 and response.win:
+		if (selection==16 or v.s.get("key_story","")!="") and response.win:
 			v.render()
 			return
 	begin()
@@ -139,6 +143,10 @@ func pick_button(i,x,y,width,kind):
 	btn.mouse_entered.connect(show_boss.bind(i))
 	btn.disabled=not v.g.native_engine
 
+func browse_stories():
+	menu=false
+	v.finale.read_memory(7)
+
 func draw():
 	var block=ColorRect.new()
 	block.color=Color("060b18")
@@ -151,6 +159,7 @@ func draw():
 	v.finale.scene(v.finale.SKY,"061023bc")
 	v.tx("第九扇门",66,35,358,63,39,v.GOLD)
 	v.tx("独立试炼每次都会重置卡组和装备，不会读取或修改你的角色档案。",67,95,1040,34,17,v.IVORY)
+	v.button("查看门钥故事",969,51,200,46,browse_stories,3,17)
 	v.button("返回主菜单",1203,51,173,46,v.close_game,5,17)
 	v.panel(56,151,852,607,"091528e8","8a7658",16)
 	v.tx("地  图",71,166,158,35,18,v.DIM,1)

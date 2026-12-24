@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MOD_TITLE="余烬远征"
+
 const Finale=preload("res://SpireFrontier/demo/finale.gd")
 const Gifts=preload("res://SpireFrontier/demo/ancient_gifts.gd")
 const Journey=preload("res://SpireFrontier/demo/journey.gd")
@@ -459,11 +461,22 @@ func migrate_tiers(value):
 	elif value is String:return original_card_key(value)
 	return value
 
+# Biome names are persisted in finale.lines, map labels and quest history.
+# Migrate decoded strings (saves may contain Unicode escapes) before validation.
+func migrate_sandsea(value):
+	if value is String:return value.replace("倒悬沙海","逆时沙海")
+	if value is Array:
+		for index in value.size():value[index]=migrate_sandsea(value[index])
+	elif value is Dictionary:
+		for key in value:value[key]=migrate_sandsea(value[key])
+	return value
+
 func restore(text):
 	var loaded=JSON.parse_string(text)
 	if typeof(loaded)!=TYPE_DICTIONARY or loaded.get("schema",0)!=2: return false
 	if typeof(loaded.get("lv")) not in [TYPE_INT,TYPE_FLOAT] or int(loaded.get("lv",0))<1:return false
 	advances.clear()
+	if "倒悬沙海" in text or "\\u" in text:loaded=migrate_sandsea(loaded)
 	s=integers(loaded)
 	Journey.migrate(s)
 	if not s.get("seen") is Array:s.seen=[]
@@ -484,8 +497,8 @@ func restore(text):
 	if (s.invite!="" and not s.invite in Jobs.INVITES) or not s.get("clue") is bool:return false
 	if not s.has("vault"):s.vault=[]
 	if not s.has("bottles"):s.bottles=[]
-	if not s.vault is Array or not s.bottles is Array:return false
-	for k in s.bottles:
+	if not s.vault is Array or not s.bottles is Array or not s.get("potions") is Array:return false
+	for k in s.bottles+s.potions:
 		if not k in world.potions:return false
 	if s.has("layout"):
 		s.layout.erase("steps")
@@ -687,13 +700,22 @@ func capacity_progress():
 	var lv=s.lv+BAG_INTERVAL-s.lv%BAG_INTERVAL
 	return "%d 级扩容至 %d 格"%[lv,capacity_at(lv)]
 
+func potion_limit():return Growth.potion_slots(s.lv)
+func bottle_count(t):return s.potions.filter(func(k):return grade(k)==t).size()
+func bottle_issue(k=""):
+	if s.potions.size()+int(k!="")>potion_limit():return "出发最多携带 %d 瓶药水"%potion_limit()
+	for t in [2,3]:
+		var cap=Growth.potions(s.lv,t)
+		if bottle_count(t)+int(k!="" and grade(k)==t)>cap:return "出发最多携带 %d 瓶%s药水"%[cap,TIERS[t]]
+	return ""
+
 func store_extra_potions():
-	var keep=capacity_at(s.lv)
-	if s.potions.size()<=keep:return 0
-	var extra=s.potions.slice(keep)
-	s.bottles.append_array(extra)
-	s.potions.resize(keep)
-	return extra.size()
+	var stock=s.potions
+	s.potions=[]
+	for k in stock:
+		if bottle_issue(k):s.bottles.append(k)
+		else:s.potions.append(k)
+	return stock.size()-s.potions.size()
 
 func volume(k):
 	if is_plan(k):return 1
@@ -756,14 +778,7 @@ func take_all():
 func maxhp():return 60+s.get("rest_hp",0)+s.get("fed",0)+s.armor*5+bonus("生命上限")+Growth.health(s.lv)
 func minimum():return Growth.minimum(s.lv)
 func deck_shortfall():return maxi(0,minimum()-s.deck.size())
-func limit(t):
-	if t==0:return -1
-	var slots=Growth.cards(s.lv,t)
-	# An equipped gift provides exactly its own slot. Storing it frees no
-	# extra slot for a different rare card, even one with the same name.
-	for k in s.deck:
-		if uses(k)<0 and grade(k)==t:slots+=1
-	return slots
+func limit(t):return Growth.cards(s.lv,t)
 # Paid upgrades use the current face, including promoted starter copies.
 const UPGRADE_COSTS=[
 	{"stone":6,"water":3,"essence":2},
@@ -1039,8 +1054,9 @@ func launch_issue():
 	if s.quest=="offered":return "先接取捏奥的委托"
 	var fail=restriction()
 	if fail!="":return fail
-	if occupied()>capacity():return "随身药水过多"
-	if s.relics.size()>RELIC_LIMIT:return "请先将多余遗物放回藏品库"
+	var issue=bottle_issue()
+	if issue:return issue
+	if s.relics.size()>relic_limit():return "请先将多余遗物放回藏品库"
 	for t in range(1,4):
 		if worn_count(t)>Growth.relics(s.lv,t):return relic_cap_message(t)
 	return ""
@@ -1050,6 +1066,7 @@ func launch(door=-1,waiting=false):
 	if fail!="":return refuse(fail)
 	s.erase("layout")
 	s.erase("hidden_won")
+	s.erase("key_story")
 	if door!=-1:
 		s.door=door
 		s.return_map=s.map
@@ -1510,8 +1527,8 @@ func finish(win):
 	return true
 
 # Only departure equipment is capped. Blessings travel separately in s.loan.
-const RELIC_LIMIT=10
-func relic_limit():return RELIC_LIMIT if s.stage in ["camp","report"] else -1
+const RELIC_LIMIT=Growth.RELIC_LIMIT
+func relic_limit():return Growth.relic_slots(s.lv) if s.stage in ["camp","report"] else -1
 func is_relic(k):return world.relics.has(k.get_slice(":",0)) and ":" in k
 func protected_item(k):
 	if not is_relic(k):return "@" in k
@@ -1586,7 +1603,7 @@ func fire_repair(ref):
 func worn_count(t):return s.relics.filter(func(key):return grade(key)==t).size()
 func relic_cap_message(t):return "出发最多装备 %d 件%s遗物"%[Growth.relics(s.lv,t),TIERS[t]]
 func wear_issue(k):
-	if s.relics.size()>=RELIC_LIMIT:return "遗物栏已满，请先卸下一件"
+	if s.relics.size()>=Growth.relic_slots(s.lv):return "遗物栏已满，请先卸下一件"
 	var t=grade(k)
 	if t and worn_count(t)>=Growth.relics(s.lv,t):return relic_cap_message(t)
 	return ""
@@ -1612,7 +1629,9 @@ func outfit(op,i):
 	if op=="wear":
 		var issue=wear_issue(pair[0][i])
 		if issue:return refuse(issue)
-	if op=="bottle_in" and not fits(pair[0][i]):return refuse("背包已满")
+	if op=="bottle_in":
+		var issue=bottle_issue(pair[0][i])
+		if issue:return refuse(issue)
 	pair[1].append(pair[0].pop_at(i))
 	return true
 
@@ -1791,7 +1810,6 @@ func make_block(key,potion):
 		if not world.potions.has(key) or not world.craft.potion.has(id):return "配方不存在"
 		if ("plan/potion/"+id) not in s.recipes:return "未研习蓝图"
 		if t>=s.bench[3]:return "需要 %d 级酿药台"%(t+1)
-		if not t and not fits(key):return "随身药水已满"
 	else:
 		if not world.craft.relic.has(id) or key!=id+":"+str(t) or t not in choices(id):return "配方不存在"
 		if t==0 and ("plan/relic/"+id) not in s.recipes:return "未研习蓝图"
@@ -1862,7 +1880,8 @@ func make_item(key,potion,zone="",slot=-1):
 				break
 	elif potion:s.potions.append(key)
 	else:equip(key)
-	s.news=("升阶成功  " if prev!="" else "制作完成  ")+item_title(key)
+	var banked=store_extra_potions() if potion else 0
+	s.news=("升阶成功  " if prev!="" else "制作完成  ")+item_title(key)+("    已存入药水储备" if banked else "")
 	return true
 
 func can_learn(id):
@@ -2036,6 +2055,14 @@ func dispatch(op,arg,who):
 		var team=together()
 		finish(false)
 		if team:buddy.depart_battle()
+		return true
+	if s.stage=="map" and op=="read_key_story":
+		if s.get("key_story","")!=s.map or s.map not in s.finale.keys:return false
+		s.erase("key_story")
+		return true
+	if s.stage=="map" and op=="read_trace":
+		if s.finale.get("notice","")!=s.map:return false
+		s.finale.erase("notice")
 		return true
 	if s.stage=="map" and op=="hidden":return Finale.hidden(self)
 	if op in ["secure","unseal"]:return Chronicle.secure(self,op,arg)

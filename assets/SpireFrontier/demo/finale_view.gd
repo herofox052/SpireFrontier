@@ -4,21 +4,32 @@ const Motion=preload("res://SpireFrontier/demo/motion.gd")
 const Actor=preload("res://SpireFrontier/demo/finale_actor.gd")
 const Stage=preload("res://SpireFrontier/demo/lantern_stage.gd")
 const Threshold=preload("res://SpireFrontier/demo/threshold.gd")
-const PROMPTS=["沿着拖痕走向巨树","点亮灯塔","查看棺盖上的遗物","回应救援信号","拉动王座上的金线","抬头望向太阳","递交停机栓","把手放在门上"]
+const PROMPTS=["沿着拖痕走向巨树","点亮灯塔","查看棺盖上的遗物","回应救援信号","拉动王座上的金线","抬头望向太阳","递交停机栓","把手放在门上","走到建筑师的桌前"]
 const GateArt=preload("res://SpireFrontier/demo/door_art.gd")
 const Door=preload("res://SpireFrontier/demo/ninth_door.gd")
 const SKY=preload("res://SpireFrontier/demo/art/finale/summit.png")
 const ROMAN=["I","II","III","IV","V","VI","VII","VIII","IX"]
+# The ledger and the trial menu use the same records as the campaign.
+const HISTORY=[
+	"林心渡口的水下倒映着一座更古老的森林。鹿蹄印消失在水中，一头用兽骨拼成的巨鹿抬起头。左角的藤巢里，树人正挣扎着往外爬。右角的毒囊已被风吹得鼓了起来。",
+	"你解开水下的缆绳，整座暗港随之偏转了一寸。泉水开始倒灌。闸门、沉船和白骨珊瑚正一起滑向海眼，留给你的时间只够救下一样。",
+	"你把耳朵贴在地上。修道院的丧钟渐渐和脚下的心跳合在了一起。接着，整座城站了起来。一具巨尸正扛着诡城和修道院走向渡口。",
+	"望乡号的星图上又出现了先子星。储君认得每一座城，却找不到一条能从王宫走回家的路。舰队丢失了母星坐标，只好用全体船员的记忆重建故乡。这是第七千次。",
+	"你敲了敲甬道的墙壁，地下所有蛙鸣同时停止，整条甬道蜷缩起来。两只茧从头顶垂下。王庭深处，一枚巨卵正在等着吸收茧里的器官。",
+	"你站到自己影子的另一端。太阳从脚下升起，一座倒悬的城沿天际线走来。沙漏翻转，城墙沉入绿洲，水里的倒影却把镜炮对准了你。",
+	"你交出一张空白订单，停产的车间又传出了锤声。传送带送来一副空骨架。生产线正在制造当初造出它的那台机器。",
+	"万卷法庭的第一份赐福记录上有八道签名，受赐者的名字却被反复涂改，已经看不清了。很久以前，一位旅人在塔里濒死。八位先古之民先后救过他，每一位都以为自己是第一个。"]
+const GIFTS="涅奥给了他新的生命。达弗给他一条走不完的路。诺奴佩普让他不再匮乏。欧洛巴斯使他能看清一切。佩尔修补他的身体。坦克斯给他战胜敌人的力量。特兹塔卡拉为他留下一炉永不熄灭的火。瓦库拿走了他的恐惧。"
 const VERSES=[
-	"林间没有一只鸟。每当你举起猎旗，树枝上就有一双死去的眼睛睁开。",
-	"雾港的船队在等最后一盏灯。你往上爬了一层，潮水也跟着涨了一层。",
-	"棺材里躺着你。送葬的队伍里，却有一颗心和你同时跳动。",
-	"「望乡号，收到。我们已经……」\n回信被截断了。建筑师把一座门焊进了救援舰的腹舱。",
-	"壳里又是一层壳。最深处，一只白蛾用尽全力，牵动了你指尖的金线。",
-	"太阳还没升起，地上已经有了刀痕。他一刀斩向昨天，一刀留给明天。",
-	"工厂曾造出一座会走的塔。建筑师在图纸背面写下了它最后的订单。验收自己。",
-	"门后有人替你点了营火。他也穿着这件斗篷，也从涅奥的潮水中醒来。",
-	"「我画下每一条路，给你留了八个入口。」\n他看了一眼你的行囊。「你还在找出口？」"]
+	"猎人跪在树下，六只猎物的头颅挂在树冠上。第七只钩子还空着，上面挂着一小块从你斗篷上撕下的布。",
+	"沉船还在跟着灯火进港。你往灯塔上爬了一层，潮水也跟着涨了一层。",
+	"亡者抬着一口棺材经过。你从没钉好的棺盖下看见了自己的脸。队伍里还有一个活人，心跳和你完全一样。",
+	"一头星海巨兽听见了望乡号的求救。它沿途收集断舰，搭起能容纳整支舰队的船坞。还没抵达先子星，建筑师就截住了它。",
+	"女王的旧壳一层套着一层。你顺着金线往里看，一只白蛾正拼命扯动线头，想让你把它放出去。",
+	"三位刀客站在落日下，伤疤的位置一模一样。建筑师把同一个人出刀前、出刀时和收刀后的模样都留在了这里。",
+	"这座塔能自行寻找落脚的地方，在那里造出一批新的怪物。建筑师放弃了这份设计，工厂却一直在等人来验收。",
+	"营火旁坐着另一个你。他穿着和你一样的斗篷，手里拿着你的牌。你翻了翻，带有归火的牌一张也不在。",
+	"你走完的八张地图都摊在桌上。建筑师从星界坟场的图纸上取下一颗星，用它点亮了桌边的灯。"]
 const HINTS=[
 	"把攻击牌拖到猎旗上，就能让箭雨转向猎物。留下的首级越多，反击树心时伤害越高。",
 	"引导船只靠岸可以回复生命。让船只撞击灯母可以积攒舰炮，等水位涨满再敲响倒钟。",
@@ -27,7 +38,7 @@ const HINTS=[
 	"剪断旧壳的牵线，削弱女王的攻击。王蛹出现后，可以救出白蛾。",
 	"攻击手腕可以减少下一轮的斩击次数。攻击刀背可以让斩日者砍伤自己。",
 	"破坏机器的三个模块，让它无法通过验收。也可以直接击败守门者。",
-	"留一张带有归火词条的牌，抹去对方准备模仿的招式。",
+	"他会复制你牌组中没有归火的牌。除了自己的招式，他每轮还会抽 5 张牌，用 5 点能量出牌。",
 	"建筑师会用图纸改变战斗规则。击败本体后，溢出的伤害会传给执笔之手。"]
 var v
 var mode=""
@@ -36,6 +47,16 @@ var stage
 var door
 var point
 var ending_done=false
+var returning=false
+const KEY_NOTES=[
+	"断口长出新芽，根须却伸向天空。",
+	"只有浸没在水里，这枚钟舌才会响。",
+	"一枚早已石化，却偶尔还会跳动的心瓣。",
+	"坐标背面有一条望乡号从未收到的回信。",
+	"琥珀中有一副与你相同的轮廓。",
+	"一截能在烈日下握住的阴凉。",
+	"这根停机栓出厂时就被磨掉了编号。",
+	"八位先古之民都记得自己赐予了他什么。没有一位记得他的名字。"]
 var following=false
 var sharing=false
 func _init(view):v=view
@@ -57,7 +78,7 @@ func field():
 	if i<0:return
 	var ally=v.s.pos==0 and v.net.live and v.net.has_battle(0)
 	if F.can_wild(v.g) or ally:
-		var b=v.button("加入同伴的战斗" if ally else "挑战"+F.WILD[i],683,741,380,45,v.act.bind("hidden"),1,18)
+		var b=v.button("加入同伴的战斗" if ally else "挑战"+F.WILD[i],683,741,380,45,v.act.bind("hidden") if ally else story.bind(i),1,18)
 		b.name="TraceBeyond"
 		b.tooltip_text=F.ENTRIES[i]+"。击败隐藏首领后，即使阵亡也不会丢失门钥。"
 	elif F.lines(v.g,i).size()>0 and v.s.map not in v.s.finale.keys:
@@ -70,6 +91,20 @@ func open():
 	mode="hall"
 	v.render()
 func back():
+	if mode in ["farewell","memory"]:
+		close_memory()
+		return
+	if mode=="story":
+		mode=""
+		if v.finale_dev.active():v.finale_dev.begin()
+		else:v.render()
+		return
+	if mode=="notice":
+		acknowledge()
+		return
+	if mode=="congrats":
+		resume_camp()
+		return
 	if mode=="preview":
 		at=mini(7,at)
 		mode="hall"
@@ -90,6 +125,8 @@ func keys(e):
 	if e.pressed and not e.echo:
 		if mode=="ending":
 			if e.keycode in [KEY_ENTER,KEY_SPACE] and is_instance_valid(door):door.finish()
+		elif mode in ["congrats","notice","farewell","memory"]:
+			if e.keycode in [KEY_ENTER,KEY_SPACE,KEY_ESCAPE]:back()
 		elif mode=="hear":
 			if e.keycode in [KEY_ENTER,KEY_SPACE]:accept()
 		elif e.keycode==KEY_ESCAPE:back()
@@ -103,28 +140,166 @@ func scene(tex,dark):
 	v.put(shade,0,0,1440,810)
 func draw():
 	var s=v.s
+	if mode=="memory" and (v.finale_dev.active() or s.stage in ["map","camp"] and not s.has("assist")):
+		memory()
+		return true
+	if s.stage=="map" and not s.has("assist") and s.get("key_story","")==s.map and s.map in s.finale.keys:
+		at=F.MAPS.find(s.map)
+		mode="farewell"
+		memory()
+		return true
+	if mode in ["farewell","memory"]:mode=""
 	if s.stage!="report":ending_done=false
-	if s.has("assist") or s.stage not in ["camp","report","map"] or (s.stage=="map" and mode!="hall"):
+	if s.has("assist") or s.stage not in ["camp","report","map"] or (s.stage=="map" and mode not in ["hall","story","notice"] and s.finale.get("notice")!=s.map):
 		mode=""
 		return false
+	if s.stage=="map" and s.finale.get("notice")==s.map and mode=="":
+		at=F.MAPS.find(s.map)
+		mode="notice"
 	if s.stage=="camp" and s.finale.keys and not s.finale.heard:mode="hear"
+	if s.stage=="camp" and returning and s.finale.won:
+		returning=false
+		v.district=3
+		mode="congrats"
 	if s.stage=="report":
 		mode="ending" if not ending_done and s.finale.won and s.report.begins_with("第九扇门") else ""
 	if mode=="":return false
-	if mode=="climb":climb()
+	if mode=="story":introduction()
+	elif mode=="notice":unlocked()
+	elif mode=="congrats":congratulate()
+	elif mode=="climb":climb()
 	elif mode=="hear":hearing()
 	elif mode=="ending":end_screen()
 	elif mode=="preview":preview()
 	else:hall()
 	return true
+func read_memory(i):
+	if i<0 or i>=8:return
+	if not v.finale_dev.active() and F.MAPS[i] not in v.s.finale.keys:return
+	at=i
+	mode="memory"
+	v.render()
+
+func close_memory():
+	var pending=mode=="farewell"
+	if v.finale_dev.active():
+		v.finale_dev.begin()
+	elif pending:
+		mode=""
+		v.act("read_key_story")
+	else:
+		mode="hall"
+		v.render()
+
+func memory():
+	var trial=v.finale_dev.active()
+	scene(SKY if at==7 else load(Threshold.DIR+Threshold.PLATES[at]+".png"),"060b1caa")
+	var portrait=Motion.sprite(v.book,Actor.portrait(at),Vector2(341,399),Vector2(602,546))
+	portrait.material=Actor.cutout(at)
+	portrait.modulate.a=.83
+	Motion.appear(portrait,0.,10)
+	v.panel(673,89,688,632,"0b1626f8","b7985d",17).name="KeyMemory"
+	v.tx(v.g.world.maps[F.MAPS[at]].title+"    /    "+F.WILD[at],717,120,596,38,18,v.TEAL)
+	v.tx(F.KEYS[at],716,158,606,59,33,v.GOLD)
+	v.ornament(1017,227,574)
+	if at==7:
+		v.tx("泉水退去。他用最后一只属于人类的手，把斗篷叠好，放在岸边。",717,242,592,96,21,v.IVORY,0,true)
+		v.tx("最幸运的人",718,348,572,34,18,v.GOLD)
+		v.tx("「能不能替我问问他们……」\n「第一次见到我的时候，我长什么样？」",715,392,606,97,23,"fff0d3",0,true).name="FarewellWords"
+		v.tx(KEY_NOTES[7],717,506,597,91,19,v.TEAL,0,true)
+	elif at==3:
+		v.tx("星核熄灭，残存的航迹在尖塔前中断了。"+KEY_NOTES[3],717,242,592,96,21,v.IVORY,0,true)
+		v.tx("救援单位",718,348,572,34,18,v.GOLD)
+		v.tx("「望乡号，这里是救援单位。请报告生还者人数。」\n\n　……\n\n「未收到答复。将按满员准备接引。」",715,385,607,186,21,"fff0d3",0,true).name="FarewellWords"
+	else:
+		v.tx(HISTORY[at],717,256,585,168,21,v.IVORY,0,true)
+		v.tx(KEY_NOTES[at],717,444,595,124,22,v.TEAL,0,true)
+	if trial or mode=="memory":
+		var owned=range(8).filter(func(j):return trial or F.MAPS[j] in v.s.finale.keys)
+		if owned.size()>1:
+			var pos=owned.find(at)
+			v.button("上一件",712,621,131,51,read_memory.bind(owned[pos-1]),0,17)
+			v.button("下一件",1188,621,131,51,read_memory.bind(owned[(pos+1)%owned.size()]),0,17)
+	v.button("返回选关" if trial else "返回地图" if mode=="farewell" else "返回门钥界面",865,621,302,51,close_memory,1,19).name="CloseMemory"
+
+func story(i):
+	at=i
+	mode="story"
+	v.render()
+
+func introduction():
+	var id=F.MAPS[at]
+	var area=v.g.world.maps[id].title
+	scene(SKY if at==7 else load(Threshold.DIR+Threshold.PLATES[at]+".png"),"060b1ca8")
+	var portrait=Motion.sprite(v.book,Actor.portrait(at),Vector2(350,415),Vector2(620,552))
+	portrait.material=Actor.cutout(at)
+	Motion.appear(portrait,0.,14)
+	var y=612
+	if at==7:
+		v.panel(661,49,715,712,"0b1626f7","b7985d",17).name="HiddenStory"
+		v.tx(area+"   /   隐藏首领   ·   第一份赐福记录",700,69,637,33,18,v.TEAL)
+		v.tx(F.WILD[at],698,105,637,55,34,v.GOLD)
+		v.ornament(1018,168,630)
+		v.tx(HISTORY[at],700,182,637,100,19,v.IVORY,0,true)
+		v.tx(GIFTS,700,285,637,116,18,"d2dfed",0,true)
+		v.tx("后来，他再也找不到一件可以证明自己原来是谁的东西。",700,405,637,48,20,v.GOLD,0,true)
+		v.tx("鲸歌泉眼里，一个背包客背对你坐着，向八尊石像轮流道谢。他站起身，斗篷下的身体却一直没有尽头。水面先后浮出八种不同的倒影，岸上却只有一道影子。",700,460,637,106,19,v.IVORY,0,true)
+		y=665
+	else:
+		v.panel(692,102,672,606,"0b1626f7","b7985d",17).name="HiddenStory"
+		v.tx(area+"   /   隐藏首领",738,133,558,38,19,v.TEAL)
+		v.tx(F.WILD[at],736,177,584,62,34,v.GOLD)
+		v.ornament(1024,247,560)
+		v.tx(HISTORY[at],738,258,576,193,21,v.IVORY,0,true)
+		v.tx("你在起点发现了通往它的入口。",738,451,573,55,19,"d2dfed")
+	v.tx("首次击败可获得门钥「"+F.KEYS[at]+"」，阵亡时不会丢失。",738,y-96,574,76,18,v.TEAL,0,true)
+	v.button("返回选关" if v.finale_dev.active() else "返回地图",738,y,156,53,back,0,17)
+	v.button(F.ENTRIES[at]+"，开始战斗",907,y,408,53,fight_hidden,1,18)
+
+func fight_hidden():
+	if mode!="story":return
+	mode=""
+	v.act("hidden")
+
+func unlocked():
+	scene(v.texture(v.Camp.path(3,v.s.crew)),"08132780")
+	var art=Motion.sprite(v.book,Actor.portrait(at),Vector2(382,405),Vector2(576,492))
+	art.material=Actor.cutout(at)
+	v.panel(694,173,656,463,"0a1625f8","b99c69",17).name="TraceUnlocked"
+	v.tx("已发现隐藏首领   ·   "+F.WILD[at],729,195,578,49,23,v.GOLD)
+	v.diary.quote("捏奥","你找到的线索都指向起点。那里还有一条路，走到尽头，你就能见到"+F.WILD[at]+"。",731,265,580,144)
+	v.tx("下一步",737,426,133,35,17,v.TEAL)
+	v.tx("回到出发点选择挑战，或先安全撤离。线索永久保留，下次远征也可以挑战。",736,461,570,67,18,v.IVORY,0,true)
+	v.button("返回地图",911,557,213,49,acknowledge,1,20)
+
+func acknowledge():
+	mode=""
+	v.act("read_trace")
+
 func hearing():
 	scene(v.texture(v.Camp.path(3,v.s.crew)),"08132781")
-	Motion.sprite(v.book,v.texture("res://SpireFrontier/demo/art/ancients/neow.png"),Vector2(373,449),Vector2(709,524))
-	v.panel(693,205,654,405,"0c182bed","bea163",20)
-	v.tx("涅奥",741,239,552,42,28,v.GOLD)
-	v.tx("你带回了「%s」。我还以为，塔已经忘了它的名字。"%F.KEYS[F.MAPS.find(v.s.finale.keys[0])],741,306,549,82,23,v.IVORY,0,true)
-	v.tx("每片土地都藏着一条通往这里的路。击败各地的群落首领，沿着刻痕回到出发的地方。八件门钥凑齐，我就送你去见画下这些路的人。",741,394,548,119,19,"d9dfdb",0,true)
-	v.button("接下委托    ·    第九扇门",747,529,534,50,accept,1,20)
+	Motion.sprite(v.book,v.Camp.new(v).ancient_art("neow"),Vector2(373,449),Vector2(709,524))
+	v.panel(693,149,654,507,"0c182bf7","bea163",20)
+	v.tx("终章委托   ·   第九扇门",735,169,558,55,25,v.GOLD)
+	v.diary.quote("捏奥","我送你去找人的时候，你有没有想过，为什么每条回来的路，都通向我这里？」\n「那条路原本有另一头。",734,239,570,161)
+	v.tx("任务目标    ·    已获得门钥「%s」"%F.KEYS[F.MAPS.find(v.s.finale.keys[0])],740,415,530,35,17,v.TEAL)
+	v.tx("击败八张地图的隐藏首领，集齐八件门钥。回到先古圣所，挑战八位守门首领，就能登上塔顶。",740,450,547,89,19,v.IVORY,0,true)
+	v.button("接下委托",748,561,538,54,accept,1,20)
+
+func congratulate():
+	scene(v.texture(v.Camp.path(3,v.s.crew)),"060e1d92")
+	v.panel(309,196,822,419,"0b1827fc","d2ac66",19).name="FinaleCongratulations"
+	v.tx("第九扇门   ·   终章完成",365,231,710,55,30,v.GOLD,1)
+	v.ornament(720,306,672)
+	v.tx("恭喜完成《"+v.g.MOD_TITLE+"》，接下来您可以自由重复体验终章的战斗以及每张地图的内容。",397,321,646,111,24,v.IVORY,1,true)
+	v.tx("八道门全部保留。随时可以从先古圣所返回塔顶。",368,443,704,43,18,v.TEAL,1)
+	v.button("返回先古圣所",560,518,320,56,resume_camp,1,21)
+
+func resume_camp():
+	mode=""
+	v.district=3
+	v.render()
+
 func accept():
 	mode=""
 	v.district=3
@@ -153,7 +328,8 @@ func hall():
 		v.tx(F.DOORS[i],x+103,y+12,147,32,21,v.GOLD if held else "ceced6")
 		v.tx(name,x+239,y+12,142,32,16,"a9bfd6",2)
 		var line="已点亮   ·   "+F.GUARDS[i] if done else F.KEYS[i] if held else "已击败 %d / %d 位群落首领"%[n,goal]
-		v.tx(line,x+103,y+46,170,65,16,v.TEAL if held else v.IVORY,0,true)
+		v.tx(line,x+103,y+40,174,44 if held else 65,15 if done else 16,v.TEAL if held else v.IVORY,0,true)
+		if held:v.button("查看门钥故事",x+103,y+86,153,30,read_memory.bind(i),3,15)
 		var label="再次挑战" if done else "查看关卡" if f.keys.size()==8 else "查看线索"
 		v.button(label if home else "查看线索",x+279,y+55,102,42,pick.bind(i),1 if held and not done and home else 3,17)
 	v.panel(479,440,482,264,"0d192bfa","b89664",16)
@@ -202,7 +378,7 @@ func preview():
 	v.button("挑战"+(F.GUARDS[i] if i<8 else "建筑师"),937,607,371,54,enter.bind(i),1,20).disabled=v.net.guest or F.gate_issue(v.g,i)!="" or (v.net.hosting and not v.net.can_start())
 func enter(i):
 	at=i
-	if i>=0 and i<8:
+	if i>=0 and i<=8:
 		if v.net.guest:return
 		if v.net.hosting and not v.net.start_intro(i):
 			v.render()
@@ -210,7 +386,7 @@ func enter(i):
 		sharing=v.net.hosting
 		mode="climb"
 		v.render()
-	else:launch()
+
 func follow():
 	# The party can be waiting at the gesture while another machine is
 	# still loading the scene. Apply an early cue at the local pause.
@@ -290,4 +466,6 @@ func extract():
 	mode=""
 	ending_done=true
 	if v.finale_dev.active():v.finale_dev.begin()
-	else:v.act("camp")
+	else:
+		returning=true
+		v.act("camp")

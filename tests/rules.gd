@@ -61,6 +61,7 @@ func _initialize():
 	check(g.act("launch") and g.act("abandon") and g.s.bag.is_empty(),"death")
 	g.fresh()
 	g.s.deck.append("PommelStrike:3")
+	g.s.deck.append("PommelStrike:3")
 	check(not g.act("launch"),"rarity cap")
 	g.fresh()
 	var g2=Model.new()

@@ -86,6 +86,7 @@ func _initialize():
 				check(key in held and not g.previous_item(key) in held,"replace previous "+key)
 				if t==0 and potion:check(g.act("bottle_out",0),"reserve")
 	check(g.restore(JSON.stringify(g.s)) and g.s.bottles.size()==6,"save potions")
+	g.s.lv=42 # Enough slots for all six mythic potions.
 	for i in 6:check(g.act("bottle_in",0),"equip")
 	g.s.crew=["捏奥"]
 	check(g.act("launch"),"launch")

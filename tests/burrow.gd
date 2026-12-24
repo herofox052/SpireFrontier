@@ -40,6 +40,14 @@ func exercise(code):
 						check(id in z.normal+z.weak+z.elite+z.boss,"crossed biome "+id)
 			for site in ["weak","normal","elite","boss","event","cache"]:check(site in have,z.name+" "+site)
 		if seed_value==0:
+			if code=="dune":
+				check(m.generator.biomes[0].name=="逆时沙海","new biome name")
+				var old=g.s.duplicate(true)
+				old.finale.lines.dune=["倒悬沙海"]
+				old.layout.nodes[1][0]="倒悬沙海 · 昼夜井"
+				check(g.restore(JSON.stringify(old)) and g.s.finale.lines.dune==["逆时沙海"],"migrate old hidden boss clue")
+				check(g.s.layout.nodes[1][0]=="逆时沙海 · 昼夜井","migrate old node")
+				check(g.restore(JSON.stringify(g.s)) and g.s.finale.lines.dune.size()==1,"keep unique clue")
 			check(g.act("move",1) and g.engine_request().map==code and not g.engine_request().encounter.is_empty(),"native request")
 			check(g.restore(JSON.stringify(g.s)) and g.s.map==code,"in combat persistence")
 	for tier in dock.pools:

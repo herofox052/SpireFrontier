@@ -7,6 +7,7 @@ uniform vec4 region;
 uniform vec4 tint : source_color;
 uniform int tier;
 uniform float level;
+uniform float padding = 1.48;
 varying vec4 fade;
 
 void vertex() {
@@ -29,7 +30,7 @@ vec4 art(vec2 p) {
 
 void fragment() {
 	// Extra transparent space lets light follow the actual silhouette.
-	vec2 p = (UV-.5)*1.48+.5;
+	vec2 p = (UV-.5)*padding+.5;
 	vec4 ink = art(p);
 	float rim=0.;
 	float mist=0.;

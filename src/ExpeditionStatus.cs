@@ -9,7 +9,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 namespace SpireFrontier;
 
 // Use the native status frame without registering these in the global draft pool.
-// All four expire at end of turn, including those with an in-hand penalty.
+// Ethereal by default. Intent-generated Reflux overrides this to keep cycling.
 public abstract class ExpeditionStatus(string art,string name,string description,int cost=-1)
     : CustomCardModel(cost,CardType.Status,CardRarity.Status,TargetType.None,false,false)
 {

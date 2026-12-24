@@ -303,6 +303,7 @@ public abstract partial class FoundryMonster
             if(_first)return;
             intents=_previous.Select(e=> e.Hit>0?(AbstractIntent)new SingleAttackIntent(e.Hit):
                 e.Shield>0?new DefendIntent():e.Heal>0?new HealIntent():e.Debuff?new DebuffIntent():new BuffIntent()).ToArray();
+            intents=ChampionTactics.Augment(NextMove,intents);
         }
         else intents=Effective(announced).Intents();
         IntentsProperty.SetValue(NextMove,intents.Length>0?intents:[new UnknownIntent()]);

@@ -145,9 +145,9 @@ internal sealed partial class EngineSession
             n.Visuals.Modulate=row==0?Colors.White:new Color(.90f,.93f,.98f);
             if(party._roster.TryGetValue(n.Entity.Player!,out int number) && !n.HasNode("ExpeditionSeat"))
             {
-                var label=new Label {Name="ExpeditionSeat", Text=$"{number+1}P", MouseFilter=Control.MouseFilterEnum.Ignore,
-                    Position=new Vector2(-169,37),Size=new Vector2(50,40),HorizontalAlignment=HorizontalAlignment.Center};
-                label.AddThemeFontSizeOverride("font_size",28);
+                var label=new Label {Name="ExpeditionSeat", Text=party.DisplayName(n.Entity.Player!),ClipText=true,TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis, MouseFilter=Control.MouseFilterEnum.Ignore,
+                    Position=new Vector2(-118,61),Size=new Vector2(236,36),HorizontalAlignment=HorizontalAlignment.Center};
+                label.AddThemeFontSizeOverride("font_size",22);
                 label.AddThemeConstantOverride("outline_size",6);
                 label.AddThemeColorOverride("font_color",n.Entity.Player==party.Player?new Color("ffd578"):new Color("9eeaff"));
                 n.AddChild(label);
