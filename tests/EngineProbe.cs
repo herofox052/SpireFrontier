@@ -765,26 +765,79 @@ internal static class EngineProbe
         GD.Print($"SF_TEST screenshot {name} {View.GetViewport().GetTexture().GetImage().SavePng("user://"+name+".png")}");
     }
 
-    private static readonly (string Key,string Card,bool Draw,string Power,int Count,bool Once)[] Tactics =
+    private static readonly (string Key,string Card,bool Draw,string Power,int Count,bool Once,int Cards)[] Tactics =
     [
-        ("punch_construct_normal","Slimed",false,"wet",1,false),
-        ("haunted_ship_normal","",false,"blind",2,false),
-        ("fossil_stalker_normal","Debris",false,"",0,false),
-        ("tide_elemental","",false,"wet",1,false),
-        ("ocean_spirit","Dazed",true,"weak",1,false),
-        ("lure_fish","Dazed",true,"",0,false),
-        ("deep_kraken","Void",false,"blind",1,false),
-        ("cutlass_octopus","",false,"blind",2,false),
-        ("vortex_engine","SfDrowning",true,"wet",1,false),
-        ("bone_lancer","",false,"frail",1,false),
-        ("gun_squad","Soot",false,"",0,true),
-        ("raven_guard","",false,"blind",2,true),
-        ("dusk_king","SfEclipse",true,"",0,true),
-        ("sick_pitcher","SfSporePod",true,"",0,false),
-        ("giant_skull","Wither",false,"frail",1,true),
-        ("ghost_skiff","Beckon",false,"",0,true),
-        ("tainted_bear","SfLostTrail",true,"weak",1,true)
+        ("punch_construct_normal","Slimed",false,"wet",1,false,1),
+        ("haunted_ship_normal","",false,"blind",2,false,1),
+        ("fossil_stalker_normal","Debris",false,"",0,false,1),
+        ("tide_elemental","",false,"wet",2,false,1),
+        ("ocean_spirit","Dazed",true,"weak",3,false,2),
+        ("lure_fish","Dazed",true,"",0,false,2),
+        ("deep_kraken","Void",false,"blind",3,false,1),
+        ("cutlass_octopus","",false,"blind",3,false,1),
+        ("vortex_engine","SfDrowning",true,"wet",2,false,1),
+        ("bone_lancer","",false,"frail",2,false,1),
+        ("gun_squad","Soot",false,"",0,true,2),
+        ("raven_guard","",false,"blind",3,true,1),
+        ("dusk_king","SfEclipse",true,"",0,true,2),
+        ("sick_pitcher","SfSporePod",true,"toxin",2,false,1),
+        ("giant_skull","Wither",false,"frail",2,true,1),
+        ("ghost_skiff","Beckon",false,"",0,true,2),
+        ("tainted_bear","SfLostTrail",true,"weak",2,true,1)
     ];
+    // --sf-check=layoutimg0 (the number is the starting index). Use the
+    // actual room / spawn slots and render again after the opening summons.
+    private static readonly (string Map,string Id,int Steps)[] Gallery = [
+        ("overgrowth","grove_warden",1), ("overgrowth","marsh_trio",0), ("overgrowth","scorpion_regent",0),
+        ("underdocks","tide_sprite",0), ("underdocks","jiao_school",0), ("underdocks","abyss_crew",0),
+        ("wastes","plague_bishop",1), ("wastes","dark_beacon",1), ("wastes","giant_heart",1), ("wastes","night_machine",0),
+        ("astral","broken_frigate",0), ("astral","homesick",0), ("astral","guide_swarm",0),
+        ("hive","loom_mother",1), ("hive","clay_wall",0), ("hive","widow",0),
+        ("dune","gate_squad",0), ("dune","prism_drake",2), ("dune","hourglass",0),
+        ("factory","mother_seven",2), ("factory","twins",0), ("factory","tri_forge",0),
+        ("ruins","stele",0), ("ruins","infinity",0), ("ruins","fae_trial",1)
+    ];
+    private static void StartGallery()
+    {
+        G.Call("fresh");
+        Data["map"]=Gallery[Round].Map;
+        Act("launch");
+        FixturePool(Gallery[Round].Id);
+        Data["relics"]=new Godot.Collections.Array();
+        Act("move",1);
+    }
+
+    private static async Task InspectRoom(EngineSession session,CombatState state)
+    {
+        var (map,id,steps)=Gallery[Round];
+        var hero=session.Player!.Creature;
+        var lead=state.Enemies.First();
+        var actor=lead.Monster!;
+        if(session.Scale!=G.Call("danger",Data["pos"]).AsInt32()/100m)
+            throw new Exception("wrong room scale "+id);
+        await Delay(1);
+        for(int j=0;j<steps;j++)
+        {
+            if(j==0) await Capture("room-"+id+"-opening");
+            await actor.PerformMove();
+            if(lead.IsAlive && state.Enemies.Contains(lead) && actor.MoveStateMachine!=null)actor.RollMove([hero]);
+            await Delay(1.5);
+        }
+        await Capture("room-"+id);
+        if(id=="stele")
+        {
+            await CreatureCmd.Kill(state.Enemies.Single(c=>c.Monster is SfSteleMid),force:true);
+            await Delay(1.6);
+            await Capture("room-stele-recall");
+        }
+        GD.Print($"SF_TEST ROOM {Round} {map} {id} scale={session.Scale} "+string.Join(" ",state.Enemies.Select(c=>c.Monster?.GetType().Name+"="+c.MaxHp)));
+        if(id=="grove_warden" && state.Enemies.Count!=5 || id=="giant_heart" && state.Enemies.Count!=4)
+            throw new Exception("incomplete summons "+id);
+        for(int wave=0;wave<12 && state.HittableEnemies.Count>0;wave++)
+            await CreatureCmd.Kill(state.HittableEnemies.ToArray().Reverse().ToArray(),force:true);
+        await CombatManager.Instance.CheckWinCondition();
+    }
+
     private static void StartTactic()
     {
         G.Call("fresh");
@@ -810,7 +863,8 @@ internal static class EngineProbe
         }
         int Layers()=>spec.Power switch {
             "wet"=>hero.GetPowerAmount<SfWet>(), "blind"=>hero.GetPowerAmount<SfBlind>(),
-            "weak"=>hero.GetPowerAmount<WeakPower>(), "frail"=>hero.GetPowerAmount<FrailPower>(), _=>0
+            "weak"=>hero.GetPowerAmount<WeakPower>(), "frail"=>hero.GetPowerAmount<FrailPower>(),
+            "toxin"=>hero.GetPowerAmount<SfImmuneWeakness>(), _=>0
         };
         async Task Advance()
         {
@@ -837,9 +891,9 @@ internal static class EngineProbe
         Require(hero.CurrentHp==hp && hero.Block==block,"damage leaked");
         Require(Layers()-layers==spec.Count,"debuff amount "+Layers());
         if(spec.Card!="")
-            Require(pile.Cards.Count(c=>c.GetType().Name==spec.Card)==original+1 &&
+            Require(pile.Cards.Count(c=>c.GetType().Name==spec.Card)==original+spec.Cards &&
                 player.Deck.Cards.Count==deck && Loadout.Models().ContainsKey(spec.Card),"card destination");
-        if(pile.Cards.SingleOrDefault(c=>c.GetType().Name==spec.Card) is ExpeditionStatus card)
+        if(pile.Cards.FirstOrDefault(c=>c.GetType().Name==spec.Card) is ExpeditionStatus card)
         {
             var ctx=new ThrowingPlayerChoiceContext();
             Require(card.Type==CardType.Status && card.MaxUpgradeLevel==0 && card.Keywords.Contains(CardKeyword.Ethereal)
@@ -909,11 +963,19 @@ internal static class EngineProbe
         "fae_pair fae_four court_clerk potion_table balance alch_forge whale_echo bone_whale knights queen "+
         "ink_trio stair_dog door_ward candle_page spring_shell river_otter finch_three imp_pair step_guard scroll_three "+
         "scroll_four owl echo_four forgotten_pair execution flame_guard failed_pair coat_pair").Split(' ');
+    // Native combat rounds initial health, but truncates each hit and block gain.
+    private static int ScaledHp(int hp,decimal factor) =>
+        (int)Math.Round(hp*factor,MidpointRounding.AwayFromZero);
+    private static int ScaledAmount(EngineSession session,int amount) => (int)(amount*session.Scale);
+
     private static void StartIndustry()
     {
         G.Call("fresh");
         Data["map"]=Round<35?"factory":"ruins";
         Act("launch");FixturePool(Industry[Round]);
+        // Exercise the outer ring with summons and a copied attack.
+        if(Industry[Round] is "tri_forge" or "copy_dummy")
+            Data["layout"].AsGodotDictionary()["rings"].AsGodotArray()[1]=11;
         Data["relics"]=new Godot.Collections.Array();
         if(Round is 10 or 51)
         {
@@ -941,6 +1003,7 @@ internal static class EngineProbe
             await a.PerformMove();
             if(lead.IsAlive && state.Enemies.Contains(lead) && a.MoveStateMachine!=null)a.RollMove([hero]);
         }
+        Check(session.Scale==(key is "tri_forge" or "copy_dummy" ? 2.5m : 1.45m),"distance scale");
         if(key=="patrol")Check(state.Enemies.All(c=>c.HasPower<ArtifactPower>()),"initial artifacts");
         if(key=="twins")
         {
@@ -966,6 +1029,7 @@ internal static class EngineProbe
         if(key=="tri_forge")
         {
             await Step();Check(state.Enemies.Count==4 && ForestDamage.IntentElement(lead).Split('+').Distinct().Count()==3,"triple");
+            Check(state.Enemies.All(c=>c.MaxHp==ScaledHp(c.Monster!.MinInitialHp,session.Scale)),"scaled summons");
         }
         if(key=="frost_king")
         {
@@ -984,7 +1048,8 @@ internal static class EngineProbe
         {
             await Step();Check(state.Enemies.Count==5,"rod");
             await CreatureCmd.Kill(state.Enemies[1],force:true);
-            Check(((ForestMonster)lead.Monster!).Announced?.Damage==6,"one rod");
+            var forge=(ForestMonster)lead.Monster!;
+            Check(forge.Announced==forge.Spec.Moves[4],"one rod destroyed");
             await Step();Check(lead.GetPowerAmount<SfVoltSphere>()==3 && hero.GetPowerAmount<SfShock>()==4,"arc");
         }
         if(key=="spark_king")
@@ -1040,11 +1105,16 @@ internal static class EngineProbe
             var sample=player.PlayerCombatState!.AllPiles.SelectMany(p=>p.Cards).First(c=>c.Type==CardType.Attack);
             var play=new CardPlay{Player=player,Card=sample,Target=lead,ResultPile=PileType.Discard,Resources=default!,IsAutoPlay=false,PlayIndex=0,PlayCount=1};
             await dummy.BeforeCardPlayed(play);
-            await CreatureCmd.Damage(ctx,lead,9,ValueProp.Move,hero,sample,null);
+            const int sampleDamage=9;
+            await CreatureCmd.Damage(ctx,lead,sampleDamage,ValueProp.Move,hero,sample,null);
             await dummy.AfterCardPlayed(ctx,play);
             int before=hero.CurrentHp;
-            await Step();Check(hero.CurrentHp==before-5 && lead.Block==5,"first round training");
-            await Step();Check(hero.CurrentHp==before-14,"copy previous attack");
+            var practice=dummy.Spec.Moves[0];
+            await Step();
+            int afterPractice=before-ScaledAmount(session,practice.Damage);
+            Check(hero.CurrentHp==afterPractice && lead.Block==ScaledAmount(session,practice.Block),"first round training");
+            await Step();
+            Check(hero.CurrentHp==afterPractice-ScaledAmount(session,sampleDamage),"copy previous attack");
         }
         if(key=="fae_trial")
         {
@@ -1065,16 +1135,19 @@ internal static class EngineProbe
         if(key=="potion_table")
         {
             await CreatureCmd.Damage(ctx,lead,lead.MaxHp-2,ValueProp.Unpowered,hero,null,null);
-            Check(lead.Block==36 && lead.GetPowerAmount<StrengthPower>()==2,"thresholds");
+            Check(lead.Block==3*ScaledAmount(session,16) && lead.GetPowerAmount<StrengthPower>()==3,"thresholds");
         }
         if(key=="whale_echo")
         {
-            await CreatureCmd.GainBlock(hero,4,ValueProp.Unpowered,null);
-            await CreatureCmd.Damage(ctx,lead,5,ValueProp.Move,hero,null,null);
-            await CreatureCmd.Damage(ctx,lead,3,ValueProp.Move,hero,null,null);
+            const int shield=4, firstHit=5, secondHit=3;
+            await CreatureCmd.GainBlock(hero,shield,ValueProp.Unpowered,null);
+            await CreatureCmd.Damage(ctx,lead,firstHit,ValueProp.Move,hero,null,null);
+            await CreatureCmd.Damage(ctx,lead,secondHit,ValueProp.Move,hero,null,null);
             int hp=hero.CurrentHp;
             await Step();Check(hero.CurrentHp==hp && lead.Block==0,"first round silent");
-            await Step();Check(hero.CurrentHp==hp-4 && lead.Block==4,"song");
+            await Step();
+            int reflected=ScaledAmount(session,firstHit)+ScaledAmount(session,secondHit);
+            Check(hero.CurrentHp==hp-reflected+shield && lead.Block==ScaledAmount(session,shield),"song");
         }
         if(Round is 10 or 51)Check(player.Relics.Count()>=12 && player.Potions.Count()==12,"gear");
         GD.Print($"SF_TEST FOUNDRY PASS {Round} {key}");
@@ -1213,6 +1286,7 @@ internal static class EngineProbe
         }
         GD.Print($"SF_TEST BURROW START {Round} {key} "+string.Join(",",state.Enemies.Select(c=>c.Monster?.Id.Entry)));
         var a=lead.Monster!;
+        Check(session.Scale==1.3m,"distance scale");
         if(Round==0)
         {
             int hp=lead.CurrentHp,energy=pc.Energy;
@@ -1222,13 +1296,15 @@ internal static class EngineProbe
         }
         if(Round==1)
         {
-            await Step(a);await Strike();if(lead.Block>0)await Strike();
+            await Step(a);
+            for(int i=0;i<3 && lead.Block>0;i++)await Strike();
             Check(((BurrowMonster)a).Announced?.Name=="黎明","skip noon");
         }
         if(Round==2)
         {
-            hero.GainBlockInternal(4);await Step(a);
-            Check(hero.GetPowerAmount<SfWet>()==3 && hero.GetPowerAmount<SfBurden>()==3,"dual hits");
+            var wave=((ForestMonster)a).Announced!;
+            hero.GainBlockInternal(ScaledAmount(session,wave.Damage));await Step(a);
+            Check(hero.GetPowerAmount<SfWet>()==wave.Hits-1 && hero.GetPowerAmount<SfBurden>()==wave.Hits-1,"dual hits");
             await Next();Check(!hero.HasPower<SfBurden>(),"weight clearing");
         }
         if(Round==3)
@@ -1269,7 +1345,10 @@ internal static class EngineProbe
                 Check(lead.Block>0,"raised mask "+i);
                 await CreatureCmd.Damage(ctx,lead,lead.Block+10,ValueProp.Move,hero,null,null);
                 Check(lead.Block==0,"shield still up "+i);
-                Check(((ForestMonster)a).Announced?.Damage==(i==0?11:i==1?13:14),"mask break "+i);
+                var idol=(ForestMonster)a;
+                // The first two broken masks have a weakened response. Breaking
+                // the last one permanently switches to the unmasked punch.
+                Check(idol.Announced==idol.Spec.Moves[i==2?6:7+i],"mask break "+i);
                 if(i<2)await Step(a);
             }
         }
@@ -1309,7 +1388,7 @@ internal static class EngineProbe
             var gun=state.Enemies.Single(c=>c!=officer);
             int baseStr=gun.GetPowerAmount<StrengthPower>();
             await Step(officer.Monster!);await Step(officer.Monster!);
-            Check(gun.GetPowerAmount<StrengthPower>()==baseStr+2,"raised flag");
+            Check(gun.GetPowerAmount<StrengthPower>()==baseStr+3,"raised flag");
             await CreatureCmd.Kill(officer,force:true);
             Check(gun.GetPowerAmount<StrengthPower>()==baseStr,"flag removed");
         }
@@ -1344,7 +1423,8 @@ internal static class EngineProbe
         {
             await Step(a);Check(pc.Hand.Cards.Any(c=>c is SfSilken),"entangled");
             await Strike();await Strike();
-            Check(!pc.Hand.Cards.Any(c=>c is SfSilken) && ((ForestMonster)a).Announced?.Damage==5,"web");
+            var weaver=(ForestMonster)a;
+            Check(!pc.Hand.Cards.Any(c=>c is SfSilken) && weaver.Announced==weaver.Spec.Moves[2],"web");
         }
         if(Round==43)
         {
@@ -1356,7 +1436,13 @@ internal static class EngineProbe
             await Step(a);
             Check(state.Enemies.Where(c=>c.Monster is SfStoneGuard).Select(c=>c.Monster!.NextMove.Id).Distinct().Count()==2,"golem phases");
         }
-        if(Round==54)Check(state.Enemies.Count==3 && state.Enemies.All(c=>c.MaxHp is >=77 and <=80) && state.Enemies.Select(c=>c.Monster!.NextMove.Id).Distinct().Count()==3,"toad phases");
+        if(Round==54)
+        {
+            decimal factor=session.Scale*2m/3;
+            Check(state.Enemies.Count==3 && state.Enemies.All(c=>
+                c.MaxHp>=ScaledHp(c.Monster!.MinInitialHp,factor) && c.MaxHp<=ScaledHp(c.Monster!.MaxInitialHp,factor)) &&
+                state.Enemies.Select(c=>c.Monster!.NextMove.Id).Distinct().Count()==3,"toad phases");
+        }
         if(Round==58)
         {
             await Step(a);
@@ -1450,6 +1536,7 @@ internal static class EngineProbe
             foreach(var id in G.Call("region").AsGodotDictionary()["trophies"].AsGodotDictionary().Keys)
                 Check(ForestLineup.Resolve(models[id].AsString())!=null,id.AsString());
             Check(state.Enemies.Count==3 && state.Enemies.All(c=>c.GetPowerAmount<ArtifactPower>()==1),"artifact");
+            Check(session.Scale==1.15m && state.Enemies.All(c=>c.MaxHp==ScaledHp(c.Monster!.MinInitialHp,session.Scale)),"hull scaling");
             var nose=state.Enemies.Single(c=>c.Monster is SfFrigateBow);
             var stern=state.Enemies.Single(c=>c.Monster is SfFrigateStern);
             await PowerCmd.Apply<WeakPower>(ctx,nose,1,hero,null);
@@ -1458,14 +1545,16 @@ internal static class EngineProbe
             Check(state.Enemies.Count==7 && ((ForestMonster)nose.Monster!).Announced!.Effect=="armor","repair limit");
             var bees=state.Enemies.Where(c=>c.Monster is SfHullBee).ToArray();
             Check(bees.All(b=>b.HasPower<ArtifactPower>() && b.HasPower<MinionPower>()),"bee flags");
+            Check(bees.All(b=>b.MaxHp==ScaledHp(b.Monster!.MinInitialHp,session.Scale)),"repair drone scaling");
             nose.LoseBlockInternal(nose.Block);
-            await CreatureCmd.Damage(ctx,nose,7,ValueProp.Unpowered,hero,null,null);
+            const int dent=7, repair=5, blast=30;
+            await CreatureCmd.Damage(ctx,nose,dent,ValueProp.Unpowered,hero,null,null);
             await Step(bees[0].Monster!);
-            Check(nose.CurrentHp==nose.MaxHp-4,"repair");
+            Check(nose.CurrentHp==nose.MaxHp-dent+repair,"repair");
             await Capture("astral-repair");
             int hp=hero.CurrentHp;
             await CreatureCmd.Kill(stern,force:true);
-            Check(hero.CurrentHp==hp && nose.CurrentHp==nose.MaxHp-34 && bees.All(c=>!c.IsAlive),"explosion");
+            Check(hero.CurrentHp==hp && nose.CurrentHp==nose.MaxHp-dent+repair-blast && bees.All(c=>!c.IsAlive),"explosion");
             for(int i=0;i<3;i++)await Step(nose.Monster!);
             var replacements=state.Enemies.Where(c=>c.IsAlive && c.Monster is SfHullBee).ToArray();
             Check(replacements.Length==2 && replacements.All(b=>b.SlotName is "Seat3" or "Seat4" or "Seat5" or "Seat6"),"reserve hull seats");
@@ -1511,10 +1600,12 @@ internal static class EngineProbe
         if(Round is 6 or 7)
         {
             if(Round==7)await Step(lead.Monster!);
+            var guard=((ForestMonster)lead.Monster!).Announced!;
             await Step(lead.Monster!);
             GD.Print("SF_TEST split "+lead.Block);
-            Check(lead.GetPowerAmount<StrengthPower>()==1 && lead.GetPowerAmount<DexterityPower>()==1 &&
-                lead.Block==(Round==6?9:8),"split block");
+            Check(guard.BlockHits>1 && lead.GetPowerAmount<StrengthPower>()==guard.Strength &&
+                lead.GetPowerAmount<DexterityPower>()==guard.Dexterity &&
+                lead.Block==(ScaledAmount(session,guard.Block)+guard.Dexterity)*guard.BlockHits,"split block");
         }
         if(Round==8)Check(player.Potions.Count()==12 && player.Relics.Count()==12,"inventory");
         if(Round==10)
@@ -1537,16 +1628,21 @@ internal static class EngineProbe
         {
             int start=hero.CurrentHp;
             Check(ForestDamage.IntentElement(lead)=="light+dust","dual intent");
-            hero.GainBlockInternal(6);
-            await Step(lead.Monster!);
-            Check(hero.CurrentHp==start-4 && hero.GetPowerAmount<SfOverflow>()==1 &&
+            var beacon=(ForestMonster)lead.Monster!;
+            var opener=beacon.Announced!;
+            int hit=ScaledAmount(session,opener.Damage);
+            hero.GainBlockInternal(hit);
+            await Step(beacon);
+            Check(opener.Hits==2 && hero.CurrentHp==start-hit && hero.GetPowerAmount<SfOverflow>()==1 &&
                 hero.GetPowerAmount<SfStarDust>()==1,"dual attack block and single damage");
             // The second move is interference. Advance to the next double-element attack.
             await Step(lead.Monster!);
             int hp=hero.CurrentHp;
-            await Step(lead.Monster!);
-            Check(hero.CurrentHp==hp-12 && hero.GetPowerAmount<SfOverflow>()==4 &&
-                hero.GetPowerAmount<SfStarDust>()==4,"dual multi-hit");
+            var burst=beacon.Announced!;
+            await Step(beacon);
+            Check(burst.Hits>1 && hero.CurrentHp==hp-ScaledAmount(session,burst.Damage)*burst.Hits &&
+                hero.GetPowerAmount<SfOverflow>()==1+burst.Hits &&
+                hero.GetPowerAmount<SfStarDust>()==1+burst.Hits,"dual multi-hit");
         }
         if(Round==13)Check(state.Enemies.Count==6 && state.Enemies.All(c=>c.HasPower<ArtifactPower>()),"drones");
         if(Round is 9 or 14 or 15 or 16)
@@ -2413,6 +2509,28 @@ internal static class EngineProbe
                 Act("move",1);
                 return;
             }
+            if(Tag.StartsWith("charm351"))
+            {
+                Engine.TimeScale=3;
+                G.Call("fresh");Data["lv"]=8;
+                var crew=Data["crew"].AsGodotArray();
+                crew.Add("铁甲战士");
+                bool full=Tag.Contains("max");
+                Data["rep"].AsGodotDictionary()["铁甲战士"]=full?755:26;
+                if(!Tag.Contains("off"))Act("charm");
+                if(full)
+                {
+                    foreach(var name in new[]{"愚者","观者","静默猎手","故障机器人","铁匠·烬锤","坦克斯"})crew.Add(name);
+                    foreach(var name in new[]{"铁匠·烬锤","坦克斯"})Data["rep"].AsGodotDictionary()[name]=755;
+                }
+                Act("launch");
+                FixturePool("nibbit");
+                var deck=Data["deck"].AsGodotArray();
+                for(int i=0;i<deck.Count;i++)deck[i]="WanderStrike:0";
+                Data["relics"]=new Godot.Collections.Array();
+                Act("move",1);
+                return;
+            }
             if(Tag=="glass35")
             {
                 Engine.TimeScale=4;
@@ -2526,6 +2644,13 @@ internal static class EngineProbe
                 GD.Print("SF_TEST MENTORS "+n+" baseline "+checkedBase);
                 static int NativeGrade(CardModel c)=>c.Rarity switch {CardRarity.Ancient=>3,CardRarity.Rare=>2,CardRarity.Uncommon=>1,_=>0};
                 View.GetTree().Quit();return;
+            }
+            if(Tag.StartsWith("layout"))
+            {
+                Engine.TimeScale=3;
+                Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
+                StartGallery();
+                return;
             }
             if(Tag.StartsWith("tactic"))
             {
@@ -2951,12 +3076,26 @@ internal static class EngineProbe
                 {
                     var entry=events[i].AsGodotDictionary();
                     if(!entry.ContainsKey("biome"))continue;
+                    var choice=entry["choices"].AsGodotArray()[0].AsGodotDictionary();
+                    var payment=choice.TryGetValue("pay",out var cost)?cost.AsGodotDictionary():new Dict();
                     hero["hp"]=52;
+                    var expectedHp=52+(choice.TryGetValue("hp",out var delta)?delta.AsInt32():0);
                     EnterStory(stories[nextStory++],i);
+                    if(payment.Count>0)
+                    {
+                        if(!Option(0).Disabled)throw new Exception("missing materials allowed");
+                        foreach(var mat in payment.Keys)
+                            Data["bag"].AsGodotArray().Add($"mat/{mat.AsString()}/{payment[mat].AsInt32()}");
+                        view.Call("render");
+                    }
+                    if(Option(0).Disabled)throw new Exception("funded biome choice blocked");
                     if(entry["biome"].AsString()=="风元素圣所")await Capture("storm26");
                     await SelectStory(0);
                     var key=Data["floor"].AsGodotArray()[0].AsString();
-                    if(Stage!="loot" || !BiomeRelic.Known(key.Split(':')[0]) || hero["hp"].AsInt32()!=44)
+                    foreach(var mat in payment.Keys)
+                        if(G.Call("carried",mat).AsInt32()!=0)throw new Exception("unpaid biome choice");
+                    var eligible=G.Call("local_relic_pool",entry["biome"]).AsGodotArray();
+                    if(Stage!="loot" || !eligible.Contains(key.Split(':')[0]) || hero["hp"].AsInt32()!=expectedHp)
                         throw new Exception("biome choice "+key);
                     Act("take");
                     Act("pass");
@@ -3315,7 +3454,7 @@ internal static class EngineProbe
         var hero=session.Player!.Creature;
         var body=NCombatRoom.Instance!.GetCreatureNode(target)!.Visuals.Body;
         GD.Print($"SF_TEST WILD {actor.Key} {target.Name} hp={target.MaxHp} move={actor.Announced?.Name} scene={body.Get("key")}");
-        if(actor.Key!=Wild[Round] || target.Name!=actor.Spec.Name || Math.Round(actor.Spec.Hp * session.Scale,MidpointRounding.AwayFromZero)!=target.MaxHp ||
+        if(actor.Key!=Wild[Round] || target.Name!=actor.Spec.Name || ScaledHp(actor.Spec.Hp,session.Scale)!=target.MaxHp ||
             actor.Key!=body.Get("key").AsString() || actor.Announced!=actor.Spec.Moves[0])throw new Exception("wrong wild actor");
         if(Tag.Contains("img"))
         {
@@ -3330,17 +3469,21 @@ internal static class EngineProbe
         {
             var queue=RunManager.Instance.ActionQueueSynchronizer;
             var pc=session.Player.PlayerCombatState!;
-            if(session.Scale!=2m || target.MaxHp!=78) throw new Exception("surge HP");
-            int[] hpAfter = [54,34,34];
-            int[] dexAfter = [-2,-1,0];
+            if(session.Scale!=2m) throw new Exception("surge cap");
+            int expectedHp=hero.CurrentHp;
+            var rotation=actor.Spec.Moves;
             for(int turn=1;turn<=3;turn++)
             {
+                var move=rotation[turn-1];
+                int hit=ScaledAmount(session,move.Damage);
+                int expectedDex=hit==0 ? 0 : -Math.Max(0,move.Hits-hero.Block/hit);
+                expectedHp-=Math.Max(0,hit*move.Hits-hero.Block);
                 queue.RequestEnqueue(new EndPlayerTurnAction(session.Player,pc.TurnNumber));
                 await Until(()=>pc.TurnNumber>turn && queue.CombatState.ToString()=="PlayPhase","wind duration");
                 int dex=hero.GetPowerAmount<DexterityPower>();
                 GD.Print($"SF_TEST BOOST turn={pc.TurnNumber} hp={hero.CurrentHp} dex={dex} guard={target.Block}");
-                if(hero.CurrentHp!=hpAfter[turn-1] || dex!=dexAfter[turn-1] || actor.Announced!=actor.Spec.Moves[turn%3] ||
-                    (turn==3 && (target.Block!=10 || target.GetPowerAmount<StrengthPower>()!=2)))
+                if(hero.CurrentHp!=expectedHp || dex!=expectedDex || actor.Announced!=rotation[turn%3] ||
+                    (turn==3 && (target.Block!=ScaledAmount(session,move.Block) || target.GetPowerAmount<StrengthPower>()!=move.Strength)))
                     throw new Exception("surge damage or wind duration");
             }
         }
@@ -3384,10 +3527,12 @@ internal static class EngineProbe
                 await actor.PerformMove();
                 actor.RollMove([hero]);
                 var saplings=state.HittableEnemies.Where(e=>e.Monster is SfSapling).ToArray();
-                if(saplings.Length!=4 || saplings.Any(e=>e.MaxHp!=28) || saplings.Select(e=>e.SlotName).Distinct().Count()!=4)
+                var oak=WildSpec.For("oak_walker");
+                if(saplings.Length!=4 || saplings.Sum(e=>e.MaxHp)!=2*oak.Hp ||
+                    saplings.Any(e=>e.MaxHp!=ScaledHp(e.Monster!.MaxInitialHp,session.Scale)) ||
+                    saplings.Select(e=>e.SlotName).Distinct().Count()!=4)
                     throw new Exception("warden opening");
                 var trees=saplings.Select(e=>(SfSapling)e.Monster!).ToArray();
-                var oak=WildSpec.For("oak_walker");
                 for(int i=0;i<oak.Moves.Length;i++)
                     if(trees.Sum(x=>x.Spec.Moves[i].Damage)!=oak.Moves[i].Damage*2 ||
                        trees.Sum(x=>x.Spec.Moves[i].Block)!=oak.Moves[i].Block*2)
@@ -3397,8 +3542,10 @@ internal static class EngineProbe
                     await tree.PerformMove();
                     tree.RollMove([hero]);
                 }
-                if(saplings.Any(e=>e.Block!=4) || trees.Sum(x=>x.Announced!.Damage)!=22)throw new Exception("half guard/attack");
-                GD.Print("SF_TEST SAPLINGS count=4 hp=112 guard=16 attack=22");
+                var attack=trees.Sum(x=>x.Announced!.Damage);
+                if(trees.Any(t=>t.Creature.Block!=ScaledAmount(session,t.Spec.Moves[0].Block)) || attack!=oak.Moves[1].Damage*2)
+                    throw new Exception("half guard/attack");
+                GD.Print($"SF_TEST SAPLINGS count={saplings.Length} hp={saplings.Sum(e=>e.MaxHp)} guard={saplings.Sum(e=>e.Block)} attack={attack}");
             }
             var moves=actor.Spec.Phase ?? actor.Spec.Moves;
             var volley=actor.Announced!;
@@ -3464,6 +3611,40 @@ internal static class EngineProbe
             await Delay(.5);
             var pc = player.PlayerCombatState!;
             var hand = pc.Hand.Cards;
+            if(Tag.StartsWith("charm351"))
+            {
+                var hero=player.Creature;
+                bool full=Tag.Contains("max");
+                int expected=full?11:Tag.Contains("off")?1:2;
+                var str=hero.GetPowerAmount<StrengthPower>();
+                var dex=hero.GetPowerAmount<DexterityPower>();
+                GD.Print($"SF_TEST CHARM {Tag} str={str} dex={dex} guard={hero.Block} hand={hand.Count} energy={pc.Energy}");
+                await Capture(Tag);
+                var target=state.HittableEnemies.First();
+                var before=target.CurrentHp+target.Block;
+                var strikeCard=hand.First();
+                queue.RequestEnqueue(new PlayCardAction(strikeCard,target));
+                await Until(()=>!hand.Contains(strikeCard),strikeCard.Title);
+                await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+                await Delay(.4);
+                var damage=before-target.CurrentHp-target.Block;
+                GD.Print($"SF_TEST CHARM {Tag} strike={damage}");
+                if(str!=expected || damage!=6+expected || dex!=(full?3:0) || hero.Block!=(full?27:2) ||
+                    hand.Count!=4 || pc.Energy!=(full?3:2))throw new Exception("crew bonus mismatch");
+                if(full)
+                    for(int turn=2;turn<=3;turn++)
+                    {
+                        var old=pc.TurnNumber;
+                        queue.RequestEnqueue(new EndPlayerTurnAction(player,old));
+                        await Until(()=>pc.TurnNumber>old && queue.CombatState.ToString()=="PlayPhase","crew turn",400);
+                        await Delay(.3);
+                        GD.Print($"SF_TEST CHARM turn={turn} energy={pc.Energy} hand={hand.Count} guard={hero.Block}");
+                        if(pc.Energy!=(turn==2?4:3) || hand.Count!=(turn==2?6:5) || hero.Block!=0)
+                            throw new Exception("timed companion effects turn "+turn);
+                    }
+                GD.Print("SF_TEST CHARM PASS");
+                View.GetTree().Quit();return;
+            }
             if(Tag=="inspect35img")
             {
                 await Delay(1);
@@ -3827,6 +4008,11 @@ internal static class EngineProbe
                 GD.Print("SF_TEST PLAYS OK");
                 View.GetTree().Quit();return;
             }
+            if(Tag.StartsWith("layout"))
+            {
+                await InspectRoom(session,state);
+                return;
+            }
             if(Tag.StartsWith("tactic"))
             {
                 await CheckTactic(session,state);
@@ -3860,12 +4046,14 @@ internal static class EngineProbe
                 }
                 async Task Next()
                 {
+                    // These scenarios check several waves before the player acts.
+                    if(Round is 1 or 2 or 3)hero.GainBlockInternal(100);
                     int prev=pc.TurnNumber;
                     queue.RequestEnqueue(new EndPlayerTurnAction(player,prev));
                     await Until(()=>pc.TurnNumber>prev && queue.CombatState.ToString()=="PlayPhase",key+" turn",400);
                 }
                 GD.Print("SF_TEST WASTE START "+key+" "+unit.Announced?.Name);
-                Check(session.IsWastes,"map");
+                Check(session.IsWastes && session.Scale==1.15m,"map and distance");
                 if(Round==0)
                 {
                     var models=G.Get("world").AsGodotDictionary()["native_encounters"].AsGodotDictionary();
@@ -3873,6 +4061,7 @@ internal static class EngineProbe
                         Check(ForestLineup.Resolve(models[id].AsString())!=null,id.AsString());
                     await Next();
                     Check(state.Enemies.Count==4 && unit.Protected,"protected");
+                    Check(state.Enemies.All(c=>c.MaxHp==ScaledHp(c.Monster!.MaxInitialHp,session.Scale)),"giant and guards");
                     int hp=target.CurrentHp;
                     await ForestDamage.RelicHit(ctx,hero,target,8,ForestElement.Physical);
                     await PowerCmd.Apply<WeakPower>(ctx,target,2,hero,null);
@@ -3893,6 +4082,7 @@ internal static class EngineProbe
                 if(Round==1)
                 {
                     Check(state.Enemies.Count==5,"parts");
+                    Check(state.Enemies.All(c=>c.MaxHp==ScaledHp(c.Monster!.MaxInitialHp,session.Scale)),"module health");
                     await Next();
                     Check(state.Enemies.All(c=>c.HasPower<SfDarkSurge>()),"surge");
                     Check(state.Enemies.Where(c=>c.Monster is SfSlayModule).All(c=>((WasteMonster)c.Monster!).Announced?.Hits==3),"triple");
@@ -3917,14 +4107,11 @@ internal static class EngineProbe
                     await Next();
                     Check(state.Enemies.Count==4,"two rabbits");
                     await Next();await Next();await Next();
-                    Check(state.Enemies.Count==5 && !build.HasPower<SfAssembly>() && ((WasteMonster)build.Monster!).Announced?.Damage==10,"built and wolf");
+                    var golem=(WasteMonster)build.Monster!;
+                    Check(state.Enemies.Count==5 && !build.HasPower<SfAssembly>() && golem.Announced==golem.Spec.Moves[1],"built and wolf");
                     await PowerCmd.Apply<WeakPower>(ctx,build,2,hero,null);
                     Check(build.HasPower<WeakPower>(),"assembly complete");
-                    for(int i=0;i<3;i++)
-                    {
-                        await CreatureCmd.GainBlock(hero,100,ValueProp.Unpowered,null);
-                        await Next();
-                    }
+                    for(int i=0;i<3;i++)await Next();
                     Check(state.Enemies.Count==6 && state.Enemies.Any(c=>c.Monster is SfTaintedBear),"bear wave");
                 }
                 if(Round==4)
@@ -3948,7 +4135,7 @@ internal static class EngineProbe
                 if(Round==6)
                 {
                     await CreatureCmd.Kill(target,force:true);
-                    Check(state.Enemies.Count==3 && state.Enemies.All(c=>c.GetPowerAmount<StrengthPower>()==3),"captain");
+                    Check(state.Enemies.Count==3 && state.Enemies.All(c=>c.GetPowerAmount<StrengthPower>()==4),"captain");
                 }
                 if(Round==7)Check(state.Enemies.Count==4 && hero.HasPower<WeakPower>() && hero.HasPower<FrailPower>(),"skiff");
                 if(Round==8)
@@ -3964,7 +4151,7 @@ internal static class EngineProbe
                 {
                     Check(target.GetPowerAmount<SfMalleable>()==3,"malleable");
                     await ForestDamage.RelicHit(ctx,hero,target,6,ForestElement.Physical);
-                    Check(target.Block==3 && target.GetPowerAmount<SfMalleable>()==4,"reactive block");
+                    Check(target.Block==ScaledAmount(session,3) && target.GetPowerAmount<SfMalleable>()==4,"reactive block");
                 }
                 if(Round==11)
                 {
@@ -3973,10 +4160,13 @@ internal static class EngineProbe
                 if(Round==12)
                 {
                     int hp=hero.CurrentHp;
-                    await CreatureCmd.GainBlock(hero,4,ValueProp.Unpowered,null);
-                    await DamageCmd.Attack(3).FromMonster(unit).WithHitCount(3).WithNoAttackerAnim().Execute(null);
-                    Check(hp-hero.CurrentHp==5 && hero.GetPowerAmount<DoomPower>()==5 &&
-                        hero.GetPowerAmount<SfBlind>()==2 && hero.GetPowerAmount<DexterityPower>()==-2,"triple tags");
+                    const int hit=3, hits=3;
+                    int shield=ScaledAmount(session,hit)+1;
+                    int loss=ScaledAmount(session,hit)*hits-shield;
+                    await CreatureCmd.GainBlock(hero,shield,ValueProp.Unpowered,null);
+                    await DamageCmd.Attack(hit).FromMonster(unit).WithHitCount(hits).WithNoAttackerAnim().Execute(null);
+                    Check(hp-hero.CurrentHp==loss && hero.GetPowerAmount<DoomPower>()==loss &&
+                        hero.GetPowerAmount<SfBlind>()==hits-1 && hero.GetPowerAmount<DexterityPower>()==1-hits,"triple tags");
                 }
                 if(Round==13)Check(player.Potions.Count()==12 && player.Relics.Count()==12,"inventory");
                 if(Round==14)
@@ -4836,6 +5026,16 @@ internal static class EngineProbe
                 if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("tier settlement");
                 GD.Print("SF_TEST TIER SETTLED");
                 view.GetTree().Quit();
+                return;
+            }
+            if(Tag.StartsWith("layout"))
+            {
+                if(++Round<Gallery.Length && !Tag.Contains("single"))
+                {
+                    await Delay(1.4);
+                    StartGallery();
+                }
+                else {GD.Print("SF_TEST LAYOUT PASS");view.GetTree().Quit();}
                 return;
             }
             if(Tag.StartsWith("tactic"))

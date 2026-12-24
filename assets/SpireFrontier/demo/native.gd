@@ -1,6 +1,7 @@
 extends RefCounted
 # Instantiate the installed scenes without driving the game's singleton run or its vote queue.
 # Only the fresh instance is rebound. No edits to shared resources or other scene trees.
+const EventArt=preload("res://SpireFrontier/demo/event_art.gd")
 const SC="res://scenes/"
 const UI="res://images/atlases/ui_atlas.sprites/"
 const CARD=UI+"card/"
@@ -160,13 +161,27 @@ func bar():
 	if msg:caption(msg,261,80,881,37,19,v.RED)
 
 func event_effect(choice):
-	if choice.has("duel"):
-		var drops={"friend_one":"训练假人弹簧","friend_two":"训练假人弹簧、构造体零件","friend_three":"训练假人弹簧、校准核心"}
-		return "开始战斗。可能获得[color=#efc851]"+drops[choice.duel]+"[/color]。"
 	var lines=[]
 	var hp=choice.get("hp",0)
-	if hp>0:lines.append("回复 [color=#95e697]%d[/color] 点生命"%hp)
 	if hp<0:lines.append("失去 [color=#ff9287]%d[/color] 点生命"%-hp)
+	if choice.get("pay") is Dictionary:
+		var costs=[]
+		for id in choice.pay:
+			if id in g.world.materials:costs.append("%s ×%s"%[g.world.materials[id].name,choice.pay[id]])
+		if costs:lines.append("消耗背包中的[color=#ffb58b]"+"、".join(costs)+"[/color]")
+	if hp>0:
+		var gain=mini(hp,g.maxhp()-g.my().hp)
+		lines.append("回复 [color=#95e697]%d[/color] 点生命"%gain if gain>0 else "生命已满")
+	if choice.has("repair") and choice.repair is int:
+		var slot=g.event_repair_slot()
+		if slot<0:lines.append("为出战牌恢复 %d 点耐久"%choice.repair)
+		else:
+			var key=s.deck[slot]
+			var restored=mini(choice.repair,g.durability(key)-g.uses(key))
+			lines.append("为[color=#efc851]「%s」[/color]恢复 [color=#95e697]%d[/color] 点耐久"%[g.cname(key),restored])
+	if choice.has("duel"):
+		var drops={"friend_one":"训练假人弹簧","friend_two":"训练假人弹簧、构造体零件","friend_three":"训练假人弹簧、校准核心"}
+		lines.append("开始战斗。可能获得[color=#efc851]"+drops[choice.duel]+"[/color]")
 	if choice.has("relic"):lines.append("获得遗物 [color=#efc851]"+g.world.relics[choice.relic][0]+"[/color]（随机品阶）")
 	if choice.has("local_relic"):lines.append("获得一件随机的[color=#efc851]"+choice.local_relic+"遗物[/color]（随机品阶）")
 	if choice.has("material"):lines.append("获得 [color=#efc851]%d[/color] 份%s"%[choice.count,g.world.materials[choice.material].name])
@@ -218,14 +233,7 @@ func event_page(entering):
 	if not layout:return false
 	place(root,layout,0,-29.25,1920,1080,.75)
 	var art=layout.get_node("Portrait")
-	if event.has("painting"):
-		var scene_art=AtlasTexture.new()
-		scene_art.atlas=v.texture("res://SpireFrontier/demo/art/"+event.get("atlas","harbor")+"_biomes.png")
-		var tile=scene_art.atlas.get_size()/Vector2(3,2)
-		scene_art.region=Rect2(Vector2(event.painting%3,int(event.painting/3))*tile,tile)
-		scene_art.filter_clip=true
-		art.texture=scene_art
-	else:art.texture=v.texture("res://images/events/"+event.portrait+".png")
+	EventArt.present(art,event.art)
 	var box=layout.get_node("VBoxContainer")
 	hide_all(box,["SharedEventLabel"])
 	var title=box.get_node("Title")

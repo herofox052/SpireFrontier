@@ -4,7 +4,9 @@
 mouse_filter = 2
 
 [node name="Jiao" type="Marker2D" parent="."]
-position = Vector2(1440, 674)
+position = Vector2(1547, 740)
+metadata/actor_limit = Vector2(421, 413)
 
 [node name="Young" type="Marker2D" parent="."]
-position = Vector2(1090, 733)
+position = Vector2(1095, 740)
+metadata/actor_limit = Vector2(266, 290)

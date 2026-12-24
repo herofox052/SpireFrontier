@@ -4,25 +4,33 @@
 mouse_filter = 2
 
 [node name="Seat0" type="Marker2D" parent="."]
-position = Vector2(960, 603)
+position = Vector2(995, 742)
+metadata/actor_limit = Vector2(165, 169)
 
 [node name="Seat1" type="Marker2D" parent="."]
-position = Vector2(1060, 455)
+position = Vector2(1050, 396)
+metadata/actor_limit = Vector2(170, 152)
 
 [node name="Seat2" type="Marker2D" parent="."]
-position = Vector2(1280, 540)
+position = Vector2(1307, 449)
+metadata/actor_limit = Vector2(166, 143)
 
 [node name="Seat3" type="Marker2D" parent="."]
-position = Vector2(1530, 743)
+position = Vector2(1515, 742)
+metadata/actor_limit = Vector2(159, 151)
 
 [node name="Seat4" type="Marker2D" parent="."]
-position = Vector2(1732, 615)
+position = Vector2(1772, 742)
+metadata/actor_limit = Vector2(164, 169)
 
 [node name="Seat5" type="Marker2D" parent="."]
-position = Vector2(1590, 455)
+position = Vector2(1742, 396)
+metadata/actor_limit = Vector2(170, 152)
 
 [node name="Seat6" type="Marker2D" parent="."]
-position = Vector2(1370, 556)
+position = Vector2(1511, 398)
+metadata/actor_limit = Vector2(163, 150)
 
 [node name="Seat7" type="Marker2D" parent="."]
-position = Vector2(1110, 773)
+position = Vector2(1241, 742)
+metadata/actor_limit = Vector2(161, 141)

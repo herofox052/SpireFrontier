@@ -27,12 +27,14 @@ func _initialize():
 	check(g.restore(JSON.stringify(g.s)) and g.s.event_id==idx,"save pending choice")
 	check(not g.act("event",3) and not g.act("event",-1),"no invented choices")
 	var state=JSON.stringify(g.s)
+	var event_test=load(get_script().resource_path.get_base_dir()+"/event_choices.gd")
 	for event in g.region().events.size():
 		for option in 3:
 			g.restore(state)
 			g.s.event_id=event
 			g.my().hp=40
 			var def=g.region().events[event].choices[option] if option<2 else {}
+			event_test.prepare(g,def)
 			check(g.act("event",option) and not g.act("event",option),"one choice")
 			check(g.my().hp==mini(g.maxhp(),40+def.get("hp",0)) and not def.has("steps") and not g.s.has("steps"),"choice costs")
 			if def.has("mentor"):
@@ -43,7 +45,9 @@ func _initialize():
 			if def.has("local_relic"):
 				check(g.s.stage=="loot" and g.s.floor.size()==1 and g.s.floor[0].get_slice(":",0) in g.local_relic_pool(def.local_relic) and g.act("pass"),"local prize")
 			if def.has("material"):
-				check(g.s.stage=="loot" and g.s.floor==[g.stack(def.material,def.count)] and g.act("pass"),"story reward")
+				var expected=[]
+				g.merge_material(expected,def.material,def.count,-1)
+				check(g.s.stage=="loot" and g.s.floor==expected and g.act("pass"),"story reward")
 			check(g.act("move",0) and g.act("move",14) and g.s.stage=="map","no repeat event")
 	g.restore(state)
 	g.s.event_id=1

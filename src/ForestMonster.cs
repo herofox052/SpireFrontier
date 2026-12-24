@@ -191,17 +191,23 @@ public abstract class ForestMonster(string key) : CustomMonsterModel, ILocalizat
     public override NCreatureVisuals CreateCustomVisuals()
     {
         var unit = ResourceLoader.Load<PackedScene>(ArtRoot+"wild_actor.tscn").Instantiate<Node2D>();
-        unit.Call("configure", Key, Spec.Size);
-        var height = Spec.Size + (Spec.Style=="float" ? 46 : 0);
-        var width = Spec.Size * (Spec.Style=="float" ? .84f : 1.06f);
-        // Ship width is the long axis. A square bounding box would put
-        // the flagship intent above the top edge of the combat scene.
-        if(Key=="homesick" || Spec.Sheet=="frigate")
+        // Native combat and reinforcement replicas both create the same actor
+        // from the encounter and slot. Never size a summon by living count.
+        var state = Creature.CombatState;
+        string scene = state?.Encounter switch
         {
-            width=Spec.Size;
-            height=(int)Math.Ceiling(Spec.Size*(Key=="homesick"?.54:.77));
-        }
-        return PaintedActor.Build("ForestBody",unit,width,height);
+            WasteGroup group => group.VisualScene,
+            SfGroveWardenFight => ArtRoot+"grove_court.tscn",
+            SfJadeJiaoFight => ArtRoot+"jiao_pool.tscn",
+            Formation pack => $"auto/{Math.Clamp(pack.VisualCount, 1, 4)}",
+            _ => "auto/1"
+        };
+        var bounds = unit.Call("configure", Key, Spec.Size, scene, Creature.SlotName ?? "").AsVector2();
+        var body = PaintedActor.Build("ForestBody", unit, bounds.X, bounds.Y);
+        // Leave room for the health bars of a second row of enemies.
+        int gap = scene.EndsWith("fae_trial.tscn", StringComparison.Ordinal) ? 33 : bounds.Y <= 205 ? 49 : 62;
+        body.GetNode<Marker2D>("IntentPos").Position = new(0, -bounds.Y-gap);
+        return body;
     }
 }
 

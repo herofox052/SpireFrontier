@@ -59,20 +59,11 @@ func _initialize():
 			if not story.choices[0].has("relic"):continue
 			choices[story.choices[0].relic]=true
 		check(choices.size()==3,"all three events reachable "+zone.name)
+	var event_test=load(get_script().resource_path.get_base_dir()+"/event_choices.gd")
 	for i in dock.events.size():
 		var event=dock.events[i]
 		if not event.has("biome"):continue
-		for action in 2:
-			g.s.stage="event"
-			g.s.event_id=i
-			g.my().hp=8
-			check(not g.act("event",0),"no lethal option")
-			g.my().hp=9
-			check(g.act("event",action),"select")
-			if action==0:
-				check(g.my().hp==1 and g.s.floor[0].get_slice(":",0) in g.local_relic_pool(event.biome),"local relic")
-				g.act("pass")
-			else:check(g.my().hp==9 and g.s.stage=="map","leave safely")
+		event_test.exercise(g,i,check)
 	check(dock.relics.size()==42 and dock.potions.size()==12,"items")
 	var used={}
 	for cat in ["relic","potion"]:
@@ -103,7 +94,7 @@ func _initialize():
 	g.act("launch")
 	g.fight("tide_sprite","weak")
 	var h=g.my()
-	h.block=3
+	h.block=g.world.wildlife.tide_sprite.moves[0].damage
 	g.defend()
 	check(h.get("wet",0)==1,"one wet")
 	h.wet=2

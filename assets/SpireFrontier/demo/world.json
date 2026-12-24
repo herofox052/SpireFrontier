@@ -587,7 +587,7 @@
       "events": [
         {
           "name": "树根下的泉眼",
-          "portrait": "wellspring",
+          "art": "overgrowth_00",
           "text": "一弯清泉从盘根下淌出，\n几株药草在水面轻轻摇摆。",
           "choices": [
             {
@@ -603,11 +603,11 @@
         },
         {
           "name": "沉睡的石像",
-          "portrait": "sunken_statue",
+          "art": "overgrowth_01",
           "text": "石像掌心有一点紫光。\n你刚触到它，指尖就传来刺痛。",
           "choices": [
             {
-              "label": "取出结晶",
+              "label": "忍痛取出结晶",
               "hp": -6,
               "material": "essence",
               "count": 5
@@ -621,15 +621,17 @@
         },
         {
           "name": "风过吊桥",
-          "portrait": "slippery_bridge",
+          "art": "overgrowth_02",
           "text": "吊桥的另一端垂着一只背篓，绳索已经磨断了大半。\n崖壁下传来清脆的泉水声。",
           "choices": [
             {
-              "label": "掬水解渴",
-              "hp": 18
+              "label": "去崖底取水",
+              "material": "water",
+              "count": 12
             },
             {
-              "label": "翻找背篓",
+              "label": "攀过断索取背篓",
+              "hp": -4,
               "material": "ore",
               "count": 9
             }
@@ -637,15 +639,15 @@
         },
         {
           "name": "灰烬余温",
-          "portrait": "unrest_site",
+          "art": "overgrowth_03",
           "text": "有人刚离开这里。\n几块被火烤裂的石头，露出了发亮的内芯。",
           "choices": [
             {
-              "label": "烤火歇脚",
-              "hp": 22
+              "label": "借余火补牌",
+              "repair": 5
             },
             {
-              "label": "收集内芯",
+              "label": "收集石芯",
               "material": "essence",
               "count": 4
             }
@@ -653,7 +655,7 @@
         },
         {
           "name": "剑痕石碑",
-          "portrait": "grave_of_the_forgotten",
+          "art": "overgrowth_04",
           "text": "石碑上的剑痕还留着余温。\n你握住无形的剑柄，跟着铁甲战士的身影挥出最后一击。",
           "choices": [
             {
@@ -661,131 +663,132 @@
               "mentor": "战士"
             },
             {
-              "label": "静坐调息",
-              "hp": 18
+              "label": "倚着暖石调息",
+              "hp": 17
             }
           ]
         },
         {
           "name": "林间残影",
-          "portrait": "dense_vegetation",
-          "text": "叶尖微微颤动。\n静默猎手从树影间掠过，匕首在半空留下一弯冷光。",
+          "art": "overgrowth_05",
+          "text": "叶尖微微颤动。静默猎手从树影间掠过，匕首在半空留下一弯冷光。几截青藤落在你脚边。",
           "choices": [
             {
               "label": "追随残影",
               "mentor": "猎人"
             },
             {
-              "label": "采集足迹旁的药草",
-              "material": "herb",
-              "count": 8
-            }
-          ]
-        },
-        {
-          "name": "沉船的钟声",
-          "portrait": "sunken_treasury",
-          "text": "断桅下响起一声钟鸣。船锚没入淤泥，缠在上面的锁链仍在向下收紧。",
-          "choices": [
-            {
-              "label": "潜入船舱",
-              "hp": -8,
-              "relic": "anchor"
-            },
-            {
-              "label": "撬开货箱",
-              "material": "ore",
-              "count": 10
-            }
-          ]
-        },
-        {
-          "name": "风中一盏灯",
-          "portrait": "lost_wisp",
-          "text": "一团蓝火在枯枝间来回徘徊。你伸出手，它便停在一盏空灯的灯芯上。",
-          "choices": [
-            {
-              "label": "用血点灯",
-              "hp": -10,
-              "relic": "lantern"
-            },
-            {
-              "label": "送它归林",
-              "material": "energy",
-              "count": 7
-            }
-          ]
-        },
-        {
-          "name": "旧军械库",
-          "portrait": "shrine_of_the_warlord",
-          "text": "铁门只开了一道缝。石座上斜放着一柄金刚杵，刃口的血迹还未凝固。",
-          "choices": [
-            {
-              "label": "挤过铁门",
-              "hp": -12,
-              "relic": "vajra"
-            },
-            {
-              "label": "拆下门闩",
-              "material": "weapon",
+              "label": "收集刃下的断藤",
+              "material": "vine",
               "count": 4
             }
           ]
         },
         {
+          "name": "沉船的钟声",
+          "art": "overgrowth_06",
+          "text": "断桅下响起一声钟鸣。船锚没入淤泥，缠在上面的锁链仍在向下收紧。",
+          "choices": [
+            {
+              "label": "用石块压住锁链",
+              "pay": {
+                "stone": 5
+              },
+              "relic": "anchor"
+            },
+            {
+              "label": "撬开货箱",
+              "material": "ore",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "name": "风中一盏灯",
+          "art": "overgrowth_07",
+          "text": "一团蓝火在枯枝间来回徘徊。你伸出手，它便停在一盏空灯的灯芯上。",
+          "choices": [
+            {
+              "label": "滴血点灯",
+              "hp": -5,
+              "relic": "lantern"
+            },
+            {
+              "label": "送蓝火归林",
+              "material": "energy",
+              "count": 5
+            }
+          ]
+        },
+        {
+          "name": "旧军械库",
+          "art": "overgrowth_08",
+          "text": "铁门只开了一道缝。门边堆着折断的兵器，里面的石座上斜放着一柄金刚杵，刃口的血迹还未凝固。",
+          "choices": [
+            {
+              "label": "侧身挤过铁门",
+              "hp": -11,
+              "relic": "vajra"
+            },
+            {
+              "label": "拆走废弃兵器",
+              "material": "weapon",
+              "count": 3
+            }
+          ]
+        },
+        {
           "name": "水磨石窟",
-          "portrait": "waterfall_of_obvious_secrets",
+          "art": "overgrowth_09",
           "text": "瀑布后，石盘把碎石磨成珠子。你只有片刻工夫，水位已经涨过了脚踝。",
           "choices": [
             {
-              "label": "探入石盘",
-              "hp": -7,
+              "label": "投入矿石卡住磨盘",
+              "pay": {
+                "ore": 2
+              },
               "relic": "oddly_smooth_stone"
             },
             {
               "label": "捞起石珠",
-              "hp": 0,
               "relic": "bag_of_marbles"
             }
           ]
         },
         {
           "name": "荆棘行囊",
-          "portrait": "relic_trader",
+          "art": "overgrowth_10",
           "text": "一只旅行背包在高处晃动。它的搭扣勾住了荆棘，包底正往下滴着红色的液体。",
           "choices": [
             {
               "label": "攀上荆棘",
-              "hp": -9,
+              "hp": -7,
               "relic": "bag_of_preparation"
             },
             {
               "label": "接住红露",
-              "hp": 0,
               "relic": "blood_vial"
             }
           ]
         },
         {
           "name": "琥珀之心",
-          "portrait": "sapphire_seed",
+          "art": "overgrowth_11",
           "text": "半透明的树脂里封着一枚种子。你的掌心刚贴上树干，胸口的伤便开始收拢。",
           "choices": [
             {
-              "label": "倚树休息",
-              "hp": 29
+              "label": "倚树疗伤",
+              "hp": 27
             },
             {
-              "label": "取下琥珀",
-              "material": "essence",
-              "count": 5
+              "label": "用树脂粘补卡牌",
+              "repair": 8
             }
           ]
         },
         {
           "name": "蜂鸣风车",
-          "portrait": "tinker_time",
+          "art": "overgrowth_12",
           "text": "废弃的风车又转了起来。每当叶片掠过，蓝色的火花就在齿轮间跳动。",
           "choices": [
             {
@@ -794,7 +797,8 @@
               "count": 5
             },
             {
-              "label": "收拢风息",
+              "label": "冒险聚拢火花",
+              "hp": -3,
               "material": "wind",
               "count": 3
             }
@@ -803,16 +807,18 @@
         {
           "name": "无字渡契",
           "biome": "墨灵沼泽",
-          "portrait": "sunken_treasury",
+          "art": "overgrowth_13",
           "text": "一张渡契漂在水面，纸上空无一字。你伸手捞它，倒影却先你一步，捧起一件湿漉漉的东西。",
           "choices": [
             {
-              "label": "在倒影上按下血印",
-              "hp": -8,
+              "label": "用墨汁签下渡契",
+              "pay": {
+                "ink": 1
+              },
               "local_relic": "墨灵沼泽"
             },
             {
-              "label": "晾干渡契",
+              "label": "汲取水中精华",
               "material": "essence",
               "count": 3
             }
@@ -821,12 +827,14 @@
         {
           "name": "年轮深处",
           "biome": "蔓生林地",
-          "portrait": "dense_vegetation",
+          "art": "overgrowth_14",
           "text": "一株古木被雷劈开。树心裹着一件旧物，嫩枝在你腕上缠了两圈，等你给出交换的代价。",
           "choices": [
             {
-              "label": "伸手探入树心",
-              "hp": -8,
+              "label": "浇灌树根",
+              "pay": {
+                "water": 6
+              },
               "local_relic": "蔓生林地"
             },
             {
@@ -839,30 +847,30 @@
         {
           "name": "猎场的余响",
           "biome": "兽骨荒野",
-          "portrait": "grave_of_the_forgotten",
+          "art": "overgrowth_15",
           "text": "兽骨堆里传来一阵鼓点，恰好与你的心跳合拍。最上方的头骨张开了牙关。",
           "choices": [
             {
-              "label": "把手伸进兽口",
-              "hp": -8,
+              "label": "伸手探入兽口",
+              "hp": -9,
               "local_relic": "兽骨荒野"
             },
             {
-              "label": "拾取散落的石片",
-              "material": "stone",
-              "count": 9
+              "label": "拾取散落的兽骨",
+              "material": "bone",
+              "count": 4
             }
           ]
         },
         {
           "name": "鹿迹尽头",
           "biome": "精灵之森",
-          "portrait": "lost_wisp",
+          "art": "overgrowth_16",
           "text": "一串发光的蹄印止于空地。精灵们抬来一只叶片包裹的小匣，指了指你跳动的脉搏。",
           "choices": [
             {
-              "label": "以一滴心血启匣",
-              "hp": -8,
+              "label": "滴血启匣",
+              "hp": -4,
               "local_relic": "精灵之森"
             },
             {
@@ -874,16 +882,16 @@
         {
           "name": "逆转风眼",
           "biome": "风元素圣所",
-          "portrait": "tinker_time",
+          "art": "overgrowth_17",
           "text": "残破的风轮正在倒转。轮轴深处卡着一件祭器，利刃每隔数息便会露出一道缝隙。",
           "choices": [
             {
               "label": "迎风取出祭器",
-              "hp": -8,
+              "hp": -12,
               "local_relic": "风元素圣所"
             },
             {
-              "label": "收集逸散的风息",
+              "label": "收集风息",
               "material": "wind",
               "count": 3
             }
@@ -892,18 +900,20 @@
         {
           "name": "蛛丝裹着的礼物",
           "biome": "毒瘴灌木林",
-          "portrait": "sapphire_seed",
+          "art": "overgrowth_18",
           "text": "一枚沉甸甸的茧悬在蛛网上。琥珀色的硬壳透出微光，丝线间渗出一滴滴毒液。",
           "choices": [
             {
-              "label": "徒手剥开毒茧",
-              "hp": -8,
+              "label": "敷上药草剥开毒茧",
+              "pay": {
+                "herb": 4
+              },
               "local_relic": "毒瘴灌木林"
             },
             {
-              "label": "采集解毒草",
-              "material": "herb",
-              "count": 9
+              "label": "收集滴落的毒液",
+              "material": "venom",
+              "count": 3
             }
           ]
         }
@@ -1248,38 +1258,38 @@
     ],
     "wisp_oak": [
       "风精灵与树人",
-      95,
+      130,
       [
-        10,
         13,
-        15
+        16,
+        19
       ]
     ],
     "wisp_bear": [
       "风精灵与熊怪",
-      100,
+      134,
       [
-        10,
         13,
-        15
+        16,
+        19
       ]
     ],
     "twin_air": [
       "风元素 ×2",
-      92,
+      124,
       [
-        10,
         13,
-        15
+        16,
+        19
       ]
     ],
     "marsh_trio": [
       "尖牙蛇、蛤蟆与黑寡妇",
-      137,
+      186,
       [
-        10,
         13,
-        15
+        16,
+        19
       ]
     ]
   },
@@ -1459,8 +1469,8 @@
       2
     ],
     "愚者": [
-      "让我先摸一张。",
-      "首轮抽牌",
+      "第二回合，记得看看袖子里多了什么。",
+      "第2回合抽牌",
       1
     ],
     "观者": [
@@ -1470,7 +1480,7 @@
     ],
     "故障机器人": [
       "充能完毕。",
-      "首轮回能",
+      "前2回合每回合能量",
       1
     ],
     "药师·芦苇": [

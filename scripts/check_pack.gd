@@ -23,6 +23,25 @@ func _initialize() -> void:
         push_error("Missing expedition resources")
         quit(1)
         return
+    var gallery = load("res://SpireFrontier/demo/event_art.gd")
+    var slots = {}
+    for file in ["world","harbor","waste","astral","hive","dune","factory","ruins"]:
+        var maps = JSON.parse_string(FileAccess.get_file_as_string("res://SpireFrontier/demo/" + file + ".json")).maps
+        for area in maps:
+            for event in maps[area].events:
+                var key = event.get("art","")
+                var art = gallery.illustration(key)
+                if not key.begins_with(area+"_") or not art or not art.atlas or art.atlas.get_size()!=Vector2(1536,1024):
+                    push_error("Invalid event illustration " + event.name)
+                    quit(1)
+                    return
+                var tile = art.atlas.resource_path + str(art.region)
+                if slots.has(tile) or not Rect2(Vector2.ZERO,art.atlas.get_size()).encloses(art.region):
+                    push_error("Duplicate or invalid event slot " + key)
+                    quit(1)
+                    return
+                slots[tile]=true
+    print("Verified event illustrations ",slots.size())
     for item in ["moonrise","sanctum","smithy","glasshouse","embers","pilgrim"]:
         var image = load("res://SpireFrontier/demo/art/camp/" + item + ".png")
         if not image is Texture2D or image.get_width()<1000:

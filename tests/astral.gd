@@ -79,20 +79,11 @@ func _initialize():
 			check(tex and unit.boxes.size()==3,"poses "+char_id)
 			for frame in unit.boxes:
 				check(frame[0]+frame[2]<=tex.get_width() and frame[1]+frame[3]<=tex.get_height(),"bounds "+char_id)
+	var event_test=load(get_script().resource_path.get_base_dir()+"/event_choices.gd")
 	for i in dock.events.size():
 		var event=dock.events[i]
 		if not event.has("biome"):continue
-		for action in 2:
-			g.s.stage="event"
-			g.s.event_id=i
-			g.my().hp=8
-			check(not g.act("event",0),"no lethal option")
-			g.my().hp=9
-			check(g.act("event",action),"select")
-			if action==0:
-				check(g.my().hp==1 and g.s.floor[0].get_slice(":",0) in g.world.local_pools[event.biome],"local relic")
-				g.act("pass")
-			else:check(g.my().hp==9 and g.s.stage=="map","leave safely")
+		event_test.exercise(g,i,check)
 	check(dock.relics.size()==40 and dock.potions.size()==12,"items")
 	var used={}
 	for cat in ["relic","potion"]:

@@ -529,211 +529,223 @@
       "events": [
         {
           "name": "薄暮泉",
-          "portrait": "wellspring",
+          "art": "ruins_00",
           "text": "你在一片瓦砾下听见泉声。碎石间已经长出新芽。",
           "choices": [
             {
-              "label": "畅饮",
-              "hp": 24
+              "label": "用泉水泡药草",
+              "pay": {
+                "herb": 3
+              },
+              "hp": 35
             },
             {
-              "label": "收集药草",
+              "label": "采下新芽",
               "material": "herb",
-              "count": 9
+              "count": 8
             }
           ]
         },
         {
           "name": "供奉之物",
-          "portrait": "sunken_statue",
+          "art": "ruins_01",
           "text": "古老的献祭槽上堆满了矿石，一缕微光沿着暗纹流动。",
           "choices": [
             {
-              "label": "取下矿石",
-              "material": "ore",
+              "label": "献上矿石换取能量",
+              "pay": {
+                "ore": 3
+              },
+              "material": "energy",
               "count": 8
             },
             {
-              "label": "收取能量",
-              "material": "energy",
-              "count": 6
+              "label": "取走槽中的矿石",
+              "material": "ore",
+              "count": 7
             }
           ]
         },
         {
           "name": "书脊之间",
-          "portrait": "slippery_bridge",
+          "art": "ruins_02",
           "text": "书页反复合拢，一枚沾墨的笔尖被困在夹缝里。",
           "choices": [
             {
-              "label": "夺回笔尖",
-              "hp": -8,
+              "label": "伸手夺回笔尖",
+              "hp": -5,
               "relic": "pen_nib"
             },
             {
-              "label": "离开"
+              "label": "收集带齿的书页",
+              "material": "paper_fang",
+              "count": 4
             }
           ]
         },
         {
           "name": "熄灭的巡灯",
-          "portrait": "unrest_site",
+          "art": "ruins_03",
           "text": "石阶上的灯依然微热，一圈火舌围绕灯芯。",
           "choices": [
             {
-              "label": "挑起灯笼",
-              "hp": -8,
+              "label": "嵌入精华重燃巡灯",
+              "pay": {
+                "essence": 2
+              },
               "relic": "lantern"
             },
             {
-              "label": "拆走基石",
-              "material": "stone",
-              "count": 6
+              "label": "拆走备用灯芯",
+              "material": "wick",
+              "count": 3
             }
           ]
         },
         {
           "name": "断刃之誓",
-          "portrait": "grave_of_the_forgotten",
+          "art": "ruins_04",
           "text": "铁甲战士的身影伫立在祭坛前，剑刃已断，攻势未尽。",
           "choices": [
             {
-              "label": "跟随挥剑",
+              "label": "跟随铁甲战士挥剑",
               "mentor": "战士"
             },
             {
-              "label": "稍作休整",
-              "hp": 18
+              "label": "用断刃修整牌边",
+              "repair": 6
             }
           ]
         },
         {
           "name": "水中足音",
-          "portrait": "dense_vegetation",
+          "art": "ruins_05",
           "text": "回声落下之前，静默猎手已经移到了你的身后。",
           "choices": [
             {
-              "label": "追逐倒影",
+              "label": "追着倒影练习",
               "mentor": "猎人"
             },
             {
-              "label": "采集药草",
-              "material": "herb",
-              "count": 8
+              "label": "听着水声休息",
+              "hp": 19
             }
           ]
         },
         {
           "name": "无罪之印",
           "biome": "万卷法庭",
-          "painting": 0,
-          "atlas": "ruins",
-          "portrait": "sunken_statue",
+          "art": "ruins_06",
           "text": "法槌自己敲了三次。唯一的证人是你，唯一的被告也是你。",
           "choices": [
             {
-              "label": "按下指印",
-              "hp": -8,
+              "label": "按下血指印",
+              "hp": -4,
               "local_relic": "万卷法庭",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收走证词上的封蜡",
+              "material": "sealing_wax",
+              "count": 4
             }
           ]
         },
         {
           "name": "留在昨天",
           "biome": "失落回廊",
-          "painting": 1,
-          "atlas": "ruins",
-          "portrait": "sunken_statue",
-          "text": "你在拐角看见自己的背影。它留下一个包裹，系带上写着你忘记的名字。",
+          "art": "ruins_07",
+          "text": "你在拐角看见自己的背影。它留下一个包裹，旁边散落着字迹模糊的记录。你用一滴精华擦过系带，竟看见了自己的名字。",
           "choices": [
             {
-              "label": "追上背影",
-              "hp": -8,
+              "label": "用精华唤回名字",
+              "pay": {
+                "essence": 3
+              },
               "local_relic": "失落回廊",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收好散落的记录",
+              "material": "archive",
+              "count": 3
             }
           ]
         },
         {
           "name": "灯下的誓言",
           "biome": "千炬王宫",
-          "painting": 2,
-          "atlas": "ruins",
-          "portrait": "sunken_statue",
+          "art": "ruins_08",
           "text": "废弃的王冠下压着一枚勋章。烛火低声重复效忠的誓言。",
           "choices": [
             {
-              "label": "越过烛火",
-              "hp": -8,
+              "label": "越过烛火取勋章",
+              "hp": -9,
               "local_relic": "千炬王宫",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收集王冠上的蜡泪",
+              "material": "wax",
+              "count": 5
             }
           ]
         },
         {
           "name": "血作砝码",
           "biome": "炼金学院遗址",
-          "painting": 3,
-          "atlas": "ruins",
-          "portrait": "sunken_statue",
+          "art": "ruins_09",
           "text": "天平托起一件遗物，另一侧的银碗很轻。墙上只剩下一行等价公式。",
           "choices": [
             {
-              "label": "献上鲜血",
-              "hp": -8,
+              "label": "放血直至天平平衡",
+              "hp": -12,
               "local_relic": "炼金学院遗址",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收集秤盘底的粉末",
+              "material": "powder",
+              "count": 4
             }
           ]
         },
         {
           "name": "第七声回响",
           "biome": "鲸歌泉眼",
-          "painting": 4,
-          "atlas": "ruins",
-          "portrait": "sunken_statue",
+          "art": "ruins_10",
           "text": "钟声来自水底。每一声响起，水面就离你远一点。第七声快到了。",
           "choices": [
             {
-              "label": "潜向钟声",
-              "hp": -8,
+              "label": "追着钟声潜入泉底",
+              "hp": -10,
               "local_relic": "鲸歌泉眼",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "拾取水边的螺壳",
+              "material": "conch",
+              "count": 4
             }
           ]
         },
         {
           "name": "折光的翅膀",
           "biome": "精灵圣所",
-          "painting": 5,
-          "atlas": "ruins",
-          "portrait": "sunken_statue",
+          "art": "ruins_11",
           "text": "七道不同颜色的足迹终止在同一片叶子上。叶脉已经长进你的手心。",
           "choices": [
             {
-              "label": "摘下叶片",
-              "hp": -8,
+              "label": "用精魄唤醒叶脉",
+              "pay": {
+                "spirit": 1
+              },
               "local_relic": "精灵圣所",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "让叶脉愈合伤口",
+              "hp": 27
             }
           ]
         }
@@ -1035,29 +1047,29 @@
   "monsters": {
     "finch_three": [
       "啄碑雀",
-      36,
+      51,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "imp_pair": [
       "冥灯小鬼",
-      50,
+      70,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "step_guard": [
       "巡阶组合",
-      63,
+      88,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "scroll_three": [
@@ -1098,11 +1110,11 @@
     ],
     "echo_four": [
       "走廊回声",
-      48,
+      68,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "forgotten_pair": [
@@ -1116,38 +1128,38 @@
     ],
     "stele": [
       "被遗忘的石碑",
-      94,
+      158,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "infinity": [
       "无尽回廊",
-      264,
+      416,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "execution": [
       "行刑队",
-      88,
+      123,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "flame_guard": [
       "守炬队",
-      95,
+      132,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "knights": [
@@ -1170,20 +1182,20 @@
     ],
     "failed_pair": [
       "失败的炼金构造体",
-      40,
+      56,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "coat_pair": [
       "无主的白袍",
-      48,
+      68,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "ink_trio": [
@@ -1197,29 +1209,29 @@
     ],
     "fae_pair": [
       "双生精灵",
-      59,
+      79,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "fae_four": [
       "元素共鸣",
-      137,
+      194,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "fae_trial": [
       "精灵族试炼",
-      149,
+      236,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ]
   },

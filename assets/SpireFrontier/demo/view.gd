@@ -39,6 +39,7 @@ var focus_item=-1
 var pack_page=0
 var pack_ui
 var camp_ui
+var region_menu=preload("res://SpireFrontier/demo/region_menu.gd").new(self)
 var camp_names=false
 var label_switch
 const Native=preload("res://SpireFrontier/demo/native.gd")
@@ -221,6 +222,7 @@ func show_upgrades(keys,source,temporary=false):
 	reveal.present(self,keys,source,temporary)
 
 func close_game():
+	region_menu.dismiss()
 	net.cancel_intro()
 	finale.sharing=false
 	finale.following=false
@@ -274,6 +276,9 @@ func battle_map():
 
 func _input(event):
 	if gear_ui.inspecting():return
+	if region_menu.keys(event):
+		get_viewport().set_input_as_handled()
+		return
 	if opened and not inside_engine and finale.keys(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -733,6 +738,8 @@ func turn_page(n):
 func render():
 	if refreshing or not opened or inside_engine:return
 	refreshing=true
+	var keep_regions=region_menu.active()
+	region_menu.dismiss()
 	tutorial.targets.clear()
 	pack_ui=null
 	camp_ui=null
@@ -865,6 +872,7 @@ func render():
 	footer()
 	tutorial.draw()
 	if g.advances and s.stage in ["camp","report"]:advancement_receipt()
+	if keep_regions and mode=="camp":region_menu.open(false)
 	refreshing=false
 
 func accept_advances():
@@ -1046,7 +1054,7 @@ func camp():
 		button(("邀请入营  ·  " if s.clue else "正在寻访  ·  ")+s.invite,45,84,309,44,diary.open.bind(1,"","invite/"+s.invite),1 if s.clue else 3,17)
 	if g.Chronicle.level(s,"捏奥")>=2 or g.Chronicle.level(s,"铁甲战士")>=1:
 		button("出发赐福",819,y,174,40,diary.departure,3,17).tooltip_text=diary.loadout()
-	button("‹  "+g.region().title+"  ›",1009,y,129,40,next_region,0,17).tooltip_text="由队长切换远征地图" if net.guest else "切换远征地图"
+	region_menu.draw(1009,y)
 	if not g.Jobs.present(s,resident):squad.ribbon()
 	squad.launch_button(1144,y-3,246,46)
 
@@ -1073,14 +1081,7 @@ func change_zone(i):
 	resident=""
 	sfx("move")
 	render()
-func next_region():
-	if net.guest or net.running:return
-	var keys=g.world.maps.keys()
-	if keys.size()==1:
-		notice="每次进入密林都会生成新路线。注意寻找散落在雾中的撤离点。"
-		render()
-		return
-	act("region",keys[(keys.find(s.map)+1)%keys.size()])
+
 func open_work(i,ref=""):
 	building=i
 	tier=0

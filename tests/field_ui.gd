@@ -340,8 +340,14 @@ func test():
 	ui.act("move",14)
 	await create_timer(.35).timeout
 	verify(ui.s.stage=="event","event page")
-	var option=ui.book.find_child("EventChoice0",true,false)
-	verify(option and not option.disabled,"first native event choice")
+	var options=ui.g.region().events[ui.s.event_id].choices
+	var option=null
+	for j in options.size():
+		var button=ui.book.find_child("EventChoice"+str(j),true,false)
+		var blocked=ui.g.event_block(options[j])
+		verify(button and button.disabled==(blocked!="") and (blocked=="" or blocked in button.text),"native event availability "+str(j))
+		if button and not button.disabled and not option:option=button
+	verify(option!=null,"at least one playable event choice")
 	if option:
 		var center=ui.book.get_global_transform_with_canvas().affine_inverse()*(option.get_global_transform_with_canvas()*(option.size/2.))
 		click(center)

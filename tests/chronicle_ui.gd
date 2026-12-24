@@ -86,6 +86,7 @@ func test():
 	click(Vector2(1241,245))
 	await process_frame
 	verify(g.s.charm,"amulet")
+	await snap("legion-equipped")
 	ui.diary.select_person(a.N)
 	ui.diary.page(1)
 	await snap("tides")

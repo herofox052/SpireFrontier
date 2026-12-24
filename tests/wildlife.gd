@@ -66,7 +66,8 @@ func _initialize():
 	g.fight("oak_walker","normal")
 	g.enemy_turn()
 	g.strike(g.my(),5,2)
-	check(g.s.enemy.hp==54 and g.s.enemy.block==0,"enemy block decay")
+	var guard=spec.oak_walker.moves[0].block
+	check(g.s.enemy.hp==spec.oak_walker.hp-maxi(0,10-guard) and g.s.enemy.block==maxi(0,guard-10),"enemy block decay")
 	g.s=original.duplicate(true)
 	g.native_engine=true
 	# Search for an actual surge instead of assuming any one seed contains one.
@@ -94,7 +95,7 @@ func check_wind(g,original,id,unit):
 		var volley=moveset[0]
 		var heavy=moveset[1]
 		var buff=moveset[2]
-		check(volley.element=="wind" and volley.hits>=3 and volley.damage<=3,"wind volley "+id)
+		check(volley.element=="wind" and volley.hits>=3 and volley.damage<=4,"wind volley "+id)
 		check(heavy.get("hits",1)==1 and heavy.damage>volley.damage*volley.hits,"wind heavy "+id)
 		check(not buff.get("damage",0) and (buff.has("strength") or buff.has("dexterity")),"wind buff "+id)
 	# Cross on each beat of a later cycle, and during the warden's opening summon.

@@ -4,16 +4,21 @@
 mouse_filter = 2
 
 [node name="Sapling1" type="Marker2D" parent="."]
-position = Vector2(888, 695)
+position = Vector2(1037, 740)
+metadata/actor_limit = Vector2(221, 189)
 
 [node name="Sapling2" type="Marker2D" parent="."]
-position = Vector2(1085, 766)
+position = Vector2(1037, 390)
+metadata/actor_limit = Vector2(211, 166)
 
 [node name="Crown" type="Marker2D" parent="."]
-position = Vector2(1340, 663)
+position = Vector2(1390, 740)
+metadata/actor_limit = Vector2(360, 424)
 
 [node name="Sapling3" type="Marker2D" parent="."]
-position = Vector2(1595, 766)
+position = Vector2(1735, 390)
+metadata/actor_limit = Vector2(211, 166)
 
 [node name="Sapling4" type="Marker2D" parent="."]
-position = Vector2(1792, 695)
+position = Vector2(1735, 740)
+metadata/actor_limit = Vector2(221, 189)

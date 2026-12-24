@@ -91,7 +91,8 @@ internal sealed partial class EngineSession
             var request = data.RootElement;
             _key = request.GetProperty("key").GetString()!;
             FragileEncounter = request.TryGetProperty("ancient", out var gifts) && gifts.GetProperty("fragile").GetBoolean();
-            Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 200) / 100m;
+            // The expedition already applies each map's cap, including surges.
+            Scale = Math.Clamp(request.GetProperty("percent").GetInt32(), 100, 250) / 100m;
             _max = request.GetProperty("max").GetInt32();
             var encounterName = _encounterName = request.GetProperty("encounter").GetString()!;
             if (IsLamp && request.TryGetProperty("checkpoint",out var cp) && OS.GetCmdlineArgs().Contains("--sf-lantern-dev"))

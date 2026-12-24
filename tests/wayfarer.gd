@@ -57,7 +57,9 @@ func _initialize():
 	check(g.act("camp") and not g.act("repair",0) and g.act("repair",21) and g.s.metal==5 and g.s.deck[21]=="PommelStrike:0!hearth+","repair")
 	check(g.act("store",2) and g.act("repair",100) and not g.act("repair",100),"stash")
 	g.fresh()
-	g.act("launch")
+	# Level one allows one mythic. Fill that slot before testing rollback.
+	g.s.deck[5]="WanderStrike:3~i"
+	check(g.act("launch"),"launch with one mythic")
 	g.act("move",2)
 	g.act("search_cache")
 	g.s.floor=["Backflip:0","Backflip:3"]

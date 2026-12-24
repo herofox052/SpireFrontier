@@ -240,9 +240,9 @@ public abstract partial class FoundryMonster(string id):ForestMonster(id)
                 if(_turn==1)await Spawn(King?ModelDb.Monster<SfSmallGun>():ModelDb.Monster<SfBombCoil>(),2);
                 break;
             case "charge":await PowerCmd.Apply<SfVoltSphere>(ctx,Creature,move.Hits,Creature,null);break;
-            case "waveheal":case "heal":await CreatureCmd.Heal(Creature,move.Effect=="heal"?4:2);break;
+            case "waveheal":case "heal":await CreatureCmd.Heal(Creature,move.Effect=="heal"?6:4);break;
             case "stele":
-                foreach(var c in Live.ToArray())await CreatureCmd.GainBlock(c,4,ValueProp.Move,null);
+                foreach(var c in Live.ToArray())await CreatureCmd.GainBlock(c,5,ValueProp.Move,null);
                 break;
             case "leave":
                 EngineSession.Current?._seen.Add("song_escaped");
@@ -266,7 +266,7 @@ public abstract partial class FoundryMonster(string id):ForestMonster(id)
         }
         if(Key=="balance")
         {
-            if(_attacks-_skills>=2)await CreatureCmd.GainBlock(Creature,10,ValueProp.Move,null);
+            if(_attacks-_skills>=2)await CreatureCmd.GainBlock(Creature,14,ValueProp.Move,null);
             _attacks=_skills=0;
         }
         if(Key=="whale_echo"){_previous=Song.ToArray();Song.Clear();}
@@ -327,8 +327,9 @@ public abstract partial class FoundryMonster
         if(Key=="court_clerk" && type==(_turn%2==0?CardType.Attack:CardType.Skill))
         {
             await CardPileCmd.AddToCombatAndPreview<Dazed>([play.Player.Creature],PileType.Draw,1,null,CardPilePosition.Random);
-            await PowerCmd.Apply<StrengthPower>(ctx,Creature,1,Creature,null);
-            _penalty++;
+            const int penalty=2;
+            await PowerCmd.Apply<StrengthPower>(ctx,Creature,penalty,Creature,null);
+            _penalty+=penalty;
         }
         if(Key=="balance")
         {
@@ -389,8 +390,8 @@ public abstract partial class FoundryMonster
             while(_milk<3 && Creature.CurrentHp*4<=Creature.MaxHp*(3-_milk))
             {
                 _milk++;
-                await CreatureCmd.GainBlock(Creature,12,ValueProp.Unpowered,null);
-                if(_milk==2)await PowerCmd.Apply<StrengthPower>(ctx,Creature,2,Creature,null);
+                await CreatureCmd.GainBlock(Creature,16,ValueProp.Unpowered,null);
+                if(_milk==2)await PowerCmd.Apply<StrengthPower>(ctx,Creature,3,Creature,null);
             }
         }
         if(Key is "frost_king" or "wild_ice_king" or "echo_fire")Refresh();

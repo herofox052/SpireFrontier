@@ -65,20 +65,11 @@ func exercise(code):
 		check(relics.size()==3 and relics.filter(g.passive_item).size()==2,"two automatic relics per region")
 		var event=dock.events.filter(func(e):return e.get("biome","")==zone.name)
 		check(event.size()==1 and event[0].choices[0].original_only,"local relic event")
+	var event_test=load(get_script().resource_path.get_base_dir()+"/event_choices.gd")
 	for i in dock.events.size():
 		var event=dock.events[i]
 		if not event.has("biome"):continue
-		for action in 2:
-			g.s.stage="event"
-			g.s.event_id=i
-			g.my().hp=8
-			check(not g.act("event",0),"no lethal option")
-			g.my().hp=9
-			check(g.act("event",action),"select")
-			if action==0:
-				check(g.my().hp==1 and g.s.floor[0].get_slice(":",0) in g.world.local_pools[event.biome],"local relic")
-				g.act("pass")
-			else:check(g.my().hp==9 and g.s.stage=="map","leave safely")
+		event_test.exercise(g,i,check)
 	check(dock.relics.size()==41 and dock.potions.size()==12,"items")
 	var used={}
 	for cat in ["relic","potion"]:

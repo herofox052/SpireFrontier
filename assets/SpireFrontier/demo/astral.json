@@ -542,29 +542,32 @@
       "events": [
         {
           "name": "无重力泉",
-          "portrait": "wellspring",
+          "art": "astral_00",
           "text": "漂浮的水珠串成一条银河，倒映着你来时的路。",
           "choices": [
             {
-              "label": "饮下泉水",
-              "hp": 24
+              "label": "追着水珠喝个痛快",
+              "hp": 20
             },
             {
-              "label": "收集药草",
-              "material": "herb",
-              "count": 9
+              "label": "收集漂浮的水珠",
+              "material": "water",
+              "count": 15
             }
           ]
         },
         {
           "name": "报废的探测器",
-          "portrait": "sunken_statue",
+          "art": "astral_01",
           "text": "探针下方的贮藏舱尚未开启，电池还热着。",
           "choices": [
             {
-              "label": "拆下矿物",
+              "label": "给贮藏舱供电",
+              "pay": {
+                "energy": 2
+              },
               "material": "ore",
-              "count": 8
+              "count": 10
             },
             {
               "label": "取下电池",
@@ -575,178 +578,184 @@
         },
         {
           "name": "失准的历表",
-          "portrait": "slippery_bridge",
+          "art": "astral_02",
           "text": "几块石片在半空转动。要让它们归位，得伸手穿过高速旋转的外环。",
           "choices": [
             {
-              "label": "校准历表",
-              "hp": -8,
+              "label": "穿过外环校准历表",
+              "hp": -10,
               "relic": "stone_calendar"
             },
             {
-              "label": "绕路"
+              "label": "捡走脱落的石片",
+              "material": "stone",
+              "count": 8
             }
           ]
         },
         {
           "name": "破裂的铠甲",
-          "portrait": "unrest_site",
+          "art": "astral_03",
           "text": "一块护甲卡在锋利的残骸之间。",
           "choices": [
             {
-              "label": "取出护甲",
-              "hp": -8,
+              "label": "垫入石块取出护甲",
+              "pay": {
+                "stone": 5
+              },
               "relic": "gorget"
             },
             {
-              "label": "回收石材",
-              "material": "stone",
-              "count": 6
+              "label": "回收装甲板",
+              "material": "ship_plate",
+              "count": 2
             }
           ]
         },
         {
           "name": "赤色尾迹",
-          "portrait": "grave_of_the_forgotten",
+          "art": "astral_04",
           "text": "铁甲战士将长剑竖在面前，迎向一颗坠星。",
           "choices": [
             {
-              "label": "领悟剑招",
+              "label": "模仿迎击的架势",
               "mentor": "战士"
             },
             {
-              "label": "调息",
-              "hp": 18
+              "label": "借坠星余热补牌",
+              "repair": 4
             }
           ]
         },
         {
           "name": "无声轨迹",
-          "portrait": "dense_vegetation",
+          "art": "astral_05",
           "text": "静默猎手的匕首划过一片真空，星尘照出了它的轨迹。",
           "choices": [
             {
-              "label": "追随残影",
+              "label": "跟着刀光练习",
               "mentor": "猎人"
             },
             {
-              "label": "采集药草",
-              "material": "herb",
-              "count": 8
+              "label": "收集散落的星尘",
+              "material": "stardust",
+              "count": 4
             }
           ]
         },
         {
           "name": "坠落之前",
           "biome": "陨星平原",
-          "painting": 0,
-          "atlas": "astral",
-          "portrait": "sunken_statue",
+          "art": "astral_06",
           "text": "流星悬在你指尖。它在等一个人，替它走完最后一寸。",
           "choices": [
             {
-              "label": "接住流星",
-              "hp": -8,
+              "label": "徒手接住流星",
+              "hp": -9,
               "local_relic": "陨星平原",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收集流星的热量",
+              "material": "energy",
+              "count": 7
             }
           ]
         },
         {
           "name": "第二道影子",
           "biome": "光元素圣所",
-          "painting": 1,
-          "atlas": "astral",
-          "portrait": "sunken_statue",
+          "art": "astral_07",
           "text": "在没有阴影的圣所，你的脚下却多出一道跪着的影子。",
           "choices": [
             {
-              "label": "与它重合",
-              "hp": -8,
+              "label": "跪下与影子重合",
               "local_relic": "光元素圣所",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "沐浴圣光",
+              "hp": 29
             }
           ]
         },
         {
           "name": "神的最后一眼",
           "biome": "星神陨落处",
-          "painting": 2,
-          "atlas": "astral",
-          "portrait": "sunken_statue",
-          "text": "神像的瞳孔深处嵌着一面镜子。它还记得天塌下来的模样。",
+          "art": "astral_08",
+          "text": "神像的瞳孔深处嵌着一面镜子。镜中，群星正接连坠落。脚边的底座上还挂着几枚遗侍的圣印。",
           "choices": [
             {
-              "label": "直视镜中",
-              "hp": -8,
+              "label": "直视镜中坠星",
+              "hp": -13,
               "local_relic": "星神陨落处",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "取下神像的圣印",
+              "material": "attendant_seal",
+              "count": 2
             }
           ]
         },
         {
           "name": "无人应答",
           "biome": "先子星古舰队覆没之地",
-          "painting": 3,
-          "atlas": "astral",
-          "portrait": "sunken_statue",
+          "art": "astral_09",
           "text": "失压的舰桥里，红灯每隔三秒闪一次。「请确认，先子星是否仍在接收？」",
           "choices": [
             {
-              "label": "代故乡应答",
-              "hp": -8,
+              "label": "给舰桥供电并应答",
+              "pay": {
+                "energy": 4
+              },
               "local_relic": "先子星古舰队覆没之地",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收起船员的军牌",
+              "material": "fleet_tag",
+              "count": 3
             }
           ]
         },
         {
           "name": "借一缕火",
           "biome": "星辰熔炉",
-          "painting": 4,
-          "atlas": "astral",
-          "portrait": "sunken_statue",
+          "art": "astral_10",
           "text": "巨人留下的铁钳握着一颗幼小的恒星。再过片刻，它就要熄灭了。",
           "choices": [
             {
-              "label": "捧起炉火",
-              "hp": -8,
+              "label": "投入星铁续燃",
+              "pay": {
+                "star_iron": 1
+              },
               "local_relic": "星辰熔炉",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收集钳口的炉渣",
+              "material": "star_slag",
+              "count": 4
             }
           ]
         },
         {
           "name": "无字回信",
           "biome": "眺望星海之桥",
-          "painting": 5,
-          "atlas": "astral",
-          "portrait": "sunken_statue",
+          "art": "astral_11",
           "text": "一封家书沿着桥面滑到脚下。收件人的名字早就被磨去了。",
           "choices": [
             {
-              "label": "按下指印",
-              "hp": -8,
+              "label": "咬破指尖签收家书",
+              "hp": -3,
               "local_relic": "眺望星海之桥",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收好这封家书",
+              "material": "lost_mail",
+              "count": 1
             }
           ]
         }
@@ -1067,173 +1076,173 @@
   "monsters": {
     "sun_pair": [
       "残愿与光",
-      52,
+      78,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "astral_elite": [
       "凝光的光元素",
-      34,
+      53,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "plankton_swarm": [
       "浮游星群",
-      36,
+      54,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "hawk_pair": [
       "掠食星群",
-      56,
+      78,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "hawk_bloom": [
       "隼与花",
-      50,
+      69,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "bloom_cluster": [
       "繁星花圃",
-      74,
+      105,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "light_trio": [
       "光精灵小队",
-      57,
+      78,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "solar_duo": [
       "双生光元素",
-      68,
+      106,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "attendants": [
       "遗侍双人组",
-      28,
+      40,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "sacred_procession": [
       "圣痕行列",
-      63,
+      89,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "eclipse_moths": [
       "噬光群",
-      79,
+      111,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "repair_swarm": [
       "维修蜂群",
-      48,
+      78,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "defense_battery": [
       "离舰炮组",
-      51,
+      81,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "broken_frigate": [
       "断成三截的护卫舰",
-      153,
+      246,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "slag_twins": [
       "炉渣食客",
-      30,
+      42,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "ore_feast": [
       "星铁盛宴",
-      69,
+      96,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "guide_swarm": [
       "引航萤群",
-      32,
+      48,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "mail_flock": [
       "星海邮路",
-      54,
+      76,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "lamp_convoy": [
       "驮灯信使",
-      88,
+      122,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ]
   },

@@ -331,6 +331,7 @@ internal sealed partial class EngineSession
     private readonly HashSet<int> _mirrorSpent=new();
     private void RegisterGear(Player p,JsonElement request)
     {
+        RegisterTravelerTurns(p,request.GetProperty("crew"));
         _gear[p]=BiomeRelic.Equipped(request);
         _equipmentSize[p]=request.GetProperty("relics").GetArrayLength();
     }

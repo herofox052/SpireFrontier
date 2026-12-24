@@ -493,7 +493,7 @@
       "events": [
         {
           "name": "冷却池",
-          "portrait": "wellspring",
+          "art": "factory_00",
           "text": "管壁下的水温恰好，青苔的根须沿水槽一直铺到你脚边。",
           "choices": [
             {
@@ -501,191 +501,201 @@
               "hp": 24
             },
             {
-              "label": "采集药草",
-              "material": "herb",
-              "count": 9
+              "label": "拆下冷凝管",
+              "material": "coolant",
+              "count": 3
             }
           ]
         },
         {
           "name": "停摆的升降台",
-          "portrait": "sunken_statue",
-          "text": "沉重的矿箱下有一只尚在供能的电池。",
+          "art": "factory_01",
+          "text": "沉重的矿箱下有一只尚在供能的电池。你试了试开关，升降台还能把薄薄的矿片压在牌边。",
           "choices": [
             {
-              "label": "撬开矿箱",
-              "material": "ore",
-              "count": 8
+              "label": "用矿片加固卡牌",
+              "pay": {
+                "ore": 2
+              },
+              "repair": 11
             },
             {
               "label": "卸下电池",
-              "material": "energy",
-              "count": 6
+              "material": "battery",
+              "count": 3
             }
           ]
         },
         {
           "name": "熄火的引擎",
-          "portrait": "slippery_bridge",
+          "art": "factory_02",
           "text": "飞轮还在转动。你在齿缝间瞥见一只完好的电池。",
           "choices": [
             {
-              "label": "伸手截住",
-              "hp": -8,
+              "label": "伸手截住飞轮",
+              "hp": -9,
               "relic": "power_cell"
             },
             {
-              "label": "退开"
+              "label": "回收飞轮的轴承",
+              "material": "axis",
+              "count": 3
             }
           ]
         },
         {
           "name": "冷锻台",
-          "portrait": "unrest_site",
+          "art": "factory_03",
           "text": "一块金属正缓慢凝固。拿起它得趁现在。",
           "choices": [
             {
-              "label": "徒手淬火",
-              "hp": -8,
+              "label": "浇水淬火",
+              "pay": {
+                "water": 5
+              },
               "relic": "orichalcum"
             },
             {
-              "label": "拆下台座",
-              "material": "stone",
-              "count": 6
+              "label": "拆走台座上的矿石",
+              "material": "ore",
+              "count": 7
             }
           ]
         },
         {
           "name": "巴掌大的剑痕",
-          "portrait": "grave_of_the_forgotten",
+          "art": "factory_04",
           "text": "铁甲战士侧过长剑，顺着齿轮的缝隙一剑刺入。",
           "choices": [
             {
-              "label": "记住角度",
+              "label": "记住刺剑的角度",
               "mentor": "战士"
             },
             {
-              "label": "闭目休整",
+              "label": "靠着机床休息",
               "hp": 18
             }
           ]
         },
         {
           "name": "没有脚印的油污",
-          "portrait": "dense_vegetation",
-          "text": "静默猎手越过满地油迹，连灰尘都没有惊动。",
+          "art": "factory_05",
+          "text": "静默猎手越过满地油迹，连灰尘都没有惊动。油污里还露着几只磁爪。",
           "choices": [
             {
-              "label": "重走一遍",
+              "label": "模仿猎手的步法",
               "mentor": "猎人"
             },
             {
-              "label": "收集药草",
-              "material": "herb",
-              "count": 8
+              "label": "回收油污中的磁爪",
+              "material": "magnet",
+              "count": 3
             }
           ]
         },
         {
           "name": "零度之下",
           "biome": "冰元素圣所",
-          "painting": 0,
-          "atlas": "factory",
-          "portrait": "sunken_statue",
+          "art": "factory_06",
           "text": "阀轮被冻在半空。结霜的柜门后，一件工具还在有节律地跳动。",
           "choices": [
             {
-              "label": "徒手破冰",
-              "hp": -8,
+              "label": "徒手凿开冰层",
+              "hp": -6,
               "local_relic": "冰元素圣所",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "剥取柜门上的冰晶",
+              "material": "ice_core",
+              "count": 2
             }
           ]
         },
         {
           "name": "多出来的手",
           "biome": "构造体组装区",
-          "painting": 1,
-          "atlas": "factory",
-          "portrait": "sunken_statue",
+          "art": "factory_07",
           "text": "生产线停了，机械臂却递给你一件成品。它的另一只手还在等着交换。",
           "choices": [
             {
-              "label": "交出血样",
-              "hp": -8,
+              "label": "交出放电线圈",
+              "pay": {
+                "coil": 1
+              },
               "local_relic": "构造体组装区",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "回收伸缩刺针",
+              "material": "stinger",
+              "count": 4
             }
           ]
         },
         {
           "name": "接地",
           "biome": "雷元素圣所",
-          "painting": 2,
-          "atlas": "factory",
-          "portrait": "sunken_statue",
+          "art": "factory_08",
           "text": "一圈电弧困住了货架。用身体接通断开的导线，闸门就能打开。",
           "choices": [
             {
-              "label": "握紧导线",
-              "hp": -8,
+              "label": "握紧两端的导线",
+              "hp": -13,
               "local_relic": "雷元素圣所",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "拆走外侧线圈",
+              "material": "coil",
+              "count": 3
             }
           ]
         },
         {
           "name": "空膛",
           "biome": "兵装试验场",
-          "painting": 3,
-          "atlas": "factory",
-          "portrait": "sunken_statue",
-          "text": "靶心的红灯亮着，一件奖品躺在射击线另一头。哨声响起。",
+          "art": "factory_09",
+          "text": "靶心的红灯亮着，一件奖品躺在射击线另一头。哨声响起，你身边的诱饵靶机却断电了。",
           "choices": [
             {
-              "label": "冲过射线",
-              "hp": -8,
+              "label": "启动诱饵靶机",
+              "pay": {
+                "energy": 4
+              },
               "local_relic": "兵装试验场",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收走掩体上的钢板",
+              "material": "plate",
+              "count": 4
             }
           ]
         },
         {
           "name": "从未出生",
           "biome": "零号试验区",
-          "painting": 4,
-          "atlas": "factory",
-          "portrait": "sunken_statue",
+          "art": "factory_10",
           "text": "培养液中蜷缩的东西与你同时睁开眼。它把一件东西贴在玻璃上。",
           "choices": [
             {
-              "label": "敲碎玻璃",
-              "hp": -8,
+              "label": "砸碎培养罐",
+              "hp": -7,
               "local_relic": "零号试验区",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "接取渗出的培养液",
+              "material": "serum",
+              "count": 3
             }
           ]
         },
         {
           "name": "历战假人",
           "biome": "零号试验区",
-          "portrait": "sunken_statue",
+          "art": "factory_11",
           "text": "三盏指示灯依次亮起。靶场只剩最后一次供电，选一台对手。",
           "choices": [
             {
@@ -984,11 +994,11 @@
   "monsters": {
     "junk_pair": [
       "拾荒机仆",
-      38,
+      52,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "box_team": [
@@ -1002,29 +1012,29 @@
     ],
     "ice_three": [
       "冰精灵群",
-      54,
+      75,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "ice_pair": [
       "冰元素与双翼",
-      74,
+      103,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "ice_line": [
       "冷凝队列",
-      85,
+      118,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "fabricator": [
@@ -1056,11 +1066,11 @@
     ],
     "volt_three": [
       "雷精灵群",
-      57,
+      81,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "axe_line": [
@@ -1083,20 +1093,20 @@
     ],
     "culture_pair": [
       "逃逸培养团",
-      42,
+      60,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "twins": [
       "未编号的双生体",
-      186,
+      292,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "test_subject": [

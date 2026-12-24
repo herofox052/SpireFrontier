@@ -537,87 +537,96 @@
       "events": [
         {
           "name": "蜜井",
-          "portrait": "wellspring",
+          "art": "hive_00",
           "text": "一滴巢蜜沿着桶壁爬回井口，你接住了它。",
           "choices": [
             {
-              "label": "饮下巢蜜",
-              "hp": 24
+              "label": "用水冲开巢蜜",
+              "pay": {
+                "water": 3
+              },
+              "hp": 33
             },
             {
-              "label": "采回药草",
-              "material": "herb",
-              "count": 9
+              "label": "装起巢蜜",
+              "material": "hive_honey",
+              "count": 4
             }
           ]
         },
         {
           "name": "蜕壳场",
-          "portrait": "sunken_statue",
+          "art": "hive_01",
           "text": "甲壳的缝隙还残留着体温。你可以撬开矿结，也可以带走温热的芯。",
           "choices": [
             {
-              "label": "撬开矿结",
+              "label": "撬开锋利的矿结",
+              "hp": -4,
               "material": "ore",
-              "count": 8
+              "count": 10
             },
             {
-              "label": "吸取能量",
+              "label": "吸取余温",
               "material": "energy",
-              "count": 6
+              "count": 5
             }
           ]
         },
         {
           "name": "倒钩梯",
-          "portrait": "slippery_bridge",
-          "text": "断梯的尽头挂着一双长靴。每一级横档都长满了向内的倒刺。",
+          "art": "hive_02",
+          "text": "断梯的尽头挂着一双长靴。每一级横档都长满了用虫壳磨成的倒钩。",
           "choices": [
             {
-              "label": "爬上断梯",
-              "hp": -8,
+              "label": "攀过倒刺取下长靴",
+              "hp": -11,
               "relic": "the_boot"
             },
             {
-              "label": "绕开"
+              "label": "折下倒钩",
+              "material": "chitin",
+              "count": 4
             }
           ]
         },
         {
           "name": "啮咬声",
-          "portrait": "unrest_site",
-          "text": "书页间有东西在动。墨水已经干涸，一枚笔尖仍在写字。",
+          "art": "hive_03",
+          "text": "书页间有东西在动。墨水已经干涸，一枚笔尖仍在石座上的书里写字。",
           "choices": [
             {
-              "label": "徒手取笔",
-              "hp": -8,
+              "label": "冲开书页取笔",
+              "pay": {
+                "water": 4
+              },
               "relic": "pen_nib"
             },
             {
               "label": "拆走石座",
               "material": "stone",
-              "count": 6
+              "count": 8
             }
           ]
         },
         {
           "name": "甲片之声",
-          "portrait": "grave_of_the_forgotten",
+          "art": "hive_04",
           "text": "铁甲战士踩碎空壳，长剑在下一次鸣叫前刺出。",
           "choices": [
             {
-              "label": "领悟剑招",
+              "label": "学习出剑的时机",
               "mentor": "战士"
             },
             {
-              "label": "调息",
-              "hp": 18
+              "label": "拾起空壳上的虫卵",
+              "material": "bug_egg",
+              "count": 3
             }
           ]
         },
         {
           "name": "茧中影",
-          "portrait": "dense_vegetation",
+          "art": "hive_05",
           "text": "静默猎手踩着一根将断未断的丝线消失了。",
           "choices": [
             {
@@ -625,123 +634,127 @@
               "mentor": "猎人"
             },
             {
-              "label": "采集药草",
-              "material": "herb",
-              "count": 8
+              "label": "抽丝缝补卡牌",
+              "repair": 7
             }
           ]
         },
         {
           "name": "王的封蜡",
           "biome": "琥珀王庭",
-          "painting": 0,
-          "atlas": "hive",
-          "portrait": "sunken_statue",
+          "art": "hive_06",
           "text": "玉座上没有国王，只有一枚还在发烫的蜡印。你把手按进缺口，四壁的工蜂同时停下了振翅。",
           "choices": [
             {
-              "label": "承受烙印",
-              "hp": -8,
+              "label": "让蜡印烙在掌心",
+              "hp": -10,
               "local_relic": "琥珀王庭",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "接住工蜂滴下的蜜",
+              "material": "hive_honey",
+              "count": 5
             }
           ]
         },
         {
           "name": "最后一阶",
           "biome": "千足陷坑",
-          "painting": 1,
-          "atlas": "hive",
-          "portrait": "sunken_statue",
+          "art": "hive_07",
           "text": "向下的石阶忽然缩进岩壁。你数了数，那是数百条长足。它们中间夹着一点亮光。",
           "choices": [
             {
-              "label": "探入节缝",
-              "hp": -8,
+              "label": "塞入石块撑开节缝",
+              "pay": {
+                "stone": 6
+              },
               "local_relic": "千足陷坑",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "拾取脱落的甲片",
+              "material": "louse_plate",
+              "count": 3
             }
           ]
         },
         {
           "name": "借阅期限",
           "biome": "虫蚀书库",
-          "painting": 2,
-          "atlas": "hive",
-          "portrait": "sunken_statue",
+          "art": "hive_08",
           "text": "借书簿上已经有了你的名字。要取回寄存的东西，还得再按一次血印。",
           "choices": [
             {
-              "label": "留下血印",
-              "hp": -8,
+              "label": "按下血印",
+              "hp": -4,
               "local_relic": "虫蚀书库",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "捉走书里的寄生虫",
+              "material": "parasite",
+              "count": 2
             }
           ]
         },
         {
           "name": "第九声",
           "biome": "蛙鸣暗潭",
-          "painting": 3,
-          "atlas": "hive",
-          "portrait": "sunken_statue",
+          "art": "hive_09",
           "text": "水下的钟已经响过八次。传说第九声响起之前，潭底的东西还属于活人。",
           "choices": [
             {
-              "label": "潜入潭底",
-              "hp": -8,
+              "label": "赶在钟响前下潜",
+              "hp": -12,
               "local_relic": "蛙鸣暗潭",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "留在岸上收集潭水",
+              "material": "water",
+              "count": 11
             }
           ]
         },
         {
           "name": "活结",
           "biome": "悬茧林",
-          "painting": 4,
-          "atlas": "hive",
-          "portrait": "sunken_statue",
+          "art": "hive_10",
           "text": "一枚茧里传来求救声。你割开外层，看见的却是自己的手，正将一件东西递给你。",
           "choices": [
             {
-              "label": "握住那只手",
-              "hp": -8,
+              "label": "系紧虫丝接过礼物",
+              "pay": {
+                "silk": 2
+              },
               "local_relic": "悬茧林",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收集茧上的鳞粉",
+              "material": "moth_dust",
+              "count": 4
             }
           ]
         },
         {
           "name": "群山的脉搏",
           "biome": "土元素圣所",
-          "painting": 5,
-          "atlas": "hive",
-          "portrait": "sunken_statue",
+          "art": "hive_11",
           "text": "把耳朵贴近石门，你听见里面的心跳。门锁要等两颗心跳到同一个拍子才会松开。",
           "choices": [
             {
-              "label": "压住心口",
-              "hp": -8,
+              "label": "注入能量调准心跳",
+              "pay": {
+                "energy": 3
+              },
               "local_relic": "土元素圣所",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "听着心跳入睡",
+              "hp": 25
             }
           ]
         }
@@ -1168,11 +1181,11 @@
     ],
     "grub_three": [
       "蛀虫群",
-      39,
+      54,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "bite_pair": [
@@ -1222,11 +1235,11 @@
     ],
     "drum_pair": [
       "鼓囊蝌蚪",
-      38,
+      60,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "frog_knight": [
@@ -1249,56 +1262,56 @@
     ],
     "toad_nest": [
       "共生鼓囊蟾蜍",
-      119,
+      172,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "silk_three": [
       "垂丝幼蛛",
-      39,
+      54,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "widow_moth": [
       "裹尸蛾与黑寡妇",
-      79,
+      115,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "clay_three": [
       "土精灵群",
-      57,
+      78,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "clay_pair": [
       "土元素与土精灵",
-      77,
+      106,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "clay_wall": [
       "岩墙",
-      82,
+      121,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ]
   },

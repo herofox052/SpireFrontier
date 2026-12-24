@@ -93,6 +93,7 @@ public sealed class SfScorpionRegentFight() : ForestEncounter<SfScorpionRegent>(
 public abstract class Formation(string name, RoomType type=RoomType.Monster) : CustomEncounterModel(type,autoAdd:false), ILocalizationProvider
 {
     protected abstract MonsterModel[] Seats { get; }
+    internal int VisualCount => Seats.Length;
     public override bool IsValidForAct(ActModel act) => false;
     public override IEnumerable<MonsterModel> AllPossibleMonsters => Seats.Distinct();
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() =>

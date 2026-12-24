@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[node name="GateSquad" type="Control"]
+mouse_filter = 2
+
+[node name="Seat0" type="Marker2D" parent="."]
+position = Vector2(1497, 754)
+metadata/actor_limit = Vector2(382, 378)
+
+[node name="Seat1" type="Marker2D" parent="."]
+position = Vector2(1085, 754)
+metadata/actor_limit = Vector2(382, 378)
+
+[node name="Seat2" type="Marker2D" parent="."]
+position = Vector2(1736, 363)
+metadata/actor_limit = Vector2(310, 208)
+
+[node name="Seat3" type="Marker2D" parent="."]
+position = Vector2(1291, 329)
+metadata/actor_limit = Vector2(192, 152)
+
+[node name="Seat4" type="Marker2D" parent="."]
+position = Vector2(1797, 754)
+metadata/actor_limit = Vector2(176, 205)

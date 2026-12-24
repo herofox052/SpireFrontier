@@ -361,6 +361,8 @@ public sealed class SfGateShotFight() : WasteGroup("余晖神射手",RoomType.El
 
 public sealed class SfGateSquadFight() : WasteGroup("守关小队",RoomType.Boss,5)
 {
+    // Native shields keep their full height. Stagger the rear line between their intent columns.
+    protected override string ScenePath => ForestMonster.ArtRoot+"gate_squad.tscn";
     protected override MonsterModel[] Seats => [ModelDb.Monster<LivingShield>(), ModelDb.Monster<LivingShield>(), ModelDb.Monster<TurretOperator>(), ModelDb.Monster<SfCannonLizard>(), ModelDb.Monster<SfStandardBearer>()];
 }
 

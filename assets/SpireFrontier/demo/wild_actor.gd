@@ -39,8 +39,11 @@ const OVERLAP={
 }
 var motions=0
 var frames=[]
+const Layout=preload("res://SpireFrontier/demo/wild_layout.gd")
+var layout={}
+var footprint=Vector2.ZERO
 
-func configure(id,span):
+func configure(id,span,scene="",seat=""):
 	if models.is_empty():models=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"wildlife.json"))
 	var data=models[id]
 	key=id
@@ -49,6 +52,13 @@ func configure(id,span):
 	var boxes=data.boxes if data.has("boxes") else BOX["sylph_crown" if id=="echo_wind" else id]
 	ratio=px/maxf(boxes[0][2],boxes[0][3])
 	var lift=px*.19 if kind=="float" else 0.
+	# Atlas previews pass their own exact scale. Only native combat and its
+	# replicas request a battlefield slot and matching target bounds.
+	if scene!="":
+		layout=Layout.plan(id,data,span,Vector2(boxes[0][2],boxes[0][3]),scene,seat)
+		ratio=layout.ratio
+		px=maxf(layout.body.x,layout.body.y)
+		lift=layout.lift
 	anchor=Vector2(0,-lift)
 	phase=fmod(px*.18,TAU)
 	var slope=Gradient.new()
@@ -61,7 +71,8 @@ func configure(id,span):
 	ao.fill_to=Vector2(1.,.5)
 	shadow=Sprite2D.new()
 	shadow.texture=ao
-	shadow.scale=Vector2(px*1.21,px*.23)/ao.get_size()
+	var shadow_span=layout.body.x if layout else px
+	shadow.scale=Vector2(shadow_span*1.21,minf(px*.23,shadow_span*.28))/ao.get_size()
 	shadow.position.y=-px*.012
 	add_child(shadow)
 	if id=="night_machine":add_to_group("sf_dark_machine")
@@ -82,6 +93,7 @@ func configure(id,span):
 	change(0)
 	art.position=anchor
 	queue_redraw()
+	return layout.get("bounds",Vector2.ZERO)
 
 func complete_golem():
 	if key!="building_golem":return
@@ -100,6 +112,10 @@ func change_form(form):
 		frame.region=Rect2(box[0],box[1],box[2],box[3])
 		frame.filter_clip=true
 		frames.append(frame)
+	if layout:
+		# A completed golem and an emerged moth keep their original target.
+		var form_size=Layout.frame(key,0,frames[0].get_size()).size
+		ratio=minf(layout.body.x/form_size.x,layout.body.y/form_size.y)
 	pose=-1
 	change(0)
 
@@ -113,6 +129,19 @@ func change(index):
 		if index==0:omit=Vector4(cut.x,0.,cut.y,cut.z)
 		if index==1:omit=Vector4(cut.x,cut.z,cut.y,1500.)
 		art.material.set_shader_parameter("omit",omit)
+	if layout:
+		var size=art.texture.get_size()
+		var crop=Layout.frame(key,index,size)
+		# Keep long weapons in the attack frame, but do not let a recoil or
+		# casting pose take over the neighbouring creature's entire slot.
+		var cap=layout.limit*Vector2(1.36 if index==1 else 1.14,1.12)
+		var scale_factor=minf(ratio,minf(cap.x/crop.size.x,cap.y/crop.size.y))
+		art.scale=Vector2.ONE*scale_factor
+		footprint=crop.size*scale_factor
+		art.offset=size*.5-Vector2(crop.get_center().x,crop.end.y)
+		if kind=="float":
+			art.offset.y+=minf(-anchor.y,(footprint.y-layout.body.y)*.5)/scale_factor
+		return
 	art.offset=Vector2(0,-art.texture.get_height()*.5+3)
 	if kind=="float":art.offset.y=(art.texture.get_height()-frames[0].get_height())*.5+art.offset.y
 
@@ -171,6 +200,9 @@ func _process(dt):
 	else:
 		turn=sin(phase*2.)*(.016 if kind=="heavy" else .028)
 		if pose!=0:change(0)
+	if layout:
+		var right_edge=footprint.x*.5+footprint.y*absf(sin(turn))
+		pos.x=minf(pos.x,layout.right-right_edge)
 	art.position=pos
 	art.rotation=turn
 	art.material.set_shader_parameter("impact",flash)

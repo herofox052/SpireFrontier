@@ -545,211 +545,222 @@
       "events": [
         {
           "name": "白骨泉",
-          "portrait": "wellspring",
+          "art": "wastes_00",
           "text": "盐碱地里，有一眼清泉从兽骨的裂缝中流出。",
           "choices": [
             {
-              "label": "掬水而饮",
-              "hp": 24
+              "label": "用清泉冲洗伤口",
+              "hp": 23
             },
             {
-              "label": "采集药草",
-              "material": "herb",
-              "count": 9
+              "label": "收集泉水",
+              "material": "water",
+              "count": 12
             }
           ]
         },
         {
           "name": "流沙中的工坊",
-          "portrait": "sunken_statue",
+          "art": "wastes_01",
           "text": "断墙后还亮着一炉炭火，工匠的影子却凝在墙上。",
           "choices": [
             {
-              "label": "回收矿物",
-              "material": "ore",
-              "count": 8
+              "label": "用余火锻补卡牌",
+              "pay": {
+                "ore": 2
+              },
+              "repair": 10
             },
             {
-              "label": "取走炉火",
-              "material": "energy",
-              "count": 6
+              "label": "回收炉内的矿石",
+              "material": "ore",
+              "count": 7
             }
           ]
         },
         {
           "name": "未完的拼图",
-          "portrait": "slippery_bridge",
-          "text": "亡者仍紧握着最后一枚积木。",
+          "art": "wastes_02",
+          "text": "亡者仍紧握着最后一枚积木。他身边的石板上刻着一句话。「谁来替我拼完它，这副拼图就归谁。」",
           "choices": [
             {
-              "label": "伸手补全",
-              "hp": -8,
+              "label": "补全拼图",
               "relic": "centennial_puzzle"
             },
             {
-              "label": "让他安眠"
+              "label": "让亡者安眠",
+              "hp": 16
             }
           ]
         },
         {
           "name": "荒丘遗冢",
-          "portrait": "unrest_site",
+          "art": "wastes_03",
           "text": "墓碑下露出一截风化的手柄，缠满荆棘。",
           "choices": [
             {
-              "label": "拔出手钻",
-              "hp": -8,
+              "label": "穿过荆棘拔出手钻",
+              "hp": -7,
               "relic": "hand_drill"
             },
             {
-              "label": "留下工具",
-              "material": "stone",
-              "count": 6
+              "label": "捡走断枝",
+              "material": "hex_branch",
+              "count": 3
             }
           ]
         },
         {
           "name": "断剑余温",
-          "portrait": "grave_of_the_forgotten",
+          "art": "wastes_04",
           "text": "铁甲战士的身影闪过盾墙，手中的断刃仍然灼热。",
           "choices": [
             {
-              "label": "领悟剑招",
+              "label": "学他的破阵剑法",
               "mentor": "战士"
             },
             {
-              "label": "调息",
-              "hp": 18
+              "label": "回收盾牌碎片",
+              "material": "ore",
+              "count": 6
             }
           ]
         },
         {
           "name": "鸦羽之下",
-          "portrait": "dense_vegetation",
-          "text": "静默猎手正从远处走来。你眨了一下眼，匕首已贴上咽喉。",
+          "art": "wastes_05",
+          "text": "静默猎手正从远处走来。你眨了一下眼，匕首已贴上咽喉。一根沾着暗能量的鸦羽飘落在地。",
           "choices": [
             {
-              "label": "追随残影",
+              "label": "模仿她的突袭",
               "mentor": "猎人"
             },
             {
-              "label": "采集药草",
-              "material": "herb",
-              "count": 8
+              "label": "吸收鸦羽的暗能量",
+              "material": "energy",
+              "count": 5
             }
           ]
         },
         {
           "name": "最后一更",
           "biome": "亡者诡城",
-          "painting": 0,
-          "atlas": "waste",
-          "portrait": "sunken_statue",
+          "art": "wastes_06",
           "text": "守夜人已经死去，城门仍在等一个人敲响宵禁钟。",
           "choices": [
             {
               "label": "拉动带刺的钟绳",
-              "hp": -8,
+              "hp": -9,
               "local_relic": "亡者诡城",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收走守夜人的旧灯",
+              "material": "rot_lantern",
+              "count": 2
             }
           ]
         },
         {
           "name": "日蚀之刻",
           "biome": "暗元素圣所",
-          "painting": 1,
-          "atlas": "waste",
-          "portrait": "sunken_statue",
+          "art": "wastes_07",
           "text": "紫晶匣的影子先于匣盖打开，露出深处的祭品。",
           "choices": [
             {
-              "label": "把手探入影子",
-              "hp": -8,
+              "label": "为影子注入能量",
+              "pay": {
+                "energy": 3
+              },
               "local_relic": "暗元素圣所",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收集脱落的紫晶",
+              "material": "essence",
+              "count": 4
             }
           ]
         },
         {
           "name": "最后的圣餐",
           "biome": "瘟疫修道院",
-          "painting": 2,
-          "atlas": "waste",
-          "portrait": "sunken_statue",
+          "art": "wastes_08",
           "text": "铜盘之上，只有一件未被菌丝吞没的供物。",
           "choices": [
             {
-              "label": "拂开毒蕊",
-              "hp": -8,
+              "label": "烧药草驱散毒蕊",
+              "pay": {
+                "herb": 5
+              },
               "local_relic": "瘟疫修道院",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收集盘边的孢子",
+              "material": "spores",
+              "count": 3
             }
           ]
         },
         {
           "name": "掌纹里的供奉",
           "biome": "巨人安息之所",
-          "painting": 3,
-          "atlas": "waste",
-          "portrait": "sunken_statue",
+          "art": "wastes_09",
           "text": "你沿着巨人的掌纹走到尽头，那里有一座小得可怜的祭坛。",
           "choices": [
             {
-              "label": "撬开合拢的指节",
-              "hp": -8,
+              "label": "用矿石撬开指节",
+              "pay": {
+                "ore": 4
+              },
               "local_relic": "巨人安息之所",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "拾取掌纹里的碎骨",
+              "material": "titan_remains",
+              "count": 2
             }
           ]
         },
         {
           "name": "无人认领",
           "biome": "幽魂渡口",
-          "painting": 4,
-          "atlas": "waste",
-          "portrait": "sunken_statue",
+          "art": "wastes_10",
           "text": "船夫指向渡船上的行囊，伸出一只没有掌纹的手。",
           "choices": [
             {
-              "label": "以血作渡资",
-              "hp": -8,
+              "label": "付冥币领回行囊",
+              "pay": {
+                "obol": 1
+              },
               "local_relic": "幽魂渡口",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收集岸边的幽魂",
+              "material": "ghost_soul",
+              "count": 2
             }
           ]
         },
         {
           "name": "失灵的猎场",
           "biome": "黑森林",
-          "painting": 5,
-          "atlas": "waste",
-          "portrait": "sunken_statue",
-          "text": "暗紫色的光从林间一扫而过，捕兽夹中闪过一点金色。",
+          "art": "wastes_11",
+          "text": "暗紫色的光从林间一扫而过，捕兽夹中闪过一点金色。铁齿上还挂着几片熊皮。",
           "choices": [
             {
-              "label": "伸手掰开铁齿",
-              "hp": -8,
+              "label": "掰开捕兽夹",
+              "hp": -11,
               "local_relic": "黑森林",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "取走夹上的兽皮",
+              "material": "bear_hide",
+              "count": 3
             }
           ]
         }
@@ -1061,200 +1072,200 @@
   "monsters": {
     "rot_pair": [
       "腐朽骷髅双人组",
-      32,
+      50,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "cursed_pair": [
       "枯骨林",
-      100,
+      144,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "shield_line": [
       "盾卫队",
-      112,
+      170,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "gun_squad": [
       "腐朽骷髅神射手小队",
-      104,
+      148,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "fae_trio": [
       "暗精灵小队",
-      54,
+      87,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "shadow_pair": [
       "双生暗元素",
-      68,
+      106,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "dusk_trinity": [
       "圣所守军",
-      90,
+      135,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "walker_trio": [
       "行尸群",
-      33,
+      54,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "toad_pair": [
       "瘟疫蟾蜍双生",
-      30,
+      48,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "toad_trio": [
       "蛙群",
-      45,
+      72,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "plague_choir": [
       "染疫唱诗班",
-      64,
+      101,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "grub_pair": [
       "食腐虫群",
-      32,
+      44,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "hand_grubs": [
       "腐食者",
-      75,
+      111,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "carrion_flock": [
       "食腐鸟群",
-      68,
+      94,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "carrion_hand": [
       "巨掌栖巢",
-      69,
+      103,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "shade_pair": [
       "双重怨魂",
-      62,
+      98,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "soldier_pair": [
       "冥界哨兵",
-      60,
+      94,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "last_patrol": [
       "冥河巡队",
-      77,
+      122,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "hare_trio": [
       "变异野兔群",
-      27,
+      45,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "hare_pack": [
       "变异野兔大群",
-      45,
+      75,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "wolf_pair": [
       "双狼",
-      32,
+      50,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "wolf_pack": [
       "暗影狼群",
-      64,
+      100,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ]
   },

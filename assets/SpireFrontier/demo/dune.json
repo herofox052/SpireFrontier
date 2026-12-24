@@ -536,15 +536,15 @@
       "events": [
         {
           "name": "无名泉",
-          "portrait": "wellspring",
+          "art": "dune_00",
           "text": "石缝里渗出一碗清水。沿着绿苔看去，几株药草刚刚开花。",
           "choices": [
             {
-              "label": "饮水",
-              "hp": 24
+              "label": "喝下清水",
+              "hp": 19
             },
             {
-              "label": "采集药草",
+              "label": "摘下开花的药草",
               "material": "herb",
               "count": 9
             }
@@ -552,195 +552,205 @@
         },
         {
           "name": "落雷坑",
-          "portrait": "sunken_statue",
+          "art": "dune_01",
           "text": "被雷劈过的沙子凝成一片。余电还在其中跳动。",
           "choices": [
             {
-              "label": "挖出矿物",
-              "material": "ore",
+              "label": "冒险吸收余电",
+              "hp": -5,
+              "material": "energy",
               "count": 8
             },
             {
-              "label": "吸取能量",
-              "material": "energy",
+              "label": "挖出凝结的矿石",
+              "material": "ore",
               "count": 6
             }
           ]
         },
         {
           "name": "埋沙的表",
-          "portrait": "slippery_bridge",
+          "art": "dune_02",
           "text": "一条表链沉入流沙，越往上拉，沙子就裹得越紧。",
           "choices": [
             {
-              "label": "伸手捞表",
-              "hp": -8,
+              "label": "浇湿流沙拉出怀表",
+              "pay": {
+                "water": 6
+              },
               "relic": "pocketwatch"
             },
             {
-              "label": "离开"
+              "label": "筛取链上的时砂",
+              "material": "slow_sand",
+              "count": 3
             }
           ]
         },
         {
           "name": "灰烬商队",
-          "portrait": "unrest_site",
+          "art": "dune_03",
           "text": "空车里还剩一件货物。上面压着烧红的横梁。",
           "choices": [
             {
-              "label": "推开横梁",
-              "hp": -8,
+              "label": "推开烧红的横梁",
+              "hp": -10,
               "relic": "bellows"
             },
             {
-              "label": "拆下石板",
+              "label": "拆下车底石板",
               "material": "stone",
-              "count": 6
+              "count": 9
             }
           ]
         },
         {
           "name": "迎风斩",
-          "portrait": "grave_of_the_forgotten",
+          "art": "dune_04",
           "text": "逆风中，铁甲战士收剑。沙墙从中间裂开。",
           "choices": [
             {
-              "label": "领悟剑招",
+              "label": "学着迎风斩击",
               "mentor": "战士"
             },
             {
-              "label": "调息",
-              "hp": 18
+              "label": "躲在沙墙后休息",
+              "hp": 21
             }
           ]
         },
         {
           "name": "沙上无痕",
-          "portrait": "dense_vegetation",
-          "text": "静默猎手跑过沙丘，只有披风扫过的一道浅痕留下。",
+          "art": "dune_05",
+          "text": "静默猎手跑过沙丘。披风在沙上扫出一道浅痕，尽头挂着几缕扯破的布条。",
           "choices": [
             {
-              "label": "追随残影",
+              "label": "沿着浅痕追上去",
               "mentor": "猎人"
             },
             {
-              "label": "采集药草",
-              "material": "herb",
-              "count": 8
+              "label": "用遗落的布条补牌",
+              "repair": 6
             }
           ]
         },
         {
           "name": "明日的伤口",
           "biome": "逆时沙海",
-          "painting": 0,
-          "atlas": "dune",
-          "portrait": "sunken_statue",
+          "art": "dune_06",
           "text": "掌心浮出一道早已愈合的疤。倒流的沙砾正把它重新撕开，伤口里露出了一截金属。",
           "choices": [
             {
-              "label": "取回明天",
-              "hp": -8,
+              "label": "从伤口取出金属",
+              "hp": -7,
               "local_relic": "逆时沙海",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "握紧手心留住时砂",
+              "material": "slow_sand",
+              "count": 4
             }
           ]
         },
         {
           "name": "第四副脸",
           "biome": "千面石窟",
-          "painting": 1,
-          "atlas": "dune",
-          "portrait": "sunken_statue",
+          "art": "dune_07",
           "text": "石匠给你看了三副脸。你指向他背后的第四副。他缓缓转过身，那里只有一面镜子。",
           "choices": [
             {
-              "label": "取下自己的脸",
-              "hp": -8,
+              "label": "请石匠照镜雕刻",
+              "pay": {
+                "stone": 5,
+                "ore": 2
+              },
               "local_relic": "千面石窟",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "带走多余的石面",
+              "material": "blank_face",
+              "count": 3
             }
           ]
         },
         {
           "name": "无主的军饷",
           "biome": "落日关隘",
-          "painting": 2,
-          "atlas": "dune",
-          "portrait": "sunken_statue",
+          "art": "dune_08",
           "text": "欠饷单的最后一行空着。守门人把笔递给你，指了指仍在交火的城墙。",
           "choices": [
             {
-              "label": "替他守一班",
-              "hp": -8,
+              "label": "替他上城墙守一班",
+              "hp": -14,
               "local_relic": "落日关隘",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "捡走城墙下的弹壳",
+              "material": "shell_case",
+              "count": 5
             }
           ]
         },
         {
           "name": "水下的星星",
           "biome": "绿洲",
-          "painting": 3,
-          "atlas": "dune",
-          "portrait": "sunken_statue",
+          "art": "dune_09",
           "text": "湖面映出一片陌生的星空。其中一颗星星跟着你的手指移动，几乎碰到了水面。",
           "choices": [
             {
-              "label": "伸手捞星",
-              "hp": -8,
+              "label": "将精华洒向星光",
+              "pay": {
+                "essence": 3
+              },
               "local_relic": "绿洲",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "在湖边歇脚",
+              "hp": 28
             }
           ]
         },
         {
           "name": "被折走的光",
           "biome": "琉璃沙原",
-          "painting": 4,
-          "atlas": "dune",
-          "portrait": "sunken_statue",
+          "art": "dune_10",
           "text": "一百个你同时俯身，只有一个倒影没有跟上。它把一块尖锐的晶体抵在镜子上。",
           "choices": [
             {
-              "label": "击碎镜面",
+              "label": "挥拳击碎镜面",
               "hp": -8,
               "local_relic": "琉璃沙原",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "拾起脚边的碎片",
+              "material": "glass_chip",
+              "count": 4
             }
           ]
         },
         {
           "name": "未熄的誓言",
           "biome": "火元素圣所",
-          "painting": 5,
-          "atlas": "dune",
-          "portrait": "sunken_statue",
+          "art": "dune_11",
           "text": "灰烬里有一只紧握的铁手。掌纹中流着岩浆。你听见它问，谁来把火带回去？",
           "choices": [
             {
-              "label": "接过火种",
-              "hp": -8,
+              "label": "用引燃油接过火种",
+              "pay": {
+                "fuel": 1
+              },
               "local_relic": "火元素圣所",
               "original_only": true
             },
             {
-              "label": "离开"
+              "label": "收集灰烬中的余热",
+              "material": "energy",
+              "count": 7
             }
           ]
         }
@@ -1014,38 +1024,38 @@
   "monsters": {
     "rat_pair": [
       "沙鼠",
-      24,
+      34,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "vulture_rats": [
       "觅食",
-      58,
+      81,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "dune_hunt": [
       "沙丘食链",
-      85,
+      118,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "two_times": [
       "过去与未来",
-      101,
+      163,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "hourglass": [
@@ -1068,11 +1078,11 @@
     ],
     "mask_pair": [
       "寄面游魂与盗面石像",
-      68,
+      94,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "soul_nexus": [
@@ -1095,110 +1105,110 @@
     ],
     "gun_pair": [
       "驮炮蜥",
-      66,
+      92,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "flag_pair": [
       "掌旗官与炮手",
-      86,
+      104,
       [
-        4,
-        6,
-        8
+        5,
+        7,
+        9
       ]
     ],
     "gate_shot": [
       "余晖神射手",
-      108,
+      135,
       [
-        4,
-        6,
-        8
+        5,
+        7,
+        9
       ]
     ],
     "gate_squad": [
       "守关小队",
-      199,
+      230,
       [
         4,
-        6,
-        8
+        7,
+        9
       ]
     ],
     "dew_pair": [
       "露珠跳蛙",
-      30,
+      42,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "bird_pair": [
       "蓄毒伯劳",
-      44,
+      62,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "oasis_pair": [
       "岩蛇与伯劳",
-      63,
+      88,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "glass_pair": [
       "琉璃跳蛛",
-      40,
+      56,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "mirror_pair": [
       "折光双影",
-      78,
+      109,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "flare_three": [
       "火精灵群",
-      60,
+      84,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "flare_pair": [
       "火元素与火精灵",
-      102,
+      142,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ],
     "flare_torch": [
       "火元素与火炬",
-      93,
+      129,
       [
-        4,
-        6,
-        8
+        5,
+        8,
+        10
       ]
     ]
   },

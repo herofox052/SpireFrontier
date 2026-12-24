@@ -132,7 +132,7 @@ public abstract class WasteMonster(string key) : ForestMonster(key)
             foreach(var hero in Heroes)
             {
                 await Buff<WeakPower>(hero,2);
-                await Buff<FrailPower>(hero,2);
+                await Buff<FrailPower>(hero,3);
             }
     }
     private async Task Buff<T>(Creature target,int amount) where T:PowerModel
@@ -165,7 +165,7 @@ public abstract class WasteMonster(string key) : ForestMonster(key)
                     case 2:await Fill<SfBoneArcher>(5,true,1);break;
                 }
                 break;
-            case "curse":foreach(var hero in Heroes)await Buff<DoomPower>(hero,4);break;
+            case "curse":foreach(var hero in Heroes)await Buff<DoomPower>(hero,6);break;
             case "watch":await Fill<SfBoneWarrior>(2,false);await Fill<SfBoneArcher>(1,false);break;
             case "cover" or "royal" or "rib" or "bless":
                 foreach(var c in friends)
@@ -173,26 +173,26 @@ public abstract class WasteMonster(string key) : ForestMonster(key)
                     if(move.Effect=="bless" && c.Monster is not SfSchismBloom)continue;
                     if(move.Effect=="royal")
                     {
-                        await Buff<StrengthPower>(c,1);
-                        await Buff<DexterityPower>(c,1);
+                        await Buff<StrengthPower>(c,2);
+                        await Buff<DexterityPower>(c,2);
                     }
-                    if(move.Effect=="bless")await Buff<SfConcentrate>(c,1);
-                    await CreatureCmd.GainBlock(c,move.Effect=="bless"?10:5,ValueProp.Move,null);
+                    if(move.Effect=="bless")await Buff<SfConcentrate>(c,2);
+                    await CreatureCmd.GainBlock(c,move.Effect=="bless"?14:7,ValueProp.Move,null);
                 }
                 break;
             case "court":await Fill<SfDarkFae>(1,false);await Fill<SfWasteElemental>(1,false);break;
             case "mend" or "pulse":
                 foreach(var c in move.Effect=="pulse"?friends:all)
-                    if(c.CurrentHp<c.MaxHp)await CreatureCmd.Heal(c,move.Effect=="pulse"?8:6);
+                    if(c.CurrentHp<c.MaxHp)await CreatureCmd.Heal(c,move.Effect=="pulse"?12:8);
                 break;
-            case "armor":foreach(var c in all)await CreatureCmd.GainBlock(c,4,ValueProp.Move,null);break;
-            case "agility":foreach(var c in all)await Buff<DexterityPower>(c,1);break;
-            case "surge":foreach(var c in all)await Buff<SfDarkSurge>(c,1);break;
+            case "armor":foreach(var c in all)await CreatureCmd.GainBlock(c,6,ValueProp.Move,null);break;
+            case "agility":foreach(var c in all)await Buff<DexterityPower>(c,2);break;
+            case "surge":foreach(var c in all)await Buff<SfDarkSurge>(c,2);break;
             case "infection":
                 foreach(var hero in Heroes)
                 {
-                    await Buff<WeakPower>(hero,2);await Buff<FrailPower>(hero,2);
-                    await Buff<PoisonPower>(hero,3);await Buff<SfImmuneWeakness>(hero,1);
+                    await Buff<WeakPower>(hero,2);await Buff<FrailPower>(hero,3);
+                    await Buff<PoisonPower>(hero,5);await Buff<SfImmuneWeakness>(hero,2);
                 }
                 break;
             case "walkers":await Fill<SfWalker>(4,true,2);break;
@@ -200,7 +200,7 @@ public abstract class WasteMonster(string key) : ForestMonster(key)
             case "plant":await Fill<SfSickPitcher>(1);break;
             case "empower":
                 foreach(var c in friends.Where(c=>(_turn%3) switch {0=>c.Monster is SfWalker,1=>c.Monster is SfPlagueToad,_=>c.Monster is SfSickPitcher}))
-                    await Buff<StrengthPower>(c,1); // ForestDamage adds one Concentrate.
+                    await Buff<StrengthPower>(c,2); // ForestDamage adds one Concentrate.
                 break;
             case "serpent":_second=true;await Fill<SfSchismBloom>(1);break;
             case "bones":
@@ -295,7 +295,7 @@ internal static class WasteHooks
         {
             if(unit.Monster is not WasteMonster m)continue;
             if(lost.Monster is SfGunCaptain && m is SfBoneGunner)
-                await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(),unit,3,unit,null);
+                await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(),unit,4,unit,null);
             if(m is SfGiantHeart && !m.Protected && unit.GetPower<SfHeartWard>() is {} ward)await PowerCmd.Remove(ward);
             m.React();
         }

@@ -190,9 +190,9 @@ public abstract class BurrowMonster(string key) : ForestMonster(key)
             count--;
             if(!buff)continue;
             var ctx=new ThrowingPlayerChoiceContext();
-            if(i<=2)await PowerCmd.Apply<StrengthPower>(ctx,Creature,1,Creature,null);
-            if(i==3)await PowerCmd.Apply<SfHeat>(ctx,Creature,1,Creature,null);
-            if(i==4)await PowerCmd.Apply<SfBedrock>(ctx,Creature,1,Creature,null);
+            if(i<=2)await PowerCmd.Apply<StrengthPower>(ctx,Creature,2,Creature,null);
+            if(i==3)await PowerCmd.Apply<SfHeat>(ctx,Creature,2,Creature,null);
+            if(i==4)await PowerCmd.Apply<SfBedrock>(ctx,Creature,2,Creature,null);
         }
     }
     internal async Task Resolve(WildMove move,IReadOnlyList<Creature> targets)
@@ -208,7 +208,7 @@ public abstract class BurrowMonster(string key) : ForestMonster(key)
             case "hone":_edges=2;break;
             case "pupa":_pupating=_cocoon=true;_cracked=false;break;
             case "hatch":
-                if(!_cracked)await CreatureCmd.Heal(Creature,8);
+                if(!_cracked)await CreatureCmd.Heal(Creature,12);
                 _pupating=false;break;
             case "silk":
                 _bound=targets.Where(t=>t.IsAlive && t.Player!=null).Distinct().ToDictionary(t=>t,_=>0);
@@ -226,41 +226,41 @@ public abstract class BurrowMonster(string key) : ForestMonster(key)
                 if(Find<SfPurplePod>() is {} purple)
                 {
                     await CreatureCmd.Escape(purple);
-                    await PowerCmd.Apply<StrengthPower>(ctx,Creature,2,Creature,null);
+                    await PowerCmd.Apply<StrengthPower>(ctx,Creature,3,Creature,null);
                 }
                 break;
             case "clay":await Add<SfStoneGuard>(1,false);await Add<SfStoneGuard>(2,false);break;
-            case "feed":_fed=true;await CreatureCmd.Heal(Creature,9);break;
+            case "feed":_fed=true;await CreatureCmd.Heal(Creature,13);break;
             case "hunt":
                 if(Find<SfSandRat>() is {} rat)
-                    await CreatureCmd.Damage(ctx,rat,12,ValueProp.Unpowered,Creature,null,null);
+                    await CreatureCmd.Damage(ctx,rat,rat.MaxHp,ValueProp.Unpowered,Creature,null,null);
                 break;
             case "mask":
                 if(Find<SfMaskGolem>() is {} statue)
-                    await CreatureCmd.GainBlock(statue,6,ValueProp.Move,null);
+                    await CreatureCmd.GainBlock(statue,9,ValueProp.Move,null);
                 break;
             case "drain":
                 if(_captured>0)await CreatureCmd.Heal(Creature,_captured);
                 _captured=0;break;
             case "guard":
-                if(Find<TurretOperator>() is {} cannon)await CreatureCmd.GainBlock(cannon,8,ValueProp.Move,null);
+                if(Find<TurretOperator>() is {} cannon)await CreatureCmd.GainBlock(cannon,11,ValueProp.Move,null);
                 break;
             case "flag":
                 if(Find<TurretOperator>() is {} gun)
                 {
                     _gun=gun;
                     var before=gun.GetPowerAmount<StrengthPower>();
-                    await PowerCmd.Apply<StrengthPower>(ctx,gun,2,Creature,null);
+                    await PowerCmd.Apply<StrengthPower>(ctx,gun,3,Creature,null);
                     _flag+=gun.GetPowerAmount<StrengthPower>()-before;
                 }
                 break;
             case "dew":
                 if(Live.FirstOrDefault(c=>c!=Creature && c.Monster is SfDewFrog) is {} mate)
-                    await CreatureCmd.Heal(mate,3);
+                    await CreatureCmd.Heal(mate,5);
                 break;
             case "glass":
                 _cocoon=true;
-                await PowerCmd.Apply<DexterityPower>(ctx,Creature,5,Creature,null);
+                await PowerCmd.Apply<DexterityPower>(ctx,Creature,7,Creature,null);
                 Creature.GetCreatureNode()?.Visuals.Body.Call("change_shell");
                 break;
             case "shine":await Rebuild(4,false);break;
@@ -269,8 +269,10 @@ public abstract class BurrowMonster(string key) : ForestMonster(key)
             case "stoke":
                 if(Find<SfKilnGuard>() is {} kiln)
                 {
-                    await PowerCmd.Apply<StrengthPower>(ctx,kiln,1,Creature,null);
-                    await PowerCmd.Apply<SfHeat>(ctx,kiln,1,Creature,null);
+                    // Both attendants stoke the kiln. The first favours strength and the second fire.
+                    bool force=Creature.SlotName=="Seat1";
+                    await PowerCmd.Apply<StrengthPower>(ctx,kiln,force?2:1,Creature,null);
+                    await PowerCmd.Apply<SfHeat>(ctx,kiln,force?1:2,Creature,null);
                 }
                 break;
             case "flames":

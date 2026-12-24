@@ -143,7 +143,7 @@ func setup(sheet):
 	for cost in world.craft.relic.values():cost.ore=maxi(2,cost.get("ore",0))
 	Chronicle.register(self)
 	var lessons=FileAccess.get_file_as_string("res://SpireFrontier/demo/lessons.json")
-	raw+=wildlife+element_data+catalog+stories+lessons+str(watcher)
+	raw+=wildlife+element_data+catalog+stories+lessons+str(watcher)+JSON.stringify(DANGER_RANGES)
 	for id in world.craft.values:
 		var row=world.potions[id]
 		var values=world.craft.values[id]
@@ -350,15 +350,34 @@ func card_art(k):
 	var id={"WanderStrike":"StrikeIronclad","WanderDefend":"DefendIronclad"}.get(c.id,c.id)
 	if id=="InkShiv":id="Shiv"
 	return "res://images/atlases/card_atlas.sprites/"+("silent/" if c.who=="猎人" else "ironclad/")+id.to_snake_case()+".tres"
-# Scale both the old save's raw outlier roll and the distance gradient.
-const DANGER_CAP=200
+# Percentages at the first ring and at the map's nominal radius. Irregular
+# lobes can extend past the radius, so cap both the gradient and rare surges.
+const DANGER_RANGES={
+	"overgrowth":[100,200], "underdocks":[100,200],
+	"wastes":[115,220], "astral":[115,220],
+	"hive":[130,240], "dune":[130,240],
+	"factory":[145,250], "ruins":[145,250]
+}
+func danger_bounds():
+	return [100,100] if s.has("door") else DANGER_RANGES.get(s.map,DANGER_RANGES.overgrowth)
+
 func danger(i):
-	return mini(DANGER_CAP,base_danger(i)+surge(i))
+	var bounds=danger_bounds()
+	return clampi(base_danger(i)+surge(i),bounds[0],bounds[1])
+
 func surge(i):
-	return roundi(s.layout.surges[i]*0.5) if s.get("layout",{}).has("surges") else 0
+	# Keep the rolled values in older saves and shared layouts unchanged.
+	var rolls=s.get("layout",{}).get("surges",[])
+	return roundi(rolls[i]*0.5) if i>=0 and i<rolls.size() else 0
+
 func base_danger(i):
-	if not s.get("layout",{}).has("rings"):return 100
-	return clampi(100+(s.layout.rings[i]-1)*10,100,DANGER_CAP)
+	var bounds=danger_bounds()
+	var rings=s.get("layout",{}).get("rings",[])
+	if i<0 or i>=rings.size():return bounds[0]
+	var steps=maxi(1,world.maps[s.map].generator.radius-1)
+	var step=clampi(rings[i]-1,0,steps)
+	return bounds[0]+roundi((bounds[1]-bounds[0])*step/float(steps))
+
 func equip_kit():
 	# Choose existing copies, favouring promotions and upgrades. Reserve gifts
 	# do not raise the deck limit or regenerate materials after a fusion.
@@ -1399,8 +1418,34 @@ func loot(kind,enemy_id="",observed=null):
 	else:s.floor.append(relic_or_potion())
 	roll_plan(kind)
 
+# Compare fractions, not raw wear, across the four different durability caps.
+# Ties keep the first deck slot so every peer previews the same physical card.
+func event_repair_slot():
+	var best=-1
+	var remaining=1
+	var best_cap=1
+	for i in s.deck.size():
+		var key=s.deck[i]
+		var left=uses(key)
+		if left<0:continue
+		var cap=durability(key)
+		if left*best_cap>=remaining*cap:continue
+		best=i
+		remaining=left
+		best_cap=cap
+	return best
+
 func event_block(choice):
 	if my().hp+choice.get("hp",0)<=0:return "生命不足"
+	var costs=choice.get("pay",{})
+	if not costs is Dictionary:return "无效的材料要求"
+	for id in costs:
+		if id not in world.materials or not costs[id] is int or costs[id]<=0:return "无效的材料要求"
+		var missing=costs[id]-carried(id)
+		if missing>0:return "还缺%s ×%d"%[world.materials[id].name,missing]
+	if choice.has("repair"):
+		if not choice.repair is int or choice.repair<=0:return "无效的修复量"
+		if event_repair_slot()<0:return "出战牌无需修复"
 	return ""
 
 func resolve_event(i):
@@ -1410,10 +1455,19 @@ func resolve_event(i):
 	var hp=choice.get("hp",0)
 	var blocked=event_block(choice)
 	if blocked:return refuse(blocked)
+	# The host resolves an option index against this player's own bag and deck.
+	# Validate all costs and the departure link before consuming any supplies.
+	var message=choice.get("label","")
+	if choice.has("repair"):
+		var slot=event_repair_slot()
+		var key=s.deck[slot]
+		if not mend_card("deck",slot,choice.repair):return refuse("无法修复这张牌")
+		message="%s 的耐久已恢复至 %d/%d。"%[cname(key),uses(s.deck[slot]),durability(key)]
+	for id in choice.get("pay",{}):use_carried(id,choice.pay[id])
 	my().hp=mini(maxhp(),my().hp+hp)
 	s.stage="map"
 	s.erase("event_id")
-	s.news=choice.get("label","")
+	s.news=message
 	if choice.has("duel"):
 		fight(choice.duel,"normal")
 		return true
@@ -1577,6 +1631,25 @@ func use_carried(id,cost):
 func fires_left():
 	return s.get("fire",0) if s.stage=="map" and region().nodes[s.pos][3]=="rest" else 0
 
+# Both campfires and events repair a card in place, including its original
+# departure slot when the player has swapped deck and backpack cards.
+func mend_card(zone,i,points):
+	var k=s[zone][i]
+	var plus="+" if k.ends_with("+") else ""
+	var fixed=instance_id(k)
+	var left=uses(k)
+	if left<0 or left>=durability(k) or points<=0:return false
+	if points<durability(k)-left:fixed+="~"+str(left+points)
+	if "@" in k:
+		var ref=k.get_slice("@",1).trim_suffix("+")
+		if not ref.is_valid_int() or not s.has("departure"):return false
+		var slot=int(ref)
+		if slot<0 or slot>=s.departure.size() or plain(k)!=s.departure[slot]:return false
+		s.departure[slot]=fixed+plus
+		fixed+="@"+str(slot)
+	s[zone][i]=fixed+plus
+	return true
+
 func fire_repair(ref):
 	var zone=ref.get_slice("/",0)
 	var idx=ref.get_slice("/",1)
@@ -1587,13 +1660,7 @@ func fire_repair(ref):
 	if not is_card(k) or uses(k)<0 or uses(k)>=durability(k):return false
 	var cost=repair_cost(k)
 	if carried("stone")<cost or carried("water")<repair_water(k):return refuse("需要随身石材 ×%d 和水 ×%d"%[cost,repair_water(k)])
-	var fixed=instance_id(k)
-	if "@" in k:
-		var slot=int(k.get_slice("@",1).trim_suffix("+"))
-		if slot<0 or slot>=s.departure.size() or plain(k)!=s.departure[slot]:return false
-		fixed+="@"+str(slot)
-		s.departure[slot]=instance_id(k)+("+" if k.ends_with("+") else "")
-	s[zone][i]=fixed+("+" if k.ends_with("+") else "")
+	if not mend_card(zone,i,durability(k)):return false
 	use_carried("stone",cost)
 	use_carried("water",repair_water(k))
 	s.fire-=1
@@ -2267,7 +2334,7 @@ func fight(id,kind):
 	s.enemy={"id":id,"name":definition[0],"hp":hp,"max":hp,"kind":kind,"poison":0,"weak":0,"vuln":bonus("开场易伤"),"turn":1,"str":0,"temp":0,"burn":0,"strangle":0}
 	s.stage="battle"
 	var h=my()
-	h.merge({"draw":[],"trash":[],"spent":[],"hand":[],"block":bonus("初始格挡"),"energy":3+bonus("首轮回能"),
+	h.merge({"draw":[],"trash":[],"spent":[],"hand":[],"block":bonus("初始格挡"),"energy":3+bonus("首轮回能")+bonus("前2回合每回合能量"),"second_due":true,
 	"str":bonus("力量"),"dex":bonus("敏捷"),"attacks":0,"skills":0,"temp":0,"tempdex":0,"wind":0,"poison":0,"done":h.hp<=0,"powers":{},"uid":0,"mods":{},"choices":[],"burn":0,"lost":0,"injured":false,"drawn":0,"daggers":0,"guarded":false,"night":[],"hunt":0},true)
 	var first=[]
 	for k in s.deck:
@@ -2450,17 +2517,18 @@ func intent():
 	var move=current_move()
 	if move:
 		if not move.get("damage",0):return 0
-		var hit=roundi((move.damage+e.str+e.temp)*danger(s.pos)/100.)
-		if move.get("element")=="poison":hit=floori(hit*(1+e.get("venom",0)*.1))
-		return maxi(0,floori(hit*.75) if e.weak>0 else hit)
+		# The native hook scales the base move before Strength and truncates
+		# each hit only after applying its modifiers.
+		var hit=move.damage*danger(s.pos)/100.0+e.str+e.temp
+		if move.get("element")=="poison":hit*=1+e.get("venom",0)*.1
+		return maxi(0,floori(hit*.75 if e.weak>0 else hit))
 	var pattern=world.reserved_encounters[e.id].model[2] if world.reserved_encounters.has(e.id) else world.monsters[e.id][2]
 	var step=e.turn-1
-	var amount=int(pattern[step%pattern.size()])+int(step/pattern.size())*2+e.str+e.temp
+	var amount=int(pattern[step%pattern.size()])+int(step/pattern.size())*2
 	if e.id=="ceremonial_beast" and e.hp<=e.max/2:amount+=3
 	if e.id=="kin_priest" and e.hp<=e.max/2:amount-=3
-	amount=roundi(amount*danger(s.pos)/100.)
-	if e.weak>0:amount=floori(amount*0.75)
-	return maxi(0,amount)
+	amount=amount*danger(s.pos)/100.0+e.str+e.temp
+	return maxi(0,floori(amount*.75 if e.weak>0 else amount))
 func incoming():
 	var h=my()
 	var amount=float(intent())
@@ -2904,7 +2972,9 @@ func new_turn():
 	h.attacks=0
 	h.skills=0
 	h.daggers=0
-	h.energy=3+power(h,"薪火")+power(h,"侧步")
+	var second=h.get("second_due",false)
+	h.erase("second_due")
+	h.energy=3+power(h,"薪火")+power(h,"侧步")+(bonus("前2回合每回合能量") if second else 0)
 	h.str+=power(h,"恶魔")
 	h.dex-=power(h,"幽魂")
 	s.enemy.poison+=power(h,"毒雾")
@@ -2923,7 +2993,7 @@ func new_turn():
 	lose(h,power(h,"披风失血"))
 	guard(h,power(h,"披风"),false)
 	guard(h,power(h,"闪躲"),false)
-	draw_cards(h,5+power(h,"猎杀"),false)
+	draw_cards(h,5+power(h,"猎杀")+(bonus("第2回合抽牌") if second else 0),false)
 	make_knives(h,power(h,"无尽"))
 	if power(h,"工具"):
 		draw_cards(h,power(h,"工具"))
@@ -2946,7 +3016,7 @@ func enemy_turn():
 	if move:
 		e.dex=e.get("dex",0)+move.get("dexterity",0)
 		if move.has("block"):
-			e.block=maxi(0,roundi(move.block*danger(s.pos)/100.)+e.dex-e.get("wind",0))*move.get("blockHits",1)
+			e.block=maxi(0,floori(move.block*danger(s.pos)/100.)+e.dex-e.get("wind",0))*move.get("blockHits",1)
 			if e.block>0 and e.get("wet",0):
 				e.block=floori(e.block*maxi(0,100-15*e.wet)/100.)
 				e.erase("wet")

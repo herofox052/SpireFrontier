@@ -451,7 +451,10 @@ func unlocks(k,l):
 		var gift=g.world.story.gifts[k][l]
 		loot.append(g.world.materials[gift.stock].name+" ×"+str(gift.amount))
 		if gift.has("plan"):loot.append(g.item_title(gift.plan))
-	else:info.append("初识")
+	else:
+		var perk=g.world.npc[k]
+		if perk[2]>0 and k!=C.N:info.append("入营后自动生效    %s +%d"%[perk[1],perk[2]])
+		else:info.append("初识")
 	if g.Jobs.trade_need(k)==C.XP[l]:info.append("可购买"+g.item_title(g.Jobs.WORK[k][3]))
 	if l and k!=C.N and g.world.story.lines[k].any(func(r):return r.get("rank",0)==l):
 		info.append("个人支线续章")
@@ -463,7 +466,8 @@ func unlocks(k,l):
 			if c.who==g.Jobs.MENTORS[k] and not g.requires_ally(key) and g.Jobs.need(c)==C.XP[l]:n+=1
 		if n:info.append("教学 +%d 张"%n)
 	if k==C.N and l in [1,7]:info.append("安全箱 +1")
-	if k==C.I and (l==1 or (l and l%4==0)):info.append("护身符力量 +1")
+	if k==C.I and l==1:info.append("解锁护身符，佩戴后力量 +1")
+	if k==C.I and l>1 and l%4==0:info.append("护身符力量 +1")
 	for id in C.TIDES:
 		if C.PATRON.get(id,C.N)!=k:continue
 		for j in 3:
@@ -527,7 +531,7 @@ func rewards():
 	v.ornament(281,337,347)
 	var tabs=["等级与解锁"]
 	if k in v.Camp.ANCIENTS:tabs.append("先古赐福")
-	if k==C.I:tabs.append("军团附魔")
+	if k==C.I:tabs.append("护身符与军团附魔"+("    ·    已佩戴" if s.charm else "    ·    未佩戴" if lv else ""))
 	if k in [C.EYE,C.WITCH,"佩尔"]:tabs.append({C.EYE:"卡牌刻印",C.WITCH:"借咒","佩尔":"遗物附魔"}[k])
 	if reward_page>=tabs.size():reward_page=0
 	for j in tabs.size():
@@ -580,7 +584,8 @@ func tides(lv,camp):
 func runes(lv,camp):
 	if person==C.I:
 		v.tx("铁甲战士的护身符    ·    神话",647,201,487,49,22,v.C[3])
-		v.tx("力量 +%d     每 4 级再提升 1 点"%C.strength(s),647,251,453,38,17,v.TEAL)
+		var status="已佩戴，开战时额外获得 %d 点力量"%C.strength(s) if s.charm else "未佩戴，佩戴后开战时力量 +%d"%C.strength(s) if lv else "声望 1 级解锁，需手动佩戴"
+		v.tx(status+"。每 4 级再加 1 点。",647,251,501,38,16,v.TEAL if s.charm else v.GOLD)
 		seal(555,198,80)
 		v.button("摘下" if s.charm else "佩戴" if lv else "1 级解锁",1149,221,167,47,v.act.bind("charm",""),1,18).disabled=not camp or not lv
 	else:v.tx("佩尔的浸染    ·    遗物附魔",564,220,713,56,24,v.GOLD)

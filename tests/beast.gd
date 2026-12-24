@@ -50,7 +50,7 @@ func _initialize():
 		g.loot(["weak","normal"][i%2])
 		var k=g.s.floor[0]
 		if g.world.potions.has(k):potions+=1
-		check(g.s.floor.size()==1 and g.s.offers.is_empty() and (g.world.potions.has(k) or g.material_id(k) in ["stone","herb","essence","ore","energy"]),"ordinary")
+		check(g.s.floor.size()==1 and g.s.offers.is_empty() and (g.world.potions.has(k) or g.material_id(k) in ["stone","herb","water","essence","ore","energy"]),"ordinary")
 	check(abs(potions-1200)<100,"ordinary weights")
 	g.s.layout.surges[0]=45
 	var hits=0

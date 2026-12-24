@@ -609,73 +609,81 @@
       "events": [
         {
           "name": "淡水舱",
-          "portrait": "wellspring",
+          "art": "underdocks_00",
           "text": "一只封蜡的水桶搁在干燥的甲板上。桶边晾着刚捞起的药草。",
           "choices": [
             {
-              "label": "饮下泉水",
-              "hp": 26
+              "label": "用药草熬汤",
+              "pay": {
+                "herb": 2
+              },
+              "hp": 31
             },
             {
-              "label": "采一把药草",
-              "material": "herb",
-              "count": 9
+              "label": "灌满水壶",
+              "material": "water",
+              "count": 14
             }
           ]
         },
         {
           "name": "盐蚀石像",
-          "portrait": "sunken_statue",
+          "art": "underdocks_01",
           "text": "石像眼中的结晶还在发热。脚下的碎石也许更好拿。",
           "choices": [
             {
-              "label": "取出结晶",
-              "hp": -6,
+              "label": "用水冷却结晶",
+              "pay": {
+                "water": 3
+              },
               "material": "essence",
               "count": 5
             },
             {
-              "label": "拣起碎石",
+              "label": "捡起碎石",
               "material": "stone",
-              "count": 10
+              "count": 9
             }
           ]
         },
         {
           "name": "潮线遗物",
-          "portrait": "slippery_bridge",
+          "art": "underdocks_02",
           "text": "水兵的遗物挂在岸边，你得踩着碎贝才能够到它。",
           "choices": [
             {
-              "label": "涉水拾取",
-              "hp": -8,
+              "label": "踩着碎贝涉水",
+              "hp": -5,
               "relic": "pendulum"
             },
             {
-              "label": "绕道离开"
+              "label": "拾取完整的蚌壳",
+              "material": "clam_shell",
+              "count": 4
             }
           ]
         },
         {
           "name": "搁浅的货船",
-          "portrait": "unrest_site",
+          "art": "underdocks_03",
           "text": "半艘货船搁在沙洲上。潮水快要漫过货舱了。",
           "choices": [
             {
-              "label": "抢救货物",
+              "label": "抢救舱内的矿石",
+              "hp": -7,
               "material": "ore",
-              "count": 7
+              "count": 10
             },
             {
-              "label": "拆下灯盏",
+              "label": "拆下船灯",
               "material": "energy",
-              "count": 5
+              "count": 6
             }
           ]
         },
         {
           "name": "剑痕缆桩",
-          "portrait": "grave_of_the_forgotten",
+          "art": "underdocks_04",
           "text": "你握拳抵住木桩上的缺口。铁甲战士的剑锋又一次劈开扑来的浪。",
           "choices": [
             {
@@ -683,411 +691,452 @@
               "mentor": "战士"
             },
             {
-              "label": "静坐调息",
-              "hp": 18
+              "label": "用缆绳缝补卡牌",
+              "repair": 5
             }
           ]
         },
         {
           "name": "羽痕浮标",
-          "portrait": "dense_vegetation",
-          "text": "浮标上刻着一枚黑羽。静默猎手轻盈地落在缆绳上，朝你抛出一把匕首。",
+          "art": "underdocks_05",
+          "text": "浮标上刻着一枚黑羽，底下缠满海草。静默猎手轻盈地落在缆绳上，朝你抛出一把匕首。",
           "choices": [
             {
-              "label": "追随残影",
+              "label": "接住匕首",
               "mentor": "猎人"
             },
             {
-              "label": "采下帆边药草",
-              "material": "herb",
-              "count": 8
+              "label": "割下海草",
+              "material": "kelp",
+              "count": 4
             }
           ]
         },
         {
           "name": "指针越过红线",
           "biome": "断瀑船闸",
-          "portrait": "sunken_statue",
+          "art": "underdocks_06",
           "text": "一根指针在剧烈颤动。每当水轮咬紧一齿，红线便往上爬一格。",
           "choices": [
             {
               "label": "徒手卸下压表",
-              "hp": -8,
+              "hp": -9,
               "relic": "gate_gauge"
             },
             {
-              "label": "安全离开"
+              "label": "打开阀门回收能量",
+              "material": "energy",
+              "count": 6
             }
-          ],
-          "painting": 0
+          ]
         },
         {
           "name": "逆流的铁门",
           "biome": "断瀑船闸",
-          "portrait": "sunken_statue",
+          "art": "underdocks_07",
           "text": "河水沿墙倒流，露出一块被冲得雪亮的铜板。闸门只在换潮时张开。",
           "choices": [
             {
-              "label": "挤进闸缝",
-              "hp": -8,
+              "label": "用石块撑住闸门",
+              "pay": {
+                "stone": 6
+              },
               "relic": "sluice_gate"
             },
             {
-              "label": "安全离开"
+              "label": "拆走铜板",
+              "material": "ore",
+              "count": 5
             }
-          ],
-          "painting": 0
+          ]
         },
         {
           "name": "烫手的船货",
           "biome": "断瀑船闸",
-          "portrait": "sunken_statue",
+          "art": "underdocks_08",
           "text": "木箱里传来一阵嘶鸣。箱盖下卡着炮口，蒸汽已把锁扣烧红。",
           "choices": [
             {
-              "label": "掀开货箱",
-              "hp": -8,
+              "label": "浇水冷却锁扣",
+              "pay": {
+                "water": 5
+              },
               "relic": "steam_gun"
             },
             {
-              "label": "安全离开"
+              "label": "收集凝结的水珠",
+              "material": "water",
+              "count": 9
             }
-          ],
-          "painting": 0
+          ]
         },
         {
           "name": "溺者的钟舌",
           "biome": "雾葬船坞",
-          "portrait": "sunken_statue",
-          "text": "水下又响了一声钟。你摸到钟舌上的锁链，另一头缠着一只冰冷的手。",
+          "art": "underdocks_09",
+          "text": "水下又响了一声钟，雾气在钟面凝成水珠。你摸到钟舌上的锁链，另一头缠着一只冰冷的手。",
           "choices": [
             {
               "label": "掰开冰冷的手",
-              "hp": -8,
+              "hp": -6,
               "relic": "drowned_bell"
             },
             {
-              "label": "安全离开"
+              "label": "收集钟上的雾露",
+              "material": "fog_dew",
+              "count": 3
             }
-          ],
-          "painting": 1
+          ]
         },
         {
           "name": "不落的月亮",
           "biome": "雾葬船坞",
-          "portrait": "sunken_statue",
+          "art": "underdocks_10",
           "text": "甲板上挂着一弯月牙。那是船帆最后一角，仍在风中朝着海面猛烈挣扎。",
           "choices": [
             {
-              "label": "爬上断桅",
-              "hp": -8,
+              "label": "爬上摇晃的断桅",
+              "hp": -10,
               "relic": "moon_sail"
             },
             {
-              "label": "安全离开"
+              "label": "在背风处休息",
+              "hp": 19
             }
-          ],
-          "painting": 1
+          ]
         },
         {
           "name": "末班渡船",
           "biome": "雾葬船坞",
-          "portrait": "sunken_statue",
+          "art": "underdocks_11",
           "text": "无人掌舵的渡船在你脚边停下。青灯下的票箱里，整齐地码着染血的船票。",
           "choices": [
             {
-              "label": "付清船钱",
-              "hp": -8,
+              "label": "滴血买票",
+              "hp": -4,
               "relic": "wake_lantern"
             },
             {
-              "label": "安全离开"
+              "label": "收拢岸边的青焰",
+              "material": "essence",
+              "count": 3
             }
-          ],
-          "painting": 1
+          ]
         },
         {
           "name": "加冕礼",
           "biome": "白骨礁庭",
-          "portrait": "sunken_statue",
+          "art": "underdocks_12",
           "text": "盐壳下的鲜红珊瑚像一顶小冠。刚靠近，细刺便向你的手指探来。",
           "choices": [
             {
-              "label": "摘取棘冠",
-              "hp": -8,
+              "label": "忍痛戴上棘冠",
+              "hp": -7,
               "relic": "reef_crown"
             },
             {
-              "label": "安全离开"
+              "label": "捡走折断的珊瑚枝",
+              "material": "coral_marrow",
+              "count": 3
             }
-          ],
-          "painting": 2
+          ]
         },
         {
           "name": "空心的蚌床",
           "biome": "白骨礁庭",
-          "portrait": "sunken_statue",
+          "art": "underdocks_13",
           "text": "退潮后，白色的蚌床还在呼吸。有一片甲壳恰好能套进前臂。",
           "choices": [
             {
-              "label": "撬开蚌床",
-              "hp": -8,
+              "label": "用矿石撬开蚌床",
+              "pay": {
+                "ore": 3
+              },
               "relic": "shell_buckler"
             },
             {
-              "label": "安全离开"
+              "label": "采下蚌壳上的海草",
+              "material": "kelp",
+              "count": 4
             }
-          ],
-          "painting": 2
+          ]
         },
         {
           "name": "白骨的誓言",
           "biome": "白骨礁庭",
-          "portrait": "sunken_statue",
+          "art": "underdocks_14",
           "text": "守誓人的骨指攥着一柄短匕。石碑上刻着两只交叠的手，掌心各有一道血痕。",
           "choices": [
             {
-              "label": "握住骨指",
-              "hp": -8,
+              "label": "割破掌心立誓",
+              "hp": -5,
               "relic": "bone_dirk"
             },
             {
-              "label": "安全离开"
+              "label": "靠着石碑包扎伤口",
+              "hp": 15
             }
-          ],
-          "painting": 2
+          ]
         },
         {
           "name": "龙潭赠珠",
           "biome": "水元素圣所",
-          "portrait": "sunken_statue",
+          "art": "underdocks_15",
           "text": "一枚玉佩落在潭底。你每下潜一尺，颈间的水压就重一分。",
           "choices": [
             {
               "label": "潜到潭底",
-              "hp": -8,
+              "hp": -12,
               "relic": "jiao_charm"
             },
             {
-              "label": "安全离开"
+              "label": "汲取潭水",
+              "material": "water",
+              "count": 13
             }
-          ],
-          "painting": 3
+          ]
         },
         {
           "name": "莲池倒影",
           "biome": "水元素圣所",
-          "portrait": "sunken_statue",
+          "art": "underdocks_16",
           "text": "池底的倒影捧起一只莲盏。它将盏沿抵在唇边，等你先喝。",
           "choices": [
             {
-              "label": "饮下第一口",
-              "hp": -8,
+              "label": "注入精华饮尽盏水",
+              "pay": {
+                "essence": 2
+              },
               "relic": "lotus_bowl"
             },
             {
-              "label": "安全离开"
+              "label": "掬一捧池水喝",
+              "hp": 24
             }
-          ],
-          "painting": 3
+          ]
         },
         {
           "name": "分水阶",
           "biome": "水元素圣所",
-          "portrait": "sunken_statue",
-          "text": "三股急流在石阶下交汇。一根沉重的长戟将它们钉在原地。",
+          "art": "underdocks_17",
+          "text": "三股急流在石阶下交汇。一根沉重的长戟将它们钉在原地，水底闪着碎晶的蓝光。",
           "choices": [
             {
-              "label": "逆流拔戟",
-              "hp": -8,
+              "label": "用石块截断急流",
+              "pay": {
+                "stone": 4,
+                "ore": 1
+              },
               "relic": "tide_fork"
             },
             {
-              "label": "安全离开"
+              "label": "打捞水中碎晶",
+              "material": "water_core",
+              "count": 2
             }
-          ],
-          "painting": 3
+          ]
         },
         {
           "name": "黑鲸的葬礼",
           "biome": "无光深渊",
-          "portrait": "sunken_statue",
+          "art": "underdocks_18",
           "text": "巨鲸的眼眶被一层薄纱遮住。无数小鱼咬着纱边，在那里守灵。",
           "choices": [
             {
-              "label": "穿过鱼群",
-              "hp": -8,
+              "label": "献上药草换取薄纱",
+              "pay": {
+                "herb": 4
+              },
               "relic": "night_veil"
             },
             {
-              "label": "安全离开"
+              "label": "在鲸骨旁安静休息",
+              "hp": 21
             }
-          ],
-          "painting": 4
+          ]
         },
         {
           "name": "最后一点光",
           "biome": "无光深渊",
-          "portrait": "sunken_statue",
+          "art": "underdocks_19",
           "text": "灯须连着一张看不清边界的嘴。光点忽明忽暗，仿佛在呼吸。",
           "choices": [
             {
-              "label": "割断灯须",
-              "hp": -8,
+              "label": "冒险割下灯须",
+              "hp": -13,
               "relic": "lure_lamp"
             },
             {
-              "label": "安全离开"
+              "label": "收集散落的光点",
+              "material": "lumen",
+              "count": 4
             }
-          ],
-          "painting": 4
+          ]
         },
         {
           "name": "不干的墨迹",
           "biome": "无光深渊",
-          "portrait": "sunken_statue",
-          "text": "半张航图正在自己填满。每一行新字都清清楚楚地写着你的名字。",
+          "art": "underdocks_20",
+          "text": "半张航图正在自己填满。每一行新字都清清楚楚地写着你的名字。你试着滴了一点水，墨水沿着原路流回瓶中。",
           "choices": [
             {
-              "label": "伸手按住瓶口",
-              "hp": -8,
+              "label": "用水冲去名字",
+              "pay": {
+                "water": 4
+              },
               "relic": "ink_flask"
             },
             {
-              "label": "安全离开"
+              "label": "吸收纸上的墨迹",
+              "material": "essence",
+              "count": 4
             }
-          ],
-          "painting": 4
+          ]
         },
         {
           "name": "指北针向下",
           "biome": "漩涡中心的遗迹",
-          "portrait": "sunken_statue",
-          "text": "指针笔直地指向脚下。锈蚀的平台下方，另一个罗盘正指向你。",
+          "art": "underdocks_21",
+          "text": "指针笔直地指向脚下。锈蚀的平台下方，另一个罗盘正指向你，四周挂着一排断钩。",
           "choices": [
             {
-              "label": "钻入平台下方",
-              "hp": -8,
+              "label": "钻入摇晃的平台",
+              "hp": -6,
               "relic": "eddy_compass"
             },
             {
-              "label": "安全离开"
+              "label": "拆走锈蚀的挂钩",
+              "material": "broken_hook",
+              "count": 3
             }
-          ],
-          "painting": 5
+          ]
         },
         {
           "name": "绞盘上的红锚",
           "biome": "漩涡中心的遗迹",
-          "portrait": "sunken_statue",
+          "art": "underdocks_22",
           "text": "锚链一直绷到漩涡中心。你听见绞盘每转三圈，就会有一瞬短促的停顿。",
           "choices": [
             {
-              "label": "卡住绞盘",
-              "hp": -8,
+              "label": "用矿石卡住绞盘",
+              "pay": {
+                "ore": 4
+              },
               "relic": "red_chain"
             },
             {
-              "label": "安全离开"
+              "label": "拆下多余的锚链",
+              "material": "ore",
+              "count": 6
             }
-          ],
-          "painting": 5
+          ]
         },
         {
           "name": "停机之前",
           "biome": "漩涡中心的遗迹",
-          "portrait": "sunken_statue",
+          "art": "underdocks_23",
           "text": "两道颜色不同的水流咬合在齿轮间。机心每转过一圈，脚下的砖就少一块。",
           "choices": [
             {
-              "label": "拆出机心",
-              "hp": -8,
+              "label": "跳过裂口拆出机心",
+              "hp": -11,
               "relic": "rotor_heart"
             },
             {
-              "label": "安全离开"
+              "label": "收集脱落的石砖",
+              "material": "stone",
+              "count": 9
             }
-          ],
-          "painting": 5
+          ]
         },
         {
           "name": "破裂的铸模",
-          "portrait": "sunken_statue",
+          "art": "underdocks_24",
           "text": "一块尚未冷却的合金卡在模具中。再等一会，它就会和铸模粘在一起。",
           "choices": [
             {
               "label": "趁热敲出合金",
-              "hp": -8,
+              "hp": -4,
               "relic": "orichalcum"
             },
             {
-              "label": "安全离开"
+              "label": "拆下铸模",
+              "material": "ore",
+              "count": 5
             }
           ]
         },
         {
           "name": "一笔坏账",
-          "portrait": "sunken_statue",
-          "text": "地精把一只号角压在账本上。最后一页写着一笔旧债，债主的名字正是你。",
+          "art": "underdocks_25",
+          "text": "地精把一只号角压在账本上。最后一页记着它欠你的旧债。它摸摸腰间的矿袋，问你想拿什么抵账。",
           "choices": [
             {
-              "label": "以血销账",
-              "hp": -8,
+              "label": "收下号角抵债",
               "relic": "gremlin_horn"
             },
             {
-              "label": "安全离开"
+              "label": "收下地精的矿石",
+              "material": "ore",
+              "count": 10
             }
           ]
         },
         {
           "name": "卡死的水轮",
           "biome": "断瀑船闸",
-          "painting": 0,
-          "portrait": "sunken_statue",
+          "art": "underdocks_26",
           "text": "半只货箱被水轮咬住，浪花溅上滚烫的闸杆。里面是一件船闸工匠的旧藏。",
           "choices": [
             {
-              "label": "松开制动闸",
-              "hp": -8,
+              "label": "用活塞顶开闸杆",
+              "pay": {
+                "piston": 1
+              },
               "local_relic": "断瀑船闸"
             },
             {
-              "label": "安全离开"
+              "label": "回收闸杆活塞",
+              "material": "piston",
+              "count": 3
             }
           ]
         },
         {
           "name": "无人敲响的钟",
           "biome": "雾葬船坞",
-          "painting": 1,
-          "portrait": "sunken_statue",
+          "art": "underdocks_27",
           "text": "沉船深处传来钟声。铜链缠在钟舌上，远端系着船长的沉箱。",
           "choices": [
             {
               "label": "潜入船腹解链",
-              "hp": -8,
+              "hp": -14,
               "local_relic": "雾葬船坞"
             },
             {
-              "label": "安全离开"
+              "label": "在甲板上歇脚",
+              "hp": 23
             }
           ]
         },
         {
           "name": "盐下的供桌",
           "biome": "白骨礁庭",
-          "painting": 2,
-          "portrait": "sunken_statue",
+          "art": "underdocks_28",
           "text": "白盐下埋着一件供物。活珊瑚环绕石桌，棘刺正向上生长。",
           "choices": [
             {
-              "label": "伸手越过珊瑚",
-              "hp": -8,
+              "label": "献上清水和药草",
+              "pay": {
+                "water": 3,
+                "herb": 2
+              },
               "local_relic": "白骨礁庭"
             },
             {
-              "label": "安全离开"
+              "label": "采下礁石间的海草",
+              "material": "kelp",
+              "count": 5
             }
           ]
         }
@@ -1597,74 +1646,74 @@
     ],
     "jiao_duo": [
       "幼蛟双生",
-      28,
+      48,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "jiao_school": [
       "幼蛟群",
-      56,
+      96,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "twin_tide": [
       "双生水元素",
-      74,
+      102,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "twin_gloom": [
       "双生暗元素",
-      68,
+      94,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "sailor_pair": [
       "沉舟水手",
-      38,
+      52,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "wreck_crew": [
       "夺船恶客",
-      71,
+      98,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "abyss_crew": [
       "迷航船员",
-      90,
+      125,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ],
     "diver_pair": [
       "失联潜队",
-      76,
+      106,
       [
-        5,
-        8,
-        7
+        6,
+        10,
+        9
       ]
     ]
   },

@@ -117,6 +117,7 @@ public sealed class SfWasteElemental() : WasteMonster("waste_elemental");
 public abstract class WasteGroup(string title, RoomType room, int capacity) : Formation(title,room)
 {
     protected override string ScenePath => ForestMonster.ArtRoot+$"waste{capacity}.tscn";
+    internal string VisualScene => ScenePath;
     protected virtual MonsterModel[] Reserves => [];
     public override IEnumerable<MonsterModel> AllPossibleMonsters => Seats.Concat(Reserves).Distinct();
     protected override IReadOnlyList<(MonsterModel,string?)> GenerateMonsters() =>
