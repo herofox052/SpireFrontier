@@ -763,6 +763,114 @@
               "count": 1
             }
           ]
+        },
+        {
+          "name": "轨道果园",
+          "art": "astral_12",
+          "text": "太空农场的穹顶裂了一条缝，金灿灿的果子缓缓飘走。树下的营养管里还有一点水，够这棵树撑过一个短夜。",
+          "choices": [
+            {
+              "label": "接水浇树换取熟果",
+              "hp": 36,
+              "pay": {
+                "water": 5
+              }
+            },
+            {
+              "label": "摘下漂出的叶片",
+              "material": "stellar_tissue",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "磁暴渔网",
+          "art": "astral_13",
+          "text": "一张蓝色磁网横跨两片残骸。每逢电光跃过，便有一块星铁被兜住，在网底撞出一阵火花。",
+          "choices": [
+            {
+              "label": "带电收网",
+              "hp": -9,
+              "material": "star_iron",
+              "count": 3
+            },
+            {
+              "label": "收集散落的炉渣",
+              "material": "star_slag",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "舱外缝补",
+          "art": "astral_14",
+          "text": "一只维修蜂对着破窗反复点火，焊缝却总差最后一小段。它伸出空空的夹爪，朝你的行囊摇了摇。",
+          "choices": [
+            {
+              "label": "拿矿物换一次焊补",
+              "repair": 26,
+              "pay": {
+                "ore": 4
+              }
+            },
+            {
+              "label": "捡起废弃的装甲板",
+              "material": "ship_plate",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "半杯星光",
+          "art": "astral_15",
+          "text": "一只银杯倒悬在空中，星砂从杯口漏下，落到杯底又重新出现。你把手伸进去，摸到了一个圆圆的瓶塞。",
+          "choices": [
+            {
+              "label": "沿杯口抽出药瓶",
+              "potion": "star_potion"
+            },
+            {
+              "label": "让星砂落进掌心",
+              "material": "stardust",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "逃生课",
+          "art": "astral_16",
+          "text": "你刚坐上椅子，安全带就把你牢牢扣住。头顶的指示灯依次点亮，一个橘色救援包啪地弹进你怀里。",
+          "choices": [
+            {
+              "label": "打开急救隔层",
+              "hp": 22
+            },
+            {
+              "label": "拆卸应急电源",
+              "material": "energy",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "name": "最后一帧",
+          "art": "astral_17",
+          "text": "舰桥上的投影机只剩一帧画面。一颗蔚蓝的星球在破碎的镜头间旋转，海岸线的位置刚好缺了一角。",
+          "choices": [
+            {
+              "label": "补全最后一幅影像",
+              "pay": {
+                "energy": 3
+              },
+              "material": "essence",
+              "count": 8
+            },
+            {
+              "label": "收起座椅上的军牌",
+              "material": "fleet_tag",
+              "count": 3
+            }
+          ]
         }
       ],
       "common_battle": {

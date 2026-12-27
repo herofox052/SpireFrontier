@@ -59,7 +59,7 @@ func chains():
 			check(C.unlocked(g,k),"open "+row.title)
 			if row.has("plan"):check(g.is_plan(row.plan),"plan "+row.title)
 			check(g.act("begin_story",k) and not g.act("begin_story",k),"sign "+row.title)
-			check(row.prompt and row.end and (not row.card or g.valid_card(row.card)),"card "+row.card)
+			check(row.description and row.prompt and row.end and (not row.card or g.valid_card(row.card)),"card "+row.card)
 			if row.relic:check(g.valid_relic(row.relic) and g.grade(row.relic)<2,"relic "+row.relic)
 			if row.has("cost"):
 				var mat=g.world.materials[row.cost.keys()[0]].stock
@@ -119,13 +119,13 @@ func chains():
 		C.gain(g,k,1)
 		check(g.s.plans.size()==n and g.s.plans.all(g.is_plan),"plan "+k)
 		for key in g.world.story.jobs[k]:
-			check(key.prompt and key.end and C.funded(g,key),"board "+k)
+			check(key.description and key.prompt and key.end and C.funded(g,key),"board "+k)
 	stock()
-	check(g.act("inscribe","WanderStrike") and g.val(g.s.deck[0])[1]==8,"ink")
+	check(g.act("enchant","deck/0/EyeA") and g.Bonds.seal(g.s.deck[0])=="EyeA" and not g.Bonds.seal(g.s.deck[1]),"one marked copy")
 	check(g.act("pact","疑虑") and g.act("cook","炉心辣汤") and not g.act("cook","素叶卷"),"kitchen")
 	check(C.telescope(g.s)==3 and C.salvage(g.s)==4,"sight salvage")
 	for id in C.TIDES:check(g.act("bless",id),"boon "+id)
-	for id in C.RUNES:check(g.act("rune",id),"rune "+id)
+	check(g.act("enchant","relics/0/LegionRune"),"apply relic seal")
 	check(g.restore(JSON.stringify(g.s)),"perks restored")
 	check(g.act("launch") and g.act("move",1),"camp perks")
 	if g.in_engine():
@@ -189,9 +189,8 @@ func perks():
 		if c.who in ["游荡者","战士","猎人"] and (c.tier>1 or c.origin in ["Rare","Ancient"]):check(g.Jobs.need(c)>=C.XP[13] and g.Jobs.need(c)<=C.XP[-1],"ceiling "+key)
 	g.s.crew=C.PEOPLE.duplicate()
 	g.s.rep["佩尔"]=C.XP[-1]
-	for id in C.RUNES:
-		var before=g.relic_power(id+":0")
-		check(g.act("rune",id) and not g.act("rune",id) and g.relic_power(id+":0")==before+C.RUNES[id][2],"family "+id)
+	for id in C.RUNES:check(not g.act("rune",id),"retired family "+id)
+	check(g.act("enchant","relics/0/PaelRune") and not g.act("enchant","relics/0/LegionRune"),"one rune per item")
 	for id in C.TIDES:
 		stock()
 		var r=C.TIDES[id]
@@ -209,7 +208,7 @@ func perks():
 	check(g.restore(JSON.stringify(g.s)) and g.act("launch"),"perks persisted")
 	check(g.act("move",1),"combat")
 	var q=g.engine_request()
-	check(q.crew["力量"]==7 and q.relics[0].id=="booming_conch" and q.blessing=="prismatic_gem" and q.relics[2].charges==2 and q.relics[1].amount==10,"native slots")
+	check(q.crew["力量"]==7 and q.relics[0].id=="booming_conch" and q.blessing=="prismatic_gem" and q.relics[2].charges==2 and q.relics[1].amount==6,"native slots")
 	outcome()
 	g.s.bag=["mat/ink/2","PommelStrike:1","vajra:0"]
 	check(g.act("secure",0) and g.act("secure",0) and not g.act("secure",0),"full")
@@ -248,9 +247,9 @@ func ancients():
 	check(g.act("bless","nutritious_oyster") and g.act("launch") and g.maxhp()==prev+22,"extra blessing")
 	g.s.relics=["stone_humidifier:3","fishing_rod:3","lava_rock:3"]
 	visit(4)
-	check(g.maxhp()==prev+27 and g.my().hp==g.maxhp(),"campfire")
+	check(g.maxhp()==prev+25 and g.my().hp==g.maxhp(),"campfire gives three HP")
 	visit(4)
-	check(g.maxhp()==prev+27,"only on rest")
+	check(g.maxhp()==prev+25,"only on first rest at this campfire")
 	for i in 3:
 		visit(1)
 		outcome()

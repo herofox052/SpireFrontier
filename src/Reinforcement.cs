@@ -54,6 +54,7 @@ internal sealed partial class EngineSession
     };
     private object SnapshotCard(CardModel c) => new {
         id=NetCombatCardDb.Instance.GetCardId(c),model=c.GetType().Name,key=CardName(c),
+        seal=c.Enchantment is CampSeal mark ? new { code=mark.Code,spent=mark.Spent } : null,
         tier=Cards.TryGetValue(c,out var spec)?spec.Tier:NativeTier(c),level=c.CurrentUpgradeLevel,
         extra=spec!=null && TierEffects.UsesExtra(spec.Id)?new[]{spec.Base,spec.Up}:null,
         starCost=c.BaseStarCost,cost=c.EnergyCost.GetWithModifiers(CostModifiers.All), keywords=c.Keywords.Select(k=>(int)k),
@@ -86,6 +87,7 @@ internal sealed partial class EngineSession
     {
         var id = Cards.TryGetValue(c,out var spec) ? $"{spec.Id}:{spec.Tier}" : c.GetType().Name+":"+NativeTier(c);
         if (c.Keywords.Contains(ExpeditionKeywords.Hearthward)) id+="!hearth";
+        if (c.Enchantment is CampSeal mark) id+="!seal_"+mark.Code;
         return id + (c.IsUpgraded ? "+" : "");
     }
 
@@ -320,7 +322,7 @@ internal sealed partial class EngineSession
                     done=cm.IsPlayerReadyToEndTurn(Support), enemy=combat.CurrentSide==CombatSide.Enemy,
                     draw=pc.DrawPile.Cards.Count, discard=pc.DiscardPile.Cards.Count,
                     choice=_choiceId, pick=_options.Select((c,i)=>new {id=i,key=battle.CardName(c),fee=c.EnergyCost.GetWithModifiers(CostModifiers.All),
-                        title=c.Title,chosen=_chosen.Contains(i)}), min=_min,max=_limit,count=_chosen.Count,
+                        title=c.Title,chosen=_chosen.Contains(i),sealSpent=c.Enchantment is CampSeal {Spent:true}}), min=_min,max=_limit,count=_chosen.Count,
                     team=combat.Players.OrderBy(p=>p==battle.Player?0:p==Support?1:battle.IsCompanion(p)?3:2).Select(p=>new {seat=battle._roster.GetValueOrDefault(p,-1),escort=battle.IsCompanion(p),story=battle.StoryName(p),id=p.Creature.CombatId,effects=Effects(p.Creature),energy=p.PlayerCombatState?.Energy??0,stars=p.PlayerCombatState?.Stars??0,hp=p.Creature.CurrentHp,max=p.Creature.MaxHp,block=p.Creature.Block,
                         seq=battle.HeroMotions.GetValueOrDefault(p).Seq, motion=battle.HeroMotions.GetValueOrDefault(p).Motion ?? "",
                         powers=Powers(p.Creature),done=cm.IsPlayerReadyToEndTurn(p)}),
@@ -332,7 +334,8 @@ internal sealed partial class EngineSession
                         motionElement=(c.Monster as ForestMonster)?.MotionElement ?? "",
                         title=c.Name,intent=Intent(c,combat),powers=Powers(c),hp=c.CurrentHp,max=c.MaxHp,block=c.Block,valid=c.IsHittable}),
                     hand=pc.Hand.Cards.Select(c=>new {id=NetCombatCardDb.Instance.GetCardId(c), key=battle.CardName(c),title=c.Title,
-                        fee=c.EnergyCost.GetWithModifiers(CostModifiers.All), playable=active && c.CanPlay(), aim=c.TargetType==TargetType.AnyEnemy}),
+                        fee=c.EnergyCost.GetWithModifiers(CostModifiers.All), playable=active && c.CanPlay(), aim=c.TargetType==TargetType.AnyEnemy,
+                        sealSpent=c.Enchantment is CampSeal {Spent:true}}),
                     potions=_allyBottles.Where(p=>Support.Potions.Contains(p.Key)).Select(p=>new {id=p.Value,aim=p.Key.TargetType==TargetType.AnyEnemy})
                 });
                 if (frame==_lastFrame) return "";

@@ -43,6 +43,8 @@ func _initialize():
 	check(g.act("upgrade",0) and g.act("fuse","deck/0,stash/0,stash/1") and g.s.deck[0]=="WanderStrike:1~i+" and g.val(g.s.deck[0])[1]==11,"plus before fuse")
 	g.fresh()
 	g.s.rep[g.Chronicle.N]=32
+	# Two legendary starter sweeps fill the first-level quota.
+	while g.limit(2)<3 and g.s.lv<40:g.s.lv+=1
 	g.s.deck[8]="WanderStrike:2~i"
 	for i in range(9,18):g.s.deck[i]+="+"
 	check(g.act("bless","neows_talisman") and g.act("launch") and g.s.loan_upgrades==[8] and g.val(g.s.deck[8])[1]==13,"one loan even below bench")

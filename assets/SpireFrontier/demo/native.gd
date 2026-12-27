@@ -134,6 +134,7 @@ func bar():
 		var gear=hit("遗物",15+i*57,67,52,52,v.go.bind("relics"),g.item_title(key)+"  "+g.relic_tip(key))
 		hot(gear,root.get_child(-2))
 		v.gear_ui.attach(gear,key,i,s.relics)
+		v.gear_ui.seal_badge(key,45+i*57,66)
 		if g.rechargeable(key):v.gear_ui.flame(40+i*57,113,i,g.charges(key),true)
 	var extra=21+shown*57
 	if shown<s.relics.size():
@@ -145,9 +146,7 @@ func bar():
 		hot(blessing,root.get_child(-2))
 		v.gear_ui.attach(blessing,s.loan,0,[s.loan])
 		extra+=57
-	if s.charm:
-		v.diary.seal(extra,72,40)
-		hit("护身符",extra-6,67,52,52,v.go.bind("relics"),"神话 · 铁甲战士的护身符    力量 +"+str(g.Chronicle.strength(s)))
+	v.keepsakes.strip(extra,69,46)
 	if net.live:
 		var rows=net.others()
 		for j in rows.size():
@@ -158,7 +157,10 @@ func bar():
 			if status in ["连接不稳","同步地图中"]:label=status
 			caption("%dP  "%(m.slot+1)+m.name.left(10)+"   ·   "+zone+"   ·   "+label,972,66+j*27,446,28,16,v.GOLD if status in ["连接不稳","同步地图中"] else v.TEAL)
 	var msg=v.save_error if v.save_error else net.note if net.note else v.notice
-	if msg:caption(msg,261,80,881,37,19,v.RED)
+	if msg:
+		var y=153 if net.live else 123
+		v.panel(315,y,810,42,"0d1928ee","915642",11)
+		caption(msg,325,y+1,790,40,17,v.RED)
 
 func event_effect(choice):
 	var lines=[]
@@ -184,6 +186,7 @@ func event_effect(choice):
 		lines.append("开始战斗。可能获得[color=#efc851]"+drops[choice.duel]+"[/color]")
 	if choice.has("relic"):lines.append("获得遗物 [color=#efc851]"+g.world.relics[choice.relic][0]+"[/color]（随机品阶）")
 	if choice.has("local_relic"):lines.append("获得一件随机的[color=#efc851]"+choice.local_relic+"遗物[/color]（随机品阶）")
+	if choice.has("potion"):lines.append("获得一瓶[color=#efc851]"+g.world.potions[choice.potion][0]+"[/color]")
 	if choice.has("material"):lines.append("获得 [color=#efc851]%d[/color] 份%s"%[choice.count,g.world.materials[choice.material].name])
 	if choice.has("mentor"):
 		var mentor="铁甲战士" if choice.mentor=="战士" else "静默猎手" if choice.mentor=="猎人" else choice.mentor
@@ -278,12 +281,21 @@ func map_view(preview=false):
 	if preview and v.inside_engine:
 		v.panel(-1,-2,1442,62,"0e1e2ace","745946",0)
 		caption("战斗中   ·   "+g.region().nodes[s.pos][0],340,6,760,46,21,v.GOLD)
+		v.button("牌组与耐久",49,10,166,39,v.battle_wear,3,17).name="BattleDeck"
 		v.button("收起地图   M",1233,10,145,39,v.close_chart,0,16)
 	else:bar()
 	atlas.controls()
 	return true
 
 func backdrop(layer):
+	var point=s.get("assist",{}).get("to",s.get("pos",-1))
+	var zone=g.Route.zone(s.get("layout",{}),point)
+	if zone>=0 and not s.has("door") and g.Finale.boss_name(s.get("enemy",{}).get("id",""))=="":
+		var local=v.biome_backdrop(s.map,zone)
+		if local:
+			local.size=Vector2(1440,810)
+			layer.add_child(local)
+			return
 	if s.map in ["underdocks","wastes","astral","hive","dune","factory","ruins"]:
 		var panel=TextureRect.new()
 		panel.texture=v.texture(g.region().back)
@@ -370,7 +382,7 @@ func pile(container,path,count,what):
 	var y=596 if path=="ExhaustPile" else 723
 	hot(hit(what,x,y,90,87,v.go.bind("pile_"+what),what),obj)
 
-func card_face(par,k,fee):
+func card_face(par,k,fee,seal_spent=false):
 	var piece=scene("cards/card")
 	var c=g.card(k)
 	var type={"攻击":"attack","技能":"skill","能力":"power"}[c.kind]
@@ -438,8 +450,10 @@ func card_face(par,k,fee):
 	label(face.get_node("TypePlaque/TypeLabel"),c.kind,18,"31231a",0)
 	var desc=face.get_node("DescriptionLabel")
 	var preview=g.native_text(k)
+	var seal=g.Bonds.note(g,k)
+	if seal and seal_spent:seal+="（本场已触发）"
 	if not preview.is_empty() and desc.has_method("SetTextAutoSize"):
-		desc.call("SetTextAutoSize","[center]"+preview.rich+"[/center]")
+		desc.call("SetTextAutoSize","[center]"+preview.rich+("\n[color=#8fe5dc]"+seal+"[/color]" if seal else "")+"[/center]")
 	else:
 		desc.bbcode_enabled=true
 		desc.scroll_active=false
@@ -448,6 +462,7 @@ func card_face(par,k,fee):
 		desc.add_theme_constant_override("outline_size",3)
 		desc.add_theme_color_override("font_outline_color",Color("2c201b"))
 		var text=g.effect_text(k).replace("   ","　").trim_suffix("　能力") if preview.is_empty() else preview.plain
+		if seal:text+="\n[color=#8fe5dc]"+seal+"[/color]"
 		if preview.is_empty() and g.has_keyword(k,g.HEARTH):text+="\n[color=#ffce73]归火[/color]"
 		desc.add_theme_font_size_override("normal_font_size",18 if text.length()>52 else 20 if text.length()>37 else 23)
 		desc.text="[center]"+text+"[/center]"
@@ -584,7 +599,7 @@ func combat():
 		icon.visible=false
 		label=move.name
 	caption(label,foe-90,145,180,37,22)
-	if v.save_error=="" and net.note=="" and v.notice=="":caption("第 "+str(e.turn)+" 回合",616,76,200,48,21)
+	if v.save_error=="" and net.note=="" and v.notice=="":caption("第 "+str(e.turn)+" 回合",806,76,155,48,21)
 	bar()
 	fan(holder)
 	return true
@@ -683,12 +698,12 @@ func support_view():
 		var play=net.send_order.bind("choose" if picking else "play",card.id,v.aim)
 		var allowed=picking or (card.playable and (not card.aim or v.aim>=0))
 		if g.valid_card(card.key):
-			var piece=card_face(root,card.key,str(card.fee))
+			var piece=card_face(root,card.key,str(card.fee),card.get("sealSpent",false))
 			piece.position=Vector2(x,658)
 			piece.scale=Vector2.ONE*.58
 			if picking and card.chosen:piece.position.y-=34
 			if not allowed:piece.modulate=Color(.66,.64,.63)
-			var b=hit(g.cname(card.key),x-spacing*.5,543,spacing,237,play,g.describe(card.key))
+			var b=hit(g.cname(card.key),x-spacing*.5,543,spacing,237,play,g.describe(card.key)+("（本场已触发）" if card.get("sealSpent",false) else ""))
 			b.disabled=not allowed
 			v.Motion.bind(b,piece,1.14)
 			b.mouse_entered.connect(func():
@@ -709,7 +724,7 @@ func support_view():
 		v.icon(k,21+i*47,31,43)
 		var b=hit(k,20+i*47,26,46,51,net.send_order.bind("potion",p.id,v.aim),g.world.potions[k][0])
 		b.disabled=not active or picking or (p.aim and v.aim<0)
-	var slots=range(s.relics.size()).filter(func(i):return g.active_item(s.relics[i]))
+	var slots=range(s.relics.size()).filter(func(i):return v.gear_ui.tray_item(s.relics[i]))
 	var previous=v.begin_scroll("active_gear",37,86,614,68,ceili(slots.size()/10.)*64) if slots.size()>10 else null
 	for j in slots.size():
 		var i=slots[j]
@@ -717,8 +732,10 @@ func support_view():
 		var x=8+57*(j%10)+(0 if previous else 37)
 		var y=2+64*int(j/10)+(0 if previous else 86)
 		v.icon(k,x+4,y+4,46)
+		v.gear_ui.seal_badge(k,x+34,y)
 		support_relic(i,x,y,f)
 	if previous:v.book=previous
+	v.keepsakes.strip(880,27,50)
 	caption("能量   %d"%f.energy,12,573,178,62,26)
 	caption("抽牌 %d   弃牌 %d"%[f.draw,f.discard],6,648,191,36,17)
 	if picking:v.button("确认选择",1248,598,167,58,net.send_order.bind("choose"),1,21).disabled=f.count<f.min
@@ -727,7 +744,7 @@ func support_view():
 func support_relic(i,x,y,f):
 	var k=s.relics[i]
 	var ui=v.gear_ui
-	var passive=g.passive_item(k)
+	var passive=not ui.can_activate(k)
 	var click=ui.inspect_slot.bind(i,s.relics,true) if passive else net.send_order.bind("relic",i,-1)
 	var b=hit(k,x,y,54,54,click,g.item_title(k)+"\n"+ui.details(k,i))
 	b.mouse_filter=Control.MOUSE_FILTER_PASS
@@ -768,8 +785,6 @@ func rewards():
 	var back="返回地图" if g.at_cache() else "交谈" if s.quest=="talk" else "继续"
 	label(next.get_node("Image/Label"),back,31)
 	v.Motion.bind(hit(back,1155,580,209,85,v.act.bind("pass")),next,1.07)
-	if g.at_cache() and s.floor:
-		caption("队伍共享   ·   最后一人离开后，剩余物品消失" if v.net.running else "离开此地后，剩余物品将消失",455,632,530,34,16,v.GOLD)
 	var scroll=ScrollContainer.new()
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_theme_constant_override("scrollbar_width",8)
@@ -802,7 +817,6 @@ func rewards():
 			b.mouse_exited.connect(row.get_node("SelectionReticle").hide)
 	v.book=previous
 	if s.floor.is_empty():caption("已收齐",563,362,314,61,22,v.GOLD)
-	v.button("行囊   %d / %d"%[g.occupied(),g.capacity()],611,681,218,45,v.go.bind("bag"),0,17)
 	return true
 
 func place_window(n,at,factor):

@@ -30,7 +30,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfGust.svg"
+    "art": "essences/SfGust.tres"
   },
   "SfImbue": {
     "name": "风附魔",
@@ -63,7 +63,7 @@
     ],
     "aoe": false,
     "exhaust": true,
-    "art": "essences/SfImbue.svg"
+    "art": "essences/SfImbue.tres"
   },
   "SfBarrier": {
     "name": "风之屏障",
@@ -96,7 +96,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfBarrier.svg"
+    "art": "essences/SfBarrier.tres"
   },
   "SfMastery": {
     "name": "剧毒掌控",
@@ -130,7 +130,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfMastery.svg"
+    "art": "essences/SfMastery.tres"
   },
   "SfSickle": {
     "name": "风切",
@@ -163,7 +163,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfSickle.svg"
+    "art": "essences/SfSickle.tres"
   },
   "SfTempest": {
     "name": "卷叶旋风",
@@ -197,7 +197,7 @@
     ],
     "aoe": true,
     "exhaust": false,
-    "art": "essences/SfTempest.svg"
+    "art": "essences/SfTempest.tres"
   },
   "SfDust": {
     "name": "扬尘",
@@ -230,7 +230,7 @@
     ],
     "aoe": false,
     "exhaust": true,
-    "art": "essences/SfDust.svg"
+    "art": "essences/SfDust.tres"
   },
   "SfStep": {
     "name": "掠风步",
@@ -263,7 +263,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfStep.svg"
+    "art": "essences/SfStep.tres"
   },
   "SfChime": {
     "name": "风鸣",
@@ -296,7 +296,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfChime.svg"
+    "art": "essences/SfChime.tres"
   },
   "SfGale": {
     "name": "逆风场",
@@ -330,7 +330,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfGale.svg"
+    "art": "essences/SfGale.tres"
   },
   "SfFangs": {
     "name": "双牙",
@@ -363,7 +363,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfFangs.svg"
+    "art": "essences/SfFangs.tres"
   },
   "SfCloud": {
     "name": "瘴气弥漫",
@@ -397,7 +397,7 @@
     ],
     "aoe": true,
     "exhaust": false,
-    "art": "essences/SfCloud.svg"
+    "art": "essences/SfCloud.tres"
   },
   "SfCoat": {
     "name": "淬毒护甲",
@@ -430,7 +430,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfCoat.svg"
+    "art": "essences/SfCoat.tres"
   },
   "SfSac": {
     "name": "孢子囊",
@@ -463,7 +463,7 @@
     ],
     "aoe": false,
     "exhaust": false,
-    "art": "essences/SfSac.svg"
+    "art": "essences/SfSac.tres"
   },
   "SfRipcurrent": {
     "name": "逆潮钩",

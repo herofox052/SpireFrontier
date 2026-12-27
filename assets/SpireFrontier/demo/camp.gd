@@ -339,6 +339,12 @@ func portrait(k,speech):
 	frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	frame.clip_contents=true
 	v.put(frame,92,102,740,406)
+	portrait_art(frame,k)
+	Motion.appear(frame,0.,12)
+	v.diary.quote(k,speech,88,525,748,153)
+
+# Dialogue and the arrival announcement share this 740 × 406 viewport.
+func portrait_art(frame,k):
 	if k in ANCIENTS:
 		var local=ancient_art(ANCIENTS[k])
 		var model=Motion.sprite(frame,local,Vector2(370,202),Vector2(680,394))
@@ -368,5 +374,3 @@ func portrait(k,speech):
 		var center={SMITH:Vector2(605,403),"药师·芦苇":Vector2(605,503),"巡林人·萨因":Vector2(1273,432)}[k]
 		var scale=0.96 if k==SMITH else 1.05
 		Motion.sprite(frame,source,Vector2(370,203)+(Layout.SIZE*.5-center)*scale,Layout.SIZE*scale)
-	Motion.appear(frame,0.,12)
-	v.diary.quote(k,speech,88,525,748,153)

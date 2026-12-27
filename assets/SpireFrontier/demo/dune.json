@@ -758,6 +758,114 @@
               "count": 7
             }
           ]
+        },
+        {
+          "name": "借来的阴影",
+          "art": "dune_12",
+          "text": "巨鸟的骨架在沙地上投下一片树影。风吹过空洞的眼眶时，树影里竟然响起了流水声。",
+          "choices": [
+            {
+              "label": "在树荫下乘凉",
+              "hp": 25
+            },
+            {
+              "label": "掘开树根取水",
+              "material": "water",
+              "count": 13
+            }
+          ]
+        },
+        {
+          "name": "沙狐的酒窖",
+          "art": "dune_13",
+          "text": "沙狐从沙里刨出一只红陶壶，试了三次都咬不开木塞。看见你走来，它把壶推了过来。",
+          "choices": [
+            {
+              "label": "开壶和它分一杯",
+              "hp": 17
+            },
+            {
+              "label": "拿清水换它的藏货",
+              "potion": "energy_potion",
+              "pay": {
+                "water": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "琉璃响箭",
+          "art": "dune_14",
+          "text": "一排透明的箭斜插在沙丘上，箭尾随风齐鸣。你循声望去，滚烫的沙地上还有一串亮闪闪的脚印。",
+          "choices": [
+            {
+              "label": "顶着热浪拔箭",
+              "hp": -6,
+              "material": "glass_chip",
+              "count": 5
+            },
+            {
+              "label": "沿着脚印找箭袋",
+              "material": "fur",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "风打铁",
+          "art": "dune_15",
+          "text": "商队留下的风锤还在敲打铁砧。每落下一锤，就有一片发红的铁屑滑进沙里。",
+          "choices": [
+            {
+              "label": "给风锤换上砧石",
+              "repair": 23,
+              "pay": {
+                "stone": 4
+              }
+            },
+            {
+              "label": "筛出冷却的铁屑",
+              "material": "ore",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "name": "向夜开的花",
+          "art": "dune_16",
+          "text": "最后一缕阳光从沙丘上退去，蓝花这才展开。花心藏着一滴比夜色还深的露水。",
+          "choices": [
+            {
+              "label": "用精华凝住花露",
+              "potion": "droplet_of_precognition",
+              "pay": {
+                "essence": 2
+              }
+            },
+            {
+              "label": "采下花叶",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "追赶水囊",
+          "art": "dune_17",
+          "text": "你还没伸手，皮水囊就长出一对细腿，踩着你的脚印逃走了。它跑得越急，漏出来的水就越多。",
+          "choices": [
+            {
+              "label": "追上去捉住它",
+              "hp": -5,
+              "material": "water_pouch",
+              "count": 3
+            },
+            {
+              "label": "原地接住漏水",
+              "material": "water",
+              "count": 10
+            }
+          ]
         }
       ],
       "common_battle": {

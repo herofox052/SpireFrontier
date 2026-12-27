@@ -58,6 +58,12 @@ func _initialize():
 	users[3].s.floor=["mat/stone/4","plan/relic/anchor","mat/herb/1"]
 	for i in [1,0,2]:check(room.route(i,"move",2) and users[i].s.floor==users[3].s.floor,"shared cache")
 	for i in 4:check(room.route(i,"search_cache",""),"open "+str(i))
+	var pile=users[0].s.floor.duplicate()
+	for i in [0,2]:
+		var m=users[i].s
+		check(room.route(i,"field_store",0) and room.route(i,"field_add",m.bag.size()-1),"party cache deck change")
+		check(room.route(i,"field_stow",0) and room.route(i,"field_wear",m.bag.size()-1),"party cache relic change")
+		check(users.all(func(p):return p.s.stage=="loot" and p.s.floor==pile),"equipment does not change shared pile")
 	var stale=users[2].s.serial
 	check(room.route(1,"take",0) and users.all(func(m):return m.s.floor==["plan/relic/anchor","mat/herb/1"]),"shared pickup")
 	var before=users[2].s.bag.duplicate()

@@ -1,9 +1,13 @@
 extends CanvasLayer
 
 const PackView=preload("res://SpireFrontier/demo/pack_view.gd")
+const MaterialCodex=preload("res://SpireFrontier/demo/material_codex.gd")
+var codex
 const Wanderer=preload("res://SpireFrontier/demo/wanderer.gd")
 const UpgradeReveal=preload("res://SpireFrontier/demo/upgrade_reveal.gd")
 var reveal
+const ArrivalReveal=preload("res://SpireFrontier/demo/arrival_reveal.gd")
+var arrival
 const Motion=preload("res://SpireFrontier/demo/motion.gd")
 var sound:Callable
 var last_hover=-100
@@ -78,6 +82,7 @@ var card_trail:Callable
 var pending_origin=null
 var diary=preload("res://SpireFrontier/demo/forest_menu.gd").new(self)
 var gear_ui=preload("res://SpireFrontier/demo/relic_ui.gd").new(self)
+var keepsakes=preload("res://SpireFrontier/demo/keepsake_ui.gd").new(self)
 var start_error=""
 var engine_queued=false
 var sheet=""
@@ -222,6 +227,9 @@ func show_upgrades(keys,source,temporary=false):
 	reveal.present(self,keys,source,temporary)
 
 func close_game():
+	keepsakes.close()
+	if is_instance_valid(arrival):arrival.dismiss()
+	if is_instance_valid(codex):codex.dismiss()
 	region_menu.dismiss()
 	net.cancel_intro()
 	finale.sharing=false
@@ -255,7 +263,11 @@ func close_chart():
 		battle_chart.queue_free()
 	battle_chart=null
 
+func biome_backdrop(region,zone):
+	return preload("res://SpireFrontier/demo/biome_art.gd").backdrop(self,region,zone)
+
 func battle_map():
+	if keepsakes.active():return
 	if s.has("door") or not inside_engine or tide.mode!="" or mirror_picks!="":return
 	if is_instance_valid(battle_chart):
 		close_chart()
@@ -274,7 +286,35 @@ func battle_map():
 	else:Motion.appear(book,0.,5)
 	book=prev
 
+func battle_wear():
+	if not is_instance_valid(battle_chart):return
+	var prev=book
+	var cover=ColorRect.new()
+	cover.name="BattleWear"
+	cover.color=Color("081621f7")
+	cover.mouse_filter=Control.MOUSE_FILTER_STOP
+	cover.size=V
+	battle_chart.add_child(cover)
+	book=cover
+	read_pile(true)
+	button("返回地图",1188,92,176,45,cover.queue_free,3,17)
+	book=prev
+
 func _input(event):
+	if keepsakes.active():
+		if event is InputEventKey:
+			if event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_F8]:keepsakes.close()
+			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(arrival) and arrival.visible and event is InputEventKey:
+		if event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_SPACE,KEY_ENTER,KEY_F8]:arrival.dismiss()
+		get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(codex) and codex.visible:
+		if event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_F8]:
+			codex.dismiss()
+			get_viewport().set_input_as_handled()
+		return
 	if gear_ui.inspecting():return
 	if region_menu.keys(event):
 		get_viewport().set_input_as_handled()
@@ -305,7 +345,10 @@ func _input(event):
 		return
 	if inside_engine:
 		if event is InputEventKey and is_instance_valid(battle_chart):
-			if event.pressed and not event.echo and event.keycode in [KEY_M,KEY_ESCAPE]:close_chart()
+			if event.pressed and not event.echo and event.keycode in [KEY_M,KEY_ESCAPE]:
+				var panel_wear=battle_chart.get_node_or_null("BattleWear")
+				if panel_wear and event.keycode==KEY_ESCAPE:panel_wear.queue_free()
+				else:close_chart()
 			get_viewport().set_input_as_handled()
 		return
 	if opened and (tutorial.step>=0 or tide.mode!="") and event is InputEventKey and event.pressed:
@@ -416,6 +459,18 @@ func _process(_delta):
 		net.changed=false
 		finale.follow()
 		if not (finale.mode=="climb" and s.stage=="camp" or finale.mode=="ending" and s.stage=="report"):render()
+	if s.has("arrivals") and s.stage=="camp":show_arrival()
+
+func show_arrival():
+	if keepsakes.active():return
+	# Wait for the player's report and closing dialogue, even if a network
+	# refresh or a reputation award landed on the same frame as the invite.
+	if is_instance_valid(arrival) or not s.arrivals or fatal or inside_engine or refreshing:return
+	if tutorial.step>=0 or finale.active() or g.advances or region_menu.active():return
+	if is_instance_valid(reveal) and reveal.visible or is_instance_valid(codex) and codex.visible:return
+	if tab not in ["","journal"] or (diary.closing if tab=="journal" else resident!=""):return
+	arrival=ArrivalReveal.new()
+	arrival.present(self,s.arrivals.front())
 
 func box(fill,border="45616a",radius=7):
 	var st=StyleBoxFlat.new()
@@ -653,7 +708,7 @@ func act(op,arg=""):
 		checkpoint()
 	# We redraw below. Avoid rebuilding the entire card collection next frame.
 	net.changed=false
-	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","cook","pact","inscribe","charm","bless","rune","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","transmute","study_plan","sell_plan","smelt","alchemy","refine_energy","repair","fire_repair"]:notice=s.news
+	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","cook","pact","enchant","charm","bless","keepsake","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","transmute","study_plan","sell_plan","smelt","alchemy","refine_energy","repair","fire_repair"]:notice=s.news
 	if ok and op=="equip_kit":page=0
 	if ok and op=="fuse":
 		tab=fusion_from
@@ -661,7 +716,7 @@ func act(op,arg=""):
 	if ok and op in ["seek","invite","cancel_seek"]:
 		wanted=""
 		card_scroll.erase("journal")
-	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","cook","pact","inscribe","bless","charm","rune","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","transmute","study_plan","sell_plan","smelt","brew","alchemy","refine_energy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
+	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","cook","pact","enchant","bless","charm","keepsake","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","transmute","study_plan","sell_plan","smelt","brew","alchemy","refine_energy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
 		if not upgrading:sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
@@ -691,7 +746,7 @@ func fly_gains(previous,items,home):
 	var origin=pending_origin if pending_origin!=null else field.get_local_mouse_position()
 	origin=origin.clamp(Vector2(94,162),Vector2(1346,689))
 	pending_origin=null
-	var end=Vector2(380,26) if home else Vector2(728,31)
+	var end=Vector2(719,79) if home and tab=="" else Vector2(415,26)
 	var old=book
 	var label=Control.new()
 	label.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -753,6 +808,13 @@ func render():
 	# Godot hit testing follows sibling order even when the reveal has a
 	# higher draw index. Keep it above any map rebuilt by network updates.
 	if is_instance_valid(reveal) and reveal.visible:reveal.move_to_front()
+	if is_instance_valid(arrival) and arrival.visible:
+		if s.stage!="camp" or arrival.person not in s.get("arrivals",[]):arrival.queue_free()
+		else:arrival.move_to_front()
+	if is_instance_valid(codex) and codex.visible:
+		if current!=s.stage:codex.dismiss()
+		else:codex.move_to_front()
+	keepsakes.sync()
 	book.size=V
 	if finale_dev.menu:
 		finale_dev.draw()
@@ -913,6 +975,12 @@ func advancement_receipt():
 	book=prev
 	button("继续",597,top+heights+135,246,55,accept_advances,1,21)
 
+func open_codex(initial=""):
+	if inside_engine or (is_instance_valid(codex) and codex.visible):return
+	region_menu.dismiss()
+	codex=MaterialCodex.new()
+	codex.present(self,initial)
+
 func header():
 	var top=Motion.sprite(book,texture(Motion.UI+"top_bar/top_bar.tres"),Vector2(720,31),Vector2(1440,62))
 	top.stretch_mode=TextureRect.STRETCH_SCALE
@@ -927,7 +995,7 @@ func header():
 	put(growth,10,3,278,46)
 	if s.xp:panel(207,44,74.*s.xp/(60*s.lv),3,"ecc17e","ecc17e",1)
 	if s.stage in ["camp","report"]:
-		stock_line(500 if tab=="" and district!=4 else 515,11,[],62 if tab=="" and district!=4 else 81)
+		stock_line(505,11,[],69)
 	else:
 		image(Motion.UI+"top_bar/top_bar_heart.tres",538,12,31,31)
 		native.caption("%d / %d"%[s.party[0].hp,g.maxhp()],570,7,96,39,17,RED)
@@ -936,6 +1004,8 @@ func header():
 			native.caption("%d / %d"%[g.occupied(),g.capacity()],747,7,108,39,17,TEAL)
 	if s.stage=="camp" and tab=="":
 		native.caption(Camp.ZONES[district],319,5,198,40,21,GOLD)
+	if tab not in ["bag","relics","stores"]:
+		button("材料图鉴",931,9,100,36,open_codex,4,16).name="OpenCodex"
 
 	var mode="查看队伍" if net.failure else "队伍 %d/4"%net.roster.size() if net.live else "等待入队" if net.hosting else "连接中" if net.guest else "好友邀请" if invitation!="" else "多人联机"
 	button(mode,1040,9,114,36,go.bind("net"),2 if net.failure else 3 if net.live else 0,16).name="PartyMenu"
@@ -1052,8 +1122,10 @@ func camp():
 		button("向捏奥复命" if pending else "捏奥的委托  ·  寻找铁甲战士",45,84,309,44,visit.bind("捏奥") if pending else diary.open,1,17)
 	elif district==4 and s.invite!="":
 		button(("邀请入营  ·  " if s.clue else "正在寻访  ·  ")+s.invite,45,84,309,44,diary.open.bind(1,"","invite/"+s.invite),1 if s.clue else 3,17)
-	if g.Chronicle.level(s,"捏奥")>=2 or g.Chronicle.level(s,"铁甲战士")>=1:
-		button("出发赐福",819,y,174,40,diary.departure,3,17).tooltip_text=diary.loadout()
+	if g.Chronicle.level(s,"捏奥")>=2:
+		button("出发赐福",811,y,102,40,diary.departure,3,16).tooltip_text=diary.loadout()
+		keepsakes.shortcut(919,y,79,40)
+	else:keepsakes.shortcut(819,y,174,40)
 	region_menu.draw(1009,y)
 	if not g.Jobs.present(s,resident):squad.ribbon()
 	squad.launch_button(1144,y-3,246,46)
@@ -1175,6 +1247,16 @@ func card_filter(i):
 	card_scroll.clear()
 	render()
 
+func wear_ink(k):
+	var n=g.uses(k)
+	return GOLD if n<0 else RED if n<=2 else "ffc467" if n*4<=g.durability(k) else TEAL
+
+func wear_bar(k,x,y,w):
+	var n=g.uses(k)
+	var ink=wear_ink(k)
+	panel(x,y,w,4,"402426" if n==0 else "213845","5e3838" if n==0 else "213845",2)
+	if n:panel(x,y,w if n<0 else maxf(3,w*float(n)/g.durability(k)),4,ink,ink,2)
+
 func preview_card(b,k,container,preview):
 	if not is_instance_valid(container) or not container.is_visible_in_tree():return
 	var center=field.get_global_transform().affine_inverse()*(b.get_global_transform()*b.size*.5)
@@ -1183,6 +1265,12 @@ func preview_card(b,k,container,preview):
 	piece.position=Vector2(center.x+(237 if center.x<720 else -237),clampf(center.y,279,546))
 	piece.z_index=30
 	piece.name="Magnified"
+	if s.stage!="camp":
+		var old=book
+		book=piece
+		panel(-126,215,252,48,"0a1926f8","776649",10)
+		tx(g.label_wear(k),-121,215,242,48,21,wear_ink(k),1)
+		book=old
 	b.mouse_exited.connect(piece.queue_free,CONNECT_ONE_SHOT)
 
 func deck():
@@ -1198,7 +1286,7 @@ func deck():
 	if field_mode:
 		if healing:tx("营火   剩余 %d 次    石材 %d    水 %d"%[g.fires_left(),g.carried("stone"),g.carried("water")],753,75,407,43,17,GOLD)
 		else:tx("背包空间   %d / %d"%[g.occupied(),g.capacity()],755,75,350,43,17,TEAL)
-		button("继续探索",1221,77,163,39,go.bind(""),1,17)
+		button(("返回搜刮" if g.at_cache() else "返回奖励") if s.stage=="loot" else "继续探索",1221,77,163,39,go.bind(""),1,17)
 	else:
 		button("装备初始牌组",1039,78,176,37,act.bind("equip_kit"),4,16).tooltip_text="其余卡牌存回仓库"
 		button("整理仓库",1224,78,162,37,act.bind("sort"),0,16)
@@ -1248,19 +1336,27 @@ func deck():
 			hit.mouse_filter=Control.MOUSE_FILTER_PASS
 			hit.mouse_entered.connect(preview_card.bind(hit,k,container,root))
 			Motion.bind(hit,face,1.035)
+			if g.Bonds.seal(k):
+				gear_ui.seal_badge(k,cx+44,cy-83)
+				hit.tooltip_text=g.Bonds.note(g,k)
 			tx(g.cname(k),cx-76,cy+86,122 if side else 152,25,15,CARD_COLORS[g.grade(k)],1)
 			var n=g.uses(k)
-			tx("归火" if n<0 else "%d/%d"%[n,g.durability(k)],cx-77,cy+114,50,29,14,GOLD if n<0 else TEAL if n else RED,1)
-			var bx=cx-26
 			if side:
 				button("×" if picked else "⇄",cx+48,cy+87,28,24,select_bag.bind(i),1 if picked else 0,16).tooltip_text="取消交换" if picked else "再点左侧一张牌交换"
 			if field_mode:
-				if healing and n>=0 and n<g.durability(k):
+				var repairable=healing and n>=0 and n<g.durability(k)
+				var width=59 if repairable else 142
+				var label=("%d/%d"%[n,g.durability(k)]) if repairable else g.label_wear(k)
+				tx(label,cx-71,cy+111,width,26,15,wear_ink(k),1)
+				wear_bar(k,cx-71,cy+138,width)
+				if not n:face.modulate=Color("8e8995")
+				if repairable:
 					var cost=g.repair_cost(k)
-					var fix=button("石%d 水%d"%[cost,g.repair_water(k)],bx,cy+115,80,27,act.bind("fire_repair",ref),3,14)
+					var fix=button("石%d 水%d"%[cost,g.repair_water(k)],cx-6,cy+115,80,27,act.bind("fire_repair",ref),3,14)
 					fix.disabled=g.carried("stone")<cost or g.carried("water")<g.repair_water(k)
 					fix.tooltip_text="修至满耐久    石材 ×%d    水 ×%d"%[cost,g.repair_water(k)]
 				continue
+			tx("归火" if n<0 else "%d/%d"%[n,g.durability(k)],cx-77,cy+114,50,29,14,wear_ink(k),1)
 			var t=g.grade(k)
 			var can_plus=not side and not k.ends_with("+") and not g.pending_upgrade(k)
 			var can_break=side and n>=0
@@ -1283,7 +1379,8 @@ func deck():
 		var label="普通  %d"%count if not t else "%s  %d / %d"%[g.TIERS[t],count,g.limit(t)]
 		tx(label,57+t*163,720,158,34,16,CARD_COLORS[t] if not t or count<=g.limit(t) else RED)
 	var issue=g.restriction()
-	tx(issue if issue else "悬停放大卡牌    ·    点击在两侧移动",746,720,630,34,16,RED if issue else DIM,2)
+	var help="出战牌每战消耗 1 点耐久，耐久为零时无法打出" if field_mode else "悬停放大卡牌    ·    点击在两侧移动"
+	tx(issue if issue else help,746,720,630,34,16,RED if issue else DIM,2)
 
 func study_cards():
 	if resident not in g.Jobs.MENTORS or not g.Jobs.present(s,resident):return
@@ -1778,8 +1875,10 @@ func cauldron(n):
 	var cook_rank=g.Chronicle.level(s,g.Chronicle.COOK)
 	var tabs=["精华萃取","遗物炼金","能量转化"]
 	if cook_rank>=2:tabs.append("烹饪")
+	# Reserve the left side for the two workshop selectors, even after cooking unlocks.
+	var step=int(768/tabs.size())
 	for i in tabs.size():
-		button(tabs[i],452+224*i,173,210,46,production_tab.bind(i),1 if category==i else 0)
+		button(tabs[i],604+step*i,173,step-14,46,production_tab.bind(i),1 if category==i else 0)
 	if category==3 and cook_rank>=2:
 		tx("已备好"+s.meal if s.meal else "一餐的效果持续下次远征",475,231,820,43,19,GOLD)
 		var i=0
@@ -1813,7 +1912,8 @@ func cauldron(n):
 		tx("没有可炼金的遗物",500,423,810,52,23,GOLD,1)
 		tx("群落主动遗物可在铁匠铺熔铸。",500,496,810,42,18,DIM,1)
 		return
-	var old=begin_scroll("retort",448,307,933,405,list.size()*144)
+	var old=begin_scroll("retort",448,307,933,405,405)
+	var y=0
 	for j in list.size():
 		var ref=list[j]
 		var zone=ref.get_slice("/",0)
@@ -1821,15 +1921,36 @@ func cauldron(n):
 		var key=s[zone][i]
 		var next=g.next_relic(key)
 		var blocked=g.make_block(next,false)
-		var y=j*144
-		panel(5,y+3,893,133,"183342","deb764" if ref==search else "506e76",13)
+		# Long effects need separate rows. Measure the actual Chinese font
+		# and let this scroll entry grow, keeping the next item's input clear.
+		var before=g.compact_text(key)
+		var after=g.compact_text(next)
+		var h1=effect_height(before,490)
+		var h2=effect_height(after,490)
+		var seal=g.Bonds.note(g,key)
+		var h3=effect_height(seal,690) if seal else 0
+		var costs_y=56+h1+h2+h3
+		panel(5,y+3,893,costs_y+59,"183342","deb764" if ref==search else "506e76",13)
 		icon(next,16,y+28,73)
 		tx(g.item_title(key)+"   →   "+g.TIERS[g.grade(next)],103,y+7,447,38,20,C[g.grade(next)])
 		tx(("已装备" if zone=="relics" else "藏品库")+"  ·  "+str(i+1),573,y+7,298,37,16,DIM,2)
-		tx(g.compact_text(key)+"   →   "+g.compact_text(next),104,y+43,556,37,16,IVORY)
-		cost_row(g.recipe_cost(next),104,y+86,192)
-		button(blocked if blocked else "炼金升阶",687,y+62,183,52,act.bind("transmute",ref),1,16).disabled=blocked!=""
+		tx("当前",104,y+42,70,31,16,DIM)
+		tx(before,174,y+42,490,h1,17,IVORY,0,true).name="CurrentEffect"+str(j)
+		tx("升阶后",104,y+42+h1,70,31,16,TEAL)
+		tx(after,174,y+42+h1,490,h2,17,TEAL,0,true).name="NextEffect"+str(j)
+		if seal:tx("保留附魔  "+seal,104,y+42+h1+h2,759,h3,17,"e2baff",0,true)
+		cost_row(g.recipe_cost(next),104,y+costs_y,192)
+		var action=button(blocked if blocked else "炼金升阶",687,y+62,183,52,act.bind("transmute",ref),1,16)
+		action.disabled=blocked!=""
+		action.mouse_filter=Control.MOUSE_FILTER_PASS
+		action.tooltip_text="当前  "+before+"\n升阶后  "+after+("\n保留附魔  "+seal if seal else "")
+		y+=costs_y+70
+	book.custom_minimum_size.y=maxi(405,y)
 	book=old
+
+func effect_height(text,w):
+	var h=font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,w-12,17).y
+	return maxi(31,ceili(h)+ceili(h/maxf(1,font.get_height(17)))*5+3)
 
 func change_hearth():
 	district=2
@@ -1858,8 +1979,21 @@ func bag():
 func loot():
 	if s.offers.is_empty():
 		if not Native.new(self).rewards():
-			for j in s.floor.size():button(g.item_title(s.floor[j]),506,175+58*j,426,52,act.bind("take",j))
-			button("返回地图" if g.at_cache() else "继续",615,690,210,43,act.bind("pass"))
+			panel(465,129,510,486)
+			tx("搜刮所得" if g.at_cache() else "战斗奖励",489,145,460,52,24,GOLD,1)
+			var parent=begin_scroll("loot",488,204,464,392,58*s.floor.size())
+			for j in s.floor.size():
+				var k=s.floor[j]
+				var action=button(g.item_title(k),19,58*j+1,409,52,act.bind("take",j))
+				action.disabled=not g.fits(k)
+				action.mouse_filter=Control.MOUSE_FILTER_PASS
+			if not s.floor:tx("已收齐",0,147,437,61,22,GOLD,1)
+			book=parent
+			button("返回地图" if g.at_cache() else "继续",1155,589,209,57,act.bind("pass"),1)
+		if g.at_cache() and s.floor:
+			var hint="队伍共享，最后一人离开后，剩余物品消失" if net.running else "离开此地后，剩余物品将消失"
+			Native.new(self).caption(hint,410,647,620,34,16,GOLD)
+		loot_actions(692)
 		return
 	var native=Native.new(self)
 	native.caption("选择一张卡牌",486,130,468,55,28,GOLD)
@@ -1875,9 +2009,15 @@ func loot():
 		Motion.bind(b,piece,1.11)
 		native.caption(g.TIERS[g.grade(k)],x-90,587,180,37,17,CARD_COLORS[g.grade(k)])
 	var wing=g.Chronicle.count(s,"paels_wing") and s.has("gift")
-	button("献祭  %d / 2"%(s.gift.skips%2) if wing else "跳过",641,663,158,40,act.bind("reward",3),4 if wing else 5,17)
+	button("献祭  %d / 2"%(s.gift.skips%2) if wing else "跳过",641,635,158,40,act.bind("reward",3),4 if wing else 5,17)
 	if s.has("gift") and g.Chronicle.count(s,"driftwood"):
-		button("已重掷" if s.gift.rerolled else "浮木 · 重掷",828,663,160,40,act.bind("reroll"),3,17).disabled=s.gift.rerolled
+		button("已重掷" if s.gift.rerolled else "浮木 · 重掷",828,635,160,40,act.bind("reroll"),3,17).disabled=s.gift.rerolled
+	loot_actions(692)
+
+func loot_actions(y):
+	button("调整牌组   %d 张"%s.deck.size(),390,y,209,45,go.bind("field_deck"),3,17).name="LootDeck"
+	button("行囊   %d / %d"%[g.occupied(),g.capacity()],611,y,218,45,go.bind("bag"),0,17).name="LootBag"
+	button("调整遗物   %d 件"%s.relics.size(),841,y,209,45,go.bind("relics"),4,17).name="LootRelics"
 
 func rescue():
 	if s.quest=="talk":
@@ -1937,24 +2077,34 @@ func pause_menu():
 	button("放弃本次远征",490,511,460,63,go.bind("abandon"),2)
 	if s.stage=="event":button("略过此事件",490,602,460,58,act.bind("event",g.region().events[s.event_id].choices.size()))
 
-func read_pile():
+func read_pile(in_battle=false):
 	var list=s.deck
-	var text="出发牌组"
+	var text="出战牌组与耐久"
 	var h=g.my()
-	if tab!="pile_deck":
+	var show_wear=in_battle or tab=="pile_deck"
+	if not show_wear:
 		text=tab.trim_prefix("pile_")
 		list={"抽牌堆":h.draw,"弃牌堆":h.trash,"消耗堆":h.spent}[text].duplicate()
 		if text=="抽牌堆":list.sort()
 	title(text,"共 %d 张牌"%list.size())
-	var saved=begin_scroll("pile",55,198,1331,500,ceili(list.size()/3.)*117)
+	var saved=begin_scroll("pile",55,198,1331,500,500)
+	var step=117
+	var y=3
 	for i in list.size():
 		var k=list[i]
 		var x=6+(i%3)*434
-		var y=3+int(i/3)*117
-		panel(x,y,428,108)
+		if i%3==0:step=165 if list.slice(i,i+3).any(func(key):return g.Bonds.seal(key)!="") else 117
+		var tile=panel(x,y,428,step-9)
+		tile.tooltip_text=g.describe(k)
+		tile.mouse_filter=Control.MOUSE_FILTER_PASS
 		icon(k,x+13,y+20,65)
-		tx(g.cname(k)+"     "+g.fee_text(k)+" 费",x+91,y+5,331,36,18,CARD_COLORS[g.grade(k)])
+		tx(g.cname(k)+"     "+g.fee_text(k)+" 费",x+91,y+5,205 if show_wear else 324,36,17,CARD_COLORS[g.grade(k)])
+		if show_wear:tx(g.label_wear(k),x+295,y+5,120,36,15,wear_ink(k),2)
 		tx(g.compact_text(k),x+91,y+40,324,62,15,IVORY,0,true)
+		var note=g.Bonds.note(g,k)
+		if note:tx(note,x+13,y+100,400,50,15,"e2baff",0,true)
+		if i%3==2 or i==list.size()-1:y+=step
+	book.custom_minimum_size.y=maxi(500,y)
 	book=saved
 
 func engine_page():
@@ -2050,10 +2200,10 @@ func pump_replica():
 		var x=720+(i-(count-1)*.5)*183
 		var cb=net.send_order.bind("choose",c.id)
 		if g.valid_card(c.key):
-			var piece=Native.new(self).card_face(book,c.key,str(c.fee))
+			var piece=Native.new(self).card_face(book,c.key,str(c.fee),c.get("sealSpent",false))
 			piece.position=Vector2(x,376 if c.chosen else 410)
 			piece.scale=Vector2.ONE*.62
-			Motion.bind(Native.new(self).hit(c.title,x-88,225,176,360,cb,g.describe(c.key)),piece,1.12)
+			Motion.bind(Native.new(self).hit(c.title,x-88,225,176,360,cb,g.describe(c.key)+("（本场已触发）" if c.get("sealSpent",false) else "")),piece,1.12)
 		else:button(c.title,x-87,363,174,68,cb,1 if c.chosen else 0)
 	if page>0:button("上一页",290,658,154,49,turn_page.bind(-1))
 	if f.pick.size()>(page+1)*7:button("下一页",994,658,154,49,turn_page.bind(1))
@@ -2068,6 +2218,7 @@ func replica_return():
 	replica=""
 	mirror_picks=""
 	close_chart()
+	keepsakes.close()
 	gear_ui.dismiss()
 	gear_ui.cells.clear()
 	inside_engine=false
@@ -2114,6 +2265,7 @@ func tide_speaking():
 
 func engine_return(payload):
 	close_chart()
+	keepsakes.close()
 	gear_ui.dismiss()
 	gear_ui.cells.clear()
 	inside_engine=false

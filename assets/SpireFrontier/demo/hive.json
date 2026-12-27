@@ -762,6 +762,114 @@
               "hp": 25
             }
           ]
+        },
+        {
+          "name": "会走的药架",
+          "art": "hive_12",
+          "text": "一只大甲虫驮着满架药瓶走过来。它俯下身，摆出一副很有耐心的样子，等你替它擦掉架子上的蜜渍。",
+          "choices": [
+            {
+              "label": "用水洗净药架",
+              "potion": "beetle_juice",
+              "pay": {
+                "water": 3
+              }
+            },
+            {
+              "label": "刮走凝结的蜜块",
+              "material": "hive_honey",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "发酵的晚餐",
+          "art": "hive_13",
+          "text": "陶坛里咕嘟作响，金黄的泡沫托起一朵圆蘑菇。刚摘下一朵，旁边的小蘑菇就挤了过来。",
+          "choices": [
+            {
+              "label": "尝一口蘑菇汤",
+              "hp": 21
+            },
+            {
+              "label": "用药草吸取发酵液",
+              "pay": {
+                "herb": 2
+              },
+              "material": "soft_slime",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "废茧裁缝",
+          "art": "hive_14",
+          "text": "螳螂剪开空茧，把柔软的里衬一片片挂在墙上。看见你手中磨损的卡牌，它兴奋地磨了磨前臂。",
+          "choices": [
+            {
+              "label": "借茧丝补牌",
+              "repair": 17
+            },
+            {
+              "label": "卷起边角的余线",
+              "material": "silk",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "苔毯",
+          "art": "hive_15",
+          "text": "石壁上每落下一滴水，苔床就亮一下。你试着坐下，苔藓立刻贴紧腿上的旧伤，凉丝丝的。",
+          "choices": [
+            {
+              "label": "枕着行囊睡一会儿",
+              "hp": 27
+            },
+            {
+              "label": "收集苔床下的露水",
+              "material": "water",
+              "count": 14
+            }
+          ]
+        },
+        {
+          "name": "换牙季",
+          "art": "hive_16",
+          "text": "一枚比你还高的虫牙斜插在岩缝里。牙根一圈细细的刮痕说明，你已经不是第一个打它主意的了。",
+          "choices": [
+            {
+              "label": "扳开嵌住的齿轮",
+              "hp": -6,
+              "material": "bite_gear",
+              "count": 3
+            },
+            {
+              "label": "收集散落的甲片",
+              "material": "chitin",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "搬家日",
+          "art": "hive_17",
+          "text": "蚂蚁们正举着发光的碎晶过桥。有一截桥面塌了，后面的队伍已经排到了你脚下。",
+          "choices": [
+            {
+              "label": "垫石头搭桥换碎晶",
+              "pay": {
+                "stone": 5
+              },
+              "material": "prism_shard",
+              "count": 2
+            },
+            {
+              "label": "捡走它们弃下的小石子",
+              "material": "stone",
+              "count": 8
+            }
+          ]
         }
       ],
       "common_battle": {

@@ -13,6 +13,8 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -336,6 +338,39 @@ internal sealed partial class EngineSession
     }
     internal bool IsArchitect=>_encounterName==nameof(SfArchitectFight);
     internal bool IsFinale=>_encounterName.StartsWith("SfHidden") || _encounterName.StartsWith("SfGate") && _encounterName!=nameof(SfGateShotFight) || _encounterName==nameof(SfArchitectFight);
+    // The boss and its individual intent icons both attach their native
+    // tooltip to the creature hitbox. Keep native layout and dismissal, but
+    // draw that set after the mechanics panel on the expedition canvas.
+    internal void RaiseFinaleTip(Control owner,NHoverTipSet tip)
+    {
+        if(_finale==null || _leaving || !GodotObject.IsInstanceValid(_finaleHud) ||
+           NCombatRoom.Instance?.GetCreatureNode(_finale.Creature)?.Hitbox!=owner)return;
+        tip.Reparent(_overlay);
+        // Use the nearest free side, keeping the full native tooltip stack
+        // on screen and off the pointer. If none fits, the tip stays on top.
+        if(_finaleHud!.Get("frame").As<Control>() is not { } frame || !frame.IsVisibleInTree())return;
+        Rect2? stack=null;
+        foreach(var child in tip.GetChildren().OfType<Control>())
+        {
+            if(!child.Visible || child.Size.X<=0 || child.Size.Y<=0)continue;
+            var box=child.GetGlobalRect();
+            stack=stack?.Merge(box)??box;
+        }
+        var panel=frame.GetGlobalRect().Grow(10);
+        if(stack is not { } bounds || !panel.Intersects(bounds))return;
+        float top=58*_finaleHud.GetGlobalTransformWithCanvas().Scale.Y;
+        var area=tip.GetViewportRect().GrowIndividual(-8,-top,-8,-8);
+        var pointer=tip.GetViewport().GetMousePosition();
+        Vector2[] shifts=[new(panel.End.X-bounds.Position.X,0),new(panel.Position.X-bounds.End.X,0),
+            new(0,panel.End.Y-bounds.Position.Y),new(0,panel.Position.Y-bounds.End.Y)];
+        foreach(var shift in shifts.OrderBy(s=>s.LengthSquared()))
+        {
+            var next=new Rect2(bounds.Position+shift,bounds.Size);
+            if(!area.Encloses(next) || next.Grow(12).HasPoint(pointer))continue;
+            tip.Position+=shift;
+            break;
+        }
+    }
     private void FinaleTick()
     {
         ulong now=Time.GetTicksMsec();
@@ -355,6 +390,12 @@ internal sealed partial class EngineSession
 [HarmonyPatch]
 internal static class FinaleHooks
 {
+    [HarmonyPostfix,HarmonyPatch(typeof(NHoverTipSet),nameof(NHoverTipSet.CreateAndShow),
+        new[]{typeof(Control),typeof(IEnumerable<IHoverTip>),typeof(HoverTipAlignment)})]
+    private static void RaiseTip(Control owner,NHoverTipSet? __result)
+    {
+        if(__result!=null)EngineSession.Current?.RaiseFinaleTip(owner,__result);
+    }
     [HarmonyPostfix,HarmonyPatch(typeof(NCreature),nameof(NCreature.SetAnimationTrigger))]
     private static void Animate(NCreature __instance,string trigger)
     {

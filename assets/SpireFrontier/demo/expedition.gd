@@ -11,6 +11,7 @@ var advances=[]
 func notify_levels(first):
 	if s.lv>first:advances.append(["",first,s.lv])
 
+const Bonds=preload("res://SpireFrontier/demo/bonds.gd")
 const Chronicle=preload("res://SpireFrontier/demo/chronicle.gd")
 const Route=preload("res://SpireFrontier/demo/routes.gd")
 const BATTLES=["weak","normal","elite","boss"]
@@ -102,6 +103,10 @@ func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
 	world = integers(JSON.parse_string(raw))
 	if not world is Dictionary: return "地图配置无法读取"
+	var bond_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/bonds.json")
+	world.bonds=integers(JSON.parse_string(bond_data))
+	raw+=bond_data
+	if not world.bonds is Dictionary or world.bonds.size()!=108:return "信物与附魔配置无法读取"
 	for region_file in ["harbor","waste","astral","hive","dune","factory","ruins"]:
 		var region_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/"+region_file+".json")
 		var pack=integers(JSON.parse_string(region_data))
@@ -112,6 +117,8 @@ func setup(sheet):
 			elif world.has(key):world[key].merge(pack[key])
 			else:world[key]=pack[key]
 		raw+=region_data
+	for map in world.maps.values():
+		if map.has("generator"):map.generator.outer_pool=map.pools
 	var wildlife=FileAccess.get_file_as_string("res://SpireFrontier/demo/wildlife.json")
 	world.wildlife=integers(JSON.parse_string(wildlife))
 	if not world.wildlife is Dictionary:return "密林怪物数据无法读取"
@@ -265,17 +272,17 @@ func uses(k):
 	return int(raw.get_slice("~",1)) if "~" in raw else durability(k)
 func has_keyword(k,word):
 	if uses(k)==-1 and word in GIFT_KEYWORDS:return true
-	return word==HEARTH and instance_id(k).ends_with(HEARTH_MARK)
+	return word==HEARTH and Bonds.strip(instance_id(k)).ends_with(HEARTH_MARK)
 func label_wear(k):
 	var n=uses(k)
-	return "归火 · 无限" if n<0 else "已损坏" if n==0 else "耐久 %d/%d"%[n,durability(k)]
+	return "归火 · 无限耐久" if n<0 else ("已损坏 " if not n else "耐久 ")+"%d/%d"%[n,durability(k)]
 func valid_card(k):
 	if not cards.has(simple(k)):return false
 	var id=instance_id(k)
-	if id not in [simple(k),simple(k)+HEARTH_MARK]:return false
+	if not Bonds.valid(self,id,"card") or Bonds.strip(id) not in [simple(k),simple(k)+HEARTH_MARK]:return false
 	var raw=plain(k).trim_suffix("+")
 	if raw==id:return true
-	if uses(k)==-1:return card(k).id in KIT and id==simple(k) and grade(k)>=GIFT_TIER[card(k).id] and raw==simple(k)+"~i"
+	if uses(k)==-1:return card(k).id in KIT and Bonds.strip(id)==simple(k) and grade(k)>=GIFT_TIER[card(k).id] and raw==id+"~i"
 	return uses(k)>=0 and uses(k)<=durability(k) and raw==id+"~"+str(uses(k))
 
 # Internal hook for future workshops/events. No free client action is exposed.
@@ -338,13 +345,12 @@ func field_change(op,index,bag_index):
 func card_art(k):
 	var c=card(k)
 	if c.id in world.monster_cards:return "res://SpireFrontier/demo/art/"+world.monster_cards[c.id].art
-	if c.id in ["WayfarerElixir","CrushingSweep"]:
-		return "res://SpireFrontier/demo/art/"+("sweep" if c.id=="CrushingSweep" else "elixir")+".png"
+	if c.id in KIT:return "res://SpireFrontier/demo/art/cards/"+c.id+".tres"
 	if c.has("gate"):
 		if c.inactive:return "res://SpireFrontier/demo/art/camp/pilgrim.png"
 		if portrait_path.is_valid():return portrait_path.call(c.id)
 		return "res://images/atlases/card_atlas.sprites/"+{"愚者":"fool","亡灵契约师":"necrobinder","故障机器人":"defect","储君":"regent","观者":"watcher"}[c.who]+"/"+c.id.to_snake_case()+".tres"
-	var id={"WanderStrike":"StrikeIronclad","WanderDefend":"DefendIronclad"}.get(c.id,c.id)
+	var id=c.id
 	if id=="InkShiv":id="Shiv"
 	return "res://images/atlases/card_atlas.sprites/"+("silent/" if c.who=="猎人" else "ironclad/")+id.to_snake_case()+".tres"
 # Percentages at the first ring and at the map's nominal radius. Irregular
@@ -435,6 +441,15 @@ func objective():
 	if tracking() and s.get("layout",{}).has("rings"):return Jobs.site(region(),s.invite)
 	var camp=s.get("layout",{}).get("camp",[])
 	return camp[0] if s.quest=="search" and not camp.is_empty() else -1
+
+# Record the actual recruitment event. Comparing a roster with a prior
+# version would announce every resident on the first load of an old save.
+func welcome(person):
+	if person in s.crew:return
+	s.crew.append(person)
+	if person in Chronicle.PEOPLE and person!=Chronicle.N:
+		if not s.has("arrivals"):s.arrivals=[]
+		s.arrivals.append(person)
 
 func fresh(opening=false):
 	advances.clear()
@@ -545,10 +560,16 @@ func restore(text):
 			if n[3]=="rescue":
 				n[3]="plain"
 				n[0]="旧哨所"
+		if not s.layout.has("fixed") and world.maps.has(s.map) and not s.has("door"):
+			Route.pin_encounters(s.layout,world.maps[s.map].get("generator",{}))
 	if not s.has("rep"):s.rep={}
 	if not s.has("errands"):s.errands={}
 	if not s.rep is Dictionary or not s.errands is Dictionary:return false
 	if not Chronicle.restore(self):return false
+	if s.has("arrivals"):
+		var pending=s.arrivals if s.arrivals is Array else []
+		s.arrivals=Chronicle.PEOPLE.filter(func(k):return k!=Chronicle.N and k in pending and k in s.crew)
+		if s.arrivals.is_empty():s.erase("arrivals")
 	for zone in ["deck","stash","bag","departure"]:
 		if not s.has(zone):continue
 		if not s[zone] is Array:return false
@@ -614,6 +635,7 @@ func restore(text):
 		if not is_plan(key):return false
 	for key in s.bag+s.floor:
 		if key.begins_with("plan/") and not is_plan(key):return false
+	Bonds.migrate(self)
 	remember_materials()
 	if not at_cache():s.erase("cache_node")
 	s.erase("cache_copy")
@@ -638,13 +660,7 @@ const TOKENS={"Shiv":["小刀",0,4,2,"消耗",0],"InkShiv":["墨影小刀",0,4,2
 func card(key):
 	var raw=simple(key)
 	if cards.has(raw):
-		var c=cards[raw]
-		if c.id not in s.get("inks",[]):return c
-		c=c.duplicate(true)
-		for row in c.v:
-			for col in [1,3]:
-				if row[col]>0:row[col]+=2
-		return c
+		return cards[raw]
 	var id=raw.get_slice(":",0)
 	var t=TOKENS[id]
 	var a=[t[1],t[2],1,0,0,0,0,0,t[5],0,0,0,0,0,0]
@@ -667,8 +683,7 @@ func relic(key):return world.relics[key.get_slice(":",0)]
 func relic_model(id):return "glass_eye" if id=="orobas_glass_eye" else id
 func relic_power(key):
 	var id=key.get_slice(":",0)
-	var extra=Chronicle.RUNES[id][2] if id in s.get("runes",[]) else 0
-	return int(relic(key)[2][grade(key)])+extra
+	return int(relic(id)[2][grade(key)])
 func bonus(tag):
 	var n=Chronicle.bonus(s,tag)
 	for k in s.relics:
@@ -865,12 +880,16 @@ func native_text(k):
 	var plus=k.ends_with("+")
 	var hearth=has_keyword(k,HEARTH)
 	var broken=uses(k)==0
-	var key=simple(k)+("~" if card(k).id in s.get("inks",[]) else "")+("+" if plus else "")+("!" if hearth else "")+("x" if broken else "")
+	var key=simple(k)+("+" if plus else "")+("!" if hearth else "")+("x" if broken else "")
 	if not previews.has(key):
 		previews[key]=render_card.call(card(k),plus,hearth,broken)
 	return previews[key]
 
 func describe(k):
+	var note=Bonds.note(self,k)
+	return base_description(k)+("\n"+note if note else "")
+
+func base_description(k):
 	var preview=native_text(k)
 	if not preview.is_empty():
 		var text=preview.plain
@@ -914,8 +933,7 @@ func effect_text(k):
 		return rule+" · "+row.text.replace("{n}",str(relic_power(k)))
 	if not is_card(k):
 		var id=k.get_slice(":",0)
-		var rune="   ·   "+Chronicle.RUNES[id][0] if id in s.get("runes",[]) else ""
-		return relic(k)[1]+" +"+str(relic_power(k))+rune
+		return relic(id)[1]+" +"+str(relic_power(k))
 	var a=val(k)
 	var lines=[]
 	if card(k).id in ["WanderStrike","StrikeIronclad","StrikeSilent"]:return "造成 %d 点伤害。"%a[1]
@@ -954,13 +972,15 @@ func rechargeable(k):
 
 func relic_base(k):return k.get_slice(":",0)+":"+str(grade(k))
 func charge_units(k):
-	return int(k.get_slice(":",2)) if k.count(":")==2 else 2*INITIAL_CHARGE
+	return int(Bonds.strip(k).get_slice(":",2)) if k.count(":")==2 else 2*INITIAL_CHARGE
 func charges(k):return int(charge_units(k)/2)
 func with_units(k,n):
-	return relic_base(k)+(":"+str(n) if n!=2*INITIAL_CHARGE else "")
+	return relic_base(k)+(":"+str(n) if n!=2*INITIAL_CHARGE else "")+Bonds.suffix(k)
 
 func valid_relic(k):
 	if not k is String or not is_relic(k) or grade(k) not in choices(k.get_slice(":",0)):return false
+	if not Bonds.valid(self,k,"relic"):return false
+	k=Bonds.strip(k)
 	if k==relic_base(k) or Chronicle.valid_counter(k):return true
 	var units=charge_units(k)
 	return rechargeable(k) and units>=0 and units<=2*MAX_CHARGE and k==with_units(k,units)
@@ -1191,6 +1211,9 @@ func weak_bias(map,index):
 	var edge=bias.edge[map.fringe[index]] if map.has("fringe") else 0
 	return clampi(maxi(center,edge),0,100)
 
+func fixed_encounter(index):
+	return s.get("layout",{}).get("fixed",{}).get(str(index),"")
+
 func encounter_pool(index):
 	var map=region()
 	var kind=map.nodes[index][3]
@@ -1200,6 +1223,8 @@ func encounter_pool(index):
 	var local=map.generator.biomes[zone] if zone>=0 else map.pools
 	var title=local.name if zone>=0 else map.title
 	if kind=="boss" and zone<0:title="首领池"
+	var fixed=fixed_encounter(index)
+	if fixed!="" and fixed in local[kind]:return [{"name":title,"weight":100,"ids":[fixed]}]
 	var bias=weak_bias(map,index) if kind=="normal" else 0
 	var groups=[]
 	if bias<100:groups.append({"name":title,"weight":100-bias,"ids":local[kind]})
@@ -1447,6 +1472,7 @@ func event_repair_slot():
 	return best
 
 func event_block(choice):
+	if choice.has("potion") and choice.potion not in region().potions:return "这里找不到这种药水"
 	if my().hp+choice.get("hp",0)<=0:return "生命不足"
 	var costs=choice.get("pay",{})
 	if not costs is Dictionary:return "无效的材料要求"
@@ -1492,6 +1518,10 @@ func resolve_event(i):
 		if choice.get("original_only",false):
 			s.floor=[random_item(world.local_pools[choice.local_relic])+":"+str(relic_tier())]
 		else:s.floor=[local_drop(choice.local_relic) if choice.has("local_relic") else choice.relic+":"+str(relic_tier())]
+		s.offers=[]
+		s.stage="loot"
+	if choice.has("potion"):
+		s.floor=[choice.potion]
 		s.offers=[]
 		s.stage="loot"
 	if choice.has("material"):
@@ -1550,7 +1580,7 @@ func finish(win):
 			elif world.potions.has(k):
 				s.potions.append(k)
 			else:equip(k)
-		s.crew.append_array(s.rescued)
+		for person in s.rescued:welcome(person)
 		if "铁甲战士" in s.crew and s.quest=="search":s.quest="return"
 		var reward=10*(s.visited.size()-1)+s.cleared*15+s.bosses*40
 		var first=s.lv
@@ -1731,7 +1761,7 @@ func pay_materials(cost):
 func copy_at(ref):
 	var z=ref.get_slice("/",0)
 	var i=ref.get_slice("/",1)
-	if z not in ["deck","stash"] or not i.is_valid_int() or ref!=z+"/"+str(int(i)):return ""
+	if z not in ["deck","stash","relics","vault"] or not i.is_valid_int() or ref!=z+"/"+str(int(i)):return ""
 	if int(i)<0 or int(i)>=s[z].size():return ""
 	return s[z][int(i)]
 
@@ -1742,6 +1772,8 @@ func promoted(k):
 
 func fuse(refs):
 	if refs.size()!=3:return false
+	for ref in refs:
+		if ref.get_slice("/",0) not in ["deck","stash"]:return false
 	var main=copy_at(refs[0])
 	var result=promoted(main)
 	if result=="":return refuse("此牌没有更高品质")
@@ -1752,6 +1784,7 @@ func fuse(refs):
 		var z=ref.get_slice("/",0)
 		var i=int(ref.get_slice("/",1))
 		if i in slots[z]:return false
+		if ref!=refs[0] and Bonds.seal(k):return refuse("请先解除材料牌的附魔，或将它选为主牌。")
 		slots[z].append(i)
 	var next={"deck":s.deck.duplicate(),"stash":s.stash.duplicate()}
 	var primary=refs[0].get_slice("/",0)
@@ -1906,7 +1939,7 @@ func smelt_count(k):return 2+grade(k)
 func smelt_options(pool,k):
 	var same=pool.filter(func(copy):return relic_base(copy)==k)
 	# Preserve the most charged copies in each pool.
-	same.sort_custom(func(a,b):return charge_units(a)<charge_units(b))
+	same.sort_custom(func(a,b):return int(Bonds.seal(a)!="")*10+charge_units(a)<int(Bonds.seal(b)!="")*10+charge_units(b))
 	return same
 
 func smelt(k):
@@ -1918,7 +1951,18 @@ func smelt(k):
 	var reserve=smelt_options(s.vault,k)
 	var worn=smelt_options(s.relics,k)
 	if reserve.size()+worn.size()<count:return refuse("同名同品阶遗物不足")
-	# Vault first. A smelted relic starts with the same charge as a drop.
+	# Preserve a single attached seal. Never silently destroy a second seal.
+	var available=reserve+worn
+	var clean=available.filter(func(item):return not Bonds.seal(item))
+	if clean.size()<count-1:return refuse("材料中有多件已附魔遗物，请先解除多余的附魔。")
+	var used=clean.slice(0,count)
+	if used.size()<count:
+		var marked=available.filter(func(item):return Bonds.seal(item)!="")[0]
+		used.append(marked)
+		result+=Bonds.suffix(marked)
+	reserve=reserve.filter(func(item):return item in used).slice(0,count)
+	for item in reserve:used.erase(item)
+	worn=used
 	for i in mini(count,reserve.size()):s.vault.erase(reserve[i])
 	var needed=count-reserve.size()
 	if needed>0:
@@ -1949,7 +1993,7 @@ func make_item(key,potion,zone="",slot=-1):
 	if zone!="" and (potion or prev=="" or relic_base(s[zone][slot])!=prev):return false
 	if not pay_materials(recipe_cost(key)):return false
 	if zone!="":
-		s[zone][slot]=with_units(key,charge_units(s[zone][slot])) if rechargeable(key) else key
+		s[zone][slot]=(with_units(key,charge_units(s[zone][slot])) if rechargeable(key) else key)+Bonds.suffix(s[zone][slot])
 		store_extra_relics()
 	elif prev!="":
 		for group in [s.potions,s.bottles]:
@@ -2083,8 +2127,10 @@ func dispatch(op,arg,who):
 		match op:
 			"begin_story","story_done":return Chronicle.chapter(self,op,arg)
 			"sign","turn_in","resign":return Chronicle.contract(self,op,arg)
-			"cook","pact","inscribe":return Chronicle.craft(self,op,arg)
-			"charm","bless","rune","tide_buy","tide_forge":return Chronicle.perk(self,op,arg)
+			"enchant":return Bonds.apply(self,arg)
+			"keepsake":return Bonds.toggle(self,arg)
+			"cook","pact":return Chronicle.craft(self,op,arg)
+			"charm","bless","tide_buy","tide_forge":return Chronicle.perk(self,op,arg)
 			"wear","stow","bottle_in","bottle_out":return arg.is_valid_int() and outfit(op,i)
 			"accept_intro":
 				if s.quest!="offered":return false
@@ -2148,7 +2194,7 @@ func dispatch(op,arg,who):
 	if s.stage=="map" and op=="fire_repair":return fire_repair(arg)
 	if s.stage in ["map","loot"] and op in ["field_wear","field_stow"]:
 		return arg.is_valid_int() and field_relic(op,i)
-	if s.stage=="map" and op in ["field_add","field_store","swap"]:
+	if s.stage in ["map","loot"] and op in ["field_add","field_store","swap"]:
 		if op=="swap":
 			# A bag can now have more than 100 entries. Keep both indices explicit.
 			var slots=arg.split("/")
@@ -2189,7 +2235,7 @@ func dispatch(op,arg,who):
 	if s.stage=="rescue" and op in ["recruit","skip"]:
 		if s.quest=="talk":
 			if op!="recruit" or s.stranger!="铁甲战士":return false
-			if s.stranger not in s.crew:s.crew.append(s.stranger)
+			welcome(s.stranger)
 			s.quest="return"
 			s.news="铁甲战士已回到营地。回到先古圣所向捏奥复命。"
 			s.stage="map"
@@ -3066,7 +3112,7 @@ func engine_cards(deck):
 	var loadout=[]
 	for k in deck:
 		var c=card(k)
-		loadout.append({"id":c.id,"hearth":has_keyword(k,HEARTH),"broken":uses(k)==0,"tier":grade(k),"plus":k.ends_with("+"),"base":c.v[0],"up":c.v[1]})
+		loadout.append({"id":c.id,"seal":Bonds.seal(k),"hearth":has_keyword(k,HEARTH),"broken":uses(k)==0,"tier":grade(k),"plus":k.ends_with("+"),"base":c.v[0],"up":c.v[1]})
 	return loadout
 
 func engine_request(target=null):
@@ -3109,8 +3155,12 @@ func engine_request(target=null):
 		for npc in Chronicle.allies(self,battle.enemy.id):
 			if npc not in companions:companions.append(npc)
 	var gifts=Gifts.battle(self,battle,loadout,relics)
-	var request={"ancient":gifts,"map":s.map,"companions":companions,"oath":Chronicle.PACTS[s.hex][1] if s.hex else "","escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":100 if final_boss else danger(battle.pos),"encounter":name,"hp":Journey.hp_at_entry(self,battle.enemy.kind),"max":maxhp(),
+	var request={"bonds":Bonds.combat(self),"ancient":gifts,"map":s.map,"companions":companions,"oath":Chronicle.PACTS[s.hex][1] if s.hex else "","escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":100 if final_boss else danger(battle.pos),"encounter":name,"hp":Journey.hp_at_entry(self,battle.enemy.kind),"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects,"blessing":s.get("loan","").get_slice(":",0)}
+	# A reinforcement may still be standing one node outside the battle.
+	if not final_boss and not s.has("door"):
+		var zone=Route.zone(s.get("layout",{}),battle.pos)
+		if zone>=0:request.biome=zone
 	if name==Finale.LAST:
 		var gates=s.get("assist",{}).get("order",battle.get("finale",s.finale).gates)
 		request.gate_order=gates.map(func(id):return Finale.MAPS.find(id))

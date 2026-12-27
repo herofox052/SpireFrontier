@@ -2,7 +2,8 @@ extends SceneTree
 
 # Render every shipped event through the installed layout, including disabled
 # exchanges with an empty bag. Keep previews of representative pages.
-const EXAMPLES=["overgrowth_00","overgrowth_17","underdocks_11","wastes_07","astral_07","hive_08","dune_07","factory_07","factory_11","ruins_11"]
+const EXAMPLES=["overgrowth_00","overgrowth_17","underdocks_11","wastes_07","astral_07","hive_08","dune_07","factory_07","factory_11","ruins_11",
+	"underdocks_30","wastes_14","astral_12","hive_14","dune_17","factory_17","ruins_15"]
 var failures=0
 
 func _initialize():call_deferred("run")
@@ -48,7 +49,7 @@ func run():
 				await create_timer(.65).timeout
 				await RenderingServer.frame_post_draw
 				root.get_texture().get_image().save_png(args[1].path_join("event-"+event.art+".png"))
-	verify(slots.size()==120 and count==241,"event coverage")
+	verify(slots.size()==162 and count==325,"event coverage")
 	print("EVENT_ART_DONE images=",slots.size()," buttons=",count," failures=",failures)
 	fixture.release()
 	quit(int(failures>0))

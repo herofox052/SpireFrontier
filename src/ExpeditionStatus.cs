@@ -63,12 +63,12 @@ public sealed class SfSporePod() : ExpeditionStatus("pod","孢囊",Text,1)
 
 public sealed class SfLostTrail() : ExpeditionStatus("lost","迷途",Text)
 {
-    internal const string Text="这张牌在手中时，打出技能牌后，消耗这张牌并抽 1 张牌。";
+    internal const string Text="这张牌在手中时，打出技能牌后，消耗这张牌并获得 2 点格挡。";
     public override async Task AfterCardPlayed(PlayerChoiceContext ctx,CardPlay play)
     {
         if(Pile?.Type!=PileType.Hand || play.Card.Owner!=Owner || play.Card.Type!=CardType.Skill)return;
         await CardCmd.Exhaust(ctx,this);
-        if(Owner.Creature.IsAlive)await CardPileCmd.Draw(ctx,Owner);
+        if(Owner.Creature.IsAlive)await CreatureCmd.GainBlock(Owner.Creature,2,MegaCrit.Sts2.Core.ValueProps.ValueProp.Unpowered,null);
     }
 }
 

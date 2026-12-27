@@ -187,6 +187,12 @@ internal static class Loadout
             Configure(card,spec,entry.GetProperty("plus").GetBoolean(),entry.GetProperty("hearth").GetBoolean(),
                 entry.GetProperty("broken").GetBoolean());
             player.Deck.AddInternal(card, silent: true);
+            if(entry.TryGetProperty("seal",out var sealKey) && sealKey.GetString() is {Length:>0} code)
+            {
+                var seal=CampSeal.Lookup(code);
+                seal.RegisterText();
+                Mark(card,seal);
+            }
             if(entry.TryGetProperty("glam",out var glam) && glam.GetBoolean())Mark(card,ModelDb.Enchantment<Enchants.Glam>());
         }
         if (request.TryGetProperty("oath", out var oath) && oath.GetString() is "Wound" or "Dazed" or "Doubt" or "Void")

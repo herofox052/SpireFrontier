@@ -1144,6 +1144,118 @@
               "count": 5
             }
           ]
+        },
+        {
+          "name": "海鸟的当铺",
+          "art": "underdocks_29",
+          "text": "一只海鸥正往秤盘里添海玻璃。你一靠近，它就用喙把发光的那堆拨到身后，又敲了敲空着的秤盘。",
+          "choices": [
+            {
+              "label": "拿矿石换亮片",
+              "pay": {
+                "ore": 2
+              },
+              "material": "lumen",
+              "count": 3
+            },
+            {
+              "label": "捡走压秤的石子",
+              "material": "stone",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "name": "漂流药房",
+          "art": "underdocks_30",
+          "text": "一艘小艇卡在码头下。船头挂着用药草换药的木牌，船尾还汩汩冒着气泡。潮水一涨，这家铺子就要开走了。",
+          "choices": [
+            {
+              "label": "留下药草换药",
+              "potion": "regen_potion",
+              "pay": {
+                "herb": 3
+              }
+            },
+            {
+              "label": "舀走药炉里的蒸馏水",
+              "material": "water",
+              "count": 11
+            }
+          ]
+        },
+        {
+          "name": "浪花邮局",
+          "art": "underdocks_31",
+          "text": "岩缝里塞满了漂流瓶。写着地址的信都已被海水泡烂，封着雾的那几只反倒干干净净。",
+          "choices": [
+            {
+              "label": "拧开割手的瓶口",
+              "hp": -6,
+              "material": "fog_dew",
+              "count": 3
+            },
+            {
+              "label": "收集封口的海草",
+              "material": "kelp",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "藤壶盔甲",
+          "art": "underdocks_32",
+          "text": "一件潜水甲斜靠在船舷边。橙色藤壶把甲片扣得严严实实，每次浪退，它们就一起松开半寸。",
+          "choices": [
+            {
+              "label": "楔开甲缝取出活塞",
+              "pay": {
+                "stone": 3
+              },
+              "material": "piston",
+              "count": 3
+            },
+            {
+              "label": "趁退潮刮下空壳",
+              "material": "clam_shell",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "沉船温室",
+          "art": "underdocks_33",
+          "text": "潜水钟里生出了翠绿的藻床。水手在铜壁上刻着一排身高线，最上面那条还差一点才够到氧气阀。",
+          "choices": [
+            {
+              "label": "开阀躺一会儿",
+              "hp": 24
+            },
+            {
+              "label": "采走新长的嫩叶",
+              "material": "herb",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "蟹钳工匠",
+          "art": "underdocks_34",
+          "text": "寄居蟹拿钳子敲平刀刃上的缺口，敲完一寸，便把刀往你面前推一寸。它的壳上搁着一小碟散碎矿石。",
+          "choices": [
+            {
+              "label": "付矿石请它修牌",
+              "repair": 24,
+              "pay": {
+                "ore": 3
+              }
+            },
+            {
+              "label": "替它收拾旧工具",
+              "material": "broken_hook",
+              "count": 3
+            }
+          ]
         }
       ],
       "common_battle": {

@@ -57,7 +57,7 @@ func _initialize():
 					chance+=rates[id]
 					check(id in allowed and not g.world.reserved_encounters.has(id),"out-of-region enemy "+id)
 				check(is_equal_approx(chance,100.),"odds sum")
-				if kind=="normal" and not i in m.camp:
+				if kind=="normal" and not g.fixed_encounter(i):
 					var expected=maxi(clampi((7-r)*14,0,84),[0,20,40,60,75,80,80][m.fringe[i]])
 					check(groups[0].weight==100-expected,"distance and exposure weights")
 			var possible=r>=2 and r<=8 and kind in ["weak","normal","elite"] and not m.generator.places.has(str(i))

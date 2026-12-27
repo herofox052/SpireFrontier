@@ -335,6 +335,7 @@ internal sealed partial class EngineSession
     private void RegisterGear(Player p,JsonElement request)
     {
         RegisterTravelerTurns(p,request.GetProperty("crew"));
+        if(request.TryGetProperty("bonds",out var list))_bondTurns[p]=new BondTurns(list);
         _gear[p]=BiomeRelic.Equipped(request);
         _equipmentSize[p]=request.GetProperty("relics").GetArrayLength();
     }
@@ -366,8 +367,12 @@ internal sealed partial class EngineSession
         // Count only turns an equipped player actually takes, including late arrivals.
         foreach (var unit in participants)
             if (unit.Player is {} p && _gear.TryGetValue(p,out var gear))
+            {
+                if (unit.IsAlive && Current==this && !_leaving && _bondTurns.TryGetValue(p,out var turns))
+                    await turns.Start(p);
                 foreach (var slot in gear.Values)
                     if (unit.IsAlive && Current==this && !_leaving) await slot.StartTurn(p,_overflowAtStart.Contains(p));
+            }
     }
 
     internal int GearLeft(int slot)
@@ -451,7 +456,7 @@ internal sealed partial class EngineSession
 
     internal void MountGear(NRelicInventory inventory)
     {
-        if(!IsPrologue && Player!=null && _gear.TryGetValue(Player,out var slots) && slots.Count>0)
+        if(!IsPrologue && Player!=null && _gear.TryGetValue(Player,out var slots))
             _overlay.Call("mount_relics",inventory);
     }
 }

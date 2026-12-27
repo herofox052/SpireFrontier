@@ -753,6 +753,116 @@
               "hp": 27
             }
           ]
+        },
+        {
+          "name": "花园借书证",
+          "art": "ruins_12",
+          "text": "花园门口摊着一本长满叶子的书。你试着翻页，藤蔓立刻缠住书角，露出一小块干涸的泥土。",
+          "choices": [
+            {
+              "label": "浇水借阅旧卷",
+              "pay": {
+                "water": 3
+              },
+              "material": "archive",
+              "count": 4
+            },
+            {
+              "label": "采下翻落的药叶",
+              "material": "herb",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "name": "失物庭",
+          "art": "ruins_13",
+          "text": "石手托着一串钥匙，每把都系着一小片写有名字的铜牌。手指在你面前缓缓收拢。",
+          "choices": [
+            {
+              "label": "用石子垫住掌心",
+              "pay": {
+                "stone": 4
+              },
+              "material": "ring_grip",
+              "count": 3
+            },
+            {
+              "label": "收起掉下的封蜡",
+              "material": "sealing_wax",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "骨鲸的喷泉",
+          "art": "ruins_14",
+          "text": "一束泉水从鲸骨拱门里喷上半空。水每落下一次，骨缝间便传来一声低沉的长鸣。",
+          "choices": [
+            {
+              "label": "伸手接住水花",
+              "hp": 20
+            },
+            {
+              "label": "撬开锋利的骨缝",
+              "hp": -5,
+              "material": "conch",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "钟楼午睡",
+          "art": "ruins_15",
+          "text": "钟楼的猫蜷在唯一的软垫上。重锤眼看就要落下，它翻了个身，露出枕边的一小盒针线。",
+          "choices": [
+            {
+              "label": "借来针线补牌",
+              "repair": 15
+            },
+            {
+              "label": "挨着软垫打个盹",
+              "hp": 24
+            }
+          ]
+        },
+        {
+          "name": "月下研钵",
+          "art": "ruins_16",
+          "text": "药杵在月光里自行转动，水晶钵中浮起一圈银白色粉末。光斑就快移到钵沿了。",
+          "choices": [
+            {
+              "label": "赶在月落前添药",
+              "potion": "liquid_memories",
+              "pay": {
+                "herb": 4
+              }
+            },
+            {
+              "label": "扫起剩下的粉末",
+              "material": "powder",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "会愈合的雕像",
+          "art": "ruins_17",
+          "text": "石像断臂处长出一截金枝，正照着你的手指慢慢分叉。你一握拳，它也跟着收拢叶子。",
+          "choices": [
+            {
+              "label": "借金枝缝补牌面",
+              "repair": 28,
+              "pay": {
+                "essence": 3
+              }
+            },
+            {
+              "label": "收下掌中的精华",
+              "material": "essence",
+              "count": 4
+            }
+          ]
         }
       ],
       "common_battle": {

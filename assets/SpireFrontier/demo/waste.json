@@ -768,6 +768,116 @@
               "count": 3
             }
           ]
+        },
+        {
+          "name": "巨人的茶杯",
+          "art": "wastes_12",
+          "text": "巨人遗下的瓷杯里长满红花，沿着杯壁，还有一圈淡淡的茶香。你用指节一敲，整片荒地都在回响。",
+          "choices": [
+            {
+              "label": "用清水泡一杯花茶",
+              "hp": 34,
+              "pay": {
+                "water": 4
+              }
+            },
+            {
+              "label": "采集杯沿的花瓣",
+              "material": "herb",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "name": "萤火缝纫铺",
+          "art": "wastes_13",
+          "text": "一只白骨手在萤火间穿针引线。它把手掌摊向你，指骨间已经别好了最后一点线头。",
+          "choices": [
+            {
+              "label": "请它缝补牌面",
+              "repair": 15
+            },
+            {
+              "label": "收集线头上的萤光",
+              "material": "essence",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "泥地药车",
+          "art": "wastes_14",
+          "text": "半辆药车翻进了沼泽，木轮还在转动。一排紫色药瓶随车身往下沉，车顶的干药包倒还够得着。",
+          "choices": [
+            {
+              "label": "踏进淤泥抢救药瓶",
+              "potion": "cure_all",
+              "hp": -7
+            },
+            {
+              "label": "解下干药包",
+              "material": "herb",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "渡鸦的存粮",
+          "art": "wastes_15",
+          "text": "老渡鸦叼来一枚发亮的圆石，压在一窝冥币上。它看看你的行囊，又往石堆那边挪了半步。",
+          "choices": [
+            {
+              "label": "用石材交换冥币",
+              "pay": {
+                "stone": 5
+              },
+              "material": "obol",
+              "count": 2
+            },
+            {
+              "label": "捡起巢下的断枝",
+              "material": "hex_branch",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "丢盔弃甲",
+          "art": "wastes_16",
+          "text": "锈盔里的幽火打了个喷嚏，把头盔顶翻了。火苗正拼命朝阴影里钻，生怕被风吹散。",
+          "choices": [
+            {
+              "label": "用手护送幽火",
+              "hp": -5,
+              "material": "ghost_soul",
+              "count": 3
+            },
+            {
+              "label": "拆下锈盔的护片",
+              "material": "ore",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "name": "白骨风琴",
+          "art": "wastes_17",
+          "text": "荒丘上的一排肋骨被磨成了风琴。风一吹，沉睡的士兵就跟着哼唱，只有最矮的那根管子漏了气。",
+          "choices": [
+            {
+              "label": "堵住漏气的音管",
+              "hp": 12,
+              "material": "rot_bone",
+              "count": 3
+            },
+            {
+              "label": "给风琴送一股长风",
+              "potion": "pot_of_ghouls",
+              "pay": {
+                "energy": 2
+              }
+            }
+          ]
         }
       ],
       "common_battle": {

@@ -281,7 +281,7 @@ func hearing():
 	Motion.sprite(v.book,v.Camp.new(v).ancient_art("neow"),Vector2(373,449),Vector2(709,524))
 	v.panel(693,149,654,507,"0c182bf7","bea163",20)
 	v.tx("终章委托   ·   第九扇门",735,169,558,55,25,v.GOLD)
-	v.diary.quote("捏奥","我送你去找人的时候，你有没有想过，为什么每条回来的路，都通向我这里？」\n「那条路原本有另一头。",734,239,570,161)
+	v.diary.quote("捏奥",v.diary.SUMMIT.prompt,734,239,570,161)
 	v.tx("任务目标    ·    已获得门钥「%s」"%F.KEYS[F.MAPS.find(v.s.finale.keys[0])],740,415,530,35,17,v.TEAL)
 	v.tx("击败八张地图的隐藏首领，集齐八件门钥。回到先古圣所，挑战八位守门首领，就能登上塔顶。",740,450,547,89,19,v.IVORY,0,true)
 	v.button("接下委托",748,561,538,54,accept,1,20)

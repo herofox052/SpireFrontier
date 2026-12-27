@@ -716,6 +716,115 @@
               "duel": "friend_three"
             }
           ]
+        },
+        {
+          "name": "退货窗口",
+          "art": "factory_12",
+          "text": "红色工具箱从窗口滑出来，紧跟着是一只摊开的机械手。柜台边堆着刚拆下来的废件，等着有人来领。",
+          "choices": [
+            {
+              "label": "交回零件换整修",
+              "repair": 30,
+              "pay": {
+                "parts": 2
+              }
+            },
+            {
+              "label": "挑出可用的零件",
+              "material": "parts",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "冰室汽水",
+          "art": "factory_13",
+          "text": "一排结霜的瓶子在冰里冒泡。最外边的一只瓶盖已经松动，你听见气泡一个接一个地破开。",
+          "choices": [
+            {
+              "label": "就着碎冰喝下",
+              "hp": 23
+            },
+            {
+              "label": "加热货架取出整瓶",
+              "potion": "crystalline_euphoria",
+              "pay": {
+                "energy": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "废料游行",
+          "art": "factory_14",
+          "text": "几台小机器人正抬着废金属列队前进。每走三步，它们就把身上最重的一块扔出去，像在庆祝什么节日。",
+          "choices": [
+            {
+              "label": "冲进队伍接住钢板",
+              "hp": -6,
+              "material": "plate",
+              "count": 3
+            },
+            {
+              "label": "跟在后面收集废料",
+              "material": "ore",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "电池花圃",
+          "art": "factory_15",
+          "text": "铜丝绞成的花茎上结满了蓄电球。你才碰到一片叶子，整座花圃就朝你转了过来。",
+          "choices": [
+            {
+              "label": "用矿石引走电流",
+              "pay": {
+                "ore": 3
+              },
+              "material": "battery",
+              "count": 3
+            },
+            {
+              "label": "接住花蕊的电火花",
+              "material": "energy",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "漏油的午餐",
+          "art": "factory_16",
+          "text": "餐厅托盘里躺着一枚煎蛋形的齿轮，蛋黄的位置淌着油。配餐口亮起了加热和打包两盏灯。",
+          "choices": [
+            {
+              "label": "加热油脂养护牌面",
+              "repair": 14
+            },
+            {
+              "label": "打包盘里的轴承",
+              "material": "axis",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "备用的心",
+          "art": "factory_17",
+          "text": "培养罐里悬着一颗机械心脏。铭牌上刻着一串报废编号，心跳却随着你的呼吸一点点加快。",
+          "choices": [
+            {
+              "label": "同步两次心跳",
+              "hp": 31,
+              "pay": {
+                "energy": 2
+              }
+            },
+            {
+              "label": "打开应急药箱",
+              "potion": "heart_of_iron"
+            }
+          ]
         }
       ],
       "common_battle": {

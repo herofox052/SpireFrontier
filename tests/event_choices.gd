@@ -28,6 +28,9 @@ static func payout(g,event,idx,verify,label):
 			var pool=g.world.local_pools[zone] if choice.get("original_only",false) else g.local_relic_pool(zone)
 			verify.call(key in pool,label+" regional relic")
 		if event.has("biome"):verify.call(key in g.local_relic_pool(event.biome),label+" biome")
+	elif choice.has("potion"):
+		verify.call(choice.potion in g.region().potions and choice.potion in g.world.potions,label+" regional potion")
+		verify.call(g.s.stage=="loot" and g.s.floor==[choice.potion],label+" bottle available in loot")
 	elif choice.has("material"):
 		var items=[]
 		g.merge_material(items,choice.material,choice.count,-1)
@@ -182,6 +185,13 @@ func _initialize():
 		if code!="overgrowth":check(g.act("region",code),"region "+code)
 		check(g.act("launch"),"launch "+code)
 		var events=g.region().events
+		if code!="overgrowth":
+			var old=29 if code=="underdocks" else 12
+			var seen={}
+			for attempt in 240:seen[g.roll_story("")]=true
+			check(events.size()>=old+6,"six new ordinary events "+code)
+			for i in range(old,old+6):
+				check(seen.has(i),"ordinary encounter reachability "+code+str(i))
 		for index in events.size():
 			exercise(g,index,check)
 			count+=1

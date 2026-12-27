@@ -273,6 +273,27 @@ func test():
 	ui.s.floor=["plan/relic/anchor","mat/stone/3","plan/potion/blood_potion"]
 	ui.render()
 	await snap("cache-blueprints")
+	var unchanged=ui.s.floor.duplicate()
+	click(ui.book.get_node("LootDeck").get_rect().get_center())
+	await create_timer(.28).timeout
+	verify(ui.tab=="field_deck" and ui.g.at_cache(),"change deck while looting")
+	click(Vector2(122,286))
+	await process_frame
+	verify(ui.s.deck.size()==21,"move card during search")
+	ui.act("field_add",ui.s.bag.size()-1)
+	verify(ui.s.deck.size()==22,"recover card during search")
+	ui.go("")
+	await process_frame
+	click(ui.book.get_node("LootRelics").get_rect().get_center())
+	await process_frame
+	verify(ui.tab=="relics" and ui.g.at_cache(),"change relics while looting")
+	var worn=ui.s.relics.size()
+	ui.act("field_stow",0)
+	verify(ui.s.relics.size()==worn-1,"stow relic at cache")
+	ui.act("field_wear",ui.s.bag.size()-1)
+	verify(ui.s.relics.size()==worn and ui.s.floor==unchanged,"restore relic without losing loot")
+	ui.go("")
+	await create_timer(.28).timeout
 	click(Vector2(1250,618))
 	await process_frame
 	verify(ui.s.stage=="map" and ui.s.floor.size()==3,"close cache")

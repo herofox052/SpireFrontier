@@ -22,6 +22,9 @@ internal sealed partial class EngineSession
 {
     internal static EngineSession? Current { get; private set; }
     internal string Region { get; private set; } = "";
+    private int _biome = -1;
+    internal TextureRect? BiomeBackdrop() => _biome < 0 ? null :
+        _overlay.Call("biome_backdrop",Region,_biome).AsGodotObject() as TextureRect;
     internal uint FormationSeed => _key.Length>=8 ? Convert.ToUInt32(_key[..8],16) : 0;
     internal bool Mirage => _encounterName==nameof(SfMirageBladeFight);
     internal decimal EnemyFactor(MegaCrit.Sts2.Core.Entities.Creatures.Creature c) =>
@@ -136,6 +139,8 @@ internal sealed partial class EngineSession
 #endif
             IsHarbor = request.TryGetProperty("map",out var region) && region.GetString()=="underdocks";
             Region=region.ValueKind==JsonValueKind.String ? region.GetString()! : "";
+            if (request.TryGetProperty("biome",out var zone) && zone.TryGetInt32(out var index))
+                _biome = index;
             IsAstral = region.ValueKind==JsonValueKind.String && region.GetString()=="astral";
             IsWastes = region.ValueKind==JsonValueKind.String && region.GetString()=="wastes";
             var act = Region switch {

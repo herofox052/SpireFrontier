@@ -349,6 +349,8 @@ internal sealed partial class EngineSession
                         Cards[card]=new CardSpec(model,tier,extra[0].Deserialize<int[]>()!,extra[1].Deserialize<int[]>()!);
                     else Cards[card]=new CardSpec(model,tier,[],[]);
                 }
+                if(record.TryGetProperty("seal",out var seal) && seal.ValueKind==JsonValueKind.Object)
+                    CampSeal.Mirror(card,seal);
                 foreach(var (name,variable) in card.DynamicVars)
                     if(record.GetProperty("vars").TryGetProperty(name,out var number) && variable.BaseValue!=number.GetDecimal())
                         variable.BaseValue=number.GetDecimal();

@@ -2,7 +2,8 @@ extends Control
 # One drawable map surface keeps the overview cheap even with hundreds of nodes.
 const LEGEND={"exit":"撤离","weak":"遭遇","normal":"遭遇","rest":"营火","elite":"精英","cache":"搜刮","plain":"空地","echo":"力量回响","event":"事件","boss":"首领"}
 const SYMBOL={"exit":"shop","weak":"monster","normal":"monster","rest":"rest","elite":"elite","echo":"unknown","event":"unknown","plain":"node_background","cache":"chest","boss":"chest_boss"}
-func zone_id(i):return 6 if i in m.get("camp",[]) else m.biomes[i] if m.has("biomes") else -1
+const BiomeArt=preload("res://SpireFrontier/demo/biome_art.gd")
+func zone_id(i):return g.Route.zone(m,i)
 func zone_name(z):return "强盗营地" if z==6 else m.generator.biomes[z].name if z>=0 else m.title
 func zone_color(i):return "a83622" if zone_id(i)==6 else m.generator.biomes[zone_id(i)].color if zone_id(i)>=0 else "634938"
 const MID=Vector2(720,330)
@@ -55,8 +56,8 @@ func landscape():
 	layer.clip_contents=true
 	layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	v.put(layer,0,60,1440,660)
-	var columns=3 if v.g.s.map in ["underdocks","wastes","astral","hive","dune","factory","ruins"] else 4
-	var art=v.texture("res://SpireFrontier/demo/art/"+(v.g.s.map+"_biomes.png" if v.g.s.map in ["astral","hive","dune","factory","ruins"] else "waste_biomes.png" if v.g.s.map=="wastes" else "harbor_biomes.png" if columns==3 else "biomes.png"))
+	var columns=BiomeArt.columns(g.s.map)
+	var art=BiomeArt.sheet(v,g.s.map)
 	if not art:return
 	for z in 7:
 		var bounds=Rect2()
@@ -254,14 +255,16 @@ func node_action(exit_here=false):
 func controls():
 	v.panel(-1,720,1442,92,"0d1d27ee","493f36",0)
 	summary=v.tx("",54,734,852,37,19,v.GOLD)
-	hint=v.tx("",55,770,941,28,15,v.IVORY)
+	hint=v.tx("",55,770,863,28,15,v.IVORY)
+	hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	hint.mouse_filter=Control.MOUSE_FILTER_PASS
 	if not preview:
 		v.finale.field()
 		if g.at_cache():node_action()
 		elif m.nodes[g.s.pos][3]=="exit" and (g.s.visited.size()>1 or g.s.get("hidden_won",false)):node_action(true)
 		if g.fires_left():
 			v.button("调整牌组   ·   营火修理 ×%d"%g.fires_left(),965,746,254,41,v.go.bind("field_deck"),1,17)
-		else:v.button("调整牌组",1090,746,134,41,v.go.bind("field_deck"),3,17)
+		else:v.button("牌组与耐久",1090,746,134,41,v.go.bind("field_deck"),3,17)
 	if preview:v.button("返回事件" if v.s.stage=="event" else "返回战斗",1235,746,144,41,v.close_chart if v.inside_engine else v.go.bind(""),1,17)
 	else:v.button("行囊",1235,746,144,41,v.go.bind("bag"),0,17)
 	v.button("总览",1177,661,84,37,frame.bind(true),0,16)
@@ -317,9 +320,10 @@ func scout_pool(i):
 	if ids.is_empty():return
 	var cols=mini(3,ids.size())
 	var w=maxi(322,cols*154+32)
-	var x=1392-w if screen(i).x<720 else 48
+	# Keep the quest rail, party rows and bottom map controls unobstructed.
+	var x=1392-w if screen(i).x<859 else 316
 	var height=88+142*ceili(ids.size()/float(cols))
-	scout=v.panel(x,132,w,height,"0b1c28fa","b99a68",14)
+	scout=v.panel(x,152 if v.net.live and x>720 else 132,w,height,"0b1c28fa","b99a68",14)
 	scout.pivot_offset=Vector2(0 if x<720 else w,0)
 	scout.clip_contents=true
 	scout.z_index=20
@@ -328,7 +332,8 @@ func scout_pool(i):
 	var kind=m.nodes[i][3]
 	v.panel(19,17,42,42,"ecd6ad","ab8756",21)
 	v.image(v.MAP+SYMBOL[kind]+".tres",22,20,36,36)
-	v.tx("可能出现的敌人",74,12,223,44,20,v.GOLD)
+	var fixed=g.fixed_encounter(i)
+	v.tx("固定遭遇" if fixed else "可能出现的敌人",74,12,148,44,20,v.GOLD)
 	if g.surge(i)>0:v.tx("强敌出没",w-110,14,94,40,16,"ff9775",1)
 	var native=v.Native.new(v)
 	var width=float(w-30)/cols
@@ -362,7 +367,8 @@ func select(i):
 		hover=i
 		if is_instance_valid(scout):scout.hide()
 		summary.text=pins[i][0]+"   ·   "+m.nodes[i][0]
-		hint.text=pins[i][1]
+		hint.tooltip_text=pins[i][1]
+		hint.text=pins[i][1].split("\n")[-1]
 		queue_redraw()
 		return
 	if not known.has(i):i=-1
@@ -379,6 +385,11 @@ func select(i):
 	if g.boss_cleared(j):line+="   ·   已击败，可通行"
 	var combat=n[3] in g.BATTLES and not g.boss_cleared(j)
 	if combat:
+		var fixed=g.fixed_encounter(j)
+		if fixed:
+			line+="   ·   固定遭遇"
+			if g.world.monsters.has(fixed) and g.scout_ids(j).all(func(id):return id in g.s.seen):
+				line+="   "+g.world.monsters[fixed][0]
 		if i>=0 and not ally_fighting(i):scout_pool(j)
 		if g.surge(j)>0:line+="    ·    强敌出没"
 	if n[3]=="echo" and not cleared(j):line+="    ·    "+m.events[n[4]].choices[0].mentor
@@ -395,6 +406,8 @@ func select(i):
 		if i in near and i not in g.adjacent():move="飞行   ·   羽翼之靴剩余 %d 次"%g.s.gift.charges
 		if i in near and ally_fighting(i):move="增援同伴   ·   下个回合加入"
 		hint.text=move
+	hint.tooltip_text=hint.text
+	if "\n" in hint.text:hint.text=hint.text.split("\n")[-1]
 	queue_redraw()
 func ally_fighting(i):
 	return g.native_engine and v.net.live and v.net.has_battle(i)
@@ -528,6 +541,12 @@ func _draw():
 			draw_arc(p,radius+2*z,0,TAU,32,Color("34e0d5"),maxf(1.,3*z),true)
 		var icon=icons[kind]
 		if icon and kind!="plain":draw_texture_rect(icon,Rect2(p-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color.WHITE if not done or here else Color("635443a4"))
+		if kind in ["normal","weak","elite"] and g.fixed_encounter(i):
+			var mark=p+Vector2(-.83,-.73)*radius
+			var r=clampf(9*z,3,13)
+			draw_circle(mark,r+1.4,Color("102e35"))
+			draw_circle(mark,r,Color("9dbaba" if remembered else "70e3dd"))
+			if z>=.7:stamp("定",mark,clampi(roundi(r*1.25),10,16),"e8ffff")
 		if i in g.s.get("gift",{}).get("marked",[]):stamp("1 HP",p-Vector2(0,radius+12),15,"ffbf91")
 		if nearby.has(i):
 			draw_circle(p+Vector2(-.8,-.85)*radius,maxf(4.,8*z),Color("ffb865"))

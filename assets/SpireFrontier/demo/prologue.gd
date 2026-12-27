@@ -131,7 +131,7 @@ func hall():
 	v.Native.new(v).caption("先 古 圣 所",447,41,546,64,36,v.GOLD)
 	v.ornament(720,102,420)
 	v.Native.new(v).caption("第一份委托   ·   寻找铁甲战士",411,101,618,46,20,v.IVORY)
-	dialogue("听，密林里有铠甲碰撞的声音。\n一个战士被困在强盗营地。去和他并肩作战，带他回到这里。","结束回忆" if replay else "接取任务",finish)
+	dialogue(v.diary.INTRO.prompt,"结束回忆" if replay else "接取任务",finish)
 	if v.save_error!="":v.tx(v.save_error,330,744,780,46,19,v.IVORY,1)
 
 func finish():

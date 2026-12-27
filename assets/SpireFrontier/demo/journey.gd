@@ -141,7 +141,8 @@ static func won(g):
 			s.sword=s.get("sword",0)+1
 			if s.sword==5:
 				for i in s.relics.size():
-					if s.relics[i].begins_with("sword_of_stone:"):s.relics[i]="sword_of_jade:"+str(g.grade(s.relics[i]))
+					if s.relics[i].begins_with("sword_of_stone:"):
+						s.relics[i]=s.relics[i].replace("sword_of_stone:","sword_of_jade:")
 
 static func reward(g,key):
 	var s=g.s

@@ -107,9 +107,9 @@ func right_click(event,index,keys,combat):
 func show_tip(b,k,slot):
 	if not is_instance_valid(b) or not b.is_visible_in_tree() or inspecting():return
 	var text=details(k,slot)
-	var action=slot>=0 and not v.g.passive_item(k) and not b.disabled
+	var action=slot>=0 and can_activate(k) and not b.disabled
 	if action:text+="\n左键发动    右键查看"
-	elif slot>=0 and v.g.passive_item(k):text+="\n点击查看"
+	elif slot>=0 and not can_activate(k):text+="\n点击查看"
 	else:text+="\n右键查看"
 	v.tip_relic.call(b,v.g.relic_base(k),v.g.item_title(k),text)
 
@@ -127,16 +127,28 @@ func flame(x,y,seed,points=-1,resting=false):
 	wick.resting=resting
 	return v.put(wick,x,y,1,1)
 
+# Native combat merges copies of the same model. A seal must still be
+# inspectable on each original slot, even if its base relic is dormant.
+func tray_item(key):return v.g.active_item(key) or v.g.Bonds.seal(key)!=""
+func can_activate(key):return v.g.active_item(key) and not v.g.passive_item(key)
+
+func seal_badge(key,x,y):
+	if not v.g.Bonds.seal(key):return
+	v.panel(x,y,21,21,"302449","d2aae8",7)
+	v.tx("印",x,y-1,21,22,14,"f2daff",1)
+
 # Inventory slots are indexed by the original expedition loadout. Duplicate
 # relics have independent charges, even when passive icons are interleaved.
 func mount(inventory):
 	cells.clear()
 	var prev=v.book
 	var tray=inventory
-	if v.s.relics.filter(v.g.active_item).size()>10:
+	var charms=v.g.Bonds.worn(v.s)
+	var room=10-charms.size()
+	if v.s.relics.filter(tray_item).size()>room:
 		var scroll=ScrollContainer.new()
 		scroll.name="ExpeditionRelicScroll"
-		scroll.custom_minimum_size=Vector2(670,88)
+		scroll.custom_minimum_size=Vector2(67*room,88)
 		scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 		inventory.add_child(scroll)
@@ -145,7 +157,7 @@ func mount(inventory):
 		scroll.add_child(tray)
 	for i in v.s.relics.size():
 		var key=v.s.relics[i]
-		if not v.g.active_item(key):continue
+		if not tray_item(key):continue
 		var b=Button.new()
 		b.name="Gear_"+str(i)
 		b.custom_minimum_size=Vector2.ONE*64
@@ -160,9 +172,13 @@ func mount(inventory):
 		inner.pivot_offset=Vector2(32,32)
 		b.add_child(inner)
 		v.book=inner
-		v.icon(key,6,3,52)
+		if v.g.active_item(key):v.icon(key,6,3,52)
+		else:
+			v.panel(6,4,52,52,"211d32","af8bcb",10)
+			v.icon(key,13,11,38)
+		seal_badge(key,42,0)
 		attach(b,key,i,v.s.relics,true)
-		if v.g.passive_item(key):
+		if not can_activate(key):
 			v.Motion.bind(b,inner,1.16)
 			b.pressed.connect(inspect_slot.bind(i,v.s.relics,true))
 			continue
@@ -172,6 +188,7 @@ func mount(inventory):
 		v.Motion.bind(b,inner,1.16)
 		v.sound_button(b)
 		b.pressed.connect(trigger.bind(i))
+	for id in charms:v.keepsakes.badge(inventory,id,0,0,64)
 	v.book=prev
 	refresh()
 

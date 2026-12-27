@@ -56,6 +56,8 @@ func test():
 	await process_frame
 	verify(ui.tab=="journal" and ui.diary.section==0,"talk to journal")
 	await snap("main")
+	verify(ui.book.find_child("MissionDescription",true,false).text==a.story(g,a.N).description,"narrative distinct from guide")
+	verify(a.story(g,a.N).prompt in ui.book.find_child("Speech",true,false).text,"offer dialogue")
 	verify(ui.book.find_child("MissionGuide",true,false)!=null and ui.book.find_child("Dialogue",true,false)!=null,"quote and guidance separated")
 	click(Vector2(1150,661))
 	await process_frame
@@ -83,8 +85,11 @@ func test():
 	await snap("ranks")
 	ui.diary.page(1)
 	await snap("legion")
-	click(Vector2(1241,245))
+	click(ui.book.get_node("ResidentKeepsakes").get_rect().get_center())
 	await process_frame
+	verify(ui.keepsakes.active(),"open keepsakes from NPC")
+	ui.keepsakes.toggle()
+	ui.keepsakes.close()
 	verify(g.s.charm,"amulet")
 	await snap("legion-equipped")
 	ui.diary.select_person(a.N)
@@ -105,7 +110,12 @@ func test():
 	await process_frame
 	verify(not is_instance_valid(ui.reveal) or not ui.reveal.visible,"skip animation")
 	await snap("markers")
-	ui.act("move",2)
+	# Advance the fixture to the final edge. A named site is no longer
+	# guaranteed to be at its original numeric index on a procedural map.
+	var hunter_site=a.target(g,a.N)
+	g.s.pos=hunter_site
+	g.s.pos=g.neighbors()[0]
+	ui.act("move",hunter_site)
 	ui.act("search_cache")
 	ui.act("pass")
 	await snap("inspect")
@@ -113,7 +123,9 @@ func test():
 	await process_frame
 	verify(a.N in g.s.found,"collect proof")
 	ui.go("bag")
-	click(Vector2(1200,101))
+	var lockers=ui.book.find_children("*","Button",true,false).filter(func(b):return b.text.begins_with("安全箱"))
+	verify(lockers.size()==1,"one safety box entry")
+	if lockers:click(lockers[0].get_rect().get_center())
 	await process_frame
 	verify(ui.tab=="locker","safe box")
 	click(Vector2(322,305))
@@ -121,6 +133,8 @@ func test():
 	verify(g.s.safe.size()==1,"deposit")
 	await snap("locker")
 	ui.go("")
+	g.s.pos=0
+	g.s.pos=g.neighbors()[0]
 	ui.act("move",0)
 	ui.act("exit")
 	ui.act("camp")
@@ -133,6 +147,7 @@ func test():
 	await snap("rank_rewards")
 	ui.accept_advances()
 	await snap("turnin")
+	verify(ui.diary.closing.end in ui.book.find_child("Speech",true,false).text,"completion dialogue")
 	ui.diary.done()
 	verify(ui.diary.entry_list().has(a.N) and not ui.diary.entry_list().has("past/"+a.N+"/0"),"hide finished chapters by default")
 	click(Vector2(398,213))
@@ -217,12 +232,14 @@ func test():
 		ui.diary.open(3,who)
 		ui.diary.page(2)
 		await process_frame
-	ui.act("rune","blood_vial")
-	verify("blood_vial" in g.s.runes,"enchant")
+	ui.act("enchant","relics/0/PaelRune")
+	verify(g.Bonds.seal(g.s.relics[0])=="PaelRune","enchant")
 	ui.diary.open(3,a.EYE)
 	ui.diary.page(2)
-	ui.act("inscribe","WanderStrike")
-	verify("WanderStrike" in g.s.inks,"ink")
+	ui.diary.seals.select(ui,"deck/0",g.s.deck[0])
+	await snap("enchant")
+	ui.diary.seals.apply(ui,false)
+	verify(g.Bonds.seal(g.s.deck[0])=="EyeA","ink")
 	ui.open_work(4)
 	ui.production_tab(3)
 	ui.act("cook","素叶卷")
@@ -266,6 +283,20 @@ func test():
 	ui.cycle_imprints("factory")
 	await process_frame
 	verify(ui.imprint_area=="factory" and ui.chosen==0,"regional imprint tab")
+	ui.diary.open(0)
+	verify(not ui.diary.entry_list().has("summit"),"hidden finale before hearing")
+	g.s.finale.keys=["overgrowth"]
+	g.Finale.hear(g)
+	ui.diary.choose("summit")
+	verify("1 / 8" in ui.book.get_node("SummitProgress").text,"summit keys counted")
+	g.s.finale.keys=g.Finale.MAPS.duplicate()
+	g.s.finale.gates=g.Finale.MAPS.duplicate()
+	ui.render()
+	verify("8 / 8" in ui.book.get_node("SummitProgress").text,"all gates lit")
+	g.s.finale.won=true
+	ui.diary.toggle_archive()
+	ui.diary.choose("past/summit")
+	verify(ui.book.find_children("*","Label",true,false).any(func(l):return ui.diary.SUMMIT.end in l.text),"summit closing speech")
 	print("CHRONICLE_UI_DONE failures=",errors)
 	fixture.release()
 	quit(int(errors>0))

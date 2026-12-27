@@ -1,11 +1,13 @@
 extends RefCounted
 
 # Printed slots stay stable when events move in the encounter lists.
-# The second column is the number of paintings allocated to this sheet range.
+# Original sheets are packed continuously. New ordinary events append six
+# slots per region on dedicated sheets so legacy event IDs keep their art.
 const RANGES={
 	"overgrowth":[0,19],"underdocks":[19,29],"wastes":[48,12],"astral":[60,12],
 	"hive":[72,12],"dune":[84,12],"factory":[96,12],"ruins":[108,12]
 }
+const APPENDED_PAGES={"underdocks":20,"wastes":21,"astral":22,"hive":23,"dune":24,"factory":25,"ruins":26}
 const EDGE=preload("res://SpireFrontier/demo/event_edge.gdshader")
 
 static func illustration(id:String) -> AtlasTexture:
@@ -13,8 +15,12 @@ static func illustration(id:String) -> AtlasTexture:
 	var slot=id.get_slice("_",1)
 	if not RANGES.has(area) or not slot.is_valid_int():return null
 	var offset=int(slot)
-	if offset<0 or offset>=RANGES[area][1] or id!="%s_%02d"%[area,offset]:return null
+	if offset<0 or id!="%s_%02d"%[area,offset]:return null
 	var index=RANGES[area][0]+offset
+	var extra=offset-RANGES[area][1]
+	if extra>=0:
+		if not APPENDED_PAGES.has(area) or extra>=6:return null
+		index=APPENDED_PAGES[area]*6+extra
 	# Only the open encounter owns a reference to its sheet. Don't pin the full
 	# collection in the interface texture cache during long expeditions.
 	var page=load("res://SpireFrontier/demo/art/events/page%02d.png"%int(index/6))

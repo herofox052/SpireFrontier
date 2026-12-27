@@ -1868,7 +1868,7 @@
   "monster_cards": {
     "FeralBite": {
       "name": "撕咬",
-      "art": "bite.png",
+      "art": "cards/FeralBite.tres",
       "recipe": {
         "nibbit_tooth": 1,
         "mawler_tooth": 1

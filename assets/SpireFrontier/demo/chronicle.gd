@@ -22,7 +22,7 @@ const TIDES={
 	"lost_coffer":["失物盒",3,"首胜获得一次选牌和一瓶随机药水。",0,7,10,13,{"ore":21,"essence":9,"beetle_shell":4},{"beetle_shell":6,"sap":4,"ore":11}],
 	"dowsing_rod":["寻龙尺",3,"每次远征第4场胜利后获得一件遗物和3份精华。",0,8,11,14,{"ore":22,"essence":10,"vine":4},{"vine":6,"branch":4,"ore":12}],
 	"lead_paperweight":["铅制镇纸",3,"首胜从2张怪物力量牌中选1张。",0,8,11,14,{"ore":22,"essence":10,"shale":4},{"shale":6,"parts":4,"ore":12}],
-	"stone_humidifier":["石炉加湿器",3,"在营火休息时最大生命值 +5。",5,8,9,10,{"stone":42,"essence":22,"shale":5,"water":10},{"shale":4,"parts":3,"skin":1,"ore":11}],
+	"stone_humidifier":["石炉加湿器",3,"每处营火首次休息时，本次远征的最大生命值增加 3 点。",3,8,9,10,{"stone":42,"essence":22,"shale":5,"water":10},{"shale":4,"parts":3,"skin":1,"ore":11}],
 	"precise_scissors":["精准剪刀",3,"战斗时暂时移除1张基础牌。",0,9,12,15,{"ore":23,"essence":10,"parts":4},{"parts":6,"fang":4,"ore":12}],
 	"lava_rock":["熔岩石",3,"第一阶段首领额外掉落 2 件遗物，触发一次。",2,10,11,12,{"ore":38,"energy":30,"rite":3},{"rite":2,"shale":4,"parts":3,"ore":12}],
 	"precarious_shears":["松动羊毛剪",3,"战斗时暂时移除2张基础牌，出发失去16点生命。",0,10,13,16,{"ore":24,"essence":11,"weapon":4},{"weapon":7,"parts":4,"ore":13}],
@@ -221,17 +221,6 @@ static func craft(g,op,id):
 			if id not in PACTS or level(s,WITCH)<PACTS[id][0]:return false
 			s.hex="" if s.hex==id else id
 			s.news="已解除借咒" if not s.hex else "借咒   ·   "+id
-		"inscribe":
-			if id in s.inks:
-				s.inks.erase(id)
-				s.news="已抹去刻印"
-			else:
-				if not s.deck.any(func(c):return c.get_slice(":",0)==id) or not can_ink(g,id):return false
-				if s.inks.size()>=ink_slots(s):return g.refuse("刻印已满")
-				if not g.pay_materials(INK_COST):return false
-				s.inks.append(id)
-				s.news="星刻生效   ·   同名牌的基础伤害与格挡提高 2"
-			g.previews.clear()
 		_:return false
 	return true
 
@@ -242,6 +231,7 @@ static func count(s,id):
 	return n
 
 static func text(key):
+	key=key.get_slice("!",0)
 	var id=key.get_slice(":",0)
 	var info=TIDES[id][2]
 	if id=="fishing_rod":info+="    %d / 3"%int(key.get_slice(":",2))
@@ -304,7 +294,7 @@ static func finish_loan(s):
 	s.erase("rest_hp")
 
 static func rest(g):
-	var hp=5*count(g.s,"stone_humidifier")
+	var hp=TIDES["stone_humidifier"][3]*count(g.s,"stone_humidifier")
 	g.s.rest_hp=g.s.get("rest_hp",0)+hp
 	for h in g.s.party:h.hp+=hp
 	return hp
@@ -332,7 +322,7 @@ static func advance(g,key):
 	return key
 
 static func after_battle(g):
-	for i in g.s.relics.size():g.s.relics[i]=advance(g,g.s.relics[i])
+	for i in g.s.relics.size():g.s.relics[i]=advance(g,g.Bonds.strip(g.s.relics[i]))+g.Bonds.suffix(g.s.relics[i])
 	if g.s.get("loan",""):g.s.loan=advance(g,g.s.loan)
 
 static func init(g):
@@ -351,6 +341,7 @@ static func init(g):
 	s.safe=[]
 	s.bless=""
 	s.charm=false
+	s.keepsakes=[]
 	s.runes=[]
 	s.contracts=[]
 	s.boards={}
@@ -480,8 +471,7 @@ static func chapter(g,op,k):
 	if row.relic:g.equip(row.relic)
 	if row.has("plan"):s.plans.append(row.plan)
 	for id in row.reward:s[g.world.materials[id].stock]+=row.reward[id]
-	if row.has("join") and row.join not in s.crew:
-		s.crew.append(row.join)
+	if row.has("join"):g.welcome(row.join)
 	g.remember_materials()
 	s.news=row.title+"   ·   "+gain(g,g.world.story.meta[k].owner,row.xp)
 	if row.has("join"):s.news+="   ·   "+row.join+"已回营"
@@ -514,17 +504,7 @@ static func contract(g,op,key):
 static func perk(g,op,id):
 	var s=g.s
 	var lv=level(s,I)
-	if op=="charm":
-		if I not in s.crew or lv<1:return false
-		s.charm=not s.charm
-		s.news="已佩戴铁甲战士的护身符" if s.charm else "已摘下护身符"
-		return true
-	if op=="rune":
-		if smith(id) not in s.crew or id not in RUNES or id in s.runes or level(s,smith(id))<RUNES[id][1]:return false
-		if not g.pay_materials(RUNES[id][3]):return false
-		s.runes.append(id)
-		s.news=g.relic(id)[0]+"   ·   已附魔「"+RUNES[id][0]+"」"
-		return true
+	if op=="charm":return g.Bonds.toggle(g,g.Bonds.LEGION)
 	if PATRON.get(id,N) not in s.crew or id not in TIDES:return false
 	var t=TIDES[id]
 	lv=level(s,PATRON.get(id,N))
@@ -657,7 +637,7 @@ static func objective_text(g,row):
 
 # Only expedition-relevant data is sent. Contracts and their random offers stay local.
 static func pack(s):
-	return {"tales":s.tales,"taking":s.taking,"proven":s.proven,"charm":s.charm,"bless":s.bless,"runes":s.runes,
+	return {"tales":s.tales,"taking":s.taking,"proven":s.proven,"charm":s.charm,"keepsakes":s.get("keepsakes",["LegionI"] if s.charm else []),"bless":s.bless,"runes":s.runes,
 		"rep":s.rep,"meal":s.meal,"hex":s.hex,"inks":s.inks}
 
 static func load_party(g,d):
@@ -690,6 +670,7 @@ static func load_party(g,d):
 	for id in d.inks:
 		if not id is String or id in known or not can_ink(g,id):return false
 		known.append(id)
+	if not g.Bonds.validate_loadout(g,d):return false
 	for field in ["tales","taking","proven","charm","bless","runes","hex","meal","inks"]:s[field]=d[field]
 	for k in PEOPLE:s.rep[k]=d.rep[k]
 	return true

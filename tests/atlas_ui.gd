@@ -87,7 +87,9 @@ func test():
 	for z in [3,6,-1,4]:
 		var pick=-1
 		for i in m.nodes.size():
+			if z==3 and g.fixed_encounter(i):continue
 			if atlas.zone_id(i)==z and m.nodes[i][3]==("weak" if z<0 else "normal") and (pick<0 or m.fringe[i]<m.fringe[pick]):pick=i
+		if z==3:verify(pick>=0,"retained random forest encounter")
 		if pick<0:continue
 		g.s.pos=pick
 		ui.camera=atlas.coords[pick]
@@ -99,7 +101,13 @@ func test():
 		if z!=4:
 			var names=atlas.scout.find_children("*","Label",true,false).map(func(n):return n.text)
 			verify(not names.any(func(n):return "%" in n),"no odds")
-			if z==3:verify("未知" in names and "风精灵" in names and not "熊怪" in names,"partial discovery")
+			if z==3:
+				verify("未知" in names and "风精灵" in names and not "熊怪" in names,"partial discovery")
+				var pair=int(m.fixed.find_key("wisp_bear"))
+				atlas.select(pair)
+				var members=atlas.scout.find_children("*","Label",true,false).map(func(n):return n.text)
+				verify("固定遭遇" in members and "风精灵" in members and "未知" in members and "熊怪" not in atlas.summary.text,"fixed scout respects discovery")
+				atlas.select(pick)
 		await snap("area"+str(z))
 	for id in g.world.scout_names.keys()+g.world.monsters.keys():
 		if not g.world.wildlife.has(id) and not g.world.scouts.has(id) or id=="leaf_slime_s" or id=="kin_priest":

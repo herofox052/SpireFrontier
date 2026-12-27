@@ -48,7 +48,7 @@ func _initialize():
 			check(groups.is_empty(),"noncombat pool")
 			continue
 		check(groups.size() in [1,2] and groups.all(func(group):return group.name==groups[0].name),"local rolls only")
-		if kind=="normal" and m.biomes[i]==0:sample.index=i
+		if kind=="normal" and m.biomes[i]==0 and not g.fixed_encounter(i):sample.index=i
 		for group in groups:
 			check(group.weight>0 and not group.ids.is_empty(),"positive weight")
 			for id in group.ids:

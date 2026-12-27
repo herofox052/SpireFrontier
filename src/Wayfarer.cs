@@ -18,7 +18,7 @@ public sealed class WanderStrike : CustomCardModel
 {
     public WanderStrike() : base(1, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy, false, false) { }
     public override CardPoolModel Pool => ModelDb.CardPool<WandererPool>();
-    public override string CustomPortraitPath => ModelDb.Card<StrikeIronclad>().PortraitPath;
+    public override string CustomPortraitPath => "res://SpireFrontier/demo/art/cards/WanderStrike.tres";
     public override List<(string, string)> Localization =>
         [("title", "打击"), ("description", "造成 [blue]{Damage}[/blue] 点伤害。")];
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
@@ -35,7 +35,7 @@ public sealed class WanderDefend : CustomCardModel
 {
     public WanderDefend() : base(1, CardType.Skill, CardRarity.Basic, TargetType.Self, false, false) { }
     public override CardPoolModel Pool => ModelDb.CardPool<WandererPool>();
-    public override string CustomPortraitPath => ModelDb.Card<DefendIronclad>().PortraitPath;
+    public override string CustomPortraitPath => "res://SpireFrontier/demo/art/cards/WanderDefend.tres";
     public override List<(string, string)> Localization =>
         [("title", "防御"), ("description", "获得 [blue]{Block}[/blue] 点格挡。")];
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Defend];
@@ -52,7 +52,7 @@ public sealed class WayfarerElixir : CustomCardModel
 {
     public WayfarerElixir() : base(0, CardType.Skill, CardRarity.Basic, TargetType.Self, false, false) { }
     public override CardPoolModel Pool => ModelDb.CardPool<WandererPool>();
-    public override string CustomPortraitPath => "res://SpireFrontier/demo/art/elixir.png";
+    public override string CustomPortraitPath => "res://SpireFrontier/demo/art/cards/WayfarerElixir.tres";
     public override List<(string, string)> Localization =>
         [("title", "游荡者的秘药"), ("description", "恢复 [green]{Heal}[/green] 点生命。\n获得 [gold]{Energy}[/gold] 点能量。")];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new HealVar(1), new EnergyVar(1)];
@@ -68,7 +68,7 @@ public sealed class CrushingSweep : CustomCardModel
 {
     public CrushingSweep() : base(1, CardType.Attack, CardRarity.Basic, TargetType.AllEnemies, false, false) { }
     public override CardPoolModel Pool => ModelDb.CardPool<WandererPool>();
-    public override string CustomPortraitPath => "res://SpireFrontier/demo/art/sweep.png";
+    public override string CustomPortraitPath => "res://SpireFrontier/demo/art/cards/CrushingSweep.tres";
     public override List<(string, string)> Localization =>
         [("title", "猛击"), ("description", "对所有敌人造成 [blue]{Damage}[/blue] 点伤害。")];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5m, ValueProp.Move)];

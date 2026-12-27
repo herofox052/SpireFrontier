@@ -236,12 +236,17 @@ internal static class WasteHooks
     [HarmonyPostfix,HarmonyPatch(typeof(NCombatRoom),nameof(NCombatRoom.SetUpBackground))]
     private static void Background(NCombatRoom __instance)
     {
-        if (EngineSession.Current is {IsFinale:true})return;
-        if (EngineSession.Current is not ({IsWastes:true} or {IsAstral:true} or {Region:"hive" or "dune" or "factory" or "ruins"}))return;
-        string field=EngineSession.Current.IsWastes?"waste":EngineSession.Current.Region;
-        var art=new TextureRect {Name="RegionSky",Texture=ResourceLoader.Load<Texture2D>(ForestMonster.ArtRoot+$"art/{field}_field.png"),
-            MouseFilter=Control.MouseFilterEnum.Ignore,ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode=TextureRect.StretchModeEnum.KeepAspectCovered};
+        if (EngineSession.Current is not {IsFinale:false,IsLamp:false,IsPrologue:false} run)return;
+        var art=run.BiomeBackdrop();
+        if (art is null)
+        {
+            // Native Overgrowth / Underdocks scenery outside named biomes.
+            if (run.Region is not ("wastes" or "astral" or "hive" or "dune" or "factory" or "ruins"))return;
+            string field=run.IsWastes?"waste":run.Region;
+            art=new TextureRect {Name="RegionSky",Texture=ResourceLoader.Load<Texture2D>(ForestMonster.ArtRoot+$"art/{field}_field.png"),
+                MouseFilter=Control.MouseFilterEnum.Ignore,ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode=TextureRect.StretchModeEnum.KeepAspectCovered};
+        }
         __instance.GetNode<Control>("%BgContainer").AddChild(art);
         FitBackdrop();
     }

@@ -2,6 +2,11 @@ extends RefCounted
 # Store logical neighbours separately from the warped parchment coordinates.
 const DIR=[Vector2i(1,0),Vector2i(0,1),Vector2i(-1,1),Vector2i(-1,0),Vector2i(0,-1),Vector2i(1,-1)]
 
+# The raider camp occupies its own illustration on the Overgrowth sheet.
+static func zone(layout,i):
+	if i<0 or i>=layout.get("biomes",[]).size():return -1
+	return 6 if i in layout.get("camp",[]) else layout.biomes[i]
+
 static func shuffled(a,rng):
 	var ret=a.duplicate()
 	for i in range(ret.size()-1,0,-1):
@@ -180,6 +185,58 @@ static func place_landmarks(config,nodes,cells,rings,biomes,camp,steps,suffix,rn
 		nodes[home][0]=old
 	return sites
 
+# A repeated entry weights the random pool. It does not need another home.
+static func distinct_ids(pool):
+	var ids=[]
+	for id in pool:
+		if id not in ids:ids.append(id)
+	return ids
+
+# Keep a normal site for the original fringe/centre rolls. The weakest
+# encounters already have a home on a weak site in the same patch.
+static func regular_ids(area):
+	return distinct_ids(area.normal).filter(func(id):return id not in area.weak)
+
+# Only static, public terrain goes into the shared layout. This separate
+# random stream does not advance map, reward or individual combat rolls.
+# Rebuild old expeditions using existing combat nodes only, never replacing
+# a cache, landmark, or currently active battle with a new node type.
+static func pin_encounters(layout,config):
+	if not layout.has("biomes") or not layout.has("seed"):return
+	var rng=RandomNumberGenerator.new()
+	rng.seed=layout.seed^0x686f6d65
+	var fixed={}
+	var sites={}
+	var landmarks=layout.get("quest_sites",{}).values()
+	for i in layout.nodes.size():
+		var kind=layout.nodes[i][3]
+		if kind not in ["weak","normal","elite","boss"]:continue
+		if i in layout.get("camp",[]):
+			fixed[str(i)]="ruby_raiders"
+			continue
+		var z=layout.biomes[i]
+		if z<0 and (config.places.has(str(i)) or i in landmarks):continue
+		if not sites.has(z):sites[z]={"weak":[],"normal":[],"elite":[],"boss":[]}
+		sites[z][kind].append(i)
+	for z in sites:
+		var area=config.biomes[z] if z>=0 else config.get("outer_pool",{})
+		if area.is_empty():continue
+		for kind in sites[z]:
+			var ids=regular_ids(area) if kind=="normal" else distinct_ids(area.get(kind,[]))
+			if ids.is_empty():continue
+			var slots=shuffled(sites[z][kind],rng)
+			if z>=0 and kind=="normal" and layout.has("fringe"):
+				# Keep the most exposed sites eligible for weaker enemies.
+				slots.sort_custom(func(a,b):return layout.fringe[a]<layout.fringe[b])
+			# One of each first, then use roughly half the spare slots for
+			# second or third homes. Random sites keep their complete pool.
+			var count=mini(slots.size(),ids.size()*3)
+			count=mini(count,ids.size()+maxi(0,int((slots.size()-ids.size())/2)))
+			for k in count:
+				if k%ids.size()==0:ids=shuffled(ids,rng)
+				fixed[str(slots[k])]=ids[k%ids.size()]
+	layout.fixed=fixed
+
 static func generate(config,seed_value):
 	var rng=RandomNumberGenerator.new()
 	rng.seed=seed_value
@@ -268,17 +325,35 @@ static func generate(config,seed_value):
 			var boss=available.pop_front()
 			nodes[boss][0]=area.site
 			nodes[boss][3]="boss"
-		var required=["elite","normal","weak"]
-		if available.size()>=4:required.append("event")
-		if available.size()>=5:required.append("cache")
+		# Hunts target elites. Do not let filling a shortfall put the only
+		# elite adjacent to the player's starting area.
+		if not available.any(func(i):return nodes[i][3]=="elite"):
+			var den=available.front()
+			nodes[den][3]="elite"
+			nodes[den][0]=area.names[0]+suffix.elite
+		var required=["elite","normal","weak","event","cache"]
+		for j in range(1,distinct_ids(area.weak).size()):required.append("weak")
+		for id in regular_ids(area):required.append("normal")
+		required=required.slice(0,available.size())
 		var spare=[]
 		for i in available:
 			if nodes[i][3] in required:required.erase(nodes[i][3])
 			else:spare.append(i)
+		# Preserve facilities and the original encounter density where possible.
+		# Prefer to convert excess fights, then empty sites, before other nodes.
+		if required:
+			var priority={"normal":0,"weak":0,"elite":0,"plain":1,"cache":2,"event":3,"rest":4}
+			spare.sort_custom(func(a,b):
+				var left=priority[nodes[a][3]]
+				var right=priority[nodes[b][3]]
+				if left!=right:return left<right
+				return fringe[a]>fringe[b])
 		for kind in required:
-			var pick=spare.pop_back() if kind=="weak" else spare.pop_front()
+			var pick=spare.pop_front()
 			nodes[pick][3]=kind
-			nodes[pick][0]=area.names[0]+suffix[kind]
+			var base=area.names[0]+suffix[kind]
+			sequence[base]=sequence.get(base,0)+1
+			nodes[pick][0]=base+" "+str(sequence[base])
 		if area.has("elite_site"):
 			var labels={"elite":area.elite_site,"cache":area.cache_site,"weak":area.landmarks[0]}
 			var sites=area.landmarks.slice(1)
@@ -381,7 +456,9 @@ static func generate(config,seed_value):
 			nodes[i][3]="normal"
 			surges[i]=0
 	var sites=place_landmarks(config,nodes,cells,rings,biomes,camp,steps,suffix,rng)
-	return {"quest_sites":sites,"camp":camp,"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"cells":cells,"fringe":fringe,"surges":surges}
+	var layout={"quest_sites":sites,"camp":camp,"seed":seed_value,"nodes":nodes,"edges":edges,"rings":rings,"biomes":biomes,"cells":cells,"fringe":fringe,"surges":surges}
+	pin_encounters(layout,config)
+	return layout
 
 static func cell(map,i):
 	if map.has("cells"):return Vector2i(map.cells[i][0],map.cells[i][1])

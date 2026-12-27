@@ -856,6 +856,103 @@ internal static class EngineProbe
         await CombatManager.Instance.CheckWinCondition();
     }
 
+    // Check the models that the combat UI actually loads, including cards that
+    // are never offered in drafts. Both versions of Reflux share one picture.
+    private static bool ValidCardArt(CardModel card) =>
+        card.Portrait is AtlasTexture { Atlas: { } page, FilterClip:true } art &&
+        page.ResourcePath.StartsWith(ForestMonster.ArtRoot+"art/cards/") &&
+        art.Region.Size==(card is SfFrozen or SfOverload or SfWrit or SfSpill ? new Vector2(736,492) : new Vector2(486,325)) &&
+        new Rect2(Vector2.Zero,page.GetSize()).Encloses(art.Region);
+
+    private static void CheckCardArt()
+    {
+        var pictures=new HashSet<(string,Rect2)>();
+        foreach(var card in Loadout.Models().Values)
+        {
+            if(card is not (ElementCard or WanderStrike or WanderDefend or WayfarerElixir or CrushingSweep or FeralBite or ExpeditionStatus))continue;
+            if(!ValidCardArt(card))throw new Exception($"invalid portrait {card.GetType().Name} {card.PortraitPath}");
+            if(card is SfLastingReflux)continue;
+            var art=(AtlasTexture)card.Portrait;
+            if(!pictures.Add((art.Atlas.ResourcePath,art.Region)))
+                throw new Exception($"duplicate portrait {card.GetType().Name} {card.PortraitPath}");
+        }
+        if(pictures.Count!=93)throw new Exception($"expected 93 portraits, found {pictures.Count}");
+        GD.Print($"SF_TEST CARD ART PASS {pictures.Count} portraits");
+    }
+
+    private static void StartSeals()
+    {
+        G.Call("fresh");
+        var cards=new Godot.Collections.Array();
+        var crew=Data["crew"].AsGodotArray();
+        foreach(var (key,value) in G.Get("world").AsGodotDictionary()["bonds"].AsGodotDictionary())
+        {
+            var row=value.AsGodotDictionary();
+            var owner=row["owner"].AsString();
+            if(!crew.Contains(owner))crew.Add(owner);
+            Data["rep"].AsGodotDictionary()[owner]=755;
+            if(row["kind"].AsString()=="card")cards.Add("WanderDefend:0!seal_"+key.AsString()+"~i");
+        }
+        cards.Add("WanderStrike:0~i");
+        Data["deck"]=cards;
+        Data["quest"]="done";
+        Data["relics"]=new Godot.Collections.Array{"anchor:0!seal_ForgeRune","grove_bow:1!seal_LegionRune"};
+        foreach(string key in new[]{"CoreII","NonaI","LegionI"})
+            if(!G.Call("act","keepsake",key).AsBool())throw new Exception("keepsake "+key);
+        Data["map"]="underdocks";
+        Act("launch");
+        if(Stage!="map")throw new Exception("seal departure "+G.Get("reason").AsString());
+        var fixedSites=G.Call("region").AsGodotDictionary()["fixed"].AsGodotDictionary();
+        var vortex=fixedSites.First(pair=>pair.Value.AsString()=="vortex_engine");
+        Data["pos"]=int.Parse(vortex.Key.AsString());
+        G.Call("fight","vortex_engine","boss");
+        if(!G.Call("engine_request").AsGodotDictionary().ContainsKey("biome"))throw new Exception("missing biome");
+        View.Call("render");
+    }
+
+    private static async Task CheckSeals(EngineSession session)
+    {
+        var p=session.Player!;
+        var pc=p.PlayerCombatState!;
+        var hero=p.Creature;
+        var marked=p.Deck.Cards.Select(c=>c.Enchantment).OfType<CampSeal>().ToArray();
+        if(marked.Length!=54 || marked.Select(c=>c.Code).Distinct().Count()!=54)
+            throw new Exception("missing native enchantments "+marked.Length);
+        foreach(var seal in marked)
+            if(seal.Icon==null || string.IsNullOrEmpty(seal.Title.GetFormattedText()) || string.IsNullOrEmpty(seal.DynamicDescription.GetFormattedText()))
+                throw new Exception("bad enchantment "+seal.Code);
+        if(hero.GetPowerAmount<PlatingPower>()<1 || hero.GetPowerAmount<VigorPower>()<2 ||
+           hero.GetPowerAmount<ArtifactPower>()<4 || hero.GetPowerAmount<SfIceSphere>()<4 ||
+           hero.GetPowerAmount<StrengthPower>()<8)throw new Exception("missing start effects "+string.Join(",",hero.Powers.Select(a=>a.Id.Entry+"="+a.Amount)));
+        var card=pc.Hand.Cards.Concat(pc.DrawPile.Cards).Single(c=>c.Enchantment is SfSealLegionC);
+        var replica=hero.CombatState!.CreateCard(ModelDb.Card<WanderDefend>(),p);
+        var snapshot=HarmonyLib.AccessTools.Method(typeof(EngineSession),"SnapshotCard");
+        void VerifyMirror(bool spent)
+        {
+            var frame=System.Text.Json.JsonSerializer.SerializeToElement(snapshot.Invoke(session,[card]));
+            if(!frame.GetProperty("key").GetString()!.Contains("!seal_LegionC"))throw new Exception("missing support seal key");
+            var mark=frame.GetProperty("seal");
+            CampSeal.Mirror(replica,mark);
+            CampSeal.Mirror(replica,mark);
+            if(replica.Enchantment is not SfSealLegionC copy || copy.Spent!=spent)
+                throw new Exception("incorrect mirrored seal or charge state");
+        }
+        VerifyMirror(false);
+        if(card.Pile!=pc.Hand)await CardPileCmd.Add(card,pc.Hand);
+        await Capture("seals");
+        var n=hero.GetPowerAmount<StrengthPower>();
+        var ctx=new ThrowingPlayerChoiceContext();
+        await CardCmd.AutoPlay(ctx,card,hero);
+        VerifyMirror(true);
+        if(hero.GetPowerAmount<StrengthPower>()!=n+1)throw new Exception("seal first play");
+        await CardPileCmd.Add(card,pc.Hand);
+        await CardCmd.AutoPlay(ctx,card,hero);
+        if(hero.GetPowerAmount<StrengthPower>()!=n+1)throw new Exception("seal second play");
+        GD.Print("SF_TEST SEALS PASS native=54 charms=3 relics=2 mirror=ok");
+        foreach(var foe in hero.CombatState!.HittableEnemies.ToArray())await CreatureCmd.Kill(foe,force:true);
+        await CombatManager.Instance.CheckWinCondition();
+    }
+
     private static void StartTactic()
     {
         G.Call("fresh");
@@ -915,7 +1012,7 @@ internal static class EngineProbe
         {
             var ctx=new ThrowingPlayerChoiceContext();
             Require(card.Type==CardType.Status && card.MaxUpgradeLevel==0 && card.Keywords.Contains(CardKeyword.Ethereal)
-                && card.Portrait is AtlasTexture { Region.Size.X:760 } && card.Title.Length==2,"regional card art and keywords");
+                && ValidCardArt(card) && card.Title.Length==2,"regional card art and keywords");
             Require(card.GetDescriptionForPile(PileType.Hand).Contains(card.Localization[1].Item2),"card text");
             int blind=hero.GetPowerAmount<SfBlind>();
             await CardPileCmd.Add(card,pc.DiscardPile);
@@ -926,6 +1023,21 @@ internal static class EngineProbe
                 var method=HarmonyLib.AccessTools.Method(typeof(CombatManager),"ResolveTurnEndCardEffects");
                 await (Task)method.Invoke(CombatManager.Instance,[card,ctx,Task.CompletedTask])!;
                 Require(card.Pile?.Type==PileType.Exhaust,"end of turn exhaust");
+            }
+            if(card is SfDrowning or SfLostTrail)
+            {
+                var skill=pc.Hand.Cards.Concat(pc.DrawPile.Cards).First(c=>c is WanderDefend);
+                if(skill.Pile!=pc.Hand)await CardPileCmd.Add(skill,pc.Hand);
+                int before=pc.DrawPile.Cards.Count;
+                int beforeBlock=hero.Block;
+                int expectedBlock=skill.DynamicVars.Block.IntValue+2;
+                await CardCmd.AutoPlay(ctx,skill,hero);
+                Require(pc.DrawPile.Cards.Count==before,"status drew a card after defend");
+                // The vortex has already applied Wet, reducing the base block from Defend.
+                if(card is SfLostTrail)Require(hero.Block-beforeBlock==expectedBlock,$"defend expected {expectedBlock}, found {hero.Block-beforeBlock}");
+                Require(skill.Pile?.Type==PileType.Discard,"defend did not resolve");
+                Require(card.Pile?.Type==(card is SfLostTrail?PileType.Exhaust:PileType.Hand),"status pile after defend");
+                GD.Print($"SF_TEST SKILL PASS {card.Title} draw=0 block=+{hero.Block-beforeBlock} pile={card.Pile?.Type}");
             }
             if(card is SfDrowning)
             {
@@ -951,14 +1063,6 @@ internal static class EngineProbe
                 await CardPileCmd.Add(card,pc.Hand);
                 await CardCmd.AutoPlay(ctx,card,null);
                 Require(card.Pile?.Type==PileType.Exhaust && hero.GetPowerAmount<PoisonPower>()==poison+2,"spores defused");
-            }
-            if(card is SfLostTrail)
-            {
-                var skill=pc.Hand.Cards.Concat(pc.DrawPile.Cards).First(c=>c is WanderDefend);
-                if(skill.Pile!=pc.Hand)await CardPileCmd.Add(skill,pc.Hand);
-                int before=pc.DrawPile.Cards.Count;
-                await CardCmd.AutoPlay(ctx,skill,hero);
-                Require(card.Pile?.Type==PileType.Exhaust && pc.DrawPile.Cards.Count==before-1,"find trail");
             }
             GD.Print($"SF_TEST STATUS PASS {card.Title} {card.PortraitPath}");
         }
@@ -1990,6 +2094,7 @@ internal static class EngineProbe
             var ctx=new ThrowingPlayerChoiceContext();
             int deck=player.Deck.Cards.Count;
             Verify(pc.Hand.Cards.Any(c=>c is WanderStrike) && pc.Hand.Cards.Any(c=>c is WanderDefend),"both tiers");
+            await CheckFinaleHover(boss);
             foreach(var c in pc.Hand.Cards)
             {
                 bool mythic=c is WanderStrike;
@@ -2018,7 +2123,7 @@ internal static class EngineProbe
             var drafts=pc.Hand.Cards.Concat(pc.DrawPile.Cards).OfType<SfRejectedDraft>().ToArray();
             Verify(drafts.Length==2,"two rejected drafts");
             var card=drafts[0];
-            Verify(player.Deck.Cards.Count==deck && card.Portrait is AtlasTexture {Region.Size.X:1536} &&
+            Verify(player.Deck.Cards.Count==deck && ValidCardArt(card) &&
                    card.Keywords.Contains(CardKeyword.Exhaust) && card.Keywords.Contains(CardKeyword.Ethereal),"draft");
             if(!pc.Hand.Cards.Contains(card))await CardPileCmd.Add(card,pc.Hand);
             await Delay(.7);
@@ -2041,6 +2146,46 @@ internal static class EngineProbe
         FinalHit=true;
         session.Complete(true);
     }
+    private static async Task CheckFinaleHover(FinaleBoss boss)
+    {
+        var actor=NCombatRoom.Instance!.GetCreatureNode(boss.Creature)!;
+        var viewport=View.GetViewport();
+        var field=View.Get("field").As<Control>();
+        var hud=field.GetChildren().OfType<Control>().Single(c=>c.HasMethod("init_boss"));
+        var panel=hud.Get("frame").As<Control>();
+        var pos=panel.Position;
+        bool Shown()=>View.GetChildren().OfType<MegaCrit.Sts2.Core.Nodes.HoverTips.NHoverTipSet>()
+            .Any(t=>t.IsVisibleInTree() && !t.IsQueuedForDeletion() && t.GetIndex()>field.GetIndex());
+        async Task Point(Vector2 p)
+        {
+            // Hidden-window input can be followed by a physical mouse update.
+            // Keep the probe's pointer matched to the injected viewport event.
+            dragPosition=p;
+            try
+            {
+                viewport.PushInput(new InputEventMouseMotion{Position=p,GlobalPosition=p},true);
+                await Delay(.32);
+                viewport.PushInput(new InputEventMouseMotion{Position=p,GlobalPosition=p},true);
+            }
+            finally {dragPosition=null;}
+        }
+        foreach(var node in new[]{actor.Hitbox,actor.IntentContainer.GetChild<Control>(0)})
+        {
+            await Point(node.GetGlobalTransformWithCanvas()*(node.Size*.5f));
+            if(!Shown())throw new Exception("tip behind mechanics panel "+node.Name);
+            var tip=View.GetChildren().OfType<MegaCrit.Sts2.Core.Nodes.HoverTips.NHoverTipSet>().Single(t=>t.IsVisibleInTree()&&!t.IsQueuedForDeletion());
+            foreach(var child in tip.GetChildren().OfType<Control>().Where(c=>c.Visible && c.Size.X>0 && c.Size.Y>0))
+            {
+                if(child.GetGlobalRect().Intersects(panel.GetGlobalRect()))throw new Exception("tip still overlaps panel");
+            }
+            using(var img=viewport.GetTexture().GetImage())
+                img.SavePng(node==actor.Hitbox?"user://finale-boss-tip.png":"user://finale-intent-tip.png");
+            await Point(hud.GetGlobalTransformWithCanvas()*new Vector2(20,670));
+            if(Shown() || panel.Position!=pos || !panel.IsVisibleInTree())throw new Exception("tip dismissal changed panel");
+        }
+        GD.Print("SF_TEST FINALE HOVER PASS boss and intent");
+    }
+
     private static async Task CheckFinalAim(EngineSession session,FinaleBoss boss)
     {
         var viewport=View.GetViewport();
@@ -2407,6 +2552,12 @@ internal static class EngineProbe
             await Delay(1.5);
             if (NModalContainer.Instance?.OpenModal != null) NModalContainer.Instance.Clear();
             G.Call("fresh",Tag.StartsWith("tide") && !Tag.Contains("replay"));
+            if(Tag=="cardart")
+            {
+                CheckCardArt();
+                view.GetTree().Quit();
+                return;
+            }
             if(Tag=="ember")
             {
                 // Enter through the normal campaign, not the disposable selector.
@@ -2682,10 +2833,12 @@ internal static class EngineProbe
                 StartGallery();
                 return;
             }
+            if(Tag.StartsWith("seals")){Engine.TimeScale=3;StartSeals();return;}
             if(Tag.StartsWith("tactic"))
             {
                 Engine.TimeScale=4;
                 Round=int.Parse(new string(Tag.Where(char.IsDigit).DefaultIfEmpty('0').ToArray()));
+                CheckCardArt();
                 StartTactic();
                 return;
             }
@@ -4087,6 +4240,7 @@ internal static class EngineProbe
                 await InspectRoom(session,state);
                 return;
             }
+            if(Tag.StartsWith("seals")){await CheckSeals(session);return;}
             if(Tag.StartsWith("tactic"))
             {
                 await CheckTactic(session,state);
@@ -5159,6 +5313,13 @@ internal static class EngineProbe
                     StartGallery();
                 }
                 else {GD.Print("SF_TEST LAYOUT PASS");view.GetTree().Quit();}
+                return;
+            }
+            if(Tag.StartsWith("seals"))
+            {
+                if(Stage!="loot" || result["win"]?.GetValue<bool>()!=true)throw new Exception("seal settlement");
+                GD.Print("SF_TEST SEALS COMPLETE");
+                view.GetTree().Quit();
                 return;
             }
             if(Tag.StartsWith("tactic"))

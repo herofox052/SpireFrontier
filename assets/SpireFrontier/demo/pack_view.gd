@@ -24,13 +24,15 @@ func attach(view):
 	base=s.stage=="camp"
 	relics=v.tab=="relics"
 	stores=v.tab=="stores"
-	var tabs=["bag","relics","stores"]
-	native.caption("远征行囊" if not base else "出发整备",87,76,242,60,27,v.GOLD)
+	var tabs=["bag","deck" if base else "field_deck" if s.stage in ["map","loot"] else "pile_deck","relics","stores"]
+	native.caption("远征行囊" if not base else "出发整备",83,76,187,60,26,v.GOLD)
 	for j in tabs.size():
 		var key=tabs[j]
-		v.button(["背包","遗物","营地物资" if base else "材料对照"][j],462+j*177,84,166,44,v.go.bind(key),1 if key==v.tab else 0,17)
+		v.button(["背包","牌组" if base else "牌组与耐久","遗物","营地物资" if base else "材料对照"][j],307+j*155,84,147,44,v.go.bind(key),1 if key==v.tab else 0,17)
+	v.button("材料图鉴",927,84,147,44,v.open_codex,4,17).name="PackCodex"
+	v.keepsakes.shortcut(1082,84,117,44)
 	if s.stage in ["map","loot"] and g.Chronicle.box_size(s)>0:
-		v.button("安全箱    %d / %d"%[s.safe.size(),g.Chronicle.box_size(s)],1108,84,192,44,v.go.bind("locker"),3,17)
+		v.button("安全箱  %d / %d"%[s.safe.size(),g.Chronicle.box_size(s)],1207,84,146,44,v.go.bind("locker"),3,17)
 	if stores and not base:
 		materials()
 		return
@@ -52,13 +54,13 @@ func attach(view):
 			var gift=g.Chronicle.tide_key(s.bless) if base and s.bless else s.get("loan","")
 			if gift:
 				v.panel(287,188,350,42,"302540","9975af",10).name="BlessingSlot"
-				v.icon(gift,301,192,34)
-				v.tx("额外赐福   ·   "+g.item_title(gift),348,188,278,42,16,"edceff")
+				v.icon(gift,302,196,26)
+				v.tx("额外赐福   ·   "+g.item_title(gift),347,188,281,42,16,"edceff")
 				var tip=Control.new()
 				tip.tooltip_text=g.describe(gift)
 				v.put(tip,287,188,350,42)
 		else:
-			var progress=v.tx(g.capacity_progress(),321,188,318,46,17,v.DIM,1)
+			var progress=v.tx(("背包  " if base else "")+g.capacity_progress(),321,188,318,46,16,v.DIM,1)
 			progress.mouse_filter=Control.MOUSE_FILTER_PASS
 			progress.tooltip_text="初始 24 格，每 %d 级增加 %d 格，至 %d 级。\n储君回营增加 6 格。巡林人声望每 5 级增加 1 格，28 级再加 1 格。\n常驻上限 %d 格。出发时佩戴的药水腰带可在远征中额外扩容。"%[g.BAG_INTERVAL,g.BAG_GROWTH,g.BAG_LEVEL_CAP,g.BAG_LIMIT]
 		v.tx("不限   ·   %d 件"%used if total<0 else "%d  /  %d"%[used,total],632,188,201,46,19,v.TEAL if total<0 or used<total else v.GOLD,2)
@@ -89,7 +91,7 @@ func attach(view):
 	else:
 		native.caption("暂无物品",930,363,403,66,22,v.DIM)
 		v.ornament(1134,447,193)
-	if s.stage=="loot":v.button("返回奖励",612,704,216,43,v.go.bind(""),1,17)
+	if s.stage=="loot":v.button("返回搜刮" if g.at_cache() else "返回奖励",612,704,216,43,v.go.bind(""),1,17)
 	elif not base:v.button("返回战斗" if s.stage=="battle" else "继续探索",612,704,216,43,v.go.bind(""),1,17)
 	else:
 		var hint="悬停查看物资用途" if stores else "点击装备或卸下   ·   右键查看详情" if v.inspect_relic.is_valid() and relics else "点击装备或卸下   ·   右键固定升阶预览" if relics else "点击药水放入储备或随身携带"
@@ -133,11 +135,16 @@ func section(zone,list,y,height,columns,minimum):
 		var row=v.book
 		v.book=tile
 		v.icon(k,10,8,54)
+		v.gear_ui.seal_badge(k,54,0)
 		if g.rechargeable(k):v.gear_ui.flame(37,63,i,g.charges(k),true)
 		if mat:
 			native.caption(str(g.amount(k)),23,43,51,29,17,v.GOLD)
 			if g.amount(k)==0:tile.modulate=Color("aaaab1")
-		if g.is_card(k):v.panel(12,65,50,3,tone,tone,1)
+		if g.is_card(k):
+			var left=g.uses(k)
+			var ink=v.wear_ink(k)
+			v.panel(6,49,62,22,"0e1e2af9","2c3c45",6)
+			native.caption("无限" if left<0 else "%d/%d"%[left,g.durability(k)],6,48,62,23,14,ink,2)
 		v.book=row
 		var hit=native.hit(g.item_title(k),x,top,74,74,interact.bind(i))
 		hit.mouse_filter=Control.MOUSE_FILTER_PASS
@@ -170,12 +177,16 @@ func inspect(i):
 		child.queue_free()
 	v.book=display
 	var tone=v.TEAL if potion else v.GOLD if mat else v.item_tone(k)
+	var seal=g.Bonds.note(g,k)
 	if g.is_card(k):
 		var piece=native.card_face(display,k,g.fee_text(k))
-		piece.position=Vector2(219,142)
-		piece.scale=Vector2.ONE*.56
-		native.caption(g.item_title(k),17,269,404,40,21,tone)
-		native.caption(g.label_wear(k),21,323,396,44,17,v.DIM)
+		var shift=45 if seal else 0
+		piece.position=Vector2(219,142-shift*.5)
+		piece.scale=Vector2.ONE*(.49 if seal else .56)
+		native.caption(g.item_title(k),17,269-shift,404,40,21,tone)
+		native.caption(g.label_wear(k),21,312-shift,396,44,19,v.wear_ink(k))
+		v.wear_bar(k,99,366-shift,240)
+		if seal:v.tx(seal,22,330,394,65,16,"e2baff",1,true)
 	else:
 		var halo=GradientTexture2D.new()
 		halo.width=256
@@ -187,13 +198,15 @@ func inspect(i):
 		halo.fill_to=Vector2(.99,.5)
 		v.Motion.sprite(display,halo,Vector2(219,160),Vector2(310,310))
 		v.ornament(219,46,263)
-		v.icon(k,151,84,136)
+		var shift=69 if seal else 0
+		var sz=109 if seal else 136
+		v.icon(k,219-sz*.5,53 if seal else 84,sz)
 		if g.rechargeable(k):
-			v.gear_ui.flame(219,232,0,g.charges(k))
-			native.caption(g.charge_label(k),11,304,416,35,16,v.TEAL)
-		native.caption(g.item_title(k),10,249,418,46,23,tone)
-		if not g.rechargeable(k):v.ornament(219,307,274)
-		var text=g.describe(k)
+			v.gear_ui.flame(219,232-shift,0,g.charges(k))
+			native.caption(g.charge_label(k),11,304-shift,416,35,16,v.TEAL)
+		native.caption(g.item_title(k),10,249-shift,418,46,23,tone)
+		if not g.rechargeable(k):v.ornament(219,307-shift,274)
+		var text=g.base_description(k)
 		if g.is_relic(k) and not mat:
 			var copies=s.relics.filter(func(key):return key.get_slice(":",0)==k.get_slice(":",0))
 			if copies.size()>1 and not g.active_item(k) and k.get_slice(":",0) not in g.Chronicle.TIDES:
@@ -204,8 +217,11 @@ func inspect(i):
 			var tips={"stone":"升级设施、修复卡牌","herb":"酿制药水、升级药房","water":"修复卡牌、酿制药水","ore":"打造遗物、炼金升阶、升级营地设施","essence":"学习力量、锻造遗物","energy":"学习力量、升级设施，也可在炼金釜转化获得","wind":"风系敌人掉落，部分传说与神话卡的学习材料"}
 			text=tips.get(mat,g.describe(k))
 			text+="\n每格最多 %d 份"%g.world.materials[mat].stack
-		if g.rechargeable(k):v.tx(text,33,338,372,54,16,v.IVORY,1,true)
-		else:v.tx(text,40,327,358,80,18,v.IVORY,1,true)
+		var top=(337 if g.rechargeable(k) else 317)-shift
+		var detail=v.tx(text,23,top,392,397-top-shift,15 if text.length()>42 else 17,v.IVORY,1,true)
+		detail.tooltip_text=text+("\n"+seal if seal else "")
+		detail.mouse_filter=Control.MOUSE_FILTER_PASS
+		if seal:v.tx(seal,22,330,394,65,16,"e2baff",1,true)
 	var hint=""
 	if relics and base:
 		var next=g.next_relic(k)
@@ -219,8 +235,10 @@ func inspect(i):
 		hint="点击卸入背包" if item.zone=="relics" else "点击装备"
 	elif item.zone=="bag" and g.is_relic(k):hint="点击装备" if s.stage in ["map","loot"] else "战斗结束后可装备"
 	elif item.zone=="bag" and potion:hint="点击使用" if s.stage=="battle" or k.get_slice(":",0)=="blood_potion" else "战斗中使用"
-	elif item.zone=="bag" and g.is_card(k) and s.stage=="map":hint="点击加入牌组"
-	if hint:native.caption(hint,42,395,356,34,15,v.DIM)
+	elif item.zone=="bag" and g.is_card(k) and s.stage in ["map","loot"]:hint="点击加入牌组"
+	if mat and stores:
+		v.button("查看来源与用途",107,449,224,43,v.open_codex.bind(mat),4,17)
+	if hint:native.caption(hint,42,400,356,34,15,v.DIM)
 	v.book=old
 	discard.visible=item.zone in ["bag","potions"] and not g.protected_item(k)
 	discard.tooltip_text="返还 1 药草" if base else "放回奖励列表" if s.stage=="loot" else "丢弃整叠" if mat else "丢弃"
@@ -248,7 +266,7 @@ func interact(i):
 		if g.world.potions.has(item.key) and (s.stage=="battle" or item.key.get_slice(":",0)=="blood_potion"):
 			v.act("use",item.idx)
 			return
-		if s.stage=="map" and g.is_card(item.key):
+		if s.stage in ["map","loot"] and g.is_card(item.key):
 			v.act("field_add",item.idx)
 			return
 	pinned=lock
@@ -287,5 +305,7 @@ func materials():
 		v.tx(mat.name,x+68,y+2,220,48,17,v.IVORY)
 		v.tx(str(s[mat.stock]),x+293,y+2,132,48,18,v.GOLD,1)
 		v.tx(str(n),x+434,y+2,115,48,18,v.TEAL if n else v.DIM,1)
+		var select=native.hit(mat.name,x,y,576,53,v.open_codex.bind(id),"查看来源与用途")
+		select.mouse_filter=Control.MOUSE_FILTER_PASS
 	v.book=root
-	v.button("返回奖励" if s.stage=="loot" else "返回战斗" if s.stage=="battle" else "继续探索",617,706,206,43,v.go.bind(""),1,17)
+	v.button(("返回搜刮" if g.at_cache() else "返回奖励") if s.stage=="loot" else "返回战斗" if s.stage=="battle" else "继续探索",617,706,206,43,v.go.bind(""),1,17)
