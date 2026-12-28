@@ -262,6 +262,7 @@ internal sealed partial class EngineSession
         foreach(var (id,seat) in _seats)
             if(seat.Support!=null && !seat.Offline)results[id.ToString()]=seat.AllyResult(victory);
         if(results.Count>0)report["supports"]=results;
+        if(results.Count>0)SendTerminalFrames(victory);
         GD.Print($"[SpireFrontier] Native result: victory={win} hp={Player.Creature.CurrentHp} spent={used.Count}");
         QueueReturn(report);
     }
@@ -295,6 +296,7 @@ internal sealed partial class EngineSession
             if (_switched)
             {
                 await game.ToSignal(game.GetTree().CreateTimer(0.45), SceneTreeTimer.SignalName.Timeout);
+                if(IsReplica)await FinishReplicaDeaths(game);
                 if (IsPrologue && result["awakened"]?.GetValue<bool>()==true)
                 {
                     _overlay.Call("tide_fallen");

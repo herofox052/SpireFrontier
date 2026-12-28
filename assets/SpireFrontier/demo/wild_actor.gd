@@ -1,4 +1,5 @@
 extends Node2D
+const Ink=preload("res://SpireFrontier/demo/intent_ink.gd")
 # Each pose is painted separately. Keep ground contact fixed, then move the
 # whole actor along the step, leap or recoil trajectory. Times are seconds.
 const BOX={
@@ -261,7 +262,7 @@ func _draw():
 			draw_circle(pt,1.9,Color(.64,1.,.93,.7*sin(PI*time)),true,-1.,true)
 	if event=="":return
 	var t=clampf((elapsed-.085)/.36,0.,1.)
-	var tone=Color("fff087") if element=="light" else Color("9787ff") if element=="dust" else Color("ff506a") if "doom" in element else Color("548bff") if element=="water" else Color("c276ff") if element=="dark" else Color("65e7fa") if element=="wind" else Color("c1ff52") if element=="poison" else Color("ffdb92")
+	var tone:Color=Ink.COLORS.get(element,Color("ffdb92"))
 	if event=="Attack" and t>0. and t<1.:
 		var src=Vector2(-.28,-.48)*px
 		if element in ["wind","water"]:
@@ -271,14 +272,11 @@ func _draw():
 					var u=a/17.
 					trace.append(src+Vector2(-2.1*t-.35*sin(PI*u)-.1*j,-.42+.78*u-.1*j)*px)
 				draw_polyline(trace,Color(tone,sin(PI*t)*(.83-.21*j)),maxf(1.,px*.022-j),true)
-		elif element in ["poison","dark","dust","light","light+dust"] or "doom" in element or "+" in element or element in ["fire","earth"]:
+		elif element in Ink.COLORS or "+" in element:
+			var tags=element.split("+")
 			for j in 7:
 				var center=src+Vector2(-(1.65+.2*sin(j*1.7))*t,-(.6+.085*j)*t+.97*t*t)*px
-				var palette={"fire":"ff6026","earth":"dca356","water":"548bff","wind":"65e7fa","poison":"b3ff43","dark":"c276ff"}
-				var tags=element.split("+")
-				var tag=tags[j%tags.size()]
-				if palette.has(tag):tone=Color(palette[tag])
-				if element=="light+dust":tone=Color("fff087") if j%2==0 else Color("8a9fff")
+				tone=Ink.COLORS.get(tags[j%tags.size()],tone)
 				var radius=px*(.019+.006*(j%3))
 				draw_circle(center,radius,Color(tone,sin(PI*t)),true,-1.,true)
 				draw_circle(center-Vector2.ONE*radius*.29,radius*.34,Color(1.,1.,.75,sin(PI*t)))

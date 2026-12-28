@@ -51,8 +51,13 @@ func verify():
 	for label in receipts:fit(label)
 	check(receipts.any(func(l):return "卡组能携带的神话卡上限从 2 张提高到 3 张" in l.text),"tier cap")
 	check(receipts.any(func(l):return "能携带的神话遗物上限" in l.text),"relic cap")
-	check(receipts.any(func(l):return "能携带的神话药水上限" in l.text),"potion cap")
+	check(receipts.any(func(l):return "药水总数从 31 瓶提高到 32 瓶" in l.text),"potion total")
+	check(not receipts.any(func(l):return "神话药水" in l.text or "传说药水" in l.text),"no potion tier rewards")
 	ui.accept_advances()
+	ui.go("bag")
+	await process_frame
+	var pack=ui.book.find_children("*","Label",true,false)
+	check(pack.any(func(l):return "药水储备" in l.text) and not pack.any(func(l):return "神话药水" in l.text or "传说药水" in l.text),"camp pouch only displays total potion cap")
 	for who in c.PEOPLE:
 		g.s.rep[who]=c.XP[-1]
 		ui.diary.open(3,who)

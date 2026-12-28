@@ -145,8 +145,16 @@ public abstract class AstralMonster(string key) : ForestMonster(key)
                 var hull=Hull.Where(c=>c.CurrentHp<c.MaxHp).MaxBy(c=>c.MaxHp-c.CurrentHp);
                 if(hull!=null)await CreatureCmd.Heal(hull,5);
                 break;
-            case "charge":await PowerCmd.Apply<StrengthPower>(ctx,Hull,3,Creature,null);break;
-            case "reinforce":await PowerCmd.Apply<DexterityPower>(ctx,Hull,2,Creature,null);break;
+            case "charge":
+                if(Hull.FirstOrDefault(c=>c.Monster is SfFrigateDeck) is {} deck)
+                    await PowerCmd.Apply<StrengthPower>(ctx,deck,3,Creature,null);
+                else await PowerCmd.Apply<PlatingPower>(ctx,Creature,2,Creature,null);
+                break;
+            case "reinforce":
+                // Only the bow can generate a block action for the hull.
+                if(Count<SfFrigateBow>()>0)await PowerCmd.Apply<DexterityPower>(ctx,Hull,2,Creature,null);
+                else await PowerCmd.Apply<PlatingPower>(ctx,Creature,2,Creature,null);
+                break;
             case "armor":
                 foreach(var unit in Hull)await CreatureCmd.GainBlock(unit,7,ValueProp.Move,null);
                 break;

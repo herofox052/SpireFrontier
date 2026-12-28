@@ -68,7 +68,7 @@ internal static class FinaleTactics
 
     // Extra wind-ups replace one ordinary attack. Special cancellations have priority.
     private static readonly FinaleTactic[][] Rows=[
-        [Hex("缠足根须",D("frail"),D("sway",3)), Grow("角上毒素","浓缩毒液",3),
+        [Hex("缠足根须",D("frail"),D("sway",4)), Grow("角上毒素","浓缩毒液",3),
          Guard("树脂护甲",44,C("pod")), Hex("林间迷路",C("lost",2,true),D("weak")),
          Grow("树皮硬化","人工制品",3,D("frail")), Hex("风暴来袭",D("sway",4),C("pod"))],
         [Grow("吞灯","暗能量涌动",3), Hex("回流",D("wet",3),D("blind",4)),
@@ -113,7 +113,7 @@ internal static class FinaleTactics
         [Grow("机体镀层","人工制品",3), Hex("放电故障",D("shock",3),D("frail")),
          Hex("驳回验收",C("writ",2,true),D("weak")), Grow("应急电容","闪电充能球",3),
          Hex("低温泄压",D("frost",4),D("blind",4)), Grow("强化底座","力量",5)],
-        [Hex("割断藤索",D("sway",3),C("lost")), Guard("涨潮",50,D("wet",3)),
+        [Hex("割断藤索",D("frail",2),C("lost")), Guard("涨潮",50,D("wet",3)),
          Grow("吞食腐肉","力量",4,D("weak")), Hex("星屑遮眼",D("dust",3),D("blind",4)),
          Grow("借用甲壳","凝岩",3,C("gnaw",3)), Grow("倒影护符","人工制品",3,D("frail"))],
         [Guard("砌筑高墙",60,D("burden")), Hex("划去初稿",C("rejected",2,true),D("wet",3)),
@@ -127,7 +127,29 @@ internal static class FinaleTactics
          Guard("加固高墙",96,D("shock",4)), Grow("删去护甲","力量",5,D("frail",3),D("vulnerable"))]
     ];
 
-    internal static int Select(int form,int turn)=>form*6+(turn-1)%6;
-    internal static FinaleTactic? Lookup(int key)=>
-        key>=0 && key<Rows.Length*6 ? Rows[key/6][key%6] : null;
+    // A replica receives the chosen ID, not local copies of the host's
+    // phase, selected ship or broken shells. Preserve the original 6-slot IDs.
+    private static readonly FinaleTactic[] Alternatives=[
+        Grow("成虫硬壳","凝岩",3),
+        Grow("潮水护航","多层护甲",8),
+        Grow("百喉胸甲","多层护甲",8)
+    ];
+    internal static int Select(int form,int turn,string element="",int choice=0)
+    {
+        int slot=(turn-1)%6;
+        int variant=(form,slot) switch
+        {
+            (4,0) when turn>3=>0, // adult form no longer attacks with poison
+            (9,0) when turn>=5 || choice!=1=>1, // dark damage requires a wreck
+            (12,3) when element=="water"=>2,
+            _=>-1
+        };
+        return variant<0?form*6+slot:Rows.Length*6+variant;
+    }
+    internal static FinaleTactic? Lookup(int key)
+    {
+        if(key<0)return null;
+        int extra=key-Rows.Length*6;
+        return extra<0?Rows[key/6][key%6]:Alternatives.ElementAtOrDefault(extra);
+    }
 }

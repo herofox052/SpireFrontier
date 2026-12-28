@@ -15,6 +15,8 @@ var active=-1
 var pinned=false
 var confirming=false
 var discard
+var drop_label="丢弃"
+var drop_hint=""
 var display
 
 func attach(view):
@@ -77,20 +79,25 @@ func attach(view):
 		if extra:
 			v.ornament(483,427,694)
 			v.tx(("遗物收藏" if base else "背包遗物") if relics else "药水储备",128,442,260,39,19,v.GOLD)
-			if base:
+			if base and relics:
 				var caps=[]
 				for t in [2,3]:
-					var count=g.worn_count(t) if relics else g.bottle_count(t)
-					var cap=g.Growth.relics(s.lv,t) if relics else g.Growth.potions(s.lv,t)
-					caps.append("%s%s %d/%d %s"%[g.TIERS[t],"遗物" if relics else "药水",count,cap,"件" if relics else "瓶"])
+					caps.append("%s遗物 %d/%d 件"%[g.TIERS[t],g.worn_count(t),g.Growth.relics(s.lv,t)])
 				v.tx("    ".join(caps),322,442,403,39,16,v.TEAL,1)
 			var stock=s.bag.filter(g.is_relic) if not base else s.vault if relics else s.bottles
-			v.tx("%d 件"%stock.size(),650,442,182,39,17,v.DIM,2)
+			v.tx(("%d 件" if relics else "%d 瓶")%stock.size(),650,442,182,39,17,v.DIM,2)
 			section("spares" if not base else "vault" if relics else "bottles",stock,492,166,8,0)
 	display=Control.new()
 	display.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	v.put(display,915,165,438,515)
-	discard=v.button("丢弃",1044,604,176,43,drop,2,16)
+	if s.stage=="loot":
+		if g.at_cache() and v.net.running:
+			drop_label="放回共享列表"
+			drop_hint="放回后，同一搜刮点的队友也能拿取。"
+		else:
+			drop_label="放回搜刮点" if g.at_cache() else "放回奖励列表"
+			drop_hint=drop_label
+	discard=v.button(drop_label,1044,604,176,43,drop,3 if s.stage=="loot" else 2,16)
 	discard.hide()
 	if not items.is_empty():inspect(0)
 	else:
@@ -165,7 +172,7 @@ func inspect(i):
 	if not is_instance_valid(display) or i<0 or i>=items.size():return
 	if active!=i:
 		confirming=false
-		discard.text="丢弃"
+		discard.text=drop_label
 	active=i
 	if is_instance_valid(selected):
 		selected.hide()
@@ -246,7 +253,7 @@ func inspect(i):
 	if hint:native.caption(hint,42,400,356,34,15,v.DIM)
 	v.book=old
 	discard.visible=item.zone in ["bag","potions"] and not g.protected_item(k)
-	discard.tooltip_text="返还 1 药草" if base else "放回奖励列表" if s.stage=="loot" else "丢弃整叠" if mat else "丢弃"
+	discard.tooltip_text="返还 1 药草" if base else drop_hint if drop_hint else "丢弃整叠" if mat else "丢弃"
 
 func context(event,i):
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:

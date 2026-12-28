@@ -34,6 +34,7 @@ internal sealed partial class EngineSession
     {
         _cues.Enqueue(new(++_visualSeq,name,layer,args));
         while(_cues.Count>80)_cues.Dequeue();
+        _overlay.Call("combat_visual_dirty");
 #if FRONTIER_TEST
         GD.Print($"SF_TEST ORIGIN {_visualSeq} {name} {layer}");
 #endif
@@ -56,9 +57,12 @@ internal sealed partial class EngineSession
     }
     private Vector2 ResolvePoint(JsonElement p)
     {
-        if(p[0].GetInt32()==0)return new Vector2(Math.Clamp(p[1].GetSingle(),-2,3),Math.Clamp(p[2].GetSingle(),-2,3))*NCombatRoom.Instance!.GetViewportRect().Size;
+        int kind=p[0].GetInt32();
+        if(kind==0 && p.GetArrayLength()==3)
+            return new Vector2(Math.Clamp(p[1].GetSingle(),-2,3),Math.Clamp(p[2].GetSingle(),-2,3))*NCombatRoom.Instance!.GetViewportRect().Size;
+        if(kind is <1 or >3 || p.GetArrayLength()!=2)throw new InvalidDataException("Invalid effect anchor");
         var node=NCombatRoom.Instance!.GetCreatureNode(_actors[p[1].GetInt32()])!;
-        return p[0].GetInt32() switch {1=>node.VfxSpawnPosition,2=>node.GetBottomOfHitbox(),_=>node.GlobalPosition};
+        return kind switch {1=>node.VfxSpawnPosition,2=>node.GetBottomOfHitbox(),_=>node.GlobalPosition};
     }
     internal void RecordScene(Vector2 pos,string path)
     {
@@ -75,6 +79,8 @@ internal sealed partial class EngineSession
     }
     private static object? Encode(object? x)=>x switch {
         Creature c=>c.CombatId,
+        // Copy the IDs now; the targeting list can change before TreeEntered.
+        List<Creature> targets=>targets.Select(c=>c.CombatId).ToArray(),
         PowerModel p=>new object?[]{p.Owner.CombatId,p.Id.Entry},
         Color c=>new[]{c.R,c.G,c.B,c.A},
         Vector2 v=>Point(v),
@@ -85,10 +91,26 @@ internal sealed partial class EngineSession
     private object? Decode(Type t,JsonElement x,CombatState battle)
     {
         if(t==typeof(ICombatState))return battle;
-        if(x.ValueKind==JsonValueKind.Null)return null;
         if(t==typeof(Creature))return _actors[x.GetInt32()];
+        if(t==typeof(List<Creature>))
+        {
+            if(x.GetArrayLength() is <1 or >32)throw new InvalidDataException("Invalid sweep size");
+            var targets=new List<Creature>(x.GetArrayLength());
+            foreach(var id in x.EnumerateArray())
+            {
+                if(!_actors.TryGetValue(id.GetInt32(),out var target) || targets.Contains(target))
+                    throw new InvalidDataException("Invalid sweep target");
+                targets.Add(target);
+            }
+            return targets;
+        }
+        if(x.ValueKind==JsonValueKind.Null && (Nullable.GetUnderlyingType(t)!=null || t==typeof(Texture2D)))return null;
         if(t==typeof(PowerModel))return _actors[x[0].GetInt32()].Powers.First(p=>p.Id.Entry==x[1].GetString());
-        if(t==typeof(Color))return new Color(x[0].GetSingle(),x[1].GetSingle(),x[2].GetSingle(),x[3].GetSingle());
+        if(t==typeof(Color) && x.GetArrayLength()==4)
+        {
+            float Component(int i)=>Math.Clamp(x[i].GetSingle(),0,16);
+            return new Color(Component(0),Component(1),Component(2),Component(3));
+        }
         if(t==typeof(Vector2))return ResolvePoint(x);
         if(t==typeof(Vector2?))return new Vector2(x[0].GetSingle(),x[1].GetSingle());
         if(t==typeof(Texture2D))return ModelDb.AllPotions.FirstOrDefault(p=>p.Id.Entry==x.GetString())?.Image;
@@ -155,6 +177,8 @@ internal sealed partial class EngineSession
                         break;
                     case "anim":
                         if(a[1].GetString() is not {Length:>0 and <=80} trigger)break;
+                        // StartDeathAnim owns both the visual and the lifetime of the corpse.
+                        if(trigger=="Dead")break;
                         var actor=Actor();
                         if(actor.Entity.Monster is FinaleBoss finale && a.GetArrayLength()>=5)
                         {
@@ -165,7 +189,8 @@ internal sealed partial class EngineSession
                             finally { finale.ReplayWindup=null; }
                             break;
                         }
-                        if(actor.Entity.Monster is ForestMonster wild)wild.ReplayElement=a[2].GetString() switch {"wind"=>"wind","poison"=>"poison","water"=>"water","dark"=>"dark","earth" or "fire" or "fire+earth" or "earth+dark" or "poison+water" or "poison+wind" or "poison+earth" or "water+wind" or "water+earth" or "light+dust" or "light" or "dust" or "doom" or "dark+doom" or "wind+doom" or "wind+doom+dark"=>a[2].GetString()!,_=>""};
+                        if(actor.Entity.Monster is ForestMonster wild)
+                            wild.ReplayElement=a[2].GetString() is {} tag && ElementIntent.Known(tag)?tag:"";
                         if(trigger!="Hatch" || actor.Entity.Monster is not MegaCrit.Sts2.Core.Models.Monsters.ToughEgg {IsHatched:true})
                             actor.SetAnimationTrigger(trigger);
                         break;
@@ -178,7 +203,9 @@ internal sealed partial class EngineSession
                         break;
                     default:
                         if(!CombatCues.Allowed.TryGetValue(key,out var call))continue;
-                        var args=call.GetParameters().Select((p,i)=>Decode(p.ParameterType,a[i],battle)).ToArray();
+                        var parameters=call.GetParameters();
+                        if(a.GetArrayLength()!=parameters.Length)continue;
+                        var args=parameters.Select((p,i)=>Decode(p.ParameterType,a[i],battle)).ToArray();
                         object? receiver=call.IsStatic?null:call.DeclaringType==typeof(NGame)?NGame.Instance:room;
                         if(call.Invoke(receiver,args) is Node fx && fx.GetParent()==null)
                         {
@@ -223,13 +250,39 @@ internal static class CombatCues
         typeof(NThinSliceVfx),typeof(NWormyImpactVfx),typeof(NFanOfKnivesVfx),typeof(NHellraiserVfx),
         typeof(NNightmareHandsVfx),typeof(NSpikeSplashVfx),typeof(NPowerUpVfx),typeof(NPowerFlashVfx),typeof(NSpeechBubbleVfx)
     ];
+    // Patch only the entry point called by the card, not every overload.
+    // Sweeping Beam spawns its own impacts, and Spike Splash already spawns
+    // both foreground and background ground spikes. Hyperbeam's impact is a
+    // separate call by the card and must be forwarded independently.
+    private static MethodInfo? Factory(Type type,params Type[] signature)=>
+        type.GetMethod("Create",BindingFlags.Public|BindingFlags.Static,signature);
+    private static readonly MethodInfo?[] SkillFactories=[
+        Factory(typeof(NHyperbeamVfx),typeof(Creature),typeof(Creature)),
+        Factory(typeof(NHyperbeamImpactVfx),typeof(Creature),typeof(Creature)),
+        Factory(typeof(NSweepingBeamVfx),typeof(Creature),typeof(List<Creature>)),
+        Factory(typeof(NMinionDiveBombVfx),typeof(Creature),typeof(Creature)),
+        Factory(typeof(NSmallMagicMissileVfx),typeof(Vector2),typeof(Color)),
+        Factory(typeof(NLargeMagicMissileVfx),typeof(Vector2),typeof(Color)),
+        Factory(typeof(NBolasVfx),typeof(Creature),typeof(Creature)),
+        Factory(typeof(NScratchVfx),typeof(Creature),typeof(bool)),
+        Factory(typeof(NGoopyImpactVfx),typeof(Creature)),
+        Factory(typeof(NChoVfx),typeof(Creature)),
+        Factory(typeof(NKiVfx),typeof(Creature)),
+        Factory(typeof(NWahVfx),typeof(Creature)),
+        Factory(typeof(NTestSubjectBurnVfx)),
+        // VfxCmd normally instantiates these scenes directly. Direct calls
+        // to Create bypass VfxCmd and are therefore a different path.
+        Factory(typeof(NStarryImpactVfx),typeof(Vector2)),
+        Factory(typeof(NHeavyBluntVfx),typeof(Vector2))
+    ];
     internal static string Key(MethodBase m)=>m.DeclaringType!.Name+"."+m.Name+"."+m.GetParameters().FirstOrDefault()?.ParameterType.Name;
     private static IEnumerable<MethodInfo> TargetMethods()=>Factories.SelectMany(t=>t.GetMethods(BindingFlags.Static|BindingFlags.Public))
         .Where(m=>m.Name is "Create" or "CreateNormal" or "CreateGhostly" &&
              (m.GetParameters().Length==0 || m.GetParameters()[0].ParameterType!=typeof(Vector2) ||
               m.DeclaringType==typeof(NItemThrowVfx) || m.DeclaringType==typeof(NSplashVfx) || m.DeclaringType==typeof(NGaseousImpactVfx)) &&
              (m.DeclaringType!=typeof(NSpeechBubbleVfx) || m.GetParameters()[1].ParameterType==typeof(Creature)) &&
-             (m.DeclaringType!=typeof(NGaseousImpactVfx) || m.GetParameters()[0].ParameterType==typeof(Vector2)));
+             (m.DeclaringType!=typeof(NGaseousImpactVfx) || m.GetParameters()[0].ParameterType==typeof(Vector2)))
+        .Concat(SkillFactories.OfType<MethodInfo>());
     internal static readonly Dictionary<string,MethodInfo> Allowed=TargetMethods().Concat(CameraCues.Methods()).ToDictionary(Key);
     private static void Postfix(MethodBase __originalMethod,object[] __args,Node? __result)
     {
@@ -240,11 +293,34 @@ internal static class CombatCues
 [HarmonyPatch]
 internal static class CameraCues
 {
+    // These effects call ScreenShake themselves, often several frames after
+    // Create. Their native sequences run on the replica too. Filter the
+    // originating sequence, never another simultaneous hit of the same size.
+    private static readonly HashSet<Type> SelfShaking=[
+        typeof(NHyperbeamVfx),typeof(NSweepingBeamVfx),typeof(NMinionDiveBombVfx),
+        typeof(NSmallMagicMissileVfx),typeof(NLargeMagicMissileVfx),typeof(NScratchVfx),
+        typeof(NStarryImpactVfx),typeof(NHeavyBluntVfx),typeof(NScreamVfx),
+        typeof(NBigSlashImpactVfx),typeof(NDaggerSprayImpactVfx),typeof(NFireBurstVfx),
+        typeof(NGrandFinaleVfx),typeof(NShivThrowVfx)
+    ];
     [HarmonyTargetMethods]
     internal static IEnumerable<MethodInfo> Methods()=>typeof(NGame).GetMethods().Where(m=>
         m.Name is "ScreenShake" or "ScreenShakeTrauma" or "ScreenRumble" or "DoHitStop")
         .Append(AccessTools.Method(typeof(NCombatRoom),"RadialBlur"));
-    private static void Postfix(MethodBase __originalMethod,object[] __args)=>EngineSession.Recording?.RecordCall(__originalMethod,__args,null);
+    private static void Postfix(MethodBase __originalMethod,object[] __args)
+    {
+        if(EngineSession.Recording is not {} session)return;
+        if(__originalMethod.Name==nameof(NGame.ScreenShake))
+        {
+            foreach(var frame in new System.Diagnostics.StackTrace(1,false).GetFrames())
+            {
+                // MoveNext belongs to the generated nested async state machine.
+                var type=frame.GetMethod()?.DeclaringType;
+                if(type!=null && SelfShaking.Contains(type.DeclaringType??type))return;
+            }
+        }
+        session.RecordCall(__originalMethod,__args,null);
+    }
 }
 
 [HarmonyPatch]

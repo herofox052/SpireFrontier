@@ -519,12 +519,7 @@ func fan(holder):
 			piece.rotation=tilt)
 
 func tint_attack(icon,element):
-	if element=="":return
-	icon.material=ShaderMaterial.new()
-	icon.material.shader=preload("res://SpireFrontier/demo/element.gdshader")
-	icon.material.set_shader_parameter("toxin",element=="poison")
-	icon.material.set_shader_parameter("water",element=="water")
-	icon.material.set_shader_parameter("shadow",element=="dark")
+	preload("res://SpireFrontier/demo/intent_ink.gd").apply_to(icon,element)
 
 func combat():
 	var room=scene("rooms/combat_room")

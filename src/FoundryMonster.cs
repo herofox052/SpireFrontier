@@ -51,7 +51,14 @@ public abstract partial class FoundryMonster(string id):ForestMonster(id)
     }
     internal void Display(System.Text.Json.JsonElement row)
     {
-        _element=row.GetProperty("element").GetString();
+        // The same move ID can roll a different element. On a replica the
+        // snapshot arrives after SetMoveImmediate has already drawn the icon.
+        string? tag=row.GetProperty("element").GetString();
+        if(_element!=tag)
+        {
+            _element=tag;
+            if(Announced?.Effect is "random" or "tri" or "guardhit")SetMoveImmediate(NextMove,true);
+        }
         if(Key=="mobius")
         {
             _exposed=row.GetProperty("valid").GetBoolean();
@@ -411,7 +418,7 @@ public abstract partial class FoundryMonster
                 foreach(var hero in targets.Where(c=>c.IsAlive))
                     await CreatureCmd.Damage(ctx,hero,e.Hit,ValueProp.Move,Creature,null,null);
             }
-            else if(e.Shield>0)await CreatureCmd.GainBlock(Creature,e.Shield,ValueProp.Unpowered,null);
+            else if(e.Shield>0)await CreatureCmd.GainBlock(Creature,e.Shield,ValueProp.Move,null);
             else if(e.Heal>0)await CreatureCmd.Heal(Creature,e.Heal);
             else if(e.Power!=null)
             {
@@ -425,10 +432,11 @@ public abstract partial class FoundryMonster
 internal static class FoundryEffects
 {
     // Powers whose native implementation requires a hand, draw pile or player
-    // controller have no legal recipient on the monster side.
+    // controller have no legal recipient on the monster side. A replay has
+    // no intrinsic element, so it cannot use fire or earth multipliers.
     internal static bool Compatible(PowerModel p)=>p is StrengthPower or DexterityPower or ArtifactPower or
         PlatingPower or WeakPower or VulnerablePower or FrailPower or PoisonPower or VigorPower or
-        SfHeat or SfBedrock or SfBarrierPower or SfImbuePower or SfMasteryPower or SfWet or SfBlind or SfShock or SfRime ||
+        SfBarrierPower or SfImbuePower or SfMasteryPower or SfWet or SfBlind or SfShock or SfRime ||
         p.GetType().Name is "ThornsPower" or "MetallicizePower" or "BarricadePower" or "RitualPower" or
         "IntangiblePower" or "RegenPower" or "DemonFormPower" or "BufferPower" or "StrengthDownPower" or
         "TemporaryStrengthPower" or "TemporaryDexterityPower" or "DoomPower";

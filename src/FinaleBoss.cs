@@ -133,7 +133,7 @@ public abstract partial class FinaleBoss : CustomMonsterModel, ILocalizationProv
     public FinalePlan Plan()
     {
         var raw=BasePlan();
-        int id=raw.Damage>0 || raw.Title=="墨影生枝" ? FinaleTactics.Select(TacticForm,TacticTurn) : -1;
+        int id=raw.Damage>0 || raw.Title=="墨影生枝" ? FinaleTactics.Select(TacticForm,TacticTurn,raw.Element,Choice) : -1;
         var extra=FinaleTactics.Lookup(id);
         if(extra?.Prepare==true)
             return raw with { Damage=0,Hits=1,Element="",Detail="本轮不攻击。"+raw.Detail,Tactic=id };

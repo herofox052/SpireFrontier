@@ -28,6 +28,47 @@ var plans=(IDictionary)table.GetField("Plans",BindingFlags.NonPublic|BindingFlag
 var expected=new Dictionary<string,string>();
 var covered=new HashSet<string>();
 var wild=Data("wildlife");
+using var embedded=mod.GetManifestResourceStream("wildlife.json")!;
+Require(JsonNode.DeepEquals(wild,JsonNode.Parse(embedded)),"Installed test DLL has stale move data");
+var statics=BindingFlags.NonPublic|BindingFlags.Static;
+var ink=mod.GetType("SpireFrontier.ElementIntent",true)!;
+var parse=mod.GetType("SpireFrontier.FoundryElements",true)!.GetMethod("Parse",statics)!;
+string Hint(string tag,int chime=0)=>(string)ink.GetMethod("Hint",statics)!.Invoke(null,[tag,chime])!;
+int Bits(string tag)=>Convert.ToInt32(parse.Invoke(null,[tag]));
+var attacks=new Dictionary<string,HashSet<string>>();
+int moveCount=0;
+foreach(var (unit,value) in wild.AsObject())
+{
+    var cycle=value!["moves"]!.AsArray();
+    var moves=cycle.Concat(value["phase"]?.AsArray()??new JsonArray())
+        .Concat(cycle.Select(m=>m!["first"]).OfType<JsonNode>()).ToArray();
+    moveCount+=moves.Length;
+    var types=attacks[unit]=[];
+    foreach(var move in moves)
+    {
+        if(move!["damage"]?.GetValue<int>() is not >0)continue;
+        if(move["element"]?.GetValue<string>() is not {Length:>0} tag)continue;
+        var parts=tag.Split('+');
+        Require(parts.All(p=>Bits(p)>0) && Bits(tag)==parts.Select(Bits).Aggregate((a,b)=>a|b) &&
+            Hint(tag).Length>0,unit+" unknown element "+tag);
+        types.UnionWith(parts);
+    }
+    if(moves.Any(m=>m!["strength"]?.GetValue<int>()>0))
+        Require(moves.Any(m=>m!["damage"]?.GetValue<int>()>0),unit+" has no attack for strength");
+    if(moves.Any(m=>m!["dexterity"]?.GetValue<int>()>0))
+        Require(moves.Any(m=>m!["block"]?.GetValue<int>()>0),unit+" has no block for dexterity");
+}
+string ferry=wild["ghost_skiff"]!["moves"]![0]!["element"]!.GetValue<string>();
+Require(Bits(ferry)==(Bits("wind")|Bits("doom")) && Hint(ferry,2).Contains("风＋灾厄") &&
+    Hint(ferry,2).Contains("2点格挡") && !Hint("doom",2).Contains("风鸣") &&
+    !Hint(ferry).Contains("风鸣"),"Ferry tooltip has drifted from wind + doom");
+Require(Hint("wind+doom+dark").Contains("风＋灾厄＋暗") && Hint("wind+unknown")=="","mixed attributes");
+var needed=new Dictionary<string,string>{{"风鸣","wind"},{"浓缩毒液","poison"},{"暗能量涌动","dark"},
+    {"凝岩","earth"},{"燃烧增幅","fire"}};
+var nativeTypes=new Dictionary<string,string>{
+    {"PhantasmalGardener","dark"},{"SoulFysh","dark"},{"LagavulinMatriarch","dark"},
+    {"FlailKnight","fire"},{"Queen","fire"}};
+int synergies=0;
 foreach(var filename in "world harbor waste astral hive dune factory ruins".Split())
 {
     var data=Data(filename);
@@ -69,6 +110,24 @@ foreach(DictionaryEntry entry in plans)
             Require(ContainsString(method,id),"Unknown native move "+context);
             original++;
         }
+        string Field(string prop,string key)
+        {
+            var row=action.GetType().GetProperty(prop)!.GetValue(action);
+            return row?.GetType().GetProperty(key)?.GetValue(row) as string??"";
+        }
+        foreach(string need in new[]{needed.GetValueOrDefault(Field("Gain","Name"),""),
+            Field("Control","Debuff") switch {"sway"=>"wind","toxin"=>"poison",_=>""}})
+        {
+            if(need=="")continue;
+            // The bishop summons poison attackers. The parasite creates poison via its spore card.
+            bool support=need=="poison" && (species=="plague_bishop" && attacks["schism_bloom"].Contains(need) ||
+                species=="PhrogParasite" && ((Array)entry.Value!).Cast<object>().Any(rule=>
+                rule.GetType().GetProperty("Control")!.GetValue(rule) is {} d &&
+                d.GetType().GetProperty("Card")!.GetValue(d) is "pod"));
+            Require(support || attacks.GetValueOrDefault(species)?.Contains(need)==true ||
+                nativeTypes.GetValueOrDefault(species)==need,"Unusable "+need+" effect: "+context);
+            synergies++;
+        }
         var intents=(IEnumerable)action.GetType().GetMethod("Preview")!.Invoke(action,null)!;
         int before=icons;
         foreach(var icon in intents)
@@ -84,6 +143,19 @@ foreach(DictionaryEntry entry in plans)
 Require(expected.Count==covered.Count,"Missing: "+string.Join(", ",expected.Keys.Except(covered)));
 Console.WriteLine($"CHAMPION_AUDIT elite={expected.Values.Count(v=>v=="elite")} boss={expected.Values.Count(v=>v=="boss")} " +
     $"actors={plans.Count} custom={custom} native={original} icons={icons}");
+
+var finale=mod.GetType("SpireFrontier.FinaleTactics",true)!;
+string Buff(int form,int turn,string element="",int choice=0)
+{
+    var id=finale.GetMethod("Select",statics)!.Invoke(null,[form,turn,element,choice]);
+    var tactic=finale.GetMethod("Lookup",statics)!.Invoke(null,[id])!;
+    return (string)tactic.GetType().GetProperty("Buff")!.GetValue(tactic)!;
+}
+Require(Buff(4,1)=="浓缩毒液" && Buff(4,7)=="凝岩" && Buff(4,13)=="凝岩","adult hive poison");
+Require(Buff(9,1,"water",1)=="暗能量涌动" && Buff(9,1)=="多层护甲" &&
+    Buff(9,7,"water",1)=="多层护甲","ship and submerged phase");
+Require(Buff(12,4,"earth")=="凝岩" && Buff(12,4,"water")=="多层护甲","moth shell affinity");
+Console.WriteLine($"SYNERGY_AUDIT units={attacks.Count} moves={moveCount} elementalEffects={synergies} finale=ok");
 
 // Check both card identities and exercise the scoped IL rewrite against the
 // installed native async state machine, without running Godot or a battle.

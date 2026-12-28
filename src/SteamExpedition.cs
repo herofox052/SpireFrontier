@@ -38,6 +38,7 @@ internal sealed class SteamExpedition : IDisposable
     private long expires;
     private string outgoing = "";
     private bool connected;
+    private long _nextMetrics;
     private string failure = "";
     private readonly IntPtr[] messages = new IntPtr[12];
 
@@ -65,7 +66,7 @@ internal sealed class SteamExpedition : IDisposable
             invitations = new Callback<GameRichPresenceJoinRequested_t>(invite =>
                 Capture(invite.m_rgchConnect,invite.m_steamIDFriend,"callback"));
             launches = new Callback<NewUrlLaunchParameters_t>(_ => ReadLaunch());
-            Trace("invite listener ready v0.37.0");
+            Trace("invite listener ready v0.37.1");
             foreach(var arg in OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()))
                 Capture(arg,default,"argv");
             ReadLaunch();
@@ -184,7 +185,7 @@ internal sealed class SteamExpedition : IDisposable
             case State.k_ESteamNetworkingConnectionState_ClosedByPeer:
             case State.k_ESteamNetworkingConnectionState_ProblemDetectedLocally:
                 failure=info.m_eEndReason==VersionMismatch
-                    ?"版本或数据不同，请双方安装完整的 v0.37.0 并重启游戏"
+                    ?"版本或数据不同，请双方安装完整的 v0.37.1 并重启游戏"
                     :"Steam 连接已断开，回到营地后可重新邀请。";
                 break;
         }
@@ -251,6 +252,7 @@ internal sealed class SteamExpedition : IDisposable
             {
                 var size=(uint)Math.Min(65536,data.Length-at);
                 var result=Sockets.SendMessageToConnection(connection,pin.AddrOfPinnedObject()+at,size,
+                    data.Length<=65536 ? Constants.k_nSteamNetworkingSend_ReliableNoNagle :
                     Constants.k_nSteamNetworkingSend_Reliable,out _);
                 if(result!=EResult.k_EResultOK)return Error("Steam 数据未送达，已断开连接。");
             }
@@ -263,6 +265,16 @@ internal sealed class SteamExpedition : IDisposable
     {
         if(failure!="")return Error(failure);
         if(!connected)return new Dict {["state"]=connection==default?"waiting":"connecting"};
+        // Keep separate transport and gameplay latency measurements. Do not log identities or payloads.
+        long now=System.Environment.TickCount64;
+        if(now>=_nextMetrics)
+        {
+            _nextMetrics=now+10000;
+            SteamNetConnectionRealTimeStatus_t status=default;
+            SteamNetConnectionRealTimeLaneStatus_t lane=default;
+            if(Sockets.GetConnectionRealTimeStatus(connection,ref status,0,ref lane)==EResult.k_EResultOK)
+                Trace($"seat={(listener==default?destination:channel)} ping={status.m_nPing}ms queue={(long)status.m_usecQueueTime/1000}ms pending={status.m_cbPendingReliable}B");
+        }
         int count=Sockets.ReceiveMessagesOnConnection(connection,messages,messages.Length);
         if(count<0)return Error("Steam 已断开连接。");
         var chunks=new Godot.Collections.Array();

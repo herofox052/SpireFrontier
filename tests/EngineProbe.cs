@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Net;
 using System.Net.Sockets;
 using Dict = Godot.Collections.Dictionary;
+using NCard = MegaCrit.Sts2.Core.Nodes.Cards.NCard;
 using Godot;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -90,6 +91,8 @@ internal static class EngineProbe
     private static readonly TcpClient?[] sockets=new TcpClient?[4];
     private static int Peer=>Host?0:Tag.StartsWith("guestb")?2:Tag.StartsWith("guestc")?3:1;
     private static int Leader=>Tag.Contains("relay")?1:0;
+    private static readonly Queue<(ulong Due,byte[] Payload)> Delayed=[];
+    private static bool SlowPair=>Tag.EndsWith("queue371lag");
     private static Dict Bridge(string op,string arg,byte[] data)
     {
         int port=Host?(op.Contains('@')?op[^1]-'0':1):Peer;
@@ -105,12 +108,12 @@ internal static class EngineProbe
                 return new Dict {["friends"]=people};
             case "invite":
                 if(!arg.StartsWith("test"))throw new Exception("wrong friend");
-                listen=new TcpListener(IPAddress.Loopback,38872+port);
+                listen=new TcpListener(IPAddress.Loopback,(Tag.EndsWith("queue371worm")?38882:38872)+port);
                 listen.Start();
                 break;
             case "join":
                 client=new TcpClient {NoDelay=true};
-                client.Connect(IPAddress.Loopback,38872+port);
+                client.Connect(IPAddress.Loopback,(Tag.EndsWith("queue371worm")?38882:38872)+port);
                 break;
             case "poll":
                 if(client==null)
@@ -124,9 +127,12 @@ internal static class EngineProbe
                 {
                     var bytes=new byte[Math.Min(65536,client.Available)];
                     client.GetStream().ReadExactly(bytes);
-                    chunks.Add(bytes);
+                    if(SlowPair)Delayed.Enqueue((Time.GetTicksMsec()+110,bytes));
+                    else chunks.Add(bytes);
                 }
                 else if(client.Client.Poll(0,SelectMode.SelectRead) && client.Available==0)return new Dict {["error"]="disconnected"};
+                while(Delayed.TryPeek(out var next) && next.Due<=Time.GetTicksMsec())
+                    chunks.Add(Delayed.Dequeue().Payload);
                 return new Dict {["state"]="connected",["chunks"]=chunks};
             case "send":
                 try { client!.GetStream().Write(data); }
@@ -140,7 +146,7 @@ internal static class EngineProbe
     private static bool WornOnce(string key)
     {
         int tier = key.Split(':')[1][0]-'0';
-        int[] remaining = [34,19,11,4];
+        int[] remaining = [79,59,34,19];
         return key.Contains($"~{remaining[tier]}@");
     }
     private static async Task QuadStart()
@@ -318,12 +324,116 @@ internal static class EngineProbe
         NPowerUpVfx.CreateNormal(source);
         layer.AddChild(NLineBurstVfx.Create(source)!);
         await Delay(.56);
+        layer.AddChild(NSweepingBeamVfx.Create(source,battle.HittableEnemies.ToList())!);
+        await Delay(.6);
+        layer.AddChild(NLargeMagicMissileVfx.Create(room.GetCreatureNode(target)!.GetBottomOfHitbox(),Colors.Cyan)!);
+        await Delay(.6);
+        layer.AddChild(NMinionDiveBombVfx.Create(source,target)!);
+        await Delay(.65);
         if(before!=target.CurrentHp)throw new Exception("visual replay affected combat");
         GD.Print("SF_TEST CUE TOUR PASS");
     }
 
+    // --sf-check=hostqueue371 / guestqueue371, in separate smoke sandboxes.
+    // Hold the authority's action executor still so even a fast machine must
+    // transmit all three queued visuals before starting the first animation.
+    private static bool QueueFixture=>Tag.Contains("queue371");
+    private static string QueueEncounter=>Tag.EndsWith("mawler") ? "mawler" :
+        Tag.EndsWith("worm") ? "fuzzy_wurm_crawler" : "sylph_crown";
+    private static async Task CheckAuthorityQueue(EngineSession session,CombatState state)
+    {
+        var room=NCombatRoom.Instance!;
+        var queues=RunManager.Instance.ActionQueueSet;
+        var own=session.Player!.PlayerCombatState!;
+        var ally=session.Support!.PlayerCombatState!;
+        var sent=new List<PlayCardAction>();
+        void Observe(GameAction action){if(action is PlayCardAction play)sent.Add(play);}
+        queues.ActionEnqueued+=Observe;
+        try
+        {
+            queues.PauseAllPlayerQueues();
+            try
+            {
+                await Until(()=>sent.Count>=2,"two support orders",700);
+                var pair=sent.Select(p=>p.NetCombatCard.ToCardModel()).ToArray();
+                if(pair.Length!=2 || pair[0]==pair[1] || pair.Any(c=>c.Owner!=session.Support ||
+                    room.Ui.PlayQueue.GetCardNode(c)==null) || ally.Hand.Cards.Count!=5 || ally.Energy!=3)
+                    throw new Exception("support queue wrong before execution");
+                if(!own.Hand.Cards[0].TryManualPlay(state.HittableEnemies.First()) ||
+                    room.Ui.PlayQueue.GetCardNode(own.Hand.Cards[0])==null)
+                    throw new Exception("host queue missing");
+                await Delay(1.5);
+            }
+            finally {queues.UnpauseAllPlayerQueues();}
+            await Until(()=>sent.Count>=3 && sent.All(a=>a.CompletionTask.IsCompletedSuccessfully),"actions resolved",420);
+            if(sent.Count!=3 || sent.Count(a=>a.Player==session.Support)!=2 ||
+                ally.Energy!=1 || ally.Hand.Cards.Count!=3 || own.Energy!=2 ||
+                room.Ui.PlayQueue.GetChildren().OfType<NCard>().Any())
+                throw new Exception("wrong authority play count, cost or queue");
+            GD.Print("SF_TEST QUEUE HOST PASS received=2 own=1 pending=0");
+        }
+        finally {queues.ActionEnqueued-=Observe;}
+    }
+    private static async Task CheckSupportQueue()
+    {
+        var room=NCombatRoom.Instance!;
+        var seat=EngineSession.Current!.Player!;
+        var pc=seat.PlayerCombatState!;
+        var victim=CombatManager.Instance.DebugOnlyGetState()!.HittableEnemies.First();
+        var pair=pc.Hand.Cards.Take(2).ToArray();
+        var start=Frame["ack"].AsInt32();
+        var authorized=RunManager.Instance.ActionQueueSet;
+        var joined=EngineSession.Current!;
+        int localPlays=0;
+        void Observe(GameAction action){if(action is PlayCardAction)localPlays++;}
+        authorized.ActionEnqueued+=Observe;
+        try
+        {
+            // Both clicks happen in one frame, before the first ACK.
+            foreach(var card in pair)
+                if(!card.TryManualPlay(victim))throw new Exception("cannot submit consecutive cards");
+            if(Net.Get("last_order").AsInt32()!=start+1 || pair.Any(c=>
+                room.Ui.PlayQueue.GetCardNode(c)==null || room.Ui.Hand.GetCardHolder(c)!=null))
+                throw new Exception("support did not stage two native cards under one ACK lock");
+            if(SlowPair)
+                RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(seat,pc.TurnNumber));
+            await Until(()=>Frame["ack"].AsInt32()==start+2 &&
+                room.Ui.PlayQueue.GetChildren().OfType<NCard>().Any(n=>n.Model?.Owner!=seat),"partner queue",350);
+            if(pair.Any(c=>room.Ui.PlayQueue.GetCardNode(c)==null) || pc.Hand.Cards.Count!=5 || pc.Energy!=3)
+                throw new Exception("replica executed early");
+            if(DisplayServer.GetName()!="headless")
+            {
+                using var shot=View.GetViewport().GetTexture().GetImage();
+                shot.SavePng("user://queue371.png");
+            }
+            // With a buffered end-turn the authority can already be discarding
+            // the remaining hand when the last partner animation finishes.
+            var replica=EngineSession.Current!;
+            await Until(()=>replica.ExecutedPreviews>=3 && Frame["plays"].AsGodotArray().Count==0 &&
+                !room.Ui.PlayQueue.GetChildren().OfType<NCard>().Any() &&
+                (SlowPair ? Frame["ack"].AsInt32()==start+3 : pc.Energy==1 && pc.Hand.Cards.Count==3),
+                "replica drained three native visuals",450);
+            if(replica.ExecutedPreviews!=3 || localPlays!=0 || Net.Get("last_order").AsInt32()!=start+(SlowPair?3:2) ||
+                (!SlowPair && (pair.Any(c=>c.Pile!=pc.DiscardPile) || pc.Hand.Cards.Any(c=>room.Ui.Hand.GetCardHolder(c)==null))))
+                throw new Exception("duplicate local execution, lost hand or wrong discard");
+            GD.Print("SF_TEST QUEUE GUEST PASS sent=2 partner=1 localActions=0 pending=0");
+        }
+        finally {authorized.ActionEnqueued-=Observe;}
+        if(!SlowPair)RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new EndPlayerTurnAction(seat,pc.TurnNumber));
+        await Until(()=>Stage=="loot" && EngineSession.Current==null && !View.Get("inside_engine").AsBool(),"queue battle exit",600);
+        if(GodotObject.IsInstanceValid(room) && room.IsInsideTree())throw new Exception("old combat queue still mounted");
+        if(!joined.ReplicaDeathCompleted)throw new Exception("death animation did not finish");
+        GD.Print("SF_TEST QUEUE EXIT PASS");
+        await Extract();
+    }
+
     private static async Task PairedStart()
     {
+        if(QueueFixture)
+        {
+            var cards=Data["deck"].AsGodotArray();
+            for(int i=0;i<cards.Count;i++)cards[i]="SfGust:0";
+        }
         if(Tag.Contains("factoryduo"))Data["map"]="factory";
         if(Guest && Tag.Contains("chron31"))
         {
@@ -365,6 +475,7 @@ internal static class EngineProbe
             FixturePool(Tag.Contains("factoryduo")?"rod_forge":Tag.Contains("kaleido")?"prism_drake":Tag.Contains("stellar")?"homesick":Tag.Contains("wild") ? "sylph_crown" : "shrinker_beetle");
             if (Tag.Contains("tooth"))FixturePool("mawler");
             if (Tag.Contains("element"))FixturePool("wisp_bear");
+            if(QueueFixture)FixturePool(QueueEncounter);
             if(Tag.Contains("raiders"))
             {
                 var other=Net.Get("remote").AsGodotObject().Get("s").AsGodotDictionary();
@@ -385,7 +496,7 @@ internal static class EngineProbe
         else
         {
             var deck=Data["deck"].AsGodotArray();
-            if(!Reverse) for(int i=0;i<deck.Count;i++) deck[i]=Tag.Contains("element")?"SfGust:0":"PommelStrike:0+";
+            if(!Reverse && !QueueFixture) for(int i=0;i<deck.Count;i++) deck[i]=Tag.Contains("element")?"SfGust:0":"PommelStrike:0+";
             if(Tag.Contains("element")) Data["potions"]=new Godot.Collections.Array {"blood_potion","poison_potion:2"};
             if(Tag.Contains("img"))
             {
@@ -403,7 +514,7 @@ internal static class EngineProbe
                 return;
             }
             await Until(() => Stage=="map" && Mate=="battle","launch",220);
-            if(Tag.Contains("stellar") || Tag.Contains("kaleido") || Tag.Contains("factoryduo")){await AllyTest();return;}
+            if(QueueFixture || Tag.Contains("stellar") || Tag.Contains("kaleido") || Tag.Contains("factoryduo")){await AllyTest();return;}
             await Send("move",2,"map");
             await Send("search_cache",0,"loot");
             await Send("take",0,"loot");
@@ -481,6 +592,7 @@ internal static class EngineProbe
                 throw new Exception("HUD pile count");
             await Capture("native19mirror");
         }
+        if(QueueFixture){await CheckSupportQueue();return;}
         if(Frame["turn"].AsInt32()!=1 || Frame["round"].AsInt32()!=2 || Frame["team"].AsGodotArray().Count!=(Tag.Contains("raiders")||Tag.Contains("chron31")?3:2))
             throw new Exception("wrong admission turn");
         if(Tag.Contains("drop"))
@@ -508,14 +620,14 @@ internal static class EngineProbe
         if(Tag.Contains("kaleido"))
         {
             if(Frame["foes"].AsGodotArray().Count!=5 || target["name"].AsString()!="prism_drake" ||
-                target["element"].AsString()!="fire+earth" || !target["intent"].AsString().Contains("火·土") ||
+                target["element"].AsString()!="fire+earth" || !target["intent"].AsString().Contains("火＋土攻击") ||
                 EngineSession.Current?.Region!="dune")throw new Exception("mirror array frame");
             GD.Print("SF_TEST KALEIDO SYNC PASS");
         }
         if(Tag.Contains("stellar"))
         {
             if(target["name"].AsString()!="homesick" || target["element"].AsString()!="light+dust" ||
-                !target["intent"].AsString().Contains("光·星尘") || EngineSession.Current?.IsAstral!=true)
+                !target["intent"].AsString().Contains("光＋星尘攻击") || EngineSession.Current?.IsAstral!=true)
                 throw new Exception("flagship frame");
             GD.Print("SF_TEST DUAL INTENT SYNC PASS");
         }
@@ -620,7 +732,7 @@ internal static class EngineProbe
         GD.Print("SF_TEST POTION PASS");
         if(Tag.Contains("tourfx"))
         {
-            foreach(var (kind,name) in new[]{("full","adrenaline20"),("NBigSlashVfx.","slash20"),("NDaggerSprayFlurryVfx.","daggers20"),("NFireBurningVfx.","fire20"),("NHorizontalLinesVfx.","wind20")})
+            foreach(var (kind,name) in new[]{("full","adrenaline20"),("NBigSlashVfx.","slash20"),("NDaggerSprayFlurryVfx.","daggers20"),("NFireBurningVfx.","fire20"),("NHorizontalLinesVfx.","wind20"),("NSweepingBeamVfx.","beam371"),("NLargeMagicMissileVfx.","missile371"),("NMinionDiveBombVfx.","dive371")})
             {
                 await Until(()=>Frame["fx"].AsGodotArray().Any(v=>v.AsGodotDictionary()["kind"].AsString().StartsWith(kind)),"cue "+kind,170);
                 if(Tag.Contains("img"))
@@ -4518,7 +4630,7 @@ internal static class EngineProbe
                     Check(state.Enemies.Count==5,"parts");
                     Check(state.Enemies.All(c=>c.MaxHp==ScaledHp(c.Monster!.MaxInitialHp,session.Scale)),"module health");
                     await Next();
-                    Check(state.Enemies.All(c=>c.HasPower<SfDarkSurge>()),"surge");
+                    Check(state.Enemies.All(c=>c.HasPower<SfDarkSurge>()==(c.Monster is SfSlayModule)),"surge targets");
                     Check(state.Enemies.Where(c=>c.Monster is SfSlayModule).All(c=>((WasteMonster)c.Monster!).Announced?.Hits==3),"triple");
                     await Next();Check(unit.Announced?.Effect=="mend","repair");
                 }
@@ -5421,6 +5533,7 @@ internal static class EngineProbe
                     if(member!=session.Escort && !NCombatRoom.Instance!.GetCreatureNode(member.Creature)!.Visuals.Body.HasMethod("perform"))
                         throw new Exception("reinforcement character");
                 GD.Print($"SF_TEST JOIN hp={player.Creature.CurrentHp} ally={session.Support.Creature.CurrentHp}");
+                if(QueueFixture)await CheckAuthorityQueue(session,state);
                 if(Tag.Contains("show")) {
                     await Delay(.5);
                     GD.Print($"SF_TEST team {View.GetViewport().GetTexture().GetImage().SavePng("user://team.png")}");
@@ -5451,7 +5564,13 @@ internal static class EngineProbe
                 }
                 if(Tag.Contains("show"))return;
                 await Delay(1.5);
-                await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
+                if(QueueFixture && QueueEncounter!="sylph_crown")
+                {
+                    foreach(var monster in state.HittableEnemies.ToArray())
+                        await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(),monster,
+                            monster.CurrentHp+monster.Block+9,ValueProp.Unpowered,player.Creature);
+                }
+                else await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
                 await CombatManager.Instance.CheckWinCondition();
                 return;
             }

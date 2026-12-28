@@ -34,6 +34,7 @@ internal sealed partial class EngineSession
         int amount=result.UnblockedDamage+result.OverkillDamage;
         _impacts.Enqueue(new Impact(++_impactSerial,id,amount,result.WasFullyBlocked));
         if(_impacts.Count>48)_impacts.Dequeue();
+        _overlay.Call("combat_visual_dirty");
     }
     private static string Powers(Creature c) =>
         string.Join("  ",c.Powers.Select(p=>p.Title.GetFormattedText()+p.DisplayAmount));
@@ -67,14 +68,7 @@ internal sealed partial class EngineSession
     {
         if (c.Monster==null || c.Monster.IsPerformingMove) return "";
         var targets=combat.Players.Select(p=>p.Creature).Where(p=>p.IsAlive).ToArray();
-        string label = ForestDamage.IntentElement(c) switch
-        {
-            "ice"=>"冰攻 ", "volt"=>"雷攻 ", "volt+ice" or "ice+volt"=>"冰·雷 ", "poison+fire" or "fire+poison"=>"火·毒 ",
-            "doom+wind"=>"灾厄·风 ", "earth"=>"土攻 ", "fire"=>"火攻 ", "fire+earth"=>"火·土 ", "earth+dark"=>"土·暗 ",
-            "poison+water"=>"毒·水 ", "poison+wind"=>"毒·风 ", "poison+earth"=>"毒·土 ",
-            "water+wind"=>"水·风 ", "water+earth"=>"水·土 ", "light+dust"=>"光·星尘 ", "light"=>"光攻 ", "dust"=>"星尘 ", "doom"=>"灾厄 ", "dark+doom"=>"暗·厄 ", "wind+doom"=>"风·厄 ", "wind+doom+dark"=>"风·厄·暗 ",
-            "water" => "水攻 ", "dark" => "暗攻 ", "wind" => "风攻 ", "poison" => "毒攻 ", _ => "攻击 "
-        };
+        string label=ElementIntent.Names(ForestDamage.IntentElement(c)) is {Length:>0} names ? names+"攻击 " : "攻击 ";
         return string.Join(" · ",c.Monster!.NextMove.Intents.Select(i=>i is Disruption.IDetail tip ? tip.Label : i is AttackIntent a ?
             label+a.GetTotalDamage(targets,c) : i.IntentType.ToString() switch {
                 "Debuff" or "StrongDebuff" => "减益", "Buff"=>"强化", "Defend"=>"格挡",
@@ -315,6 +309,7 @@ internal sealed partial class EngineSession
                 }
                 var frame = JsonSerializer.Serialize(new {
                     spentRelics=battle.SpentSlots(Support), relicUses=battle.RelicUses(Support),
+                    plays=battle.PublicPlays(),
                     key=_key, ack=_ack, turn=pc.TurnNumber, round=combat.RoundNumber, energy=pc.Energy, active,
                     scene=_encounterName, firstFx=_startFx, firstHit=_startHit, impacts=battle._impacts, fx=battle._cues, phase=queue.CombatState.ToString(), piles=battle.Piles(pc),
                     rng=State!.Rng.ToSerializable().Rngs.ToDictionary(r=>r.Key.ToString(),r=>r.Value.counter),
@@ -402,6 +397,7 @@ internal sealed partial class EngineSession
         }
 
         internal readonly HashSet<string> Seen=new();
+        internal string LastFrame=>_lastFrame;
         internal JsonObject AllyResult(bool victory)
         {
             var p = Support!;
@@ -443,11 +439,15 @@ internal static class WaitForParty
     }
 }
 
-// A transient single-player room has no network cursor for remote seats.
-// The actual action still executes through the normal executor.
+// A transient single-player room has no multiplayer cursor. Give the queue
+// a card from the actor's position instead, keeping the real action identity.
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.Combat.NCardPlayQueue),"OnActionEnqueued")]
 internal static class RemoteCardCursor
 {
-    private static bool Prefix(GameAction action) => EngineSession.Current is not {} s ||
-        action is not PlayCardAction play || (play.Player == s.Player);
+    private static bool Prefix(GameAction action)
+    {
+        if(EngineSession.Current is not {} s || action is not PlayCardAction play)return true;
+        if(!s.IsReplica && s.Support!=null)s.ObservePlay(play);
+        return play.Player==s.Player;
+    }
 }

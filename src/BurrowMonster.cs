@@ -272,7 +272,9 @@ public abstract class BurrowMonster(string key) : ForestMonster(key)
                     // Both attendants stoke the kiln. The first favours strength and the second fire.
                     bool force=Creature.SlotName=="Seat1";
                     await PowerCmd.Apply<StrengthPower>(ctx,kiln,force?2:1,Creature,null);
-                    await PowerCmd.Apply<SfHeat>(ctx,kiln,force?1:2,Creature,null);
+                    if(EngineSession.Current?.Mirage==true)
+                        await PowerCmd.Apply<SfChimePower>(ctx,kiln,force?1:2,Creature,null);
+                    else await PowerCmd.Apply<SfHeat>(ctx,kiln,force?1:2,Creature,null);
                 }
                 break;
             case "flames":

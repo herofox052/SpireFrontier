@@ -902,16 +902,7 @@ internal static class FinaleBrief
     internal static FinalePlan Describe(FinalePlan plan)
     {
         if (plan.Damage<=0) return plan;
-        string type=plan.Element switch
-        {
-            "earth"=>"土","fire"=>"火","wind"=>"风","water"=>"水","poison"=>"毒","dark"=>"暗",
-            "doom"=>"灾厄","light"=>"光","dust"=>"星尘","volt"=>"雷","ice"=>"冰",
-            "ice+volt"=>"冰与雷","poison+wind"=>"风与毒","fire+earth"=>"火与土",
-            "earth+dust"=>"土与星尘","dark+water"=>"暗与水","earth+dark"=>"土与暗","water+dark"=>"水与暗","water+earth"=>"水与土",
-            "water+wind"=>"水与风","poison+dark"=>"毒与暗","poison+earth"=>"毒与土","light+dust"=>"光与星尘",
-            "dark+doom"=>"暗与灾厄","wind+doom"=>"风与灾厄","wind+doom+dark"=>"风、灾厄与暗",
-            _=>""
-        };
+        string type=ElementIntent.Names(plan.Element,"与");
         string damage=type=="" ? "伤害" : type+"属性伤害";
         int perHit=plan.Damage;
         string attack=plan.Hits>1 ? $"攻击每位玩家{plan.Hits}次，每次造成{perHit}点{damage}。" :

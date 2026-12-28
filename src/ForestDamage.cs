@@ -119,22 +119,7 @@ public static class ForestDamage
         if (attack && dealer?.Monster!=null && card==null)
         {
             string type=dealer.Monster is ForestMonster {Strike.Length:>0} m ? m.Strike : IntentElement(dealer);
-            if (type!="") return new(type switch {
-                "earth"=>ForestElement.Earth, "fire"=>ForestElement.Fire,
-                "earth+dark"=>ForestElement.Earth|ForestElement.Dark,
-                "fire+earth"=>ForestElement.Fire|ForestElement.Earth,
-                "poison+water"=>ForestElement.Poison|ForestElement.Water,
-                "poison+wind"=>ForestElement.Poison|ForestElement.Wind,
-                "poison+earth"=>ForestElement.Poison|ForestElement.Earth,
-                "water+wind"=>ForestElement.Water|ForestElement.Wind,
-                "water+earth"=>ForestElement.Water|ForestElement.Earth,
-                "light+dust"=>ForestElement.Light | ForestElement.Stardust,
-                "light"=>ForestElement.Light, "dust"=>ForestElement.Stardust,
-                "doom"=>ForestElement.Doom, "dark+doom"=>ForestElement.Dark | ForestElement.Doom,
-                "wind+doom"=>ForestElement.Wind | ForestElement.Doom,
-                "wind+doom+dark"=>ForestElement.Wind | ForestElement.Dark | ForestElement.Doom,
-                "water"=>ForestElement.Water, "dark"=>ForestElement.Dark, "wind"=>ForestElement.Wind,
-                "poison"=>ForestElement.Poison, _=>FoundryElements.Parse(type) },true);
+            if (type!="") return new(FoundryElements.Parse(type),true);
         }
         if (dealer!=null && dealer!=target && dealer.GetPowerAmount<SfMasteryPower>()>0)
             return new(ForestElement.Poison,attack);

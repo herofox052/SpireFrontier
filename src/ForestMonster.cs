@@ -225,10 +225,12 @@ internal static class ForestPresentation
     [HarmonyPrefix, HarmonyPatch(typeof(NCreature),nameof(NCreature.StartDeathAnim))]
     private static void Death(NCreature __instance) => Animate(__instance,"Dead");
 
+    private static GDScript? _ink;
+
     [HarmonyPostfix, HarmonyPatch(typeof(NIntent),nameof(NIntent.UpdateIntent))]
     private static void Tint(NIntent __instance, AbstractIntent intent, Creature owner)
     {
-        if (owner.Monster is not (ForestMonster or FinaleBoss) && EngineSession.Current is not ({IsHarbor:true} or {Region:"dune" or "factory" or "ruins"})) return;
+        if(EngineSession.Current is not {} session || !ReferenceEquals(owner.CombatState?.RunState,session.State))return;
         if(EngineSession.Current?.Mirage==true && owner.GetCreatureNode()?.Visuals is {} figure)
             figure.Modulate=new Color(.54f,1.12f,1.27f,.79f);
         if (owner.Monster is ForestMonster burrow && (burrow is BurrowMonster || burrow.Key=="court_clerk") && owner.GetCreatureNode()?.Visuals.Body is {} actor &&
@@ -236,19 +238,8 @@ internal static class ForestPresentation
             actor.Call("tell",next.Hits,next.Name);
         var icon = __instance.GetNode<Sprite2D>("%Intent");
         string tag = intent is AttackIntent ? ForestDamage.IntentElement(owner) : "";
-        if (tag=="") { icon.Material=null; return; }
-        var fx=new ShaderMaterial { Shader=ResourceLoader.Load<Shader>(ForestMonster.ArtRoot+"element.gdshader") };
-        fx.SetShaderParameter("ice",tag.Contains("ice"));
-        fx.SetShaderParameter("volt",tag.Contains("volt"));
-        fx.SetShaderParameter("solar",tag.Contains("light"));
-        fx.SetShaderParameter("stardust",tag.Contains("dust"));
-        fx.SetShaderParameter("fire",tag.Contains("fire"));
-        fx.SetShaderParameter("earth",tag.Contains("earth"));
-        fx.SetShaderParameter("toxin",tag.Contains("poison"));
-        fx.SetShaderParameter("water",tag.Contains("water"));
-        fx.SetShaderParameter("shadow",tag.Contains("dark"));
-        fx.SetShaderParameter("doom",tag.Contains("doom"));
-        fx.SetShaderParameter("gale",tag.Contains("wind"));
-        icon.Material=fx;
+        if(tag.Length==0 && !icon.HasNode("SfElements"))return;
+        _ink??=ResourceLoader.Load<GDScript>(ForestMonster.ArtRoot+"intent_ink.gd");
+        _ink.Call("apply_to",icon,tag);
     }
 }

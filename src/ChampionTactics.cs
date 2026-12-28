@@ -259,8 +259,12 @@ internal static class ChampionTactics
            !ReferenceEquals(combat.RunState,session.State) || combat.Encounter is not {} encounter)return;
         string key=__instance is ForestMonster actor ? actor.Key : __instance.GetType().Name;
         if(!Plans.TryGetValue((encounter.GetType().Name,key),out var rules))return;
-        foreach(var rule in rules)
+        foreach(var original in rules)
         {
+            // A mirage copies the move, but its attacks are always water + wind.
+            // Bind the adapted plan once, for both the forecast and the action.
+            var rule=session.Mirage && key=="sun_sniper" && original.Move=="FOREST_0_MOVE"
+                ? original with {Name="风弦共鸣",Gain=Chime(2)} : original;
             if(__instance.MoveStateMachine!.States.GetValueOrDefault(rule.Move) is not MoveState state ||
                !BoundPlans.TryAdd(state,new(__instance,rule)))continue;
             var intents=Augment(state,state.Intents);

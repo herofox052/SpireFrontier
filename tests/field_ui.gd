@@ -321,9 +321,14 @@ func test():
 	click(Vector2(705,303))
 	mouse(Vector2(782,297))
 	verify(ui.pack_ui.active==6 and ui.pack_ui.pinned,"stable item selection")
+	verify(ui.pack_ui.discard.text=="放回搜刮点","solo cache returns to ground")
 	click(Vector2(1114,625))
 	await process_frame
-	verify(ui.s.floor==["mat/stone/7"] and ui.g.occupied()==14,"pinned discard")
+	verify(ui.s.floor==["mat/stone/7"] and ui.g.occupied()==14,"pinned return")
+	ui.net.running=true
+	ui.go("bag")
+	verify(ui.pack_ui.discard.text=="放回共享列表" and "队友" in ui.pack_ui.discard.tooltip_text,"shared cache handoff")
+	ui.net.running=false
 	for n in ui.book.find_children("*","Button",true,false):
 		verify(n.text not in ["拾取","放下","使用","全部收下","携带","带上"],"legacy inventory button")
 	ui.act("pass")

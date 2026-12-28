@@ -14,8 +14,6 @@ static func relic_slots(_lv):return RELIC_LIMIT
 static func potion_slots(lv):return 12+mini(20,int(lv/2))
 static func relics(lv,t):
 	return [relic_slots(lv),relic_slots(lv),2+mini(2,int((lv+10)/20)),1+mini(2,int(lv/20))][t]
-static func potions(lv,t):
-	return [potion_slots(lv),potion_slots(lv),3+mini(14,int(lv/3)),2+mini(8,int(lv/5))][t]
 
 static func differences(g,lv):
 	var gain=health(lv)-health(lv-1)
@@ -34,9 +32,6 @@ static func differences(g,lv):
 			caps.append("出发时能携带的%s遗物上限从 %d 件提高到 %d 件。"%[g.TIERS[t],relics(lv-1,t),relics(lv,t)])
 	if potion_slots(lv)>potion_slots(lv-1):
 		caps.append("出发时能携带的药水总数从 %d 瓶提高到 %d 瓶。"%[potion_slots(lv-1),potion_slots(lv)])
-	for t in [2,3]:
-		if potions(lv,t)>potions(lv-1,t):
-			caps.append("出发时能携带的%s药水上限从 %d 瓶提高到 %d 瓶。"%[g.TIERS[t],potions(lv-1,t),potions(lv,t)])
 	return ["\n".join(lines),"\n".join(caps)]
 
 static func summary(g):
@@ -50,7 +45,6 @@ static func summary(g):
 		"出发时最多带 %d 件遗物，赐福另计。"%relic_slots(lv),
 		"其中传说遗物最多 %d 件，神话遗物最多 %d 件。"%[relics(lv,2),relics(lv,3)],
 		"出发时最多带 %d 瓶药水。"%potion_slots(lv),
-		"其中传说药水最多 %d 瓶，神话药水最多 %d 瓶。"%[potions(lv,2),potions(lv,3)],
 		"","升至 %d 级后"%(lv+1)]
 	lines.append_array(differences(g,lv+1))
 	return "\n".join(lines)

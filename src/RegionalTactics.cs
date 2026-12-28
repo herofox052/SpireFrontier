@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Monsters;
@@ -148,10 +149,18 @@ internal sealed record Disruption(string Debuff="",int Layers=1,string Card="",b
 internal static class RegionalTactics
 {
     [HarmonyPostfix,HarmonyPatch(typeof(AbstractIntent),nameof(AbstractIntent.GetHoverTip))]
-    private static void Details(AbstractIntent __instance,ref HoverTip __result)
+    private static void Details(AbstractIntent __instance,Creature owner,ref HoverTip __result)
     {
         if(__instance is Disruption.IDetail tip)__result=tip.Tooltip(__result);
+        else if(__instance is AttackIntent && EngineSession.Current is {} run &&
+            ReferenceEquals(owner.CombatState?.RunState,run.State) && ForestDamage.IntentElement(owner) is { Length:>0 } tag)
+        {
+            string note=ElementIntent.Hint(tag,owner.GetPowerAmount<SfChimePower>());
+            if(note.Length>0)__result=new HoverTip(IntentTitle(__instance),__result.Description+"\n"+note,__result.Icon);
+        }
     }
+    private static readonly Func<AbstractIntent,LocString> IntentTitle=
+        AccessTools.PropertyGetter(typeof(AbstractIntent),"IntentTitle").CreateDelegate<Func<AbstractIntent,LocString>>();
 
     // These three moves are not opening states. Native follow-ups and random
     // branches look up the same ID in the per-combat state dictionary.

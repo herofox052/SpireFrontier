@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -28,7 +29,13 @@ internal sealed partial class EngineSession
 {
     internal bool IsReplica { get; private set; }
     internal bool ReplicaReady { get; private set; }
-    private bool _entered, _replicaClosing, _activeReplica;
+    private bool _entered, _replicaClosing, _activeReplica, _terminalApplied;
+    private ulong _closeDeadline;
+    private readonly List<Task> _deathAnimations=[];
+    private ulong _deathDeadline;
+#if FRONTIER_TEST
+    internal bool ReplicaDeathCompleted {get;private set;}
+#endif
     private string _incomingFrame="";
     private readonly Dictionary<int,Creature> _actors=[];
     private readonly Dictionary<int,CardModel> _references=[];
@@ -91,13 +98,85 @@ internal sealed partial class EngineSession
     private static readonly object DisabledTurn=Enum.Parse(SetTurnState.GetParameters()[0].ParameterType,"Disabled");
     private static readonly System.Reflection.PropertyInfo Disabled = AccessTools.Property(typeof(CombatManager),"PlayerActionsDisabled");
 
+    // CombatEnded can arrive between two snapshot polls. At that point the
+    // native hand and combat RNG may already have been cleared. Preserve the
+    // per-seat view and send the remaining visual events before the receipt.
+    private void SendTerminalFrames(bool victory)
+    {
+        foreach(var (slot,seat) in _seats)
+        {
+            if(seat.Offline || seat.Support==null || seat.LastFrame.Length==0)continue;
+            try
+            {
+                var frame=JsonNode.Parse(seat.LastFrame)!.AsObject();
+                frame["terminal"]=true;
+                frame["victory"]=victory;
+                frame["active"]=false;
+                frame["done"]=true;
+                frame["pick"]=new JsonArray();
+                frame["fx"]=JsonSerializer.SerializeToNode(_cues);
+                frame["impacts"]=JsonSerializer.SerializeToNode(_impacts);
+                foreach(var row in frame["team"]!.AsArray())
+                {
+                    int index=row!["seat"]!.GetValue<int>();
+                    if(index<0 || _roster.FirstOrDefault(pair=>pair.Value==index).Key is not {} member)continue;
+                    row["hp"]=member.Creature.CurrentHp;
+                    row["max"]=member.Creature.MaxHp;
+                    row["block"]=member.Creature.Block;
+                }
+                _overlay.Get("net").AsGodotObject()?.Call("send_snapshot",_key,slot,frame.ToJsonString());
+            }
+            catch(Exception ex)
+            {
+                // Visuals must never prevent settlement or change its contents.
+                GD.PrintErr($"[SpireFrontier] Final reinforcement frame: {ex.Message}");
+            }
+        }
+    }
+
+    private void ShowReplicaDeath(NCombatRoom room,NCreature node,bool remove)
+    {
+        // NCombatRoom tracks a removing node until the native task has
+        // finished. Keep the task even after it leaves the targeting list.
+        float duration=node.StartDeathAnim(remove);
+        // A native Spine death may have a long animation followed by the
+        // 0.5s wait and up to 2.5s of native fade. Bound only a stalled task.
+        _deathDeadline=Math.Max(_deathDeadline,Time.GetTicksMsec()+
+            (ulong)Math.Clamp((float.IsFinite(duration)?duration:0)*1000+4100,4100,9000));
+        if(remove)room.RemoveCreatureNode(node);
+        _deathAnimations.RemoveAll(t=>t.IsCompleted);
+        if(node.DeathAnimationTask is {IsCompleted:false} dying)_deathAnimations.Add(dying);
+#if FRONTIER_TEST
+        GD.Print($"SF_TEST REPLICA DEATH {node.Entity.CombatId} remove={remove}");
+#endif
+    }
+
+    private async Task FinishReplicaDeaths(NGame game)
+    {
+        // A cancelled or stalled third-party animation must not trap the
+        // player. The normal transition delay has already elapsed.
+        while(Current==this && _deathAnimations.Any(t=>!t.IsCompleted) && Time.GetTicksMsec()<_deathDeadline)
+            await game.ToSignal(game.GetTree(),SceneTree.SignalName.ProcessFrame);
+        if(_deathAnimations.Any(t=>!t.IsCompleted))
+            GD.Print("[SpireFrontier] Death animation timeout during reinforcement exit");
+#if FRONTIER_TEST
+        ReplicaDeathCompleted=_deathDeadline>0 && _deathAnimations.All(t=>t.IsCompletedSuccessfully);
+        GD.Print($"SF_TEST DEATH EXIT remaining={_deathAnimations.Count(t=>!t.IsCompleted)}");
+#endif
+    }
+
     internal bool SyncReplica(string snapshot)
     {
         if(!IsReplica || _leaving)return false;
-        if(snapshot=="leave")_replicaClosing=true;
-        else if(snapshot.Length>0)_incomingFrame=snapshot;
+        if(snapshot=="leave")
+        {
+            _replicaClosing=true;
+            _activeReplica=false;
+        }
+        else if(snapshot.Length>0 && !_terminalApplied)_incomingFrame=snapshot;
         if(!_entered)return false;
-        if(_replicaClosing)
+        if(_replicaClosing && _closeDeadline==0)_closeDeadline=Time.GetTicksMsec()+2000;
+        if(_replicaClosing && (_incomingFrame.Length==0 || Time.GetTicksMsec()>=_closeDeadline))
         {
             QueueReturn(new JsonObject());
             return false;
@@ -117,6 +196,11 @@ internal sealed partial class EngineSession
             ApplySnapshot(combat,frame);
             if(!ReplicaReady)GD.Print($"[SpireFrontier] Native reinforcement synchronized round={combat.RoundNumber}");
             ReplicaReady=true;
+            if(_replicaClosing)
+            {
+                QueueReturn(new JsonObject());
+                return false;
+            }
             return true;
         }
         catch(Exception e)
@@ -134,6 +218,8 @@ internal sealed partial class EngineSession
         var pc=Player!.PlayerCombatState!;
         var team=f.GetProperty("team");
         var foes=f.GetProperty("foes");
+        bool terminal=f.TryGetProperty("terminal",out var finished) && finished.GetBoolean();
+        bool victory=terminal && f.GetProperty("victory").GetBoolean();
         _catalog??=Loadout.Models();
         _effects??=ModelDb.AllPowers.GroupBy(p=>p.Id.Entry).ToDictionary(g=>g.Key,g=>g.First());
         combat.RoundNumber=f.GetProperty("round").GetInt32();
@@ -190,7 +276,8 @@ internal sealed partial class EngineSession
                 }
                 _actors.Add(id,target);
             }
-            remaining.Remove(target);
+            if(!victory)remaining.Remove(target);
+            else if(!remaining.Contains(target))remaining.Add(target);
         }
         if(!ReplicaReady)
         {
@@ -200,23 +287,58 @@ internal sealed partial class EngineSession
         // Power flashes and transformation pulses may arrive with the first
         // snapshot that includes their associated power. Keep defeated actors
         // available until their last impacts have been displayed.
-        foreach(var row in team.EnumerateArray().Concat(foes.EnumerateArray()))
+        List<NCreature>? fallen=null;
+        foreach(var row in team.EnumerateArray())
+        {
+            var hero=_actors[row.GetProperty("id").GetInt32()];
+            bool alive=hero.IsAlive;
             ApplyCreature(row,room);
+            if(alive!=hero.IsAlive && room.GetCreatureNode(hero) is {} node)
+            {
+                if(alive)(fallen??=[]).Add(node);
+                else node.StartReviveAnim();
+            }
+        }
+        foreach(var row in foes.EnumerateArray())ApplyCreature(row,room);
         PlayCues(f,combat,room);
         ShowImpacts(f,room);
+        if(fallen!=null)foreach(var node in fallen)ShowReplicaDeath(room,node,false);
         foreach(var old in remaining)
         {
             // A transitioning boss can be absent while the author is crossing
             // out the win. Keep its HUD and native creature until the room ends.
-            if(old.Monster is FinaleBoss)continue;
+            if(old.Monster is FinaleBoss && !victory)continue;
             if(room.GetCreatureNode(old) is {} node)
             {
-                node.StartDeathAnim(true);
-                room.RemoveCreatureNode(node);
+                if(!_actors.ContainsValue(old))
+                {
+                    // Already dead before this seat joined.
+                    room.RemoveCreatureNode(node);
+                    node.QueueFree();
+                }
+                else
+                {
+                    old.SetCurrentHpInternal(0);
+                    ShowReplicaDeath(room,node,true);
+                }
             }
             cm.RemoveCreature(old);
             combat.RemoveCreature(old);
             foreach(var k in _actors.Where(p=>p.Value==old).Select(p=>p.Key).ToArray())_actors.Remove(k);
+        }
+        if(terminal)
+        {
+            _terminalApplied=true;
+            _activeReplica=false;
+            Disabled.SetValue(cm,true);
+            SetTurnState.Invoke(room.Ui.EndTurnButton,[DisabledTurn]);
+            // The cached hand predates the last action. Dismiss queued plays
+            // without rebuilding stale piles while the final hit is playing.
+            room.Ui.PlayQueue.AnimOut();
+#if FRONTIER_TEST
+            GD.Print($"SF_TEST REPLICA FINAL win={victory} fx={_seenVisual} hit={_lastImpact}");
+#endif
+            return;
         }
         var turn=f.GetProperty("turn").GetInt32();
         if(turn>pc.TurnNumber+100)throw new InvalidDataException("turn");
@@ -231,8 +353,9 @@ internal sealed partial class EngineSession
         foreach(var (slot,item) in _gear[Player!])
             if(item.Rechargeable)item.Used=used[slot].GetInt32();
         var ack=f.GetProperty("ack").GetInt32();
-        if(ack!=_lastAppliedAck)NPlayerHand.Instance!.CancelAllCardPlay();
+        if(ack!=_lastAppliedAck && _plannedCards.Count==0)NPlayerHand.Instance!.CancelAllCardPlay();
         _lastAppliedAck=ack;
+        SyncCardQueue(f,room);
         _available.Clear();
         ApplyPiles(combat,f.GetProperty("piles"),pc);
         foreach(var item in f.GetProperty("hand").EnumerateArray())
@@ -243,8 +366,11 @@ internal sealed partial class EngineSession
             if(!potions.Contains(index) && Player.Potions.Contains(p))Player.RemoveUsedPotionInternal(p);
         _activeReplica=f.GetProperty("active").GetBoolean() && f.GetProperty("pick").GetArrayLength()==0;
         combat.CurrentSide=f.GetProperty("enemy").GetBoolean() ? CombatSide.Enemy : CombatSide.Player;
-        Disabled.SetValue(cm,!_activeReplica);
-        SetTurnState.Invoke(room.Ui.EndTurnButton,[_activeReplica ? EnabledTurn : DisabledTurn]);
+        DispatchNextCard();
+        FlushEndTurn();
+        bool canInput=_activeReplica && _endAfterCards==null;
+        Disabled.SetValue(cm,!canInput);
+        SetTurnState.Invoke(room.Ui.EndTurnButton,[canInput ? EnabledTurn : DisabledTurn]);
         string caption=f.GetProperty("enemy").GetBoolean() ? "敌方行动" :
             f.GetProperty("done").GetBoolean() ? "等待同伴" : $"结束第{combat.RoundNumber}回合";
         if(caption!=_buttonText)
@@ -315,6 +441,42 @@ internal sealed partial class EngineSession
         SyncForm(id,unit);
     }
 
+    // The same presentation data is used for local piles and the public queue.
+    // A teammate preview is a detached model, outside both the piles and combat.
+    private void RestoreFace(JsonElement record,CardModel card,bool fresh)
+    {
+        if(fresh)
+        {
+            string model=card.GetType().Name;
+            int tier=record.GetProperty("tier").GetInt32();
+            int level=record.GetProperty("level").GetInt32();
+            for(int j=0;j<Math.Min(8,level);j++)
+            {
+                card.UpgradeInternal(silent:true);
+                card.FinalizeUpgradeInternal();
+            }
+            // The authoritative engine has already evaluated the normal variables.
+            // Keep only the overrides needed by the recipient's card descriptions.
+            var extra=record.GetProperty("extra");
+            if(TierEffects.UsesExtra(model) && extra.ValueKind==JsonValueKind.Array &&
+               extra.GetArrayLength()==2 && extra[0].GetArrayLength()==15 && extra[1].GetArrayLength()==15)
+                Cards[card]=new CardSpec(model,tier,extra[0].Deserialize<int[]>()!,extra[1].Deserialize<int[]>()!);
+            else Cards[card]=new CardSpec(model,tier,[],[]);
+        }
+        if(record.TryGetProperty("seal",out var seal) && seal.ValueKind==JsonValueKind.Object)
+            CampSeal.Mirror(card,seal);
+        foreach(var (name,variable) in card.DynamicVars)
+            if(record.GetProperty("vars").TryGetProperty(name,out var number) && variable.BaseValue!=number.GetDecimal())
+                variable.BaseValue=number.GetDecimal();
+        var words=record.GetProperty("keywords").EnumerateArray().Select(w=>(CardKeyword)w.GetInt32()).ToHashSet();
+        foreach(var word in card.Keywords.Except(words).ToArray())card.RemoveKeyword(word);
+        foreach(var word in words.Except(card.Keywords).ToArray())card.AddKeyword(word);
+        if(record.TryGetProperty("starCost",out var stars))MentorStats.SetStars(card,stars.GetInt32());
+        int cost=record.GetProperty("cost").GetInt32();
+        if(!card.EnergyCost.CostsX && card.EnergyCost.GetWithModifiers(CostModifiers.All)!=cost)
+            card.EnergyCost.SetCustomBaseCost(cost);
+    }
+
     private void ApplyPiles(CombatState combat,JsonElement piles,PlayerCombatState pc)
     {
         var hand=NPlayerHand.Instance!;
@@ -330,38 +492,14 @@ internal sealed partial class EngineSession
                 int id=record.GetProperty("id").GetInt32();
                 if(!live.Add(id))throw new InvalidDataException("duplicate card");
                 var model=record.GetProperty("model").GetString()!;
-                if(!_references.TryGetValue(id,out var card) || card.GetType().Name!=model)
+                bool fresh=!_references.TryGetValue(id,out var card) || card.GetType().Name!=model;
+                if(fresh)
                 {
                     card=combat.CreateCard(_catalog![model],Player!);
                     _references[id]=card;
-                    int tier=record.GetProperty("tier").GetInt32();
-                    int level=record.GetProperty("level").GetInt32();
-                    for(int j=0;j<Math.Min(8,level);j++)
-                    {
-                        card.UpgradeInternal(silent:true);
-                        card.FinalizeUpgradeInternal();
-                    }
-                    // The authoritative engine has already evaluated the normal variables.
-                    // Keep only the overrides needed by the recipient's card descriptions.
-                    var extra=record.GetProperty("extra");
-                    if(TierEffects.UsesExtra(model) && extra.ValueKind==JsonValueKind.Array &&
-                       extra.GetArrayLength()==2 && extra[0].GetArrayLength()==15 && extra[1].GetArrayLength()==15)
-                        Cards[card]=new CardSpec(model,tier,extra[0].Deserialize<int[]>()!,extra[1].Deserialize<int[]>()!);
-                    else Cards[card]=new CardSpec(model,tier,[],[]);
                 }
-                if(record.TryGetProperty("seal",out var seal) && seal.ValueKind==JsonValueKind.Object)
-                    CampSeal.Mirror(card,seal);
-                foreach(var (name,variable) in card.DynamicVars)
-                    if(record.GetProperty("vars").TryGetProperty(name,out var number) && variable.BaseValue!=number.GetDecimal())
-                        variable.BaseValue=number.GetDecimal();
-                var words=record.GetProperty("keywords").EnumerateArray().Select(w=>(CardKeyword)w.GetInt32()).ToHashSet();
-                foreach(var word in card.Keywords.Except(words).ToArray())card.RemoveKeyword(word);
-                foreach(var word in words.Except(card.Keywords).ToArray())card.AddKeyword(word);
-                if(record.TryGetProperty("starCost",out var stars))MentorStats.SetStars(card,stars.GetInt32());
-                int cost=record.GetProperty("cost").GetInt32();
-                if(!card.EnergyCost.CostsX && card.EnergyCost.GetWithModifiers(CostModifiers.All)!=cost)
-                    card.EnergyCost.SetCustomBaseCost(cost);
-                cards.Add(card);
+                RestoreFace(record,card!,fresh);
+                cards.Add(card!);
             }
         }
         if(desired.Count!=pc.AllPiles.Count)throw new InvalidDataException("pile count");
@@ -379,7 +517,7 @@ internal sealed partial class EngineSession
             {
                 var c=cards[i];
                 pile.AddInternal(c);
-                if(pile==pc.Hand && hand.GetCardHolder(c)==null)
+                if(pile==pc.Hand && hand.GetCardHolder(c)==null && !IsPlanned(c))
                 {
                     var visual=NCard.Create(c)!;
                     var holder=hand.Add(visual,i);
@@ -414,19 +552,25 @@ internal sealed partial class EngineSession
                 if(model==null || !_references.ContainsValue(model))return;
                 id=_references.First(p=>p.Value==model).Key;
                 target=Remote(play.TargetId);
-                op="play";
-                break;
+                PlanCard(play,model,id,target);
+                return;
             case UsePotionAction potion:
                 if(Player.GetPotionAtSlotIndex((int)potion.PotionIndex) is not {} bottle || !_bottles.TryGetValue(bottle,out id))return;
                 op="potion";
                 target=Remote(potion.TargetId);
                 break;
-            case EndPlayerTurnAction:op="end";break;
+            case EndPlayerTurnAction:
+                if(_plannedCards.Count>0 || OrderInFlight)
+                {
+                    _endAfterCards=Player.PlayerCombatState?.TurnNumber;
+                    return;
+                }
+                op="end";
+                break;
             default:return;
         }
         if(!_overlay.Call("replica_order",op,id,target).AsBool())
         {
-            if(action is PlayCardAction)Callable.From(()=>NPlayerHand.Instance?.CancelAllCardPlay()).CallDeferred();
             if(action is EndPlayerTurnAction && NCombatRoom.Instance is {} room)SetTurnState.Invoke(room.Ui.EndTurnButton,[EnabledTurn]);
         }
     }

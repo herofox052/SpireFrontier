@@ -38,7 +38,33 @@ func make_room(destination="overgrowth"):
 func receipt(m):
 	return {"key":m.s.battle_key,"win":true,"used":[],"hp":40,"growth":0,"hunt":0}
 
+func terminal_then_receipt(won):
+	make_room()
+	check(room.route(1,"move",1) and room.route(0,"move",1),"host joins a guest battle")
+	var leader=users[1]
+	var key=leader.s.battle_key
+	var hero={"hp":40 if won else 0,"max":80,"block":0,"powers":"","done":true}
+	var frame={"key":key,"scene":leader.engine_request().encounter,"active":false,"done":true,"enemy":false,
+		"terminal":true,"victory":won,"team":[hero,hero],"foes":[],"hand":[],"pick":[],"potions":[],
+		"relicUses":[0,0,0,0,0,0,0,0,0,0],"spentRelics":[],"choice":0,"ack":0,"turn":2,"round":2,
+		"energy":2,"draw":0,"discard":0,"min":0,"max":0,"count":0,"rng":{},"piles":[],
+		"fx":[{"seq":9,"kind":"anim","layer":0,"args":[1,"Attack",""]}],
+		"impacts":[{"seq":6,"target":2,"damage":9,"blocked":false}]}
+	for pile in ["Draw","Discard","Hand","Exhaust","Play"]:frame.piles.append({"name":pile,"cards":[]})
+	var raw=JSON.stringify(frame)
+	room.combat_packet({"t":"coframe","key":key,"dest":0,"rev":1,"body":raw,"hash":raw.sha256_text()},1)
+	check(room.frame_text==raw,"terminal snapshot accepted")
+	var result=receipt(leader)
+	result.win=won
+	if not won:result.hp=0
+	result.supports={"0":result.duplicate()}
+	check(room.settle_team(leader,result),"same-tick settlement")
+	check(room.frame.is_empty() and room.take_terminal("other")=="","no cross-fight replay")
+	check(room.take_terminal(key)==raw and room.take_terminal(key)=="","terminal replayed once")
+
 func _initialize():
+	terminal_then_receipt(true)
+	terminal_then_receipt(false)
 	make_room()
 	check(room.route(0,"move",1) and room.route(1,"move",3),"split")
 	check(room.route(3,"move",1) and room.route(2,"move",3),"two pairs")

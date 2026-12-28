@@ -192,6 +192,16 @@ public abstract class WasteMonster(string key) : ForestMonster(key)
             case "curse":foreach(var hero in Heroes)await Buff<DoomPower>(hero,6);break;
             case "watch":await Fill<SfBoneWarrior>(2,false);await Fill<SfBoneArcher>(1,false);break;
             case "cover" or "royal" or "rib" or "bless":
+                // Losing the escort should weaken the support move without
+                // making a surviving monster take an empty turn forever.
+                if(move.Effect=="bless" && !friends.Any(c=>c.Monster is SfSchismBloom))
+                {
+                    await Buff<DexterityPower>(Creature,1);
+                    await CreatureCmd.GainBlock(Creature,7,ValueProp.Move,null);
+                    break;
+                }
+                if(friends.Length==0 && move.Effect is "cover" or "rib")
+                    await CreatureCmd.GainBlock(Creature,5,ValueProp.Move,null);
                 foreach(var c in friends)
                 {
                     if(move.Effect=="bless" && c.Monster is not SfSchismBloom)continue;
@@ -205,13 +215,20 @@ public abstract class WasteMonster(string key) : ForestMonster(key)
                 }
                 break;
             case "court":await Fill<SfDarkFae>(1,false);await Fill<SfWasteElemental>(1,false);break;
+            case "pulse" when friends.Length==0:
+                if(Creature.CurrentHp<Creature.MaxHp)await CreatureCmd.Heal(Creature,6);
+                break;
             case "mend" or "pulse":
                 foreach(var c in move.Effect=="pulse"?friends:all)
                     if(c.CurrentHp<c.MaxHp)await CreatureCmd.Heal(c,move.Effect=="pulse"?12:8);
                 break;
             case "armor":foreach(var c in all)await CreatureCmd.GainBlock(c,6,ValueProp.Move,null);break;
             case "agility":foreach(var c in all)await Buff<DexterityPower>(c,2);break;
-            case "surge":foreach(var c in all)await Buff<SfDarkSurge>(c,2);break;
+            case "surge":
+                var blades=friends.Where(c=>c.Monster is SfSlayModule).ToArray();
+                foreach(var c in blades)await Buff<SfDarkSurge>(c,2);
+                if(blades.Length==0)await Buff<PlatingPower>(all.FirstOrDefault(c=>c.Monster is SfNightMachine)??Creature,2);
+                break;
             case "infection":
                 foreach(var hero in Heroes)
                 {

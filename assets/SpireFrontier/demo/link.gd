@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf370-arrivals"
+const PROTOCOL="sf371-intents"
 const INVITE_MS=300000
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
@@ -10,9 +10,16 @@ var roster=[]
 var me=0
 var frame={}
 var frame_text=""
+# A receipt and the final visual snapshot may arrive in the same tick.
+var _terminal_key=""
+var _terminal_frame=""
 var revision=0
 var last_retry=0
 var last_order=0
+var pending_order={}
+var order_started=0
+var order_due=0
+var order_retries=0
 var inbox={}
 var streams={}
 var transport:Callable
@@ -38,6 +45,7 @@ var awaiting_map=false
 var running=false
 var peer_ready=false
 var pending=0
+var cache_wire=preload("res://SpireFrontier/demo/cache_wire.gd").new()
 var game
 var endpoint:
 	get:return peers.values()[0].name if peers else ""
@@ -47,7 +55,17 @@ var remote:
 func _init(model):
 	game=model
 
+func take_terminal(key):
+	if key!=_terminal_key:return ""
+	var text=_terminal_frame
+	_terminal_key=""
+	_terminal_frame=""
+	return text
+
 func clear_link():
+	if frame.get("terminal",false)==true:
+		_terminal_key=frame.key
+		_terminal_frame=frame_text
 	intro=-1
 	triggered=false
 	last_door=false
@@ -56,6 +74,7 @@ func clear_link():
 	revision=0
 	last_retry=0
 	last_order=0
+	pending_order={}
 	inbox.clear()
 	streams.clear()
 
@@ -172,6 +191,7 @@ func stop(msg="已离开联机"):
 	peer_ready=false
 	me=0
 	pending=0
+	cache_wire.clear()
 	update_roster([])
 	inform(msg)
 
@@ -279,6 +299,7 @@ func end_session():
 	preparing=false
 	awaiting_map=false
 	pending=0
+	cache_wire.clear()
 	game.pair(null)
 	for c in peers.values():
 		if c.player:c.player.pair(null)
@@ -409,7 +430,9 @@ func receive_state(d):
 	if old.stage=="camp" and incoming_state.stage=="camp":return
 	# A publish triggered by the host's own move may cross a guest action
 	# in flight. Only a new guest revision acknowledges that action.
-	if incoming_state.serial!=old.serial:pending=0
+	if incoming_state.serial!=old.serial or (d.get("cache_refresh",false) and cache_wire.request.get("retry",false)):
+		pending=0
+		if cache_wire.request:cache_wire.finish(self,"refreshed")
 	if not incoming_state.has("assist") and not incoming_state.has("reinforcement"):clear_link()
 	game.s=incoming_state
 	game.Chronicle.Blueprints.sync(game,old)
@@ -521,8 +544,24 @@ func send_order(op,id=-1,target=-1):
 	if not live or not game.s.has("assist") or frame.get("key")!=game.s.assist.key:return false
 	if frame.ack!=last_order or (not frame.active and op!="choose"):return false
 	last_order+=1
-	to_slot({"t":"coinput","key":frame.key,"seat":me,"op":op,"turn":frame.turn,"choice":frame.choice,"seq":last_order,"id":id,"target":target},game.s.assist.leader)
+	pending_order={"t":"coinput","key":frame.key,"seat":me,"op":op,"turn":frame.turn,"choice":frame.choice,"seq":last_order,"id":id,"target":target}
+	order_started=now()
+	order_due=order_started+800
+	order_retries=0
+	to_slot(pending_order,game.s.assist.leader)
 	return true
+
+# A frame can be consumed while the native room is still starting. Retry the
+# same sequence, never a fresh play. The combat owner accepts each seq once.
+func retry_order():
+	if not live or not running or game.s.get("assist",{}).get("key")!=pending_order.key or frame.get("terminal",false):
+		pending_order={}
+		return
+	order_retries+=1
+	order_due=now()+mini(4800,800<<mini(3,order_retries))
+	to_slot(pending_order,game.s.assist.leader)
+	resync()
+	trace_step("combat retry seq=%d attempt=%d"%[last_order,order_retries])
 
 func engine_result(receipt):
 	if not game.can_settle(receipt):return false
@@ -541,7 +580,10 @@ func action(op,arg="",actor=0):
 		inform("同伴仍在探索，留在房间可查看进度")
 		return false
 	if guest and running:
-		if not live or pending>now():return false
+		if not live:return false
+		if cache_wire.request:return cache_wire.enqueue(self,op,arg)
+		if pending>now():return false
+		if cache_wire.handles(game,op):cache_wire.start(self,op,arg)
 		pending=now()+2200
 		send_obj({"t":"act","op":op,"a":str(arg),"seq":game.s.serial})
 		return true
@@ -590,13 +632,14 @@ func action(op,arg="",actor=0):
 		dirty=true
 		changed=true
 		note=""
-		publish()
+		if not (hosting and running and cache_wire.publish(self,0,op)):publish()
 		return true
 	inform(game.reason if game.reason!="" else "此时无法操作")
 	return false
 
 func usable_frame(f):
 	if not f is Dictionary or f.get("key")!=game.s.assist.key:return false
+	if f.has("terminal") and (not f.terminal is bool or not f.get("victory") is bool or f.get("active")!=false):return false
 	if not f.get("scene") in game.world.native_encounters.values():return false
 	if not f.get("impacts") is Array or f.impacts.size()>48:return false
 	if not f.get("fx") is Array or f.fx.size()>80:return false
@@ -673,6 +716,9 @@ func combat_packet(d,src):
 		var snapshot=game.integers(JSON.parse_string(raw))
 		if usable_frame(snapshot) and snapshot.ack<=last_order and snapshot.ack>=frame.get("ack",0):
 			revision=int(stamp)
+			if pending_order and snapshot.ack==last_order:
+				trace_step("combat "+str(pending_order.op)+" seq=%d ack=%dms retries=%d"%[last_order,now()-order_started,order_retries])
+				pending_order={}
 			if frame_text!=raw:
 				frame_text=raw
 				frame=snapshot
@@ -695,6 +741,8 @@ func combat_packet(d,src):
 	if inbox[seat].size()<4 and d.get("op") in ["play","potion","end","choose","relic"] and JSON.stringify(d).length()<384:
 		for field in ["seq","id","turn","target","choice"]:
 			if not (d.get(field) is float or d.get(field) is int) or abs(d[field])>2147483647:return
+		for order in inbox[seat]:
+			if int(JSON.parse_string(order).seq)==int(d.seq):return
 		inbox[seat].append(JSON.stringify(game.integers(d)))
 
 func decode(d,src=0):
@@ -708,7 +756,7 @@ func decode(d,src=0):
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
 				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
 				steam("mismatch")
-				disconnect_peer("版本或数据不同，请双方安装完整的 v0.37.0 并重启游戏")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.37.1 并重启游戏")
 				return
 			me=int(d.slot)
 			trace_step("hello matched seat="+str(me))
@@ -737,7 +785,9 @@ func decode(d,src=0):
 		combat_packet(d,src)
 		return
 	if guest:
-		if d.t in ["state","lobby"] and d.get("roster") is Array:
+		if d.t=="cache":
+			cache_wire.receive(self,game.integers(d))
+		elif d.t in ["state","lobby"] and d.get("roster") is Array:
 			update_roster(game.integers(d.roster))
 			if d.t=="state" and d.get("s") is Dictionary and d.s.get("schema")==2:
 				intro=-1
@@ -760,6 +810,7 @@ func decode(d,src=0):
 				last_door=intro>=0 and d.get("last_door",false)==true
 			if live:inform("")
 		elif d.t=="error":
+			if cache_wire.request:cache_wire.finish(self,"rejected")
 			pending=0
 			inform(str(d.get("msg","")).left(60))
 		return
@@ -784,6 +835,9 @@ func decode(d,src=0):
 		return
 	var person=c.player
 	if not running or not person or person.s.stage=="camp":return
+	if d.t=="cache_refresh":
+		cache_wire.refresh(self,src)
+		return
 	if d.t=="cancel" and person.s.has("reinforcement") and d.get("key")==person.s.battle_key:
 		release(person)
 		publish()
@@ -803,10 +857,12 @@ func decode(d,src=0):
 		if d.a.count("/")!=1 or d.a.get_slice("/",0) not in ["deck","bag"] or not d.a.get_slice("/",1).is_valid_int():return
 	elif d.op!="swap" and d.a!="" and not d.a.is_valid_int():return
 	if d.get("seq")!=person.s.serial:
-		publish()
+		if cache_wire.handles(person,d.op):cache_wire.refresh(self,src)
+		else:publish()
 		send_obj({"t":"error","msg":"队伍状态刚更新，请重新选择"},src)
 		return
 	if route(src,d.op,d.a):
+		if cache_wire.publish(self,src,d.op):return
 		dirty=true
 		changed=true
 		note=""
@@ -819,6 +875,9 @@ func tick():
 		return
 	for i in peers.keys():
 		if peers.has(i):poll_peer(i,peers[i])
+	if pending_order and now()>=order_due:retry_order()
+	if guest and cache_wire.request and now()>=pending:
+		cache_wire.retry(self)
 	if live and running and game.s.has("reinforcement"):
 		for i in streams.keys():
 			if game.s.get("reinforcement",{}).has(str(i)) and now()-streams[i].last>3200:send_snapshot(game.s.battle_key,i,streams[i].body)

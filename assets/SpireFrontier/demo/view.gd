@@ -456,6 +456,7 @@ func _process(_delta):
 				if net.now()>=next_frame:squad_note.text="同伴已离线"
 				net.streams.erase(seat)
 				net.inbox.erase(seat)
+				assisting.erase(seat)
 		if net.now()>=next_frame or reserved.size()>assisting.size() or net.inbox.values().any(func(q):return not q.is_empty()):
 			next_frame=net.now()+70
 			var statuses=[]
@@ -722,6 +723,13 @@ func act(op,arg=""):
 	notice=""
 	confirming=false
 	net.note=""
+	# Wait for the host's row update instead of rebuilding the old reward list
+	# after every click. The early redraw used to reset scrolling and hover.
+	if net.guest and net.running and net.cache_wire.handles(g,op):
+		if net.action(op,arg) and op in ["take","take_all"]:
+			sfx("gain")
+			Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),6)
+		return
 	var home=op in ["story_done","lesson","learn","store","camp_swap"]
 	var track=home or op in ["reward","take","take_all","field_store","swap"]
 	var before=(s.stash if home else s.bag).duplicate() if track else []
@@ -2221,8 +2229,15 @@ func begin_replica():
 	field.add_child(squad_note)
 	launch_engine.call(JSON.stringify(req))
 
+# Flush new hits and cues on the next presentation frame instead of waiting
+# for the idle poll. Multiple native callbacks in one frame share one snapshot.
+func combat_visual_dirty():
+	next_frame=0
+
 func pump_replica():
 	if not s.has("assist") or s.assist.key!=replica or net.frame.is_empty() or not net.live:
+		var terminal=net.take_terminal(replica)
+		if terminal!="" and terminal!=mirror_frame:sync_mirror.call(terminal)
 		sync_mirror.call("leave")
 		return
 	var f=net.frame
@@ -2232,6 +2247,7 @@ func pump_replica():
 		if net.now()-mirror_started>25000:sync_mirror.call("leave")
 		return
 	squad_note.text="第 %d 回合   ·   "%f.round+("敌方行动" if f.enemy else "等待同伴" if f.done else "同伴已结束回合" if f.team.filter(func(m):return not m.escort and m.hp>0).all(func(m):return m.id==f.team[1].id or m.done) else "协同作战")
+	if net.pending_order and net.now()-net.order_started>600:squad_note.text="等待战斗主机确认操作…"
 	var picking=not f.pick.is_empty()
 	if picking:close_chart()
 	var signature=str(f.choice)+"/"+str(f.ack)+"/"+str(page) if picking else ""

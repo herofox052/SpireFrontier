@@ -113,6 +113,20 @@ func _initialize():
 	for i in [0,2,3]:
 		var q=owner.inbox.get(i,[])
 		check(q.size()==1 and JSON.parse_string(q[0]).id==20+i,"private input "+str(i))
+	# Lose one input after receipt but before the native room accepted it.
+	var stalled=clients[2]
+	var missed=owner.inbox[2].pop_front()
+	stalled.order_due=0
+	cycle()
+	check(owner.inbox[2].size()==1 and owner.inbox[2][0]==missed,"same order retried through relay")
+	stalled.order_due=0
+	cycle()
+	check(owner.inbox[2].size()==1,"pending retransmit coalesced")
+	body.ack=1
+	owner.send_snapshot(key,2,JSON.stringify(body))
+	cycle()
+	check(stalled.pending_order.is_empty() and stalled.frame.ack==1,"ack stops retries")
+	body.ack=0
 	body.fx.append(body.fx[0])
 	owner.send_snapshot(key,3,JSON.stringify(body))
 	cycle()

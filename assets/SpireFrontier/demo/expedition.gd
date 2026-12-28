@@ -778,21 +778,17 @@ func capacity_progress():
 	return "%d 级扩容至 %d 格"%[lv,capacity_at(lv)]
 
 func potion_limit():return Growth.potion_slots(s.lv)
-func bottle_count(t):return s.potions.filter(func(k):return grade(k)==t).size()
-func bottle_issue(k=""):
-	if s.potions.size()+int(k!="")>potion_limit():return "出发最多携带 %d 瓶药水"%potion_limit()
-	for t in [2,3]:
-		var cap=Growth.potions(s.lv,t)
-		if bottle_count(t)+int(k!="" and grade(k)==t)>cap:return "出发最多携带 %d 瓶%s药水"%[cap,TIERS[t]]
+func bottle_issue(extra=0):
+	if s.potions.size()+extra>potion_limit():return "出发最多携带 %d 瓶药水"%potion_limit()
 	return ""
 
 func store_extra_potions():
-	var stock=s.potions
-	s.potions=[]
-	for k in stock:
-		if bottle_issue(k):s.bottles.append(k)
-		else:s.potions.append(k)
-	return stock.size()-s.potions.size()
+	var cap=potion_limit()
+	if s.potions.size()<=cap:return 0
+	var extra=s.potions.slice(cap)
+	s.bottles.append_array(extra)
+	s.potions.resize(cap)
+	return extra.size()
 
 func volume(k):
 	if is_plan(k):return 1
@@ -1807,7 +1803,7 @@ func outfit(op,i):
 		var issue=wear_issue(pair[0][i])
 		if issue:return refuse(issue)
 	if op=="bottle_in":
-		var issue=bottle_issue(pair[0][i])
+		var issue=bottle_issue(1)
 		if issue:return refuse(issue)
 	pair[1].append(pair[0].pop_at(i))
 	return true
