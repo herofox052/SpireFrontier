@@ -81,18 +81,19 @@ func details(k,slot=-1):
 func page(index,keys,combat):
 	var k=keys[index]
 	var id=k.get_slice(":",0)
+	var graft=id in v.g.Pael.RELICS
 	var custom=v.g.active_item(k)
 	var model=v.g.relic_model(id)
 	var tier=v.g.grade(k)
-	var note=""
+	var note="由佩尔寄养的幼体孵化而成。" if graft else ""
 	if custom:
 		var biome=v.g.world.active[id].get("biome","")
 		note="来自"+biome+"。" if biome else ""
 		if v.g.passive_item(k):note+="装备后自动生效。"
 		else:note+="在自己的回合，点击遗物图标发动。"
 	return {"id":model,"tier":tier,"name":v.g.relic(k)[0],"rarity":v.g.TIERS[tier],
-		"text":details(k,index if combat else -1),"note":note,"custom":custom,
-		"texture":sheet_for(id) if custom else v.texture("res://images/atlases/relic_atlas.sprites/"+model+".tres"),
+		"text":details(k,index if combat else -1),"note":note,"custom":custom or graft,
+		"texture":v.texture("res://SpireFrontier/demo/art/harvest/"+id+".tres") if graft else sheet_for(id) if custom else v.texture("res://images/atlases/relic_atlas.sprites/"+model+".tres"),
 		"material":icon_material(k,212,true) if custom else null}
 
 func inspect_slot(index,keys,combat=false):
@@ -129,7 +130,7 @@ func flame(x,y,seed,points=-1,resting=false):
 
 # Native combat merges copies of the same model. A seal must still be
 # inspectable on each original slot, even if its base relic is dormant.
-func tray_item(key):return v.g.active_item(key) or v.g.Bonds.seal(key)!=""
+func tray_item(key):return key.get_slice(":",0) in v.g.Pael.RELICS or v.g.active_item(key) or v.g.Bonds.seal(key)!=""
 func can_activate(key):return v.g.active_item(key) and not v.g.passive_item(key)
 
 func seal_badge(key,x,y):
@@ -172,7 +173,7 @@ func mount(inventory):
 		inner.pivot_offset=Vector2(32,32)
 		b.add_child(inner)
 		v.book=inner
-		if v.g.active_item(key):v.icon(key,6,3,52)
+		if v.g.active_item(key) or key.get_slice(":",0) in v.g.Pael.RELICS:v.icon(key,6,3,52)
 		else:
 			v.panel(6,4,52,52,"211d32","af8bcb",10)
 			v.icon(key,13,11,38)

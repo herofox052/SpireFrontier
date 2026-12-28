@@ -24,7 +24,16 @@ internal sealed record Bond(string Name,string Kind,string Effect,int Amount,int
         return JsonSerializer.Deserialize<Dictionary<string,Bond>>(file,
             new JsonSerializerOptions{PropertyNameCaseInsensitive=true})!;
     }
-    internal static Bond Get(string id)=>All[id];
+    internal static Bond Get(string id)=>id switch
+    {
+        // These rank passives are calculated by the campaign. Cap the opening
+        // bonuses at 8/8/1/1 when accepting a reinforcement loadout.
+        "TanxVigor"=>new("坦克斯","charm","vigor",1,1,4,""),
+        "TanxStretch"=>new("坦克斯","charm","stretch",1,1,4,""),
+        "TanxDexterity"=>new("坦克斯","charm","dexterity",1,1,0,""),
+        "TanxStrength"=>new("坦克斯","charm","strength",1,1,0,""),
+        _=>All[id]
+    };
 
     internal async Task Resolve(PlayerChoiceContext ctx,Player player,int n)
     {
@@ -39,6 +48,7 @@ internal sealed record Bond(string Name,string Kind,string Effect,int Amount,int
             case "heal":await CreatureCmd.Heal(self,n);return;
             case "energy":await PlayerCmd.GainEnergy(n,player);return;
             case "draw":await CardPileCmd.Draw(ctx,n,player);return;
+            case "stretch":await PowerCmd.Apply<StretchPower>(ctx,self,n,self,null);return;
             case "vigor":await PowerCmd.Apply<VigorPower>(ctx,self,n,self,null);return;
             case "plating":await PowerCmd.Apply<PlatingPower>(ctx,self,n,self,null);return;
             case "thorns":await PowerCmd.Apply<ThornsPower>(ctx,self,n,self,null);return;

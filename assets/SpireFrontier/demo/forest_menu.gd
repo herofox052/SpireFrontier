@@ -1,6 +1,7 @@
 extends RefCounted
 const C=preload("res://SpireFrontier/demo/chronicle.gd")
 const Seal=preload("res://SpireFrontier/demo/oath_seal.gd")
+const PaelUI=preload("res://SpireFrontier/demo/pael_ui.gd")
 # The same words appear in the sanctuary and the journal. This story predates
 # the numbered chapters, so it has its own save flag and no additional index.
 const INTRO={
@@ -16,7 +17,13 @@ const SUMMIT={
 	"prompt":"我送你去找人的时候，你有没有想过，为什么每条回来的路，都通向我这里？」\n「那条路原本有另一头。把八件门钥带回来，我指给你看。",
 	"end":"水里又映出你了。以前你每次回来，我都得凑近了听，看看你还有没有心跳。今天隔着整座塔，我就听见你下楼的脚步声啦。"
 }
-const TABS=["主线","支线","普通委托","声望奖励"]
+const TABS=["主线","支线","普通委托","声望奖励","蓝图委托"]
+const BLUE=4
+const BLUE_PROMPT={
+	"诺奴佩普":"我在水里捞到了半张草图。另一半怕是已经泡烂了，好在我知道谁拿走了原稿。",
+	"欧洛巴斯":"再精细的花纹，我看一眼就能记住。可要看清这件遗物里面的构造，还得找回图纸。",
+	"佩尔":"我认得瓶底的花粉。至于该在什么时候添进药里，只有配方上写得清楚。",
+	"特兹卡塔拉":"同一锅汤，早放一刻盐，味道就变了。配药可比煮汤讲究，去把原方找回来吧。"}
 var v
 var g
 var s:
@@ -25,6 +32,8 @@ var section=0
 var selected=""
 var person=C.N
 var reward_page=0
+var exchange_relics=false
+var exchange_query=""
 var seals=preload("res://SpireFrontier/demo/seal_menu.gd").new()
 var archive=false
 var closing={}
@@ -33,12 +42,14 @@ func _init(view):
 	v=view
 	g=v.g
 
-func open(index=0,k="",key=""):
+func open(index=0,k="",key="",detail=0):
 	section=index
 	archive=false
 	person=k if k in s.crew else C.N
 	selected=key
-	reward_page=0
+	reward_page=detail
+	exchange_relics=false
+	exchange_query=""
 	closing={}
 	v.card_scroll.clear()
 	v.go("journal")
@@ -188,7 +199,16 @@ func talk():
 	var jobs="已接   %d / %d"%[s.contracts.size(),C.MAX_JOBS]
 	if priority:jobs="%d 份可交付"%priority.size()
 	option("普通委托",jobs,RELIC+"massive_scroll.tres",362,"1a3746","75c6ed",open.bind(2,k,priority[0] if priority else ""))
-	option("声望奖励","先古赐福" if k in v.Camp.ANCIENTS else "等级与解锁",RELIC+("neows_talisman" if k==C.N else "gnarled_hammer")+".tres",436,"332c3f","dab4f9",open.bind(3,k))
+	if k=="佩尔":
+		v.button("声望奖励",924,439,206,55,open.bind(3,k),4,18)
+		v.button("血肉寄养",1140,439,206,55,open.bind(3,k,"",3),1,18).name="ChooseLarva"
+	else:
+		option("声望奖励","先古赐福" if k in v.Camp.ANCIENTS else "等级与解锁",RELIC+("neows_talisman" if k==C.N else "gnarled_hammer")+".tres",436,"332c3f","dab4f9",open.bind(3,k))
+	if k in C.Blueprints.OWNERS:
+		var detail="%s   %d / %d"%[blue_type(k),blue_count(k),C.Blueprints.capacity(g,k)]
+		option("蓝图委托",detail,RELIC+"arcane_scroll.tres",510,"123932","87dfbd",open.bind(BLUE,k))
+	if k==C.WITCH:
+		option("诅咒兑换","诅咒力量   %d"%s.curse_power,RELIC+"jeweled_mask.tres",510,"392745","d9b4fb",open.bind(3,k,"",2))
 	if k==v.Camp.SMITH:
 		var count=0
 		for plan in g.plan_sales():count+=g.spare_plans(plan)
@@ -274,7 +294,7 @@ func reward_line(row):
 	for key in [row.card,row.relic]:
 		if key:text.append("精华 ×5" if key==row.card and g.card(key).get("inactive",false) else g.item_title(key))
 	if row.has("plan"):text.append(g.item_title(row.plan))
-	for id in row.reward:text.append(g.world.materials[id].name+" ×"+str(row.reward[id]))
+	for id in row.reward:text.append(g.world.materials[id].name+" ×"+str(g.material_reward(id,row.reward[id])))
 	if row.has("join"):text.append(row.join+"入营")
 	v.tx("    ".join(text),638,548,689,66,17,v.IVORY,0,true)
 
@@ -365,6 +385,51 @@ func contract(key):
 		var full=s.contracts.size()>=3
 		var cap=C.level(s,k)==C.MAX_RANK
 		v.button("声望已满" if cap else "委托已满" if full else "接取委托",1046,631,260,51,v.act.bind("sign",key),1,18).disabled=cap or full
+
+func blue_type(k):
+	return "遗物" if C.Blueprints.kind(k)=="relic" else "药水"
+
+func blue_count(k):
+	return s.get("blue_jobs",[]).filter(func(r):return r.owner==k).size()
+
+func blue_people():
+	return C.Blueprints.OWNERS.filter(func(k):return k in s.crew)
+
+func blue_job(row):
+	var key=row.plan
+	var signed=C.Blueprints.active(s,key)
+	var place=g.world.maps[row.map].title
+	var foe=g.world.monsters[row.enemy][0]
+	var known=key in s.recipes
+	var name=g.plan_name(key)
+	var bench="酿药台" if C.Blueprints.kind(person)=="potion" else "遗物工坊"
+	v.tx("寻找「%s」蓝图"%name,562,196,605,49,26,v.GOLD).name="PlanTitle"
+	status_badge("已接取" if signed else "可接取",1182,204,125)
+	quote(person,BLUE_PROMPT[person],558,256,766,103)
+	v.panel(559,371,765,111,"102f3ff7","426882",12).name="MissionGuide"
+	v.tx("任务目标",577,377,456,28,16,v.TEAL)
+	var route="前往%s，击败地图标记的「%s」。目标远离出发点。"%[place,foe]
+	var pickup="胜利后请拾取蓝图，安全撤离后可将重复的蓝图卖给铁匠。" if known else "胜利后请拾取蓝图，安全撤离后在%s手动研习。"%bench
+	v.tx(route+"\n"+pickup,577,404,728,74,17,"d4ecff",0,true).name="PlanObjective"
+	v.panel(559,495,765,118,"192e38","786747",11)
+	v.icon(key,576,512,83)
+	v.tx("必定掉落    %s蓝图 ×1"%name,678,500,489,35,18,v.GOLD).name="PlanReward"
+	v.tx("已研习" if known else "尚未研习",1164,500,139,35,16,v.TEAL if known else v.DIM,2).name="PlanKnown"
+	var effect=g.compact_text(g.plan_target(key))
+	var label=v.tx(effect,678,538,624,70,16,v.IVORY,0,true)
+	label.name="PlanEffect"
+	if label.get_line_count()>label.get_visible_line_count():
+		label.add_theme_font_size_override("font_size",14)
+		label.tooltip_text=effect
+		label.mouse_filter=Control.MOUSE_FILTER_PASS
+	if s.stage!="camp":
+		var tip="回营后可接取这份委托。" if not signed else "目标已在地图上标出。" if row.map==s.map else "这份委托需要在%s完成。"%place
+		v.tx(tip,566,631,746,50,17,v.TEAL)
+		return
+	v.tx("蓝图委托不占普通委托名额。",566,631,413,50,16,v.DIM)
+	if signed:v.button("放弃委托",1092,631,214,51,v.act.bind("blue_cancel",key),2,17).name="CancelBlueprint"
+	else:v.button("接取蓝图委托",1046,631,260,51,v.act.bind("blue_take",key),1,18).name="TakeBlueprint"
+
 func status_badge(state,x,y,w):
 	var ink={"已完成":"9eacb4","可交付":"87f1ba","已接取":"93d6ff","可接取":"ffda7b"}[state]
 	var fill={"已完成":"222f3d","可交付":"124c38","已接取":"173f68","可接取":"563b18"}[state]
@@ -402,6 +467,11 @@ func entry_list():
 			var detail=key.get_slice("/",0)
 			if tag=="可接取":detail+="    ·    可获 %d 点声望"%row.xp
 			items[key]=[row.title,detail,tag]
+	elif section==BLUE:
+		for row in C.Blueprints.offers(g,person):
+			var status="已接取" if C.Blueprints.active(s,row.plan) else "可接取"
+			var detail=g.world.maps[row.map].title+"   ·   "+("已研习" if row.plan in s.recipes else "尚未研习")
+			items[row.plan]=[g.plan_name(row.plan),detail,status,row]
 	return items
 
 func toggle_archive():
@@ -414,8 +484,17 @@ func toggle_archive():
 func board():
 	var home=s.stage=="camp"
 	v.tx("远征手册",84,83,334,60,33,v.GOLD)
-	for i in TABS.size():
-		v.button(TABS[i],465+i*217,90,200,45,switch.bind(i),1 if i==section else 0,18)
+	var issuers=blue_people()
+	var tabs=[0,1,2,BLUE,3] if issuers else [0,1,2,3]
+	if section==BLUE:
+		if not issuers:section=2
+		elif person not in issuers:
+			var with_jobs=issuers.filter(func(k):return blue_count(k)>0)
+			person=with_jobs[0] if with_jobs else issuers[0]
+	for slot in tabs.size():
+		var i=tabs[slot]
+		var x=370+slot*200 if issuers else 465+slot*217
+		v.button(TABS[i],x,90,184 if issuers else 200,45,switch.bind(i),1 if i==section else 0,18).name="JournalTab"+str(i)
 	v.ornament(719,157,1282)
 	if person not in C.PEOPLE or person not in s.crew:person=C.N
 	if section==3:
@@ -425,13 +504,13 @@ func board():
 	if selected not in jobs:selected=jobs.keys()[0] if jobs else ""
 	v.panel(74,180,422,541,"0d1e29ef","71624d",15)
 	v.panel(519,180,843,541,"102330f4","a8895c",15)
-	if section==2:
+	if section in [2,BLUE]:
 		picker()
 	else:
 		v.tx("往事" if archive else "回营之路" if section==0 else "旅人的故事",102,195,212,43,21,v.GOLD)
 		v.button("返回当前" if archive else "回顾",342,195,126,39,toggle_archive,3,16)
 	var top=254
-	var saved=v.begin_scroll("ledger",91,top,397,650-top,jobs.size()*80+5)
+	var saved=v.begin_scroll("ledger",91,top,397,250 if section==BLUE else 650-top,jobs.size()*80+5)
 	var i=0
 	for key in jobs:
 		var y=i*80
@@ -442,20 +521,36 @@ func board():
 		var details=jobs[key][1]
 		var state=jobs[key][2]
 		status_badge(state,270,y+19,84)
-		var label=v.tx(jobs[key][0],33,y+6,232,35,18 if jobs[key][0].length()<13 else 15,v.GOLD if hot else v.IVORY)
+		var text_x=33
+		if section==BLUE:
+			v.icon(key,29,y+14,43)
+			text_x=79
+		var size=18 if jobs[key][0].length()<(11 if section==BLUE else 13) else 15
+		var label=v.tx(jobs[key][0],text_x,y+6,265-text_x,35,size,v.GOLD if hot else v.IVORY)
 		label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.tooltip_text=jobs[key][0]+"    "+state
-		v.tx(details,33,y+36,234,29,15,v.IVORY if hot else v.DIM)
+		v.tx(details,text_x,y+36,267-text_x,29,15,v.IVORY if hot else v.DIM)
 		i+=1
 	v.book=saved
 	var tip="普通委托    %d / 3      ·      撤离后刷新"%s.contracts.size() if section==2 else "安全撤离，带回线索" if section==1 else "捏奥    ·    多条线索可同时追寻"
+	if section==BLUE:
+		var capacity=C.Blueprints.capacity(g,person)
+		var places=[]
+		for id in C.Blueprints.maps(person):places.append(g.world.maps[id].title)
+		v.panel(100,514,368,132,"112a35","345663",9)
+		v.tx("委托区域",117,522,333,28,16,v.TEAL)
+		v.tx("、".join(places),117,551,333,53,16,v.IVORY,0,true).name="PlanRegions"
+		var hint="声望达到 %d 级可再接取 1 份。"%(capacity*14) if capacity<3 else "已解锁全部 3 个委托栏位。"
+		v.tx(hint,117,606,333,30,15,v.DIM)
+		tip="已接取    %d / %d      ·      撤离后刷新"%[blue_count(person),capacity]
 	v.tx("已完成   ·   %d 项"%jobs.size() if archive else tip,86,663,401,40,16,v.DIM,1)
 	if closing:
 		heading(closing,closing_for,"已完成    ·    复命",true)
 		v.tx("已领取报酬",566,429,731,61,22,v.TEAL)
 		reward_line(closing)
 		v.button("继续",1046,631,260,51,done,1,18)
-	elif selected=="":v.tx("安全撤离后，回来看看新的委托。" if section==2 else "暂无线索",575,382,726,80,22,v.DIM,1)
+	elif selected=="":v.tx("安全撤离后，回来看看新的委托。" if section in [2,BLUE] else "暂无线索",575,382,726,80,22,v.DIM,1)
+	elif section==BLUE:blue_job(jobs[selected][3])
 	elif selected in ["summit","past/summit"]:summit()
 	elif selected.begins_with("past/"):
 		var k=selected.get_slice("/",1)
@@ -467,15 +562,16 @@ func board():
 	elif selected=="opening":opening()
 	elif selected in C.LINES:chapter(selected)
 	else:contract(selected)
-	if not home and section!=2:v.tx("回到营地后可接取和提交任务",952,630,355,50,16,v.DIM,2)
+	if not home and section not in [2,BLUE]:v.tx("回到营地后可接取和提交任务",952,630,355,50,16,v.DIM,2)
 
 func picker():
-	var crew=C.PEOPLE.filter(func(k):return k in s.crew)
+	var crew=blue_people() if section==BLUE else C.PEOPLE.filter(func(k):return k in s.crew)
 	var i=crew.find(person)
 	var label=person+("    %d / %d"%[s.boards[person].size(),C.capacity(s,person)] if section==2 else "")
-	v.button("‹",95,195,50,43,select_person.bind(crew[i-1]),3,22)
+	if section==BLUE:label=person+"   ·   "+blue_type(person)+"蓝图"
+	v.button("‹",95,195,50,43,select_person.bind(crew[i-1]),3,22).disabled=crew.size()==1
 	v.tx(label,146,195,272,43,18,v.GOLD,1)
-	v.button("›",420,195,50,43,select_person.bind(crew[(i+1)%crew.size()]),3,22)
+	v.button("›",420,195,50,43,select_person.bind(crew[(i+1)%crew.size()]),3,22).disabled=crew.size()==1
 
 func materials(cost):
 	var pieces=[]
@@ -494,8 +590,8 @@ func unlocks(k,l):
 	var loot=[]
 	if l:
 		var gift=g.world.story.gifts[k][l]
-		loot.append("获得 %d 份%s。"%[gift.amount,g.world.materials[gift.stock].name])
-		if gift.has("plan"):loot.append("获得%s。"%g.item_title(gift.plan))
+		var count=g.material_reward(gift.stock,gift.amount,l if k==C.EYE else -1)
+		loot.append("获得 %d 份%s。"%[count,g.world.materials[gift.stock].name])
 	else:
 		var perk=g.world.npc[k]
 		if perk[2]>0 and k!=C.N:
@@ -508,7 +604,7 @@ func unlocks(k,l):
 	if g.Jobs.trade_need(k)==C.XP[l]:info.append("可以购买%s。"%g.item_title(g.Jobs.WORK[k][3]))
 	if l and k!=C.N and g.world.story.lines[k].any(func(r):return r.get("rank",0)==l):
 		info.append("可以继续推进%s的支线任务。"%k)
-	if l in [3,6,9,12]:info.append("每次刷新可看到的委托从 %d 个增加到 %d 个。"%[2+int(l/3),3+int(l/3)])
+	if l in [3,6,9,12]:info.append("每次刷新可看到的普通委托从 %d 个增加到 %d 个。"%[2+int(l/3),3+int(l/3)])
 	if k in g.Jobs.MENTORS and (k!="观者" or g.watcher):
 		var n=0
 		for key in g.cards:
@@ -533,30 +629,112 @@ func unlocks(k,l):
 		for food in C.RECIPES:
 			if C.RECIPES[food][0]==l:info.append("可以在炼金釜烹饪「%s」。"%food)
 	if k==C.WITCH:
-		for id in C.PACTS:
-			if C.PACTS[id][0]==l:info.append("可以借用「%s」的诅咒。"%id)
+		if l==0:info.append("战斗结束后，每种干扰牌可保留 1 张。安全撤离时，每张自动转化为至少 1 份诅咒力量，可向瓦库兑换材料和先古遗物。")
+		var barter=[]
+		for id in g.Vakuu.prices():
+			if g.Vakuu.rank_for(id)==l:barter.append("「"+C.TIDES[id][0]+"」")
+		if barter:info.append("可用诅咒力量兑换%s。"%"、".join(barter))
+	if k=="佩尔" and l==0:info.append("解锁血肉寄养。出发前可带上 1 个幼体随战斗成长。安全撤离后，可回到佩尔处将成熟的幼体孵化为遗物。")
+	if k in C.Blueprints.OWNERS:
+		if l==0:info.append("可以接取 1 份%s蓝图委托，不占普通委托名额。"%blue_type(k))
+		if l in [14,28]:info.append("可同时向%s接取的%s蓝图委托从 %d 份增至 %d 份。"%[k,blue_type(k),int(l/14),1+int(l/14)])
+	if k==C.EYE and l in [1,14,28]:
+		info.append("每次获得非基础材料时，每种额外获得 %d 份。"%{1:1,14:2,28:3}[l])
 	if k=="达弗" and l in [3,12,22]:info.append("望远镜使地图视野向外扩大 1 圈。")
 	if k=="诺奴佩普" and l in [3,11,19,27]:info.append("搜刮时，每种找到的基础材料多获得 1 份。")
 	if k=="坦克斯":
-		if l in [4,20]:info.append("每场战斗开始时额外获得 1 点力量。")
-		if l in [9,25]:info.append("每场战斗开始时额外获得 1 点敏捷。")
-		if l and l%7==0:info.append("每场战斗开始时额外获得 3 点格挡。")
+		var now=g.Bonds.tanx_stats(l)
+		var previous=g.Bonds.tanx_stats(l-1)
+		for id in now:
+			if now[id]<=previous[id]:continue
+			var stat=g.Bonds.TANX_STATS[id]
+			if previous[id]==0:info.append("每场战斗开始时获得 1 点%s。"%stat)
+			else:info.append("每场战斗开始时获得的%s从 %d 点增至 %d 点。"%[stat,previous[id],now[id]])
 	if k=="铁匠·烬锤" and l and l%6==0:info.append("每场战斗开始时额外获得 2 点格挡。")
 	if k=="巡林人·萨因" and l in C.RANGER_PACK_RANKS:info.append("背包容量永久增加 1 格。")
 	if k=="药师·芦苇" and l and l%9==0:info.append("每场战斗胜利后额外恢复 1 点生命。")
 	return ["".join(loot) if loot else "与%s在营地相识。"%k,"\n".join(info)]
 
-func specialty(lv,camp):
-	if person==C.WITCH:
-		v.tx("借咒    ·    每场战斗在牌库中混入一张所选的牌",553,205,749,52,21,v.GOLD)
-		var j=0
-		for id in C.PACTS:
-			var r=C.PACTS[id]
-			var y=295+98*j
-			v.tx(id+"    ·    "+r[2]+" +"+str(r[3]),572,y,471,61,21,v.TEAL)
-			v.button("解除" if s.hex==id else "缔约" if lv>=r[0] else "%d 级解锁"%r[0],1105,y,195,51,v.act.bind("pact",id),3,17).disabled=not camp or lv<r[0]
-			j+=1
-		return
+func exchange_tab(relics):
+	exchange_relics=relics
+	exchange_query=""
+	v.card_scroll.erase("barter")
+	v.render()
+
+func exchange():
+	v.tx("瓦库的兑换铺",550,192,445,44,23,v.GOLD)
+	v.material_icon("curse_power",1075,196,36)
+	v.tx("诅咒力量    %d"%s.curse_power,1123,193,205,42,18,"e2bdff").name="CurseBalance"
+	var note="每场战斗结束时，每种干扰牌可保留 1 张。安全撤离后，每张转化为至少 1 份诅咒力量。"
+	if s.stage!="camp":note="安全撤离后才能兑换。远征失败会失去本次保留的干扰牌。"
+	v.tx(note,553,236,773,44,16,v.IVORY,0,true)
+	v.button("特殊材料",550,287,150,44,exchange_tab.bind(false),0 if exchange_relics else 1,17).name="CurseMats"
+	v.button("先古遗物",708,287,150,44,exchange_tab.bind(true),1 if exchange_relics else 0,17).name="CurseRelics"
+	var search=v.edit(exchange_query,"搜索遗物名称" if exchange_relics else "搜索已发现的材料",882,285,445)
+	search.name="SearchBarter"
+	search.clear_button_enabled=true
+	search.add_theme_font_size_override("font_size",17)
+	var saved=v.begin_scroll("barter",547,348,794,352,352)
+	var rows=v.book
+	v.book=saved
+	search.text_changed.connect(exchange_rows.bind(rows,true))
+	exchange_rows(exchange_query,rows,false)
+
+func exchange_rows(query,rows,reset):
+	# Refresh only the scroll body to preserve Chinese IME composition and focus.
+	exchange_query=query
+	var saved=v.book
+	v.book=rows
+	if reset:
+		for child in rows.get_children():
+			rows.remove_child(child)
+			child.queue_free()
+		rows.get_parent().scroll_vertical=0
+	var prices=g.Vakuu.prices()
+	var ids=prices.keys() if exchange_relics else g.Vakuu.materials(g)
+	var term=query.strip_edges()
+	var y=0
+	for id in ids:
+		var title=C.TIDES[id][0] if exchange_relics else g.world.materials[id].name
+		if term and v.display_name_of(title).findn(term)<0:continue
+		var h=102 if exchange_relics else 66
+		var price=prices[id] if exchange_relics else 1
+		var rank=g.Vakuu.rank_for(id) if exchange_relics else 0
+		var locked=C.level(s,C.WITCH)<rank
+		var enough=s.curse_power>=price
+		v.panel(3,y+2,765,h,"1a2c39" if exchange_relics else "112936","584661" if exchange_relics else "37505c",9)
+		if exchange_relics:
+			var key=C.tide_key(id)
+			var owned=(s.vault+s.relics).filter(func(item):return item.get_slice(":",0)==id).size()
+			v.icon(key,19,y+23,60)
+			var area=Control.new()
+			area.mouse_filter=Control.MOUSE_FILTER_PASS
+			v.put(area,16,y+20,66,66)
+			v.gear_ui.attach(area,key,0,[key])
+			v.tx(title,95,y+7,258,33,18,v.GOLD)
+			v.tx("已拥有    %d"%owned,358,y+7,134,33,16,v.DIM,2)
+			v.tx(C.text(key),95,y+40,397,57,16,v.IVORY,0,true)
+		else:
+			var mat=g.world.materials[id]
+			v.material_icon(id,20,y+11,48)
+			v.tx("%s   ×%d"%[title,g.Vakuu.yield_for(g,id)],84,y+2,281,h,17,v.IVORY)
+			v.tx("库存    %d"%s[mat.stock],366,y+2,126,h,16,v.DIM,2)
+		var middle=y+2+h*.5
+		v.material_icon("curse_power",511,middle-17,34)
+		v.tx("×%d"%price,550,middle-19,66,38,17,"e2bdff" if enough else v.RED)
+		var label="回营兑换" if s.stage!="camp" else "声望 %d 级"%rank if locked else "兑换" if enough else "数量不足"
+		var op="curse_relic" if exchange_relics else "curse_trade"
+		var action=v.button(label,622,middle-21,129,42,v.act.bind(op,id),3 if exchange_relics else 1,16)
+		action.name="Exchange_"+id
+		action.disabled=locked or not enough or s.stage!="camp"
+		action.mouse_filter=Control.MOUSE_FILTER_PASS
+		action.tooltip_text="瓦库声望达到 %d 级后可兑换。"%rank if locked else "消耗 %d 份诅咒力量。"%price
+		y+=h+7
+	rows.custom_minimum_size.y=maxi(352,y)
+	if y==0:
+		var tip="没有匹配的商品。" if term else "在远征中发现特殊材料后，就可以在这里兑换。"
+		v.tx(tip,12,135,735,60,18,v.DIM,1).name="NoBarterResults"
+	v.book=saved
 
 func rewards():
 	var k=person
@@ -568,8 +746,9 @@ func rewards():
 	v.ornament(281,337,347)
 	var tabs=["等级与解锁"]
 	if k in v.Camp.ANCIENTS:tabs.append("先古赐福")
-	if k==C.WITCH:tabs.append("借咒")
+	if k==C.WITCH:tabs.append("诅咒兑换")
 	tabs.append("卡牌与遗物附魔")
+	if k=="佩尔" and camp and v.resident==k:tabs.append("血肉寄养")
 	if reward_page>=tabs.size():reward_page=0
 	for j in tabs.size():
 		v.button(tabs[j],112,346+j*46,345,40,page.bind(j),1 if reward_page==j else 0,17)
@@ -605,7 +784,8 @@ func rewards():
 			y+=h+7
 		v.book=saved
 	elif tabs[reward_page]=="先古赐福":tides(lv,camp)
-	elif tabs[reward_page]=="借咒":specialty(lv,camp)
+	elif tabs[reward_page]=="诅咒兑换":exchange()
+	elif tabs[reward_page]=="血肉寄养":PaelUI.camp(v)
 	else:seals.show(self)
 
 func tides(lv,camp):
@@ -675,6 +855,8 @@ func select_person(k):
 	v.notice=""
 	person=k
 	reward_page=0
+	exchange_relics=false
+	exchange_query=""
 	closing={}
 	selected=""
 	v.card_scroll.clear()

@@ -9630,49 +9630,7 @@
       {},
       {
         "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 4,
-        "plan": "plan/potion/blood_potion"
-      },
-      {
-        "stock": "token",
-        "amount": 2
-      },
-      {
-        "stock": "essence",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 5
-      },
-      {
-        "stock": "energy",
-        "amount": 5,
-        "plan": "plan/relic/strawberry"
-      },
-      {
-        "stock": "weapon",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "ore",
@@ -9684,32 +9642,10 @@
       },
       {
         "stock": "energy",
-        "amount": 6,
-        "plan": "plan/potion/energy_potion"
+        "amount": 8
       },
       {
         "stock": "token",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "herb",
-        "amount": 7,
-        "plan": "plan/relic/bag_of_preparation"
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "weapon",
         "amount": 4
       },
       {
@@ -9719,81 +9655,97 @@
       {
         "stock": "ore",
         "amount": 8
-      },
-      {
-        "stock": "herb",
-        "amount": 8,
-        "plan": "plan/potion/strength_potion"
-      },
-      {
-        "stock": "energy",
-        "amount": 9
-      },
-      {
-        "stock": "token",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 9
-      },
-      {
-        "stock": "ore",
-        "amount": 9,
-        "plan": "plan/relic/lantern"
       },
       {
         "stock": "herb",
         "amount": 10
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      },
+      {
+        "stock": "weapon",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "token",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "weapon",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "token",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "herb",
+        "amount": 20
       }
     ],
     "铁甲战士": [
       {},
       {
         "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 4,
-        "plan": "plan/potion/poison_potion"
-      },
-      {
-        "stock": "token",
-        "amount": 2
-      },
-      {
-        "stock": "ore",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 5
-      },
-      {
-        "stock": "stone",
-        "amount": 5,
-        "plan": "plan/relic/anchor"
-      },
-      {
-        "stock": "weapon",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "herb",
@@ -9805,32 +9757,10 @@
       },
       {
         "stock": "stone",
-        "amount": 6,
-        "plan": "plan/potion/fire_potion"
+        "amount": 8
       },
       {
         "stock": "token",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "energy",
-        "amount": 7,
-        "plan": "plan/relic/oddly_smooth_stone"
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "weapon",
         "amount": 4
       },
       {
@@ -9840,81 +9770,97 @@
       {
         "stock": "herb",
         "amount": 8
-      },
-      {
-        "stock": "energy",
-        "amount": 8,
-        "plan": "plan/potion/energy_potion"
-      },
-      {
-        "stock": "stone",
-        "amount": 9
-      },
-      {
-        "stock": "token",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 9
-      },
-      {
-        "stock": "herb",
-        "amount": 9,
-        "plan": "plan/relic/bag_of_marbles"
       },
       {
         "stock": "energy",
         "amount": 10
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      },
+      {
+        "stock": "weapon",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "token",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "weapon",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "token",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "energy",
+        "amount": 20
       }
     ],
     "静默猎手": [
       {},
       {
         "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 4,
-        "plan": "plan/potion/gamblers_brew"
-      },
-      {
-        "stock": "fog_dew",
-        "amount": 2
-      },
-      {
-        "stock": "herb",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 5
-      },
-      {
-        "stock": "essence",
-        "amount": 5,
-        "plan": "plan/relic/moon_sail"
-      },
-      {
-        "stock": "kelp",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "energy",
@@ -9926,32 +9872,10 @@
       },
       {
         "stock": "essence",
-        "amount": 6,
-        "plan": "plan/potion/swift_potion"
+        "amount": 8
       },
       {
         "stock": "fog_dew",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "stone",
-        "amount": 7,
-        "plan": "plan/relic/bone_dirk"
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "kelp",
         "amount": 4
       },
       {
@@ -9961,81 +9885,97 @@
       {
         "stock": "energy",
         "amount": 8
-      },
-      {
-        "stock": "stone",
-        "amount": 8,
-        "plan": "plan/potion/regen_potion"
-      },
-      {
-        "stock": "essence",
-        "amount": 9
-      },
-      {
-        "stock": "fog_dew",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 9
-      },
-      {
-        "stock": "energy",
-        "amount": 9,
-        "plan": "plan/relic/jiao_charm"
       },
       {
         "stock": "stone",
         "amount": 10
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      },
+      {
+        "stock": "kelp",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "fog_dew",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "kelp",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "fog_dew",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "stone",
+        "amount": 20
       }
     ],
     "达弗": [
       {},
       {
         "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 4,
-        "plan": "plan/potion/energy_potion"
-      },
-      {
-        "stock": "vine",
-        "amount": 2
-      },
-      {
-        "stock": "energy",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 5
-      },
-      {
-        "stock": "ore",
-        "amount": 5,
-        "plan": "plan/relic/strawberry"
-      },
-      {
-        "stock": "branch",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "stone",
@@ -10047,32 +9987,10 @@
       },
       {
         "stock": "ore",
-        "amount": 6,
-        "plan": "plan/potion/block_potion"
+        "amount": 8
       },
       {
         "stock": "vine",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "essence",
-        "amount": 7,
-        "plan": "plan/relic/lantern"
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "branch",
         "amount": 4
       },
       {
@@ -10082,81 +10000,97 @@
       {
         "stock": "stone",
         "amount": 8
-      },
-      {
-        "stock": "essence",
-        "amount": 8,
-        "plan": "plan/potion/strength_potion"
-      },
-      {
-        "stock": "ore",
-        "amount": 9
-      },
-      {
-        "stock": "vine",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 9
-      },
-      {
-        "stock": "stone",
-        "amount": 9,
-        "plan": "plan/relic/bag_of_marbles"
       },
       {
         "stock": "essence",
         "amount": 10
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      },
+      {
+        "stock": "branch",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "vine",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "branch",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "vine",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "essence",
+        "amount": 20
       }
     ],
     "诺奴佩普": [
       {},
       {
         "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 4,
-        "plan": "plan/potion/shackling_potion"
-      },
-      {
-        "stock": "jiao_scale",
-        "amount": 2
-      },
-      {
-        "stock": "stone",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 5
-      },
-      {
-        "stock": "herb",
-        "amount": 5,
-        "plan": "plan/relic/captains_wheel"
-      },
-      {
-        "stock": "clam_shell",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "essence",
@@ -10168,32 +10102,10 @@
       },
       {
         "stock": "herb",
-        "amount": 6,
-        "plan": "plan/potion/potion_of_binding"
+        "amount": 8
       },
       {
         "stock": "jiao_scale",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "ore",
-        "amount": 7,
-        "plan": "plan/relic/horn_cleat"
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "clam_shell",
         "amount": 4
       },
       {
@@ -10203,81 +10115,97 @@
       {
         "stock": "essence",
         "amount": 8
-      },
-      {
-        "stock": "ore",
-        "amount": 8,
-        "plan": "plan/potion/regen_potion"
-      },
-      {
-        "stock": "herb",
-        "amount": 9
-      },
-      {
-        "stock": "jiao_scale",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 9
-      },
-      {
-        "stock": "essence",
-        "amount": 9,
-        "plan": "plan/relic/steam_gun"
       },
       {
         "stock": "ore",
         "amount": 10
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      },
+      {
+        "stock": "clam_shell",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "jiao_scale",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "clam_shell",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "jiao_scale",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "ore",
+        "amount": 20
       }
     ],
     "亡灵契约师": [
       {},
       {
         "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 4,
-        "plan": "plan/potion/precision_potion"
-      },
-      {
-        "stock": "ghost_soul",
-        "amount": 2
-      },
-      {
-        "stock": "essence",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 5
-      },
-      {
-        "stock": "energy",
-        "amount": 5,
-        "plan": "plan/relic/thorn_beads"
-      },
-      {
-        "stock": "rot_bone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "ore",
@@ -10289,32 +10217,10 @@
       },
       {
         "stock": "energy",
-        "amount": 6,
-        "plan": "plan/potion/weak_potion"
+        "amount": 8
       },
       {
         "stock": "ghost_soul",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "herb",
-        "amount": 7,
-        "plan": "plan/relic/sling_of_courage"
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "rot_bone",
         "amount": 4
       },
       {
@@ -10324,81 +10230,97 @@
       {
         "stock": "ore",
         "amount": 8
-      },
-      {
-        "stock": "herb",
-        "amount": 8,
-        "plan": "plan/potion/powdered_demise"
-      },
-      {
-        "stock": "energy",
-        "amount": 9
-      },
-      {
-        "stock": "ghost_soul",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 9
-      },
-      {
-        "stock": "ore",
-        "amount": 9,
-        "plan": "plan/relic/rib_fork"
       },
       {
         "stock": "herb",
         "amount": 10
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      },
+      {
+        "stock": "rot_bone",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "ghost_soul",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "rot_bone",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "ghost_soul",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "herb",
+        "amount": 20
       }
     ],
     "瓦库": [
       {},
       {
         "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 4,
-        "plan": "plan/potion/potion_of_doom"
-      },
-      {
-        "stock": "obol",
-        "amount": 2
-      },
-      {
-        "stock": "ore",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 5
-      },
-      {
-        "stock": "stone",
-        "amount": 5,
-        "plan": "plan/relic/passage"
-      },
-      {
-        "stock": "rot_lantern",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "herb",
@@ -10410,32 +10332,10 @@
       },
       {
         "stock": "stone",
-        "amount": 6,
-        "plan": "plan/potion/heart_of_iron"
+        "amount": 8
       },
       {
         "stock": "obol",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "energy",
-        "amount": 7,
-        "plan": "plan/relic/kings_pistol"
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "rot_lantern",
         "amount": 4
       },
       {
@@ -10445,81 +10345,97 @@
       {
         "stock": "herb",
         "amount": 8
-      },
-      {
-        "stock": "energy",
-        "amount": 8,
-        "plan": "plan/potion/speed_potion"
-      },
-      {
-        "stock": "stone",
-        "amount": 9
-      },
-      {
-        "stock": "obol",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 9
-      },
-      {
-        "stock": "herb",
-        "amount": 9,
-        "plan": "plan/relic/cyst_censer"
       },
       {
         "stock": "energy",
         "amount": 10
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      },
+      {
+        "stock": "rot_lantern",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "obol",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "rot_lantern",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "obol",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "energy",
+        "amount": 20
       }
     ],
     "储君": [
       {},
       {
         "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 4,
-        "plan": "plan/potion/glowwater_potion"
-      },
-      {
-        "stock": "stardust",
-        "amount": 2
-      },
-      {
-        "stock": "herb",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 5
-      },
-      {
-        "stock": "essence",
-        "amount": 5,
-        "plan": "plan/relic/stone_calendar"
-      },
-      {
-        "stock": "fleet_tag",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "energy",
@@ -10531,32 +10447,10 @@
       },
       {
         "stock": "essence",
-        "amount": 6,
-        "plan": "plan/potion/beetle_juice"
+        "amount": 8
       },
       {
         "stock": "stardust",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "stone",
-        "amount": 7,
-        "plan": "plan/relic/the_abacus"
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "fleet_tag",
         "amount": 4
       },
       {
@@ -10566,81 +10460,97 @@
       {
         "stock": "energy",
         "amount": 8
-      },
-      {
-        "stock": "stone",
-        "amount": 8,
-        "plan": "plan/potion/blessing_of_the_forge"
-      },
-      {
-        "stock": "essence",
-        "amount": 9
-      },
-      {
-        "stock": "stardust",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 9
-      },
-      {
-        "stock": "energy",
-        "amount": 9,
-        "plan": "plan/relic/hawk_talon"
       },
       {
         "stock": "stone",
         "amount": 10
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      },
+      {
+        "stock": "fleet_tag",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "stardust",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "fleet_tag",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "stardust",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "stone",
+        "amount": 20
       }
     ],
     "欧洛巴斯": [
       {},
       {
         "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 4,
-        "plan": "plan/potion/blessing_of_the_forge"
-      },
-      {
-        "stock": "star_iron",
-        "amount": 2
-      },
-      {
-        "stock": "energy",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 5
-      },
-      {
-        "stock": "ore",
-        "amount": 5,
-        "plan": "plan/relic/sky_post"
-      },
-      {
-        "stock": "stardust",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "stone",
@@ -10652,32 +10562,10 @@
       },
       {
         "stock": "ore",
-        "amount": 6,
-        "plan": "plan/potion/clarity"
+        "amount": 8
       },
       {
         "stock": "star_iron",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "essence",
-        "amount": 7,
-        "plan": "plan/relic/fleet_key"
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "stardust",
         "amount": 4
       },
       {
@@ -10687,81 +10575,97 @@
       {
         "stock": "stone",
         "amount": 8
-      },
-      {
-        "stock": "essence",
-        "amount": 8,
-        "plan": "plan/potion/star_potion"
-      },
-      {
-        "stock": "ore",
-        "amount": 9
-      },
-      {
-        "stock": "star_iron",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 9
-      },
-      {
-        "stock": "stone",
-        "amount": 9,
-        "plan": "plan/relic/star_maw"
       },
       {
         "stock": "essence",
         "amount": 10
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      },
+      {
+        "stock": "stardust",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "star_iron",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "stardust",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "star_iron",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "essence",
+        "amount": 20
       }
     ],
     "愚者": [
       {},
       {
         "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 4,
-        "plan": "plan/potion/snecko_oil"
-      },
-      {
-        "stock": "silk",
-        "amount": 2
-      },
-      {
-        "stock": "stone",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 5
-      },
-      {
-        "stock": "herb",
-        "amount": 5,
-        "plan": "plan/relic/jade_heart"
-      },
-      {
-        "stock": "wingfilm",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "essence",
@@ -10773,32 +10677,10 @@
       },
       {
         "stock": "herb",
-        "amount": 6,
-        "plan": "plan/potion/regen_potion"
+        "amount": 8
       },
       {
         "stock": "silk",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "ore",
-        "amount": 7,
-        "plan": "plan/relic/crab_jet"
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "wingfilm",
         "amount": 4
       },
       {
@@ -10808,81 +10690,97 @@
       {
         "stock": "essence",
         "amount": 8
-      },
-      {
-        "stock": "ore",
-        "amount": 8,
-        "plan": "plan/potion/potion_shaped_rock"
-      },
-      {
-        "stock": "herb",
-        "amount": 9
-      },
-      {
-        "stock": "silk",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 9
-      },
-      {
-        "stock": "essence",
-        "amount": 9,
-        "plan": "plan/relic/blue_book"
       },
       {
         "stock": "ore",
         "amount": 10
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      },
+      {
+        "stock": "wingfilm",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "silk",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "wingfilm",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "silk",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "ore",
+        "amount": 20
       }
     ],
     "坦克斯": [
       {},
       {
         "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 4,
-        "plan": "plan/potion/bone_brew"
-      },
-      {
-        "stock": "hive_honey",
-        "amount": 2
-      },
-      {
-        "stock": "essence",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 5
-      },
-      {
-        "stock": "energy",
-        "amount": 5,
-        "plan": "plan/relic/fault"
-      },
-      {
-        "stock": "bite_gear",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "ore",
@@ -10894,32 +10792,10 @@
       },
       {
         "stock": "energy",
-        "amount": 6,
-        "plan": "plan/potion/power_potion"
+        "amount": 8
       },
       {
         "stock": "hive_honey",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "herb",
-        "amount": 7,
-        "plan": "plan/relic/glass_eye"
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "bite_gear",
         "amount": 4
       },
       {
@@ -10929,81 +10805,97 @@
       {
         "stock": "ore",
         "amount": 8
-      },
-      {
-        "stock": "herb",
-        "amount": 8,
-        "plan": "plan/potion/potion_shaped_rock"
-      },
-      {
-        "stock": "energy",
-        "amount": 9
-      },
-      {
-        "stock": "hive_honey",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 9
-      },
-      {
-        "stock": "ore",
-        "amount": 9,
-        "plan": "plan/relic/strike_dummy"
       },
       {
         "stock": "herb",
         "amount": 10
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      },
+      {
+        "stock": "bite_gear",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "hive_honey",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "bite_gear",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "hive_honey",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "herb",
+        "amount": 20
       }
     ],
     "特兹卡塔拉": [
       {},
       {
         "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 4,
-        "plan": "plan/potion/colorless_potion"
-      },
-      {
-        "stock": "ember_plume",
-        "amount": 2
-      },
-      {
-        "stock": "ore",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 5
-      },
-      {
-        "stock": "stone",
-        "amount": 5,
-        "plan": "plan/relic/stone_smile"
-      },
-      {
-        "stock": "water_pouch",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "herb",
@@ -11015,32 +10907,10 @@
       },
       {
         "stock": "stone",
-        "amount": 6,
-        "plan": "plan/potion/orobic_acid"
+        "amount": 8
       },
       {
         "stock": "ember_plume",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "energy",
-        "amount": 7,
-        "plan": "plan/relic/torch_ring"
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "water_pouch",
         "amount": 4
       },
       {
@@ -11050,81 +10920,97 @@
       {
         "stock": "herb",
         "amount": 8
-      },
-      {
-        "stock": "energy",
-        "amount": 8,
-        "plan": "plan/potion/swift_potion"
-      },
-      {
-        "stock": "stone",
-        "amount": 9
-      },
-      {
-        "stock": "ember_plume",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 9
-      },
-      {
-        "stock": "herb",
-        "amount": 9,
-        "plan": "plan/relic/ice_cream"
       },
       {
         "stock": "energy",
         "amount": 10
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      },
+      {
+        "stock": "water_pouch",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "ember_plume",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "water_pouch",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "ember_plume",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "energy",
+        "amount": 20
       }
     ],
     "佩尔": [
       {},
       {
         "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 4,
-        "plan": "plan/potion/colorless_potion"
-      },
-      {
-        "stock": "blank_face",
-        "amount": 2
-      },
-      {
-        "stock": "herb",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 5
-      },
-      {
-        "stock": "essence",
-        "amount": 5,
-        "plan": "plan/relic/bellows"
-      },
-      {
-        "stock": "glass_chip",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "energy",
@@ -11136,32 +11022,10 @@
       },
       {
         "stock": "essence",
-        "amount": 6,
-        "plan": "plan/potion/gigantification_potion"
+        "amount": 8
       },
       {
         "stock": "blank_face",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "stone",
-        "amount": 7,
-        "plan": "plan/relic/split_edge"
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "glass_chip",
         "amount": 4
       },
       {
@@ -11171,81 +11035,97 @@
       {
         "stock": "energy",
         "amount": 8
-      },
-      {
-        "stock": "stone",
-        "amount": 8,
-        "plan": "plan/potion/energy_potion"
-      },
-      {
-        "stock": "essence",
-        "amount": 9
-      },
-      {
-        "stock": "blank_face",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 9
-      },
-      {
-        "stock": "energy",
-        "amount": 9,
-        "plan": "plan/relic/the_boot"
       },
       {
         "stock": "stone",
         "amount": 10
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      },
+      {
+        "stock": "glass_chip",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "blank_face",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "glass_chip",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "blank_face",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "stone",
+        "amount": 20
       }
     ],
     "故障机器人": [
       {},
       {
         "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 4,
-        "plan": "plan/potion/attack_potion"
-      },
-      {
-        "stock": "coil",
-        "amount": 2
-      },
-      {
-        "stock": "energy",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 5
-      },
-      {
-        "stock": "ore",
-        "amount": 5,
-        "plan": "plan/relic/fire_gauge"
-      },
-      {
-        "stock": "battery",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "stone",
@@ -11257,32 +11137,10 @@
       },
       {
         "stock": "ore",
-        "amount": 6,
-        "plan": "plan/potion/shackling_potion"
+        "amount": 8
       },
       {
         "stock": "coil",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "essence",
-        "amount": 7,
-        "plan": "plan/relic/intimidating_helmet"
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "battery",
         "amount": 4
       },
       {
@@ -11292,81 +11150,97 @@
       {
         "stock": "stone",
         "amount": 8
-      },
-      {
-        "stock": "essence",
-        "amount": 8,
-        "plan": "plan/potion/heart_of_iron"
-      },
-      {
-        "stock": "ore",
-        "amount": 9
-      },
-      {
-        "stock": "coil",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 9
-      },
-      {
-        "stock": "stone",
-        "amount": 9,
-        "plan": "plan/relic/ice_cream"
       },
       {
         "stock": "essence",
         "amount": 10
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      },
+      {
+        "stock": "battery",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "coil",
+        "amount": 6
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "battery",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "coil",
+        "amount": 8
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "essence",
+        "amount": 20
       }
     ],
     "观者": [
       {},
       {
         "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 4,
-        "plan": "plan/potion/distilled_chaos"
-      },
-      {
-        "stock": "quill",
-        "amount": 2
-      },
-      {
-        "stock": "stone",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 5
-      },
-      {
-        "stock": "herb",
-        "amount": 5,
-        "plan": "plan/relic/centennial_puzzle"
-      },
-      {
-        "stock": "archive",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "essence",
@@ -11378,32 +11252,10 @@
       },
       {
         "stock": "herb",
-        "amount": 6,
-        "plan": "plan/potion/regen_potion"
+        "amount": 8
       },
       {
         "stock": "quill",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "ore",
-        "amount": 7,
-        "plan": "plan/relic/brew_set"
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "archive",
         "amount": 4
       },
       {
@@ -11413,81 +11265,97 @@
       {
         "stock": "essence",
         "amount": 8
-      },
-      {
-        "stock": "ore",
-        "amount": 8,
-        "plan": "plan/potion/ghost_in_a_jar"
-      },
-      {
-        "stock": "herb",
-        "amount": 9
-      },
-      {
-        "stock": "quill",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 9
-      },
-      {
-        "stock": "essence",
-        "amount": 9,
-        "plan": "plan/relic/memory_lamp"
       },
       {
         "stock": "ore",
         "amount": 10
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      },
+      {
+        "stock": "archive",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "quill",
+        "amount": 6
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "archive",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "quill",
+        "amount": 8
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "ore",
+        "amount": 20
       }
     ],
     "铁匠·烬锤": [
       {},
       {
         "stock": "essence",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 4,
-        "plan": "plan/potion/cosmic_concoction"
-      },
-      {
-        "stock": "parts",
-        "amount": 2
-      },
-      {
-        "stock": "essence",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 5
-      },
-      {
-        "stock": "energy",
-        "amount": 5,
-        "plan": "plan/relic/galactic_dust"
-      },
-      {
-        "stock": "star_iron",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "ore",
@@ -11499,32 +11367,10 @@
       },
       {
         "stock": "energy",
-        "amount": 6,
-        "plan": "plan/potion/beetle_juice"
+        "amount": 8
       },
       {
         "stock": "parts",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "herb",
-        "amount": 7,
-        "plan": "plan/relic/red_anvil"
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "star_iron",
         "amount": 4
       },
       {
@@ -11534,81 +11380,97 @@
       {
         "stock": "ore",
         "amount": 8
-      },
-      {
-        "stock": "herb",
-        "amount": 8,
-        "plan": "plan/potion/radiant_tincture"
-      },
-      {
-        "stock": "energy",
-        "amount": 9
-      },
-      {
-        "stock": "parts",
-        "amount": 4
-      },
-      {
-        "stock": "essence",
-        "amount": 9
-      },
-      {
-        "stock": "ore",
-        "amount": 9,
-        "plan": "plan/relic/fleet_key"
       },
       {
         "stock": "herb",
         "amount": 10
+      },
+      {
+        "stock": "energy",
+        "amount": 10
+      },
+      {
+        "stock": "star_iron",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      },
+      {
+        "stock": "ore",
+        "amount": 12
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "parts",
+        "amount": 6
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "star_iron",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 16
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "parts",
+        "amount": 8
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "herb",
+        "amount": 20
       }
     ],
     "药师·芦苇": [
       {},
       {
         "stock": "ore",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 4,
-        "plan": "plan/potion/liquid_memories"
-      },
-      {
-        "stock": "powder",
-        "amount": 2
-      },
-      {
-        "stock": "ore",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 5
-      },
-      {
-        "stock": "stone",
-        "amount": 5,
-        "plan": "plan/relic/centennial_puzzle"
-      },
-      {
-        "stock": "cracked",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "herb",
@@ -11620,32 +11482,10 @@
       },
       {
         "stock": "stone",
-        "amount": 6,
-        "plan": "plan/potion/distilled_chaos"
+        "amount": 8
       },
       {
         "stock": "powder",
-        "amount": 3
-      },
-      {
-        "stock": "ore",
-        "amount": 7
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "energy",
-        "amount": 7,
-        "plan": "plan/relic/alchemy_ring"
-      },
-      {
-        "stock": "stone",
-        "amount": 7
-      },
-      {
-        "stock": "cracked",
         "amount": 4
       },
       {
@@ -11655,81 +11495,97 @@
       {
         "stock": "herb",
         "amount": 8
-      },
-      {
-        "stock": "energy",
-        "amount": 8,
-        "plan": "plan/potion/ghost_in_a_jar"
-      },
-      {
-        "stock": "stone",
-        "amount": 9
-      },
-      {
-        "stock": "powder",
-        "amount": 4
-      },
-      {
-        "stock": "ore",
-        "amount": 9
-      },
-      {
-        "stock": "herb",
-        "amount": 9,
-        "plan": "plan/relic/brew_set"
       },
       {
         "stock": "energy",
         "amount": 10
+      },
+      {
+        "stock": "stone",
+        "amount": 10
+      },
+      {
+        "stock": "cracked",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 10
+      },
+      {
+        "stock": "herb",
+        "amount": 12
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "powder",
+        "amount": 6
+      },
+      {
+        "stock": "ore",
+        "amount": 14
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "cracked",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 16
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 18
+      },
+      {
+        "stock": "powder",
+        "amount": 8
+      },
+      {
+        "stock": "ore",
+        "amount": 18
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "energy",
+        "amount": 20
       }
     ],
     "巡林人·萨因": [
       {},
       {
         "stock": "herb",
-        "amount": 3
-      },
-      {
-        "stock": "energy",
-        "amount": 3
-      },
-      {
-        "stock": "stone",
-        "amount": 3
-      },
-      {
-        "stock": "essence",
-        "amount": 4,
-        "plan": "plan/potion/block_potion"
-      },
-      {
-        "stock": "wind",
-        "amount": 2
-      },
-      {
-        "stock": "herb",
-        "amount": 4
-      },
-      {
-        "stock": "energy",
-        "amount": 4
-      },
-      {
-        "stock": "stone",
-        "amount": 5
-      },
-      {
-        "stock": "essence",
-        "amount": 5,
-        "plan": "plan/relic/lantern"
-      },
-      {
-        "stock": "vine",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 5
+        "amount": 6
       },
       {
         "stock": "energy",
@@ -11741,32 +11597,10 @@
       },
       {
         "stock": "essence",
-        "amount": 6,
-        "plan": "plan/potion/fire_potion"
+        "amount": 8
       },
       {
         "stock": "wind",
-        "amount": 3
-      },
-      {
-        "stock": "herb",
-        "amount": 7
-      },
-      {
-        "stock": "energy",
-        "amount": 7
-      },
-      {
-        "stock": "stone",
-        "amount": 7,
-        "plan": "plan/relic/bag_of_preparation"
-      },
-      {
-        "stock": "essence",
-        "amount": 7
-      },
-      {
-        "stock": "vine",
         "amount": 4
       },
       {
@@ -11776,32 +11610,90 @@
       {
         "stock": "energy",
         "amount": 8
-      },
-      {
-        "stock": "stone",
-        "amount": 8,
-        "plan": "plan/potion/blood_potion"
-      },
-      {
-        "stock": "essence",
-        "amount": 9
-      },
-      {
-        "stock": "wind",
-        "amount": 4
-      },
-      {
-        "stock": "herb",
-        "amount": 9
-      },
-      {
-        "stock": "energy",
-        "amount": 9,
-        "plan": "plan/relic/strawberry"
       },
       {
         "stock": "stone",
         "amount": 10
+      },
+      {
+        "stock": "essence",
+        "amount": 10
+      },
+      {
+        "stock": "vine",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 10
+      },
+      {
+        "stock": "energy",
+        "amount": 12
+      },
+      {
+        "stock": "stone",
+        "amount": 12
+      },
+      {
+        "stock": "essence",
+        "amount": 12
+      },
+      {
+        "stock": "wind",
+        "amount": 6
+      },
+      {
+        "stock": "herb",
+        "amount": 14
+      },
+      {
+        "stock": "energy",
+        "amount": 14
+      },
+      {
+        "stock": "stone",
+        "amount": 14
+      },
+      {
+        "stock": "essence",
+        "amount": 14
+      },
+      {
+        "stock": "vine",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 16
+      },
+      {
+        "stock": "energy",
+        "amount": 16
+      },
+      {
+        "stock": "stone",
+        "amount": 16
+      },
+      {
+        "stock": "essence",
+        "amount": 18
+      },
+      {
+        "stock": "wind",
+        "amount": 8
+      },
+      {
+        "stock": "herb",
+        "amount": 18
+      },
+      {
+        "stock": "energy",
+        "amount": 18
+      },
+      {
+        "stock": "stone",
+        "amount": 20
       }
     ]
   }

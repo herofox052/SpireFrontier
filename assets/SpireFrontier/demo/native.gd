@@ -187,7 +187,7 @@ func event_effect(choice):
 	if choice.has("relic"):lines.append("获得遗物 [color=#efc851]"+g.world.relics[choice.relic][0]+"[/color]（随机品阶）")
 	if choice.has("local_relic"):lines.append("获得一件随机的[color=#efc851]"+choice.local_relic+"遗物[/color]（随机品阶）")
 	if choice.has("potion"):lines.append("获得一瓶[color=#efc851]"+g.world.potions[choice.potion][0]+"[/color]")
-	if choice.has("material"):lines.append("获得 [color=#efc851]%d[/color] 份%s"%[choice.count,g.world.materials[choice.material].name])
+	if choice.has("material"):lines.append("获得 [color=#efc851]%d[/color] 份%s"%[g.material_reward(choice.material,choice.count),g.world.materials[choice.material].name])
 	if choice.has("mentor"):
 		var mentor="铁甲战士" if choice.mentor=="战士" else "静默猎手" if choice.mentor=="猎人" else choice.mentor
 		lines.append("从 3 张[color=#efc851]%s[/color]的牌中选择 1 张"%mentor)

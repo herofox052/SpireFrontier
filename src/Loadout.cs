@@ -195,6 +195,7 @@ internal static class Loadout
             }
             if(entry.TryGetProperty("glam",out var glam) && glam.GetBoolean())Mark(card,ModelDb.Enchantment<Enchants.Glam>());
         }
+        EncounterStatuses.Restore(player,request,pool);
         if (request.TryGetProperty("oath", out var oath) && oath.GetString() is "Wound" or "Dazed" or "Doubt" or "Void")
         {
             var drawback = pool[oath.GetString()!].ToMutable();

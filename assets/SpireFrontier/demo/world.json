@@ -1632,6 +1632,12 @@
     }
   },
   "materials": {
+    "curse_power": {
+      "name": "诅咒力量",
+      "stock": "curse_power",
+      "stack": 10,
+      "art": "harvest/curse_power.tres"
+    },
     "stone": {
       "name": "石材",
       "stack": 10,

@@ -1,4 +1,5 @@
 extends RefCounted
+const PaelUI=preload("res://SpireFrontier/demo/pael_ui.gd")
 const Native=preload("res://SpireFrontier/demo/native.gd")
 var v
 var g
@@ -68,7 +69,11 @@ func attach(view):
 		if used and total>0:v.panel(128,239,maxf(3,704.*minf(1.,float(used)/total)),5,"ebbe78" if relics else "69cfbe","6da3a5",2)
 		var list=s.relics if relics else g.contents()
 		var extra=base or relics
-		section("relics" if relics else "potions" if base else "bag",list,252 if relics else 265,172 if relics else 157 if extra else 397,5 if relics else 8,total if relics and base else 0)
+		if not extra and g.Pael.slots(s):
+			PaelUI.bag(v,128,255,704)
+			section("bag",list,364,298,8,0)
+		else:
+			section("relics" if relics else "potions" if base else "bag",list,252 if relics else 265,172 if relics else 157 if extra else 397,5 if relics else 8,total if relics and base else 0)
 		if extra:
 			v.ornament(483,427,694)
 			v.tx(("遗物收藏" if base else "背包遗物") if relics else "药水储备",128,442,260,39,19,v.GOLD)

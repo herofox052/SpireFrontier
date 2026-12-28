@@ -75,8 +75,6 @@ static func depart(g):
 				s.rest_hp+=n
 				if id=="lees_waffle":full=true
 			"fake_lees_waffle":heal+=n
-			"darkstone_periapt":
-				if s.hex=="疑虑":s.rest_hp+=n
 			"cauldron":bottles(g,5)
 			"orrery":
 				for i in 5:g.offer("normal")

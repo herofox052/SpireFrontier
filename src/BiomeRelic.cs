@@ -19,7 +19,9 @@ namespace SpireFrontier;
 internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bool Passive=false)
 {
     private static readonly Dictionary<string,BiomeRelic> All = Load();
-    internal static bool Known(string id)=>All.ContainsKey(id);
+    // Pael's crafted gear is displayed by the expedition tray, not ModelDb.
+    // The heart is resolved only after victory in the expedition settlement.
+    internal static bool Known(string id)=>id is "pael_gore" or "pael_hide" or "pael_heart" || All.ContainsKey(id);
     private static Dictionary<string,BiomeRelic> Load()
     {
         using var file=typeof(BiomeRelic).Assembly.GetManifestResourceStream("active_relics.json")!;
@@ -34,7 +36,12 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
         foreach(var item in request.GetProperty("relics").EnumerateArray())
         {
             var id=item.GetProperty("id").GetString()!;
-            if(All.TryGetValue(id,out var spec))
+            if(id is "pael_gore" or "pael_hide")
+            {
+                var amount=item.GetProperty("amount").GetInt32();
+                if(amount>0)slots[i]=new Charge(id,amount,1,false,true);
+            }
+            else if(All.TryGetValue(id,out var spec))
             {
                 int tier=item.GetProperty("tier").GetInt32();
                 if(tier is <0 or >3)throw new InvalidDataException("Invalid relic tier");
@@ -125,6 +132,7 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
                 case "wing_pin":await Sweep(n,ForestElement.Ice|ForestElement.Volt);break;
                 case "helix":case "wing_mask":
                 case "wax_veil":case "mirror_loop":await PowerCmd.Apply<ArtifactPower>(ctx,self,n,self,null);break;
+                case "pael_gore":
                 case "rime_pick":case "fire_gauge":case "wing_drum":case "stone_smile":case "split_edge":await PowerCmd.Apply<VigorPower>(ctx,self,n,self,null);break;
                 case "forge_hammer":case "crab_jet":
                     var crab=foes.MaxBy(c=>c.CurrentHp)!;
@@ -140,6 +148,7 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
                     await Hit(foes.MinBy(c=>c.CurrentHp)!,n,ForestElement.Dark);
                     if(self.CombatState?.HittableEnemies.Any()==true)await CardPileCmd.Draw(ctx,1,player);
                     break;
+                case "pael_hide":
                 case "track_belt":case "eternal_loop":case "pond_guard":await CreatureCmd.GainBlock(self,n,ValueProp.Unpowered,null);break;
                 case "whale_harp":case "counter_song":await PowerCmd.Apply<SfWet>(ctx,foes,n,self,null);break;
                 case "echo_bell":

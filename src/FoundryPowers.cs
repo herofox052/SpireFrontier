@@ -126,7 +126,8 @@ public sealed class SfWrit():ExpeditionStatus("foundry/writ","传票",Text)
     internal const string Text="回合结束时留在手中，向弃牌堆加入一张晕眩。";
     public override bool HasTurnEndInHandEffect=>true;
     protected override async Task OnTurnEndInHand(PlayerChoiceContext ctx)=>
-        await CardPileCmd.AddToCombatAndPreview<Dazed>([Owner.Creature],PileType.Discard,1,null);
+        // The player-owned Writ creates this Dazed, not another enemy intent.
+        await CardPileCmd.AddToCombatAndPreview<Dazed>([Owner.Creature],PileType.Discard,1,Owner);
 }
 public sealed class SfSpill():ExpeditionStatus("foundry/spill","泼洒",Text)
 {

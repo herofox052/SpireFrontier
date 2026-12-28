@@ -122,8 +122,21 @@ static func apply(g,arg):
 	s.news=g.item_title(base)+"已附魔「"+g.world.bonds[id].name+"」。"
 	return true
 
+const TANX_STATS={"TanxVigor":"活力","TanxStretch":"拉伸","TanxDexterity":"敏捷","TanxStrength":"力量"}
+
+# Both the level preview and the combat request use the same cumulative values.
+static func tanx_stats(rank):
+	var level=clampi(rank,0,28)
+	var extra=int(level>=24)
+	return {"TanxVigor":int(level/4)+extra,
+		"TanxStretch":maxi(0,int(level/3)-2)+extra,
+		"TanxDexterity":int(level>=27),"TanxStrength":int(level>=28)}
+
 static func combat(g):
 	var effects=[]
+	var stats=tanx_stats(g.Chronicle.level(g.s,"坦克斯"))
+	for id in stats:
+		if stats[id]>0:effects.append({"id":id,"n":stats[id]})
 	for id in worn(g.s):
 		if id!=LEGION:effects.append({"id":id,"n":amount(g,id)})
 	for k in g.s.relics:

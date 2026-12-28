@@ -300,6 +300,12 @@ func controls():
 		elif k in g.s.found:
 			v.tx("已取得   ·   "+row.proof,42,top,355,41,17,v.GOLD)
 			top+=44
+	for job in g.s.get("blue_jobs",[]):
+		var node=g.Hunts.target(g,job)
+		if node<0:continue
+		var name=g.plan_name(job.plan)
+		var tip="在%s击败%s，必定掉落「%s」蓝图。"%[m.nodes[node][0],g.world.monsters[job.enemy][0],name]
+		pins[node]=["蓝图 · "+name,tip]
 	for target in pins:
 		v.button(pins[target][0],42,top,234,40,track.bind(target),1,16).tooltip_text=pins[target][1]
 		top+=46

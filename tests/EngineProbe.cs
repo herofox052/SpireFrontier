@@ -2723,6 +2723,32 @@ internal static class EngineProbe
                 Act("move",1);
                 return;
             }
+            if(Tag=="vakuu363")
+            {
+                Engine.TimeScale=3;
+                view.Set("launch_engine",Callable.From<string>(input=>{
+                    var request=JsonNode.Parse(input)!.AsObject();
+                    request["relics"]=new JsonArray(
+                        new JsonObject {["id"]="pael_gore",["amount"]=4,["tier"]=0},
+                        new JsonObject {["id"]="pael_heart",["amount"]=2,["tier"]=1},
+                        new JsonObject {["id"]="pael_hide",["amount"]=9,["tier"]=1},
+                        new JsonObject {["id"]="pael_gore",["amount"]=6,["tier"]=1});
+                    request["bonds"]=new JsonArray(
+                        new JsonObject {["id"]="TanxVigor",["n"]=8},
+                        new JsonObject {["id"]="TanxStretch",["n"]=8},
+                        new JsonObject {["id"]="TanxStrength",["n"]=1},
+                        new JsonObject {["id"]="TanxDexterity",["n"]=1});
+                    request["retained"]=new JsonArray("SfReflux","SfLastingReflux");
+                    _vakuuSeat=request.ToJsonString();
+                    request["retained"]=new JsonArray("Dazed","Dazed","SfLostTrail");
+                    EngineSession.Start(view,request.ToJsonString());
+                }));
+                Act("launch");
+                FixturePool("nibbit");
+                Data["relics"]=new Godot.Collections.Array();
+                Act("move",1);
+                return;
+            }
             if(Tag.StartsWith("charm351"))
             {
                 Engine.TimeScale=3;
@@ -3816,6 +3842,50 @@ internal static class EngineProbe
         await CreatureCmd.Kill(state.HittableEnemies.ToArray(),force:true);
         await CombatManager.Instance.CheckWinCondition();
     }
+    // --sf-check=vakuu363 stages two human seats in one isolated native room.
+    private static string _vakuuSeat="";
+    private static async Task CheckVakuu(EngineSession battle,CombatState state)
+    {
+        var p=battle.Player!;
+        var catalog=Loadout.Models().Where(kv=>EncounterStatuses.Name(kv.Key)!=null).ToArray();
+        if(catalog.Length!=32 || catalog.Any(kv=>kv.Value.Type!=CardType.Status))
+            throw new Exception("native/custom status pool "+catalog.Length);
+        if(p.Deck.Cards.Count(c=>c.GetType().Name=="Dazed")!=2 ||
+            p.Deck.Cards.Count(c=>c is SfLostTrail)!=1 || battle.StatusReport(p,true).Count!=0)
+            throw new Exception("retained statuses or starting deck incorrectly remembered");
+        static void CheckBonuses(MegaCrit.Sts2.Core.Entities.Creatures.Creature hero,string seat,int expectedBlock)
+        {
+            int vigor=hero.GetPowerAmount<VigorPower>(),stretch=hero.GetPowerAmount<StretchPower>();
+            int strength=hero.GetPowerAmount<StrengthPower>(),dexterity=hero.GetPowerAmount<DexterityPower>();
+            string report=$"{seat} vigor={vigor} stretch={stretch} strength={strength} dexterity={dexterity} block={hero.Block}";
+            GD.Print("SF_TEST PAEL TANX "+report);
+            // The two horns stack with Tanx. The hide grants unpowered block, leaving Stretch intact.
+            if(vigor!=8+4+6 || stretch!=8 || strength!=1 || dexterity!=1 || hero.Block!=expectedBlock)
+                throw new Exception("Pael / Tanx "+report);
+        }
+        CheckBonuses(p.Creature,"host-turn1",9);
+        battle.Exchange(1,_vakuuSeat,"");
+        var q=RunManager.Instance.ActionQueueSynchronizer;
+        q.RequestEnqueue(new EndPlayerTurnAction(p,p.PlayerCombatState!.TurnNumber));
+        await Until(()=>battle.Support?.PlayerCombatState?.Hand.Cards.Count>0 &&
+            q.CombatState.ToString()=="PlayPhase","vakuu admission",440);
+        var ally=battle.Support!;
+        CheckBonuses(ally.Creature,"reinforcement-turn1",9);
+        CheckBonuses(p.Creature,"host-turn2",0);
+        if(ally.Deck.Cards.Count(c=>c is SfReflux)!=1 ||
+            ally.Deck.Cards.Count(c=>c is SfLastingReflux)!=1)throw new Exception("ally retention");
+        await CardPileCmd.AddToCombatAndPreview<MegaCrit.Sts2.Core.Models.Cards.Burn>(p.Creature,PileType.Discard,1,p);
+        await CardPileCmd.AddToCombatAndPreview<MegaCrit.Sts2.Core.Models.Cards.Wound>(p.Creature,PileType.Discard,2,null);
+        await CardPileCmd.AddToCombatAndPreview<SfDrowning>(p.Creature,PileType.Discard,1,null);
+        var drowning=p.PlayerCombatState!.DiscardPile.Cards.Single(c=>c is SfDrowning);
+        await CardCmd.Exhaust(new ThrowingPlayerChoiceContext(),drowning);
+        await CardPileCmd.AddToCombatAndPreview<SfEclipse>(ally.Creature,PileType.Discard,1,null);
+        if(battle.StatusReport(p,false).Count!=0 || battle.StatusReport(ally,false).Count!=0)
+            throw new Exception("defeat should not grant statuses");
+        foreach(var enemy in state.HittableEnemies.ToArray())await CreatureCmd.Kill(enemy,force:true);
+        await CombatManager.Instance.CheckWinCondition();
+    }
+
     private static void Move()
     {
         FixturePool(Tag.StartsWith("pause") ? "kin_priest" : "shrinker_beetle");
@@ -4283,6 +4353,7 @@ internal static class EngineProbe
                 await CombatManager.Instance.CheckWinCondition();
                 return;
             }
+            if(Tag=="vakuu363"){await CheckVakuu(session,state);return;}
             if(Tag.StartsWith("seals")){await CheckSeals(session);return;}
             if(Tag.StartsWith("tactic"))
             {
@@ -5323,6 +5394,18 @@ internal static class EngineProbe
         try
         {
             GD.Print($"SF_TEST returned {Stage} result={result.ToJsonString()} error={view.Get("start_error")}");
+            if(Tag=="vakuu363")
+            {
+                var mine=result["statuses"]!.AsArray();
+                var ally=result["supports"]!["1"]!["statuses"]!.AsArray();
+                if(mine.Count!=2 || !mine.Any(c=>c!["id"]!.GetValue<string>()=="Wound") ||
+                    !mine.Any(c=>c!["name"]!.GetValue<string>()=="溺水") ||
+                    ally.Count!=1 || ally[0]!["id"]!.GetValue<string>()!="SfEclipse")
+                    throw new Exception("wrong status recipients");
+                GD.Print("SF_TEST VAKUU PASS host=2 reinforcement=1");
+                view.GetTree().Quit();
+                return;
+            }
             if(Tag=="ember")
             {
                 var f=view.Get("finale").AsGodotObject();

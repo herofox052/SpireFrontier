@@ -106,7 +106,7 @@ func survival():
 	g.s.pos=1
 	g.fight("vortex_engine","boss")
 	var req=g.engine_request()
-	check(req.deck[0].hearth and req.deck[0].seal=="LegionA" and req.deck[-1].seal=="LegionB" and req.bonds.size()==2,"native payload")
+	check(req.deck[0].hearth and req.deck[0].seal=="LegionA" and req.deck[-1].seal=="LegionB" and req.bonds.size()==6 and req.bonds.has({"id":"TanxVigor","n":8}) and req.bonds.has({"id":"TanxStretch","n":8}) and req.bonds.has({"id":"TanxStrength","n":1}) and req.bonds.has({"id":"TanxDexterity","n":1}),"native payload")
 	check(g.act("abandon"),"abandon")
 	check(g.s.relics.is_empty() and B.seal(g.s.vault[0])=="LegionRune","equipped lost, vault retained")
 	check(g.s.deck.any(func(key):return B.seal(key)=="LegionA") and not g.s.deck.any(func(key):return B.seal(key)=="LegionB"),"hearth exception")

@@ -8,6 +8,7 @@ const LINES=["捏奥","铁甲战士","静默猎手","达弗","诺奴佩普","亡
 const XP=[0,16,32,48,64,80,100,120,140,160,180,205,230,255,280,305,335,365,395,425,455,490,525,560,595,635,675,715,755]
 const MAX_RANK=28
 const MAX_JOBS=3
+const Blueprints=preload("res://SpireFrontier/demo/blueprint_jobs.gd")
 const LEGACY_GATE=48
 # Stable native model IDs. The expedition stores only mythic copies.
 # Name, tier, expedition text, magnitude, blessing / purchase / craft ranks, prices.
@@ -130,12 +131,6 @@ const RECIPES={
 	"雪酿":[22,{"ice_core":1,"water_pouch":2,"water":4},"首轮回能",1],
 	"星火全席":[28,{"living_star":2,"fire_core":2,"herb":12},"首轮抽牌",3]
 }
-const PACTS={
-	"伤口":[3,"Wound","初始格挡",8],
-	"晕眩":[9,"Dazed","敏捷",1],
-	"疑虑":[15,"Doubt","力量",2],
-	"虚空":[24,"Void","首轮回能",2]
-}
 # Engravings are permanently learned for a relic family.
 const RUNES={
 	"anchor":["固守",2,4,{"beetle_shell":3,"shale":1}],
@@ -172,13 +167,11 @@ const Growth=preload("res://SpireFrontier/demo/advancement.gd")
 static func bonus(s,tag):
 	var n=Journey.boost(s,tag)
 	if s.get("charm",false) and tag=="力量":n+=strength(s)
-	for row in [RECIPES.get(s.get("meal","")),PACTS.get(s.get("hex",""))]:
+	for row in [RECIPES.get(s.get("meal",""))]:
 		if row and row[2]==tag:n+=row[3]
-	var rank=level(s,"坦克斯")
 	match tag:
-		"力量":n+=Growth.strength(s.lv)+int(rank>=4)+int(rank>=20)
-		"敏捷":n+=int(rank>=9)+int(rank>=25)
-		"初始格挡":n+=Growth.guard(s.lv)+3*int(rank/7)+2*int(level(s,"铁匠·烬锤")/6)
+		"力量":n+=Growth.strength(s.lv)
+		"初始格挡":n+=Growth.guard(s.lv)+2*int(level(s,"铁匠·烬锤")/6)
 		"背包":
 			var ranger=level(s,"巡林人·萨因")
 			for milestone in RANGER_PACK_RANKS:
@@ -217,10 +210,6 @@ static func craft(g,op,id):
 			if not g.pay_materials(RECIPES[id][1]):return false
 			s.meal=id
 			s.news="已备好"+id+"，下次远征生效"
-		"pact":
-			if id not in PACTS or level(s,WITCH)<PACTS[id][0]:return false
-			s.hex="" if s.hex==id else id
-			s.news="已解除借咒" if not s.hex else "借咒   ·   "+id
 		_:return false
 	return true
 
@@ -345,6 +334,8 @@ static func init(g):
 	s.runes=[]
 	s.contracts=[]
 	s.boards={}
+	s.blue_jobs=[]
+	s.blue_boards={}
 	for k in PEOPLE:
 		s.boards[k]=[]
 		if s.errands.has(k):
@@ -383,12 +374,12 @@ static func gain(g,k,value,skip=""):
 	s.rep[k]=mini(XP[-1],start+value)
 	for lv in range(prev+1,level(s,k)+1):
 		var gift=g.world.story.gifts[k][lv]
-		s[g.world.materials[gift.stock].stock]+=gift.amount
-		if gift.has("plan"):s.plans.append(gift.plan)
+		s[g.world.materials[gift.stock].stock]+=g.material_reward(gift.stock,gift.amount,lv if k==EYE else -1)
 	if level(s,k)>prev:
 		g.advances.append([k,prev,level(s,k)])
 		g.remember_materials()
 		draw(g,k,false,skip)
+		if k in Blueprints.OWNERS:Blueprints.offers(g,k)
 	return "与%s的声望增加了 %d 点"%[k,s.rep[k]-start]+("，升至 %d 级。"%level(s,k) if level(s,k)>prev else "。")
 
 static func unlocked(g,k,state=null):
@@ -470,8 +461,10 @@ static func chapter(g,op,k):
 		else:s.stash.append(row.card)
 	if row.relic:g.equip(row.relic)
 	if row.has("plan"):s.plans.append(row.plan)
-	for id in row.reward:s[g.world.materials[id].stock]+=row.reward[id]
-	if row.has("join"):g.welcome(row.join)
+	for id in row.reward:s[g.world.materials[id].stock]+=g.material_reward(id,row.reward[id])
+	if row.has("join"):
+		g.welcome(row.join)
+		if row.join in Blueprints.OWNERS:Blueprints.offers(g,row.join)
 	g.remember_materials()
 	s.news=row.title+"   ·   "+gain(g,g.world.story.meta[k].owner,row.xp)
 	if row.has("join"):s.news+="   ·   "+row.join+"已回营"
@@ -558,6 +551,7 @@ static func settle(g,win):
 	s.safe=[]
 	if note:s.report+="\n带回   ·   "+"、".join(note)
 	if saved:s.report+="\n安全箱   ·   "+"、".join(saved)
+	Blueprints.settle(g,win)
 
 static func target(g,k):
 	var s=g.s
@@ -643,10 +637,10 @@ static func objective_text(g,row):
 		details.append("随后安全撤离。" if row.proof in row.get("action","") else "安全撤离，带回「%s」。"%row.proof)
 	return prefix+"".join(details)
 
-# Only expedition-relevant data is sent. Contracts and their random offers stay local.
+# Only accepted blueprint hunts travel with the player. All offers and ordinary commissions stay local.
 static func pack(s):
 	return {"tales":s.tales,"taking":s.taking,"proven":s.proven,"charm":s.charm,"keepsakes":s.get("keepsakes",["LegionI"] if s.charm else []),"bless":s.bless,"runes":s.runes,
-		"rep":s.rep,"meal":s.meal,"hex":s.hex,"inks":s.inks}
+		"rep":s.rep,"meal":s.meal,"hex":s.hex,"inks":s.inks,"blue_jobs":s.get("blue_jobs",[])}
 
 static func load_party(g,d):
 	if not d is Dictionary:return false
@@ -668,23 +662,24 @@ static func load_party(g,d):
 			elif not unlocked(g,k,d) or d.get("taking",[]).find(k)<0:return false
 	if not d.get("charm") is bool or (d.charm and (level(d,I)<1 or I not in s.crew)):return false
 	if not d.get("bless") is String or (d.bless!="" and (d.bless not in TIDES or level(d,PATRON.get(d.bless,N))<TIDES[d.bless][4] or PATRON.get(d.bless,N) not in s.crew)):return false
-	for field in ["hex","meal"]:
-		var options=RECIPES if field=="meal" else PACTS
-		var pick=d.get(field)
-		var owner=COOK if field=="meal" else WITCH
-		if not pick is String or (pick and (not options.has(pick) or level(d,owner)<options[pick][0])):return false
+	var meal=d.get("meal")
+	if not meal is String or (meal and (not RECIPES.has(meal) or level(d,COOK)<RECIPES[meal][0])):return false
+	if d.get("hex","")!="":return false
 	if not d.get("inks") is Array or d.inks.size()>ink_slots(d):return false
 	var known=[]
 	for id in d.inks:
 		if not id is String or id in known or not can_ink(g,id):return false
 		known.append(id)
+	if not Blueprints.valid_party(g,d):return false
 	if not g.Bonds.validate_loadout(g,d):return false
+	s.blue_jobs=d.get("blue_jobs",[]).duplicate(true)
 	for field in ["tales","taking","proven","charm","bless","runes","hex","meal","inks"]:s[field]=d[field]
 	for k in PEOPLE:s.rep[k]=d.rep[k]
 	return true
 
 static func restore(g):
 	var s=g.s
+	s.hex="" # Legacy loaned curses are retired on load.
 	if not s.has("tales"):
 		init(g)
 		return true
@@ -737,7 +732,7 @@ static func restore(g):
 	if s.bless in ["diamond_diadem","radiant_pearl"] and (PATRON[s.bless] not in s.crew or level(s,PATRON[s.bless])<TIDES[s.bless][4]):
 		current.bless=""
 		if not s.get("loan",""):s.bless=""
-	if not load_party(g,current):return false
+	if not load_party(g,current) or not Blueprints.restore(g):return false
 	if not s.contracts is Array or s.contracts.size()>MAX_JOBS:return false
 	for k in PEOPLE:
 		if not s.boards.get(k) is Array or s.boards[k].size()>capacity(s,k):return false

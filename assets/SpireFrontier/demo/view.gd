@@ -658,6 +658,9 @@ func icon(key,x,y,sz,quiet=false):
 			var glow=Halo.new()
 			glow.tier=t
 			put(glow,x-6,y-6,sz+12,sz+12)
+		if key.get_slice(":",0) in g.Pael.RELICS:
+			image("res://SpireFrontier/demo/art/harvest/"+key.get_slice(":",0)+".tres",x,y,sz,sz)
+			return
 		file="relic_atlas.sprites/"+g.relic_model(key.get_slice(":",0))
 	if not image("res://images/atlases/"+file+".tres",x,y,sz,sz):
 		tx(g.item_title(key).split(" · ")[-1].left(1),x,y,sz,sz,int(sz*.54),item_tone(key),1)
@@ -734,7 +737,7 @@ func act(op,arg=""):
 		checkpoint()
 	# We redraw below. Avoid rebuilding the entire card collection next frame.
 	net.changed=false
-	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","cook","pact","enchant","charm","bless","keepsake","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","transmute","study_plan","sell_plan","smelt","alchemy","refine_energy","repair","fire_repair"]:notice=s.news
+	if ok and (not net.guest or not net.running) and op in ["begin_story","story_done","sign","turn_in","resign","blue_take","blue_cancel","curse_trade","curse_relic","pael_choose","pael_harvest","cook","enchant","charm","bless","keepsake","tide_buy","tide_forge","seek","invite","cancel_seek","fuse","errand","deliver","report_job","trade","lesson","learn","upgrade","bench","armor","brew","print","forge","transmute","study_plan","sell_plan","smelt","alchemy","refine_energy","repair","fire_repair"]:notice=s.news
 	if ok and op=="equip_kit":page=0
 	if ok and op=="fuse":
 		tab=fusion_from
@@ -742,7 +745,7 @@ func act(op,arg=""):
 	if ok and op in ["seek","invite","cancel_seek"]:
 		wanted=""
 		card_scroll.erase("journal")
-	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","cook","pact","enchant","bless","charm","keepsake","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","transmute","study_plan","sell_plan","smelt","brew","alchemy","refine_energy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
+	if ok and op in ["secure","unseal","inspect_site","story_done","turn_in","blue_take","curse_trade","curse_relic","pael_choose","pael_harvest","cook","enchant","bless","charm","keepsake","tide_buy","tide_forge","invite","fuse","deliver","report_job","trade","lesson","learn","equip_kit","upgrade","armor","bench","print","forge","transmute","study_plan","sell_plan","smelt","brew","alchemy","refine_energy","recruit","take","take_all","repair","reward","field_add","swap","field_store","camp_swap","field_wear","field_stow","fire_repair","add","store"]:
 		if not upgrading:sfx("gain")
 		Motion.burst(self,field.get_local_mouse_position(),Color(TEAL),12)
 	if op=="camp":district=4
@@ -2015,7 +2018,11 @@ func bag():
 	pack_ui=PackView.new()
 	pack_ui.attach(self)
 
+const VakuuChoice=preload("res://SpireFrontier/demo/vakuu_choice.gd")
 func loot():
+	if s.get("curse_offers",[]):
+		VakuuChoice.draw(self)
+		return
 	if s.offers.is_empty():
 		if not Native.new(self).rewards():
 			panel(465,129,510,486)

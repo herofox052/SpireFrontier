@@ -36,7 +36,9 @@ func _init(model):
 	for id in g.world.materials:
 		var name=g.world.materials[id].name
 		rows[id]={"sources":[],"uses":{},"entries":{},"maps":[],"zones":{},"terms":[name],"name":normalize(name),"local":{},"where":{}}
-	for key in g.world.maps:index_map(key,g.world.maps[key])
+	for key in g.world.maps:
+		index_map(key,g.world.maps[key])
+		source("curse_power",key,"各区域","瓦库入营后保留干扰牌，安全撤离时转化")
 	index_uses()
 	for row in rows.values():
 		for group in row.uses:
@@ -200,6 +202,9 @@ func index_uses():
 			if t not in g.choices(id):continue
 			var key=id+":"+str(t)
 			cost_group(g.recipe_cost(key),tier+"遗物"+("升阶" if t else "打造"),"relic",key,world.relics[id][0])
+	for id in g.Vakuu.prices():
+		usage("curse_power","瓦库的先古遗物","relic",g.Chronicle.tide_key(id),g.Chronicle.TIDES[id][0],g.Vakuu.prices()[id])
+	usage("curse_power","特殊材料","misc","","向瓦库兑换已发现的特殊材料",1)
 	for id in g.Chronicle.TIDES:
 		var row=g.Chronicle.TIDES[id]
 		var key=g.Chronicle.tide_key(id)

@@ -12,6 +12,9 @@ var advances=[]
 func notify_levels(first):
 	if s.lv>first:advances.append(["",first,s.lv])
 
+const Pael=preload("res://SpireFrontier/demo/pael.gd")
+const Hunts=preload("res://SpireFrontier/demo/blueprint_hunts.gd")
+const Vakuu=preload("res://SpireFrontier/demo/vakuu.gd")
 const Bonds=preload("res://SpireFrontier/demo/bonds.gd")
 const Chronicle=preload("res://SpireFrontier/demo/chronicle.gd")
 const Route=preload("res://SpireFrontier/demo/routes.gd")
@@ -118,6 +121,8 @@ func setup(sheet):
 			elif world.has(key):world[key].merge(pack[key])
 			else:world[key]=pack[key]
 		raw+=region_data
+	Pael.register(self)
+	Vakuu.register(self)
 	var memory_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/traveler_echoes.json")
 	var memories=integers(JSON.parse_string(memory_data))
 	if not memories is Array:return "旅人回响配置无法读取"
@@ -581,7 +586,7 @@ func restore(text):
 	if not s.has("rep"):s.rep={}
 	if not s.has("errands"):s.errands={}
 	if not s.rep is Dictionary or not s.errands is Dictionary:return false
-	if not Chronicle.restore(self):return false
+	if not Chronicle.restore(self) or not Pael.restore(self) or not Vakuu.restore(self):return false
 	if s.has("arrivals"):
 		var pending=s.arrivals if s.arrivals is Array else []
 		s.arrivals=Chronicle.PEOPLE.filter(func(k):return k!=Chronicle.N and k in pending and k in s.crew)
@@ -782,7 +787,7 @@ func volume(k):
 	if world.potions.has(k) or material_id(k)!="":return 1
 	return 2 if is_card(k) else 4
 func occupied():
-	var n=0
+	var n=Pael.slots(s)
 	for k in contents():n+=volume(k)
 	return n
 func added_space(k):
@@ -924,6 +929,7 @@ func effect_text(k):
 	if is_plan(k):
 		if k in s.recipes:return "已掌握配方。回营后可留存，也可卖给铁匠。"
 		return "带回营地，在"+("酿药台" if k.get_slice("/",1)=="potion" else "遗物工坊")+"手动研习，解锁"+plan_name(k)+"的配方。"
+	if material_id(k)=="curse_power":return "安全撤离后，保留的干扰牌转化为诅咒力量。可向瓦库兑换特殊材料或先古遗物。"
 	if material_id(k)!="":
 		var mat=world.materials[material_id(k)]
 		if material_id(k)=="byrd_egg":return "多尼斯异鸟掉落的藏品，可带回营地收藏。"
@@ -942,6 +948,8 @@ func effect_text(k):
 		return details.replace("{n}",str(value))
 	if world.potions.has(k) and k.get_slice(":",0)=="blood_potion":return "回复 %d%% 生命上限"%world.potions[k][2]
 	if world.potions.has(k):return world.potions[k][1]+" +"+str(int(world.potions[k][2]))
+	if k.get_slice(":",0) in Pael.RELICS:
+		return {"pael_gore":"每场战斗开始时获得 %d 点活力。","pael_hide":"每场战斗开始时获得 %d 点格挡。","pael_heart":"每场战斗胜利后恢复 %d 点生命。"}[k.get_slice(":",0)]%relic_power(k)
 	if k.get_slice(":",0) in Chronicle.TIDES:return Chronicle.text(k)
 	if active_item(k):
 		var row=world.active[k.get_slice(":",0)]
@@ -1126,6 +1134,7 @@ func launch_issue():
 	if fail!="":return fail
 	var issue=bottle_issue()
 	if issue:return issue
+	if Pael.id(s)!="" and occupied()+1>capacity():return "佩尔的幼体需要 1 格背包空间，请先腾出位置。"
 	if s.relics.size()>relic_limit():return "请先将多余遗物放回藏品库"
 	for t in range(1,4):
 		if worn_count(t)>Growth.relics(s.lv,t):return relic_cap_message(t)
@@ -1152,6 +1161,7 @@ func launch(door=-1,waiting=false):
 	s.pity=-5
 	if door!=-1:s.layout=Finale.arena(door)
 	elif region().has("generator"):s.layout=Route.generate(region().generator,rng.randi())
+	if door==-1:Hunts.place(self)
 	s.duo=buddy!=null
 	s.stage="map"
 	s.pos=0
@@ -1405,6 +1415,16 @@ func trophy_count(roll,boss):
 		count+=1
 	return 0
 
+# Award once per nonzero source bundle before splitting it into stacks. Shared
+# caches use the first opener's reputation, just like the other salvage bonus.
+func material_reward(id,count,oro_level=-1):
+	if count<=0 or id=="curse_power" or world.materials[id].has("chance"):return count
+	var level=Chronicle.level(s,"欧洛巴斯") if oro_level<0 else oro_level
+	return count+int(level>=1)+int(level>=14)+int(level>=28)
+
+func drop_material(id,count):
+	if count>0:merge_material(s.floor,id,material_reward(id,count),-1)
+
 func trophies(id,boss=false,observed=null):
 	var needed=region().get("conditional",{}).get(id,{})
 	if id=="hopper" and observed!=null and "escaped_hopper" in observed:return
@@ -1416,7 +1436,7 @@ func trophies(id,boss=false,observed=null):
 	for material in items:
 		if observed!=null and material in needed and not needed[material] in observed:continue
 		var count=trophy_count(rng.randi_range(1,100),boss)*int(region().get("trophy_multiplier",{}).get(material,1))
-		if count>0:merge_material(s.floor,material,count,-1)
+		drop_material(material,count)
 
 func cache_tier(roll):
 	var weights=region().cache_relic_per_mille
@@ -1439,7 +1459,7 @@ func cache_loot(map,zone):
 	if roll<=map.cache_special_percent:
 		# The 40% roll already decided that a drop exists. Reuse only the 1–4 weights.
 		var amount_roll=rng.randi_range(map.trophy_chances[0]+1,100)
-		merge_material(s.floor,random_item(map.cache_materials[zone]),trophy_count(amount_roll,false),-1)
+		drop_material(random_item(map.cache_materials[zone]),trophy_count(amount_roll,false))
 	elif roll<=map.cache_special_percent+map.cache_relic_percent:
 		s.floor.append(random_item(local_relic_pool(zone))+":"+str(cache_tier(rng.randi_range(1,1000))))
 	roll_plan("cache")
@@ -1463,7 +1483,7 @@ func loot(kind,enemy_id="",observed=null):
 		else:
 			# Repeated entries weight the draw. A water bundle is three units.
 			var id=random_item(table.materials)
-			merge_material(s.floor,id,3 if id=="water" else 1,-1)
+			drop_material(id,3 if id=="water" else 1)
 		return
 	var special=trophy_relic(locale_at(s.get("pos",-1)),kind)
 	if special!="":
@@ -1551,7 +1571,7 @@ func resolve_event(i):
 	if choice.has("material"):
 		s.floor=[]
 		s.offers=[]
-		merge_material(s.floor,choice.material,choice.count,-1)
+		drop_material(choice.material,choice.count)
 		s.stage="loot"
 	return true
 
@@ -1579,7 +1599,13 @@ func finish(win):
 	s.erase("locked_cache")
 	Chronicle.finish_loan(s)
 	Journey.finish(s)
+	var graft=Pael.id(s)
+	var earned=Pael.gained(s)
+	Pael.finish(s,win)
 	s.settlement=Report.snapshot(self,win)
+	if graft:
+		s.settlement.notes.append("佩尔的幼体获得 %d 点进化值，累计 %d 点。"%[earned,Pael.points(s)] if win else "远征失败，寄养的幼体已丢失。")
+	Vakuu.finish(self,win)
 	s.erase("departure_potions")
 	s.erase("departure")
 	s.erase("fire")
@@ -2159,9 +2185,14 @@ func dispatch(op,arg,who):
 		match op:
 			"begin_story","story_done":return Chronicle.chapter(self,op,arg)
 			"sign","turn_in","resign":return Chronicle.contract(self,op,arg)
+			"blue_take":return Chronicle.Blueprints.take(self,arg)
+			"blue_cancel":return Chronicle.Blueprints.cancel(self,arg)
+			"curse_trade","curse_relic":return Vakuu.exchange(self,op,arg)
 			"enchant":return Bonds.apply(self,arg)
 			"keepsake":return Bonds.toggle(self,arg)
-			"cook","pact":return Chronicle.craft(self,op,arg)
+			"cook":return Chronicle.craft(self,op,arg)
+			"pael_choose":return Pael.select(self,arg)
+			"pael_harvest":return Pael.harvest(self)
 			"charm","bless","tide_buy","tide_forge":return Chronicle.perk(self,op,arg)
 			"wear","stow","bottle_in","bottle_out":return arg.is_valid_int() and outfit(op,i)
 			"accept_intro":
@@ -2241,6 +2272,9 @@ func dispatch(op,arg,who):
 		return true
 	if s.stage=="map" and op=="move":return move(i,who)
 	if s.stage=="event" and op=="event":return arg.is_valid_int() and resolve_event(i)
+	if s.stage=="loot" and s.get("curse_offers",[]):
+		if op=="keep_curse" or op=="skip_curse":return Vakuu.choose(self,op,arg)
+		if op in ["take","take_all","pass","reward","reroll","unpack"]:return false
 	if s.stage=="loot" and op=="reroll":return Gifts.reroll(self)
 	if s.stage=="loot" and op=="reward" and s.offers.size():
 		if not arg.is_valid_int() or (i!=3 and (i<0 or i>=s.offers[0].size())):return false
@@ -2343,6 +2377,7 @@ func award(relic_uses=[],observed=null):
 	recharge_equipment(relic_uses)
 	wear_down()
 	s.cleared+=1
+	Pael.win(self,s.enemy.kind)
 	var trace=""
 	if s.enemy.kind=="boss":
 		s.bosses+=1
@@ -2356,6 +2391,7 @@ func award(relic_uses=[],observed=null):
 		heal(h,bonus("战后回血"))
 	if s.quest=="search" and s.pos==objective() and s.enemy.id=="ruby_raiders":s.quest="talk"
 	loot(s.enemy.kind,s.enemy.id,observed)
+	Hunts.reward(self,observed)
 	Chronicle.after_battle(self)
 	Journey.won(self)
 	Gifts.won(self)
@@ -3187,7 +3223,7 @@ func engine_request(target=null):
 		for npc in Chronicle.allies(self,battle.enemy.id):
 			if npc not in companions:companions.append(npc)
 	var gifts=Gifts.battle(self,battle,loadout,relics)
-	var request={"bonds":Bonds.combat(self),"ancient":gifts,"map":s.map,"companions":companions,"oath":Chronicle.PACTS[s.hex][1] if s.hex else "","escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":100 if final_boss else danger(battle.pos),"encounter":name,"hp":Journey.hp_at_entry(self,battle.enemy.kind),"max":maxhp(),
+	var request={"bonds":Bonds.combat(self),"ancient":gifts,"map":s.map,"companions":companions,"retained":s.get("retained",[]).map(func(row):return row.id),"escort":battle.enemy.get("escort",false),"key":battle.battle_key,"percent":100 if final_boss else danger(battle.pos),"encounter":name,"hp":Journey.hp_at_entry(self,battle.enemy.kind),"max":maxhp(),
 		"deck":loadout,"potions":bottles,"relics":relics,"crew":effects,"blessing":s.get("loan","").get_slice(":",0)}
 	# A reinforcement may still be standing one node outside the battle.
 	if not final_boss and not s.has("door"):
@@ -3235,4 +3271,5 @@ func settle(receipt):
 	s.fed=s.get("fed",0)+receipt.growth
 	my().hunt=receipt.hunt
 	award(receipt.get("relicUses",[]),receipt.get("participants",receipt.get("observed",[])))
+	Vakuu.offer(self,receipt.get("statuses",[]))
 	return true
