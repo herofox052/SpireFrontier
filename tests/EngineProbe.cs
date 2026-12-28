@@ -880,6 +880,37 @@ internal static class EngineProbe
         GD.Print($"SF_TEST CARD ART PASS {pictures.Count} portraits");
     }
 
+    private static int _resumeVisits;
+    // Use an optional private snapshot only under the smoke profile, never the live save.
+    private static void ExerciseResume()
+    {
+        var snapshot=OS.GetCmdlineArgs().FirstOrDefault(a=>a.StartsWith("--sf-snapshot="));
+        if(snapshot!=null)
+        {
+            if(!G.Call("restore",File.ReadAllText(snapshot.Substring("--sf-snapshot=".Length))).AsBool() || Stage!="battle")
+                throw new Exception("invalid interrupted battle");
+        }
+        else
+        {
+            G.Call("fresh");
+            Data["map"]="wastes";
+            if(!G.Call("act","launch").AsBool())throw new Exception("resume fixture");
+            G.Call("fight","schism_bloom","elite");
+        }
+        var shield=View.GetNode<Control>("FrontierMenuShield");
+        if(!shield.Visible || ResumeGuard.Prefix())throw new Exception("menu not locked");
+        View.Call("render");
+        var menu=NGame.Instance!.MainMenu!;
+        View.Call("begin_native");
+        var run=RunManager.Instance.DebugOnlyGetState();
+        if(!shield.Visible || run==null || ResumeGuard.Prefix())throw new Exception("missing transition guard");
+        // Deliver an already queued Released signal after SetUpNewSingleplayer.
+        HarmonyLib.AccessTools.Method(menu.GetType(),"OnContinueButtonPressed").Invoke(menu,[null]);
+        if(!ReferenceEquals(run,RunManager.Instance.DebugOnlyGetState()) || NModalContainer.Instance?.OpenModal!=null)
+            throw new Exception("underlying menu consumed release");
+        GD.Print("SF_TEST MENU GUARDED pass="+(_resumeVisits+1));
+    }
+
     private static void StartSeals()
     {
         G.Call("fresh");
@@ -1802,6 +1833,8 @@ internal static class EngineProbe
         Data["map"]="wastes";
         Act("launch");
         FixturePool(WastePacks[Round]);
+        if(Round==10 && Tag.Contains("far"))
+            Data["layout"].AsGodotDictionary()["surges"].AsGodotArray()[1]=168; // 115 + 84, reproduces the reported encounter.
         Data["relics"]=new Godot.Collections.Array();
         var region=G.Call("region").AsGodotDictionary();
         if(Round==13)
@@ -2833,6 +2866,7 @@ internal static class EngineProbe
                 StartGallery();
                 return;
             }
+            if(Tag.StartsWith("menurace")){Engine.TimeScale=2;ExerciseResume();return;}
             if(Tag.StartsWith("seals")){Engine.TimeScale=3;StartSeals();return;}
             if(Tag.StartsWith("tactic"))
             {
@@ -4240,6 +4274,15 @@ internal static class EngineProbe
                 await InspectRoom(session,state);
                 return;
             }
+            if(Tag.StartsWith("menurace"))
+            {
+                if(View.GetNode<Control>("FrontierMenuShield").Visible)throw new Exception("combat input blocked");
+                GD.Print($"SF_TEST RESUMED hp={player.Creature.CurrentHp} deck={player.Deck.Cards.Count}");
+                await Capture("resumed");
+                foreach(var foe in state.HittableEnemies.ToArray())await CreatureCmd.Kill(foe,force:true);
+                await CombatManager.Instance.CheckWinCondition();
+                return;
+            }
             if(Tag.StartsWith("seals")){await CheckSeals(session);return;}
             if(Tag.StartsWith("tactic"))
             {
@@ -4281,7 +4324,7 @@ internal static class EngineProbe
                     await Until(()=>pc.TurnNumber>prev && queue.CombatState.ToString()=="PlayPhase",key+" turn",400);
                 }
                 GD.Print("SF_TEST WASTE START "+key+" "+unit.Announced?.Name);
-                Check(session.IsWastes && session.Scale==1.15m,"map and distance");
+                Check(session.IsWastes && session.Scale==(Round==10 && Tag.Contains("far") ? 1.99m : 1.15m),"map and distance");
                 if(Round==0)
                 {
                     var models=G.Get("world").AsGodotDictionary()["native_encounters"].AsGodotDictionary();
@@ -4377,9 +4420,52 @@ internal static class EngineProbe
                 }
                 if(Round==10)
                 {
-                    Check(target.GetPowerAmount<SfMalleable>()==3,"malleable");
+                    var skin=target.GetPower<SfMalleable>()!;
+                    Check(skin.Amount==3 && skin.Title.GetFormattedText()=="柔韧" && skin.Icon!=null,"malleable");
+                    var source=state.CreateCard(ModelDb.Card<WanderStrike>(),player);
+                    int Guard(int n)=>ScaledAmount(session,n);
+                    async Task Strike(int n,int hits)
+                    {
+                        await DamageCmd.Attack(n).FromCard(source,null).Targeting(target)
+                            .WithNoAttackerAnim().WithHitCount(hits).Execute(ctx);
+                    }
+                    int hp=target.CurrentHp;
+                    await Strike(4,3);
+                    Check(hp-target.CurrentHp==12 && target.Block==Guard(3)+Guard(4)+Guard(5) && skin.Amount==6,"three hits before reactive block");
+                    int guard=target.Block;
+                    await Strike(2,1);
+                    Check(target.Block==guard-2 && skin.Amount==6,"next attack uses existing block");
+                    await CreatureCmd.LoseBlock(ctx,target,target.Block,hero);
+                    target.GainBlockInternal(5);
+                    await Strike(4,3);
+                    Check(hp-target.CurrentHp==19 && target.Block==Guard(6)+Guard(7) && skin.Amount==8,"one absorbed, two unblocked");
+                    await CreatureCmd.LoseBlock(ctx,target,target.Block,hero);
+                    await CreatureCmd.Damage(ctx,target,1,ValueProp.Unpowered,hero,null,null);
+                    Check(target.Block==0 && skin.Amount==8,"non-attack");
                     await ForestDamage.RelicHit(ctx,hero,target,6,ForestElement.Physical);
-                    Check(target.Block==ScaledAmount(session,3) && target.GetPowerAmount<SfMalleable>()==4,"reactive block");
+                    Check(target.Block==Guard(8) && skin.Amount==9,"single relic");
+                    await CreatureCmd.LoseBlock(ctx,target,target.Block,hero);
+                    hp=target.CurrentHp;
+                    await ForestDamage.RelicHit(ctx,hero,target,8,ForestElement.Wind,hits:2);
+                    Check(hp-target.CurrentHp==16 && target.Block==Guard(9)+Guard(10) && skin.Amount==11,"two arrows before reactive block");
+                    await skin.BeforeSideTurnStart(ctx,target.Side,[target],state);
+                    Check(skin.Amount==3,"reset");
+                    var move=unit.Spec.Moves.First();
+                    Check(move is {Damage:8,Hits:3,Element:"poison"},"bite");
+                    hero.GainBlockInternal(300);
+                    var act=HarmonyLib.AccessTools.Method(typeof(ForestMonster),"Act");
+                    for(int layers=0;layers<=2;layers+=2)
+                    {
+                        if(layers>0)await PowerCmd.Apply<SfImmuneWeakness>(ctx,hero,layers,target,null);
+                        int before=hero.Block;
+                        await (Task)act.Invoke(unit,[move,new[]{hero}])!;
+                        int expected=(int)(session.Scale*8*(1m+layers*.2m));
+                        GD.Print($"SF_TEST BLOOM scale={session.Scale} weakness={layers} damage={before-hero.Block} expected={expected}x3");
+                        Check(before-hero.Block==expected*3,"damage scale applied once");
+                    }
+                    await CreatureCmd.LoseBlock(ctx,target,target.Block,hero);
+                    await Strike(target.CurrentHp-1,2);
+                    Check(target.IsDead && target.Block==0,"no block after lethal sequence");
                 }
                 if(Round==11)
                 {
@@ -5314,6 +5400,16 @@ internal static class EngineProbe
                 }
                 else {GD.Print("SF_TEST LAYOUT PASS");view.GetTree().Quit();}
                 return;
+            }
+            if(Tag.StartsWith("menurace"))
+            {
+                if(Stage!="loot" || !view.GetNode<Control>("FrontierMenuShield").Visible || RunManager.Instance.IsInProgress)
+                    throw new Exception("bad return "+Stage);
+                if(++_resumeVisits<2){await Delay(.5);ExerciseResume();return;}
+                view.Call("close_game");
+                if(!ResumeGuard.Prefix() || view.GetNode<Control>("FrontierMenuShield").Visible)throw new Exception("vanilla menu stayed locked");
+                GD.Print("SF_TEST MENU RACE PASS");
+                view.GetTree().Quit();return;
             }
             if(Tag.StartsWith("seals"))
             {

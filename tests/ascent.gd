@@ -110,7 +110,7 @@ func levels():
 		var minimum=18-thresholds.filter(func(level):return lv>=level).size()
 		check(g.maxhp()==mini(59+lv,100) and g.minimum()==minimum,"progression "+str(lv))
 		check(g.bonus("力量")==mini(3,int(lv/10)) and g.bonus("初始格挡")==mini(6,2*int((lv+5)/10)),"milestones")
-	check("生命上限 +1" in g.Growth.differences(g,41)[0] and "已达上限" in g.Growth.differences(g,42)[0],"health cap receipt")
+	check("生命上限增加 1 点" in g.Growth.differences(g,41)[0] and "已达上限" in g.Growth.differences(g,42)[0],"health cap receipt")
 	g.s.relics=["strawberry:1"]
 	check(g.maxhp()==111,"unrelated health bonus survives cap")
 	g.fresh()
@@ -176,7 +176,7 @@ func pack_growth():
 		g.s.lv=lv
 		check(g.capacity()==mini(108,24+int(lv/3)*6),"bag growth "+str(lv))
 		var unlock=g.Growth.differences(g,lv)[0]
-		check(("背包 +6" in unlock)==(lv%3==0 and lv<=42),"bag receipt "+str(lv))
+		check((("背包容量从 %d 格扩至 %d 格"%[g.capacity_at(lv-1),g.capacity_at(lv)]) in unlock)==(lv%3==0 and lv<=42),"bag receipt "+str(lv))
 	g.s.lv=9
 	g.s.crew.append_array(["储君","巡林人·萨因"])
 	check(g.capacity()==48,"recruit above old cap")

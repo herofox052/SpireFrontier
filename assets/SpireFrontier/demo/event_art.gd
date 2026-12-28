@@ -5,7 +5,8 @@ extends RefCounted
 # slots per region on dedicated sheets so legacy event IDs keep their art.
 const RANGES={
 	"overgrowth":[0,19],"underdocks":[19,29],"wastes":[48,12],"astral":[60,12],
-	"hive":[72,12],"dune":[84,12],"factory":[96,12],"ruins":[108,12]
+	"hive":[72,12],"dune":[84,12],"factory":[96,12],"ruins":[108,12],
+	"echo":[162,5]
 }
 const APPENDED_PAGES={"underdocks":20,"wastes":21,"astral":22,"hive":23,"dune":24,"factory":25,"ruins":26}
 const EDGE=preload("res://SpireFrontier/demo/event_edge.gdshader")

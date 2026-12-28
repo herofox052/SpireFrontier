@@ -300,8 +300,7 @@ internal sealed record BiomeRelic(string Name,int[] Power,bool Recharge=false,bo
                 case "grove_bow":
                 case "bog_sting":
                     var target=foes.MaxBy(c=>c.CurrentHp)!;
-                    for(int j=0;j<2 && target.IsAlive;j++)
-                        await Hit(target,n,id=="grove_bow"?ForestElement.Wind:ForestElement.Poison);
+                    await ForestDamage.RelicHit(ctx,self,target,n,id=="grove_bow"?ForestElement.Wind:ForestElement.Poison,hits:2);
                     break;
                 case "gale_rotor":await Sweep(n,ForestElement.Wind);break;
                 case "gale_conch":

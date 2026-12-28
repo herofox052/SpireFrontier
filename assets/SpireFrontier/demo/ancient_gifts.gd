@@ -191,11 +191,17 @@ static func reroll(g):
 	var s=g.s
 	if s.offers.is_empty() or not active(g) or s.gift.rerolled or not g.Chronicle.count(s,"driftwood"):return false
 	var next=[]
+	var site=g.region().nodes[s.pos]
+	var mentor=g.region().events[site[4]].choices[0].mentor if site[3]=="echo" else ""
+	var seen=s.offers[0].map(func(k):return g.card(k).name)
 	for key in s.offers[0]:
 		var pool=candidates(g,g.grade(key),"",g.card(key).id in g.world.monster_cards)
-		pool=pool.filter(func(k):return k not in next and k not in s.offers[0])
+		if mentor:
+			pool=pool.filter(func(k):return g.card(k).who==mentor and g.can_offer(k) and g.card(k).name not in seen)
+		else:pool=pool.filter(func(k):return k not in next and k not in s.offers[0])
 		if not pool:return false
 		var roll=pick(g,pool)
+		seen.append(g.card(roll).name)
 		next.append(g.upgrade(roll) if key.ends_with("+") and not g.pending_upgrade(roll) else roll)
 	s.offers[0]=next
 	s.gift.rerolled=true

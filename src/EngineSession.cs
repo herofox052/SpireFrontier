@@ -81,6 +81,7 @@ internal sealed partial class EngineSession
         }
         var session = new EngineSession(overlay, input);
         Current = session;
+        overlay.Set("native_transition", true);
         _ = session.Enter();
     }
 
@@ -156,6 +157,7 @@ internal sealed partial class EngineSession
             // replay format. This writer belongs to the disposable run only.
             if (PartySize > 1 || _gear[Player].Count != 0) run.CombatReplayWriter.IsEnabled=false;
             await game.Transition.FadeOut();
+            RequireRun();
             var cast=State.Players.Select(p=>p.Character).ToList();
             if(IsReplica && request.TryGetProperty("companions",out var actors))
                 foreach(var name in actors.EnumerateArray().Select(n=>n.GetString()).OfType<string>())
@@ -163,11 +165,13 @@ internal sealed partial class EngineSession
             await PreloadManager.LoadRunAssets(cast.Distinct().ToArray());
             await PreloadManager.LoadActAssets(State.Act);
             // Do not reacquire existing equipment (e.g. Strawberry grants HP only once).
+            RequireRun();
             run.Launch();
             var node = NRun.Create(State);
             game.RootSceneContainer.SetCurrentScene(node);
             _switched = true;
             await run.SetActInternal(0);
+            RequireRun();
             CombatManager.Instance.CombatWon += OnWon;
             CombatManager.Instance.CombatEnded += OnEnded;
             _subscribed = true;
@@ -177,7 +181,9 @@ internal sealed partial class EngineSession
             // history and performs the normal enter / preload / combat lifecycle.
             await run.EnterMapCoordDebug(State.Map.StartingMapPoint.coord, encounter.RoomType,
                 model: encounter.ToMutable(), showTransition: false);
+            RequireRun();
             _entered=true;
+            _overlay.Set("native_transition", false);
             if(!IsFinale)WasteHooks.FitBackdrop();
             BindFinale(request);
             if (IsLamp) CombatManager.Instance.DebugOnlyGetState()?.Enemies.Select(c=>c.Monster).OfType<SfLamp>().Single().Bind(this);
@@ -191,6 +197,12 @@ internal sealed partial class EngineSession
             GD.PrintErr($"[SpireFrontier] Battle entry: {ex}");
             QueueReturn(new JsonObject { ["error"] = "战斗加载失败，已保留开战前状态。" + ex.Message });
         }
+    }
+
+    private void RequireRun()
+    {
+        if (Current != this || _leaving || State == null || !ReferenceEquals(RunManager.Instance.DebugOnlyGetState(), State))
+            throw new InvalidOperationException("战斗加载被中断，请重新进入本次遭遇。");
     }
 
     internal readonly HashSet<string> _seen = new();
@@ -268,6 +280,7 @@ internal sealed partial class EngineSession
     {
         if (_leaving) return;
         _leaving = true;
+        _overlay.Set("native_transition", true);
         Detach();
         // Leave after the native action and CombatEnded listeners have returned.
         Callable.From(() => { _ = ReturnAsync(result); }).CallDeferred();
@@ -288,6 +301,12 @@ internal sealed partial class EngineSession
                            _overlay.Call("tide_speaking").AsBool())
                         await game.ToSignal(game.GetTree(),SceneTree.SignalName.ProcessFrame);
                 }
+                // RunManager.CleanUp returns early with no State, leaving MapChanged
+                // subscribed to a disposed map on retries after interrupted setup.
+                if (!RunManager.Instance.IsInProgress && NRun.Instance is { } orphan &&
+                    GodotObject.IsInstanceValid(orphan) && orphan.IsInsideTree() &&
+                    orphan.GlobalUi?.MapScreen is { } map && GodotObject.IsInstanceValid(map))
+                    map.CleanUp();
                 await game.ReturnToMainMenu();
             }
             else
@@ -320,6 +339,7 @@ internal sealed partial class EngineSession
         Detach();
         Current = null;
         if (!GodotObject.IsInstanceValid(_overlay)) return;
+        _overlay.Set("native_transition", false);
         if(IsReplica)
         {
             _overlay.Call("replica_return");

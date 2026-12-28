@@ -14,6 +14,13 @@ var scroller
 var content
 var detail
 var buttons={}
+var selection=""
+var use_area
+var preview
+var choices=[]
+var recipe_scroll
+var window_start=-1
+
 var visible_ids=[]
 var blank
 
@@ -83,7 +90,7 @@ func present(view,initial=""):
 		title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		var n=g.s[mat.stock]
 		v.tx(str(n) if known_item else "未获",249,2,52,51,16 if known_item else 14,v.TEAL if n else v.DIM,2)
-		item.tooltip_text=mat.name+"    营地库存 "+str(n)+"    随身 "+str(g.carried(id))
+		item.tooltip_text=(mat.name+"    营地库存 "+str(n)+"    随身 "+str(g.carried(id))) if known_item else mat.name
 		v.book=content
 	v.book=self
 	detail=Control.new()
@@ -158,45 +165,220 @@ func select(id):
 	v.panel(22,17,86,86,"192f3a","997c4d",12)
 	v.material_icon(id,30,25,70)
 	v.tx(mat.name,130,12,577,52,26,v.GOLD)
-	v.tx("每格 %d 份     ·     营地库存 %d     ·     随身 %d"%[mat.stack,g.s[mat.stock],g.carried(id)],131,61,552,39,17,v.IVORY)
-	v.tx("已发现" if g.knows_material(id) else "尚未获得",690,26,189,47,19,v.TEAL if g.knows_material(id) else v.DIM,2)
+	var known=g.knows_material(id)
+	v.tx("已发现" if known else "尚未获得",690,26,189,47,19,v.TEAL if known else v.DIM,2)
 	v.ornament(458,118,860)
+	selection=""
+	use_area=null
+	choices=[]
+	clear_preview()
+	if not known:
+		v.tx("首次获得后可查看掉落怪物与用途。",131,61,675,39,17,v.DIM)
+		v.tx("可能获得的地点",35,128,512,46,21,v.GOLD)
+		show_locations(records.locations(id,area),true)
+		v.book=old
+		return
+	v.tx("每格 %d 份     ·     营地库存 %d     ·     随身 %d"%[mat.stack,g.s[mat.stock],g.carried(id)],131,61,555,39,17,v.IVORY)
+	v.tx("来源",30,127,270,50,21,v.GOLD)
 	var sources={}
+	var caches={}
 	for src in row.sources:
-		if area and src[0] and src[0]!=area:continue
+		if area and src[0]!=area:continue
+		if src[2]=="搜刮点":
+			var region=g.world.maps[src[0]].title
+			if not caches.has(region):caches[region]=[]
+			caches[region].append(src[1].get_slice("  ·  ",1))
+			continue
 		if not sources.has(src[1]):sources[src[1]]=[]
 		sources[src[1]].append(src[2])
-	column(23,"来源",sources,v.GOLD)
-	column(472,"用途",row.uses,v.TEAL)
+	for region in caches:
+		var zones=caches[region]
+		if zones.size()==1:
+			var place=region+"  ·  "+zones[0]
+			if not sources.has(place):sources[place]=[]
+			sources[place].append("搜刮点")
+		else:sources[region+"  ·  搜刮点"]=zones
+	show_locations(sources,false)
+	v.panel(357,139,2,409,"284651","284651",0)
+	use_area=Control.new()
+	use_area.name="Uses"
+	v.put(use_area,373,126,527,432)
+	var priority=["已接任务","已接委托","兽印台学习","普通遗物打造","普通药水酿造","设施升级"]
+	choices=row.entries.keys()
+	priority.reverse()
+	for n in priority:
+		if n in choices:
+			choices.erase(n)
+			choices.push_front(n)
+	# When searching by a craftable item, open the relevant recipe first.
+	var words=records.normalize(search.text.strip_edges()).split(" ",false)
+	var best=0
+	for category in choices:
+		if words.is_empty():break
+		for item in row.entries[category]:
+			var score=0
+			var text=records.normalize(category+" "+item.title)
+			for word in words:
+				if word in text:score+=1
+			if score>best:
+				best=score
+				selection=category
+	if not selection and choices:selection=choices[0]
 	v.book=old
+	if selection:show_uses(selection)
 
-func column(x,heading,groups,tone):
-	v.tx(heading,x+6,123,383,41,20,tone)
-	var viewport=scroll(heading,x,169,429,384)
+func show_locations(groups,hidden):
+	var width=857 if hidden else 321
+	var inner=scroll("Locations",28,181,width,369).get_child(0)
 	var old=v.book
-	v.book=viewport.get_child(0)
+	v.book=inner
 	var y=0
-	var titles=groups.keys()
-	if heading=="用途":
-		if "事件交付" in titles:
-			titles.erase("事件交付")
-			titles.append("事件交付")
-		for first in ["常见用途","已接委托","已接任务"]:
-			if first in titles:
-				titles.erase(first)
-				titles.push_front(first)
-	for title in titles:
-		var lines=groups[title]
-		var text="\n".join(lines) if heading=="来源" or title in ["常见用途","事件交付","已接任务","已接委托"] else "　".join(lines)
-		var ink=v.font
-		var text_height=ceili(ink.get_multiline_string_size(v.display_name_of(text),HORIZONTAL_ALIGNMENT_LEFT,369,17).y)
-		var extra=ceili(text_height/float(maxf(1,ink.get_height(17))))*4
-		var height=maxi(35,text_height+extra+7)
-		v.panel(2,y+1,401,height+48,"142d3a","34505b",9)
-		v.tx(title,17,y+7,371,32,17,tone)
-		var body=v.tx(text,17,y+38,369,height,17,v.IVORY,0,true)
+	for title in groups:
+		var text="、".join(groups[title])
+		var label_width=width-56
+		var h=ceili(v.font.get_multiline_string_size(v.display_name_of(text),HORIZONTAL_ALIGNMENT_LEFT,label_width,17).y)
+		var extra=ceili(h/float(maxf(1,v.font.get_height(17))))*4
+		var height=maxi(32,h+extra+4)
+		v.panel(1,y+1,width-24,height+48,"152e3c","35505a",9)
+		v.tx(title,16,y+6,label_width,32,17 if title.length()<16 else 15,v.GOLD)
+		var body=v.tx(text,16,y+38,label_width,height,17,v.IVORY,0,true)
 		body.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 		body.add_theme_constant_override("line_spacing",4)
 		y+=height+58
-	v.book.custom_minimum_size.y=maxi(384,y)
+	inner.custom_minimum_size.y=maxi(368,y)
 	v.book=old
+
+func clear_preview():
+	if is_instance_valid(preview):
+		preview.hide()
+		preview.queue_free()
+	preview=null
+
+func show_card(key):
+	clear_preview()
+	if not g.is_card(key) or not v.texture("res://scenes/cards/card.tscn"):return
+	preview=Control.new()
+	preview.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	detail.add_child(preview)
+	var card=v.Native.new(v).card_face(preview,key,g.fee_text(key))
+	card.position=Vector2(182,336)
+	card.scale=Vector2.ONE*.96
+
+func step_use(delta):
+	show_uses(choices[posmod(choices.find(selection)+delta,choices.size())])
+
+func show_uses(group):
+	if not is_instance_valid(use_area):return
+	clear_preview()
+	recipe_scroll=null
+	window_start=-1
+	for child in use_area.get_children():
+		child.hide()
+		child.queue_free()
+	var old=v.book
+	v.book=use_area
+	var rows=records.rows[chosen].entries
+	v.tx("用途",5,0,96,44,21,v.TEAL)
+	if not group:
+		v.tx("选择分类",80,0,250,44,18,v.IVORY)
+		v.button("返回",417,2,98,41,show_uses.bind(selection),0,17)
+		v.book=scroll("UseGroups",3,54,521,372).get_child(0)
+		for i in choices.size():
+			var label=choices[i]
+			v.button(label+"  ·  "+str(rows[label].size()),i%2*249+3,3+int(i/2)*54,241,46,show_uses.bind(label),1 if selection==label else 0,16)
+		v.book.custom_minimum_size.y=maxi(373,ceili(choices.size()/2.)*54+6)
+	else:
+		selection=group
+		var items=rows[group].duplicate()
+		v.button("‹",89,1,48,44,step_use.bind(-1),0,22)
+		var picker=v.button(group+"（"+str(items.size())+" 项）  ▾",143,1,316,44,show_uses.bind(""),1,17)
+		picker.name="Categories"
+		picker.tooltip_text="选择用途分类"
+		v.button("›",465,1,48,44,step_use.bind(1),0,22)
+		var terms=records.normalize(search.text.strip_edges()).split(" ",false)
+		if terms:
+			var hits=[]
+			var rest=[]
+			for item in items:
+				if relevance(item,terms)>0:hits.append(item)
+				else:rest.append(item)
+			items=hits+rest
+		v.tx("制作或交付目标",11,50,300,33,16,v.DIM)
+		v.tx("每次需要",371,50,118,33,16,v.DIM,2)
+		recipe_scroll=scroll("Recipes",3,87,522,342)
+		recipe_scroll.get_child(0).custom_minimum_size.y=maxi(342,items.size()*69)
+		recipe_scroll.get_v_scroll_bar().value_changed.connect(window.bind(recipe_scroll,items))
+		window(0,recipe_scroll,items)
+	v.book=old
+
+# Basic materials can have hundreds of recipes. Keep just the visible rows
+# and one spare on either side, while the rail represents the entire list.
+func window(offset,sc,items):
+	if not is_instance_valid(sc) or sc!=recipe_scroll:return
+	var start=maxi(0,int(offset/69.)-1)
+	if window_start==start:return
+	window_start=start
+	clear_preview()
+	var old=v.book
+	var root=sc.get_child(0)
+	var end=mini(start+8,items.size())
+	for child in root.get_children():
+		var index=child.get_meta("index")
+		if index<start or index>=end:
+			root.remove_child(child)
+			child.queue_free()
+	for i in range(start,end):
+		var tag="Usage"+str(i)
+		if root.has_node(tag):continue
+		var holder=Control.new()
+		holder.name=tag
+		holder.set_meta("index",i)
+		holder.mouse_filter=Control.MOUSE_FILTER_PASS
+		holder.position.y=i*69
+		holder.size=Vector2(499,68)
+		root.add_child(holder)
+		v.book=holder
+		draw_use(items[i],i)
+	v.book=old
+
+func relevance(item,words):
+	var score=0
+	var text=records.normalize(item.title)
+	for word in words:
+		if word in text:score+=1
+	return score
+
+func draw_use(item,i):
+	var key=item.key
+	var y=1
+	var kind=item.kind
+	var title=item.title
+	var hint=title
+	var tone=v.IVORY
+	v.panel(1,y,495,62,"152f3d","365462",9)
+	v.panel(10,y+6,50,50,"091c2b","446272",7)
+	match kind:
+		"card","potion","relic":
+			v.icon(key,13,y+9,44,true)
+			tone=v.item_tone(key)
+			hint=g.item_title(key)+"\n"+g.describe(key)
+		"material":v.material_icon(key,13,y+9,44)
+		"seal":
+			v.keepsakes.icon(key,13,y+9,44)
+			hint=title+"\n"+g.Bonds.text(g,key)
+		"meal":v.material_icon("herb",13,y+9,44)
+		"bench":v.material_icon(["ore","essence","ore","herb","energy","mawler_tooth","stone"][int(key)],13,y+9,44)
+		_:v.tx("令" if kind=="quest" else "◆",10,y+6,50,50,21,v.GOLD,1)
+	v.tx(title,74,y+3,295,56,18 if title.length()<=15 else 16,tone,0,true)
+	if item.count>0:
+		v.material_icon(chosen,379,y+15,32)
+		v.tx("×"+str(item.count),417,y+2,61,58,19,v.GOLD,2).name="Amount_"+str(i)
+	else:v.tx("收藏",398,y+2,78,58,17,v.DIM,2)
+	var hit=Control.new()
+	hit.mouse_filter=Control.MOUSE_FILTER_PASS
+	hit.name="Use_"+str(i)
+	if kind=="card":
+		hit.mouse_entered.connect(show_card.bind(key))
+		hit.mouse_exited.connect(clear_preview)
+	else:hit.tooltip_text=v.display_name_of(hint)
+	v.put(hit,1,y,495,62)

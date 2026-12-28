@@ -19,26 +19,38 @@ static func potions(lv,t):
 
 static func differences(g,lv):
 	var gain=health(lv)-health(lv-1)
-	var lines=["生命上限 +%d"%gain if gain else "升级获得的生命加成已达上限"]
+	var lines=["生命上限增加 %d 点。"%gain if gain else "升级提供的额外生命值已达上限（40 点）。"]
 	var caps=[]
-	if guard(lv)>guard(lv-1):lines.append("初始格挡 +2")
-	if strength(lv)>strength(lv-1):lines.append("初始力量 +1")
-	if minimum(lv)<minimum(lv-1):lines.append("牌组最低 %d 张"%minimum(lv))
-	var slots=g.capacity_at(lv)-g.capacity_at(lv-1)
-	if slots:lines.append("背包 +%d"%slots)
-	if potion_slots(lv)>potion_slots(lv-1):lines.append("随身药水 +1")
+	if guard(lv)>guard(lv-1):lines.append("每场战斗开始时额外获得 2 点格挡。")
+	if strength(lv)>strength(lv-1):lines.append("每场战斗开始时额外获得 1 点力量。")
+	if minimum(lv)<minimum(lv-1):lines.append("出发所需的最少卡牌数从 %d 张降至 %d 张。"%[minimum(lv-1),minimum(lv)])
+	if g.capacity_at(lv)>g.capacity_at(lv-1):
+		lines.append("背包容量从 %d 格扩至 %d 格。"%[g.capacity_at(lv-1),g.capacity_at(lv)])
 	for t in range(1,4):
-		if cards(lv,t)>cards(lv-1,t):caps.append("%s牌 %d → %d"%[g.TIERS[t],cards(lv-1,t),cards(lv,t)])
-		if t>=2 and potions(lv,t)>potions(lv-1,t):caps.append("%s药水 %d 瓶"%[g.TIERS[t],potions(lv,t)])
-		if t>=2 and relics(lv,t)>relics(lv-1,t):caps.append("%s遗物 %d → %d"%[g.TIERS[t],relics(lv-1,t),relics(lv,t)])
-	return ["    ".join(lines),"    ".join(caps)]
+		if cards(lv,t)>cards(lv-1,t):
+			caps.append("卡组能携带的%s卡上限从 %d 张提高到 %d 张。"%[g.TIERS[t],cards(lv-1,t),cards(lv,t)])
+	for t in [2,3]:
+		if relics(lv,t)>relics(lv-1,t):
+			caps.append("出发时能携带的%s遗物上限从 %d 件提高到 %d 件。"%[g.TIERS[t],relics(lv-1,t),relics(lv,t)])
+	if potion_slots(lv)>potion_slots(lv-1):
+		caps.append("出发时能携带的药水总数从 %d 瓶提高到 %d 瓶。"%[potion_slots(lv-1),potion_slots(lv)])
+	for t in [2,3]:
+		if potions(lv,t)>potions(lv-1,t):
+			caps.append("出发时能携带的%s药水上限从 %d 瓶提高到 %d 瓶。"%[g.TIERS[t],potions(lv-1,t),potions(lv,t)])
+	return ["\n".join(lines),"\n".join(caps)]
 
 static func summary(g):
 	var lv=g.s.lv
-	return "\n".join([
-		"生命上限 +%d    初始力量 +%d    初始格挡 +%d"%[health(lv),strength(lv),guard(lv)],
-		"常驻背包 %d / %d 格    牌组至少 %d 张"%[g.capacity_at(lv),g.BAG_LIMIT,minimum(lv)],
-		"卡牌上限    普通不限    稀有 %d    传说 %d    神话 %d"%[cards(lv,1),cards(lv,2),cards(lv,3)],
-		"出发遗物 %d 件    传说 %d    神话 %d    赐福另计"%[relic_slots(lv),relics(lv,2),relics(lv,3)],
-		"出发药水 %d 瓶    传说 %d    神话 %d"%[potion_slots(lv),potions(lv,2),potions(lv,3)],
-		"下一级    "+differences(g,lv+1)[0],differences(g,lv+1)[1]])
+	var lines=[
+		"游荡者 %d 级    升级使生命上限增加了 %d 点。"%[lv,health(lv)],
+		"每场战斗开始时额外获得 %d 点力量和 %d 点格挡。"%[strength(lv),guard(lv)],
+		"常驻背包容量为 %d 格，最多可扩至 %d 格。"%[g.capacity_at(lv),g.BAG_LIMIT],
+		"出发时卡组至少需要 %d 张牌，普通卡数量不限。"%minimum(lv),
+		"卡组最多可带 %d 张稀有卡、%d 张传说卡、%d 张神话卡。"%[cards(lv,1),cards(lv,2),cards(lv,3)],
+		"出发时最多带 %d 件遗物，赐福另计。"%relic_slots(lv),
+		"其中传说遗物最多 %d 件，神话遗物最多 %d 件。"%[relics(lv,2),relics(lv,3)],
+		"出发时最多带 %d 瓶药水。"%potion_slots(lv),
+		"其中传说药水最多 %d 瓶，神话药水最多 %d 瓶。"%[potions(lv,2),potions(lv,3)],
+		"","升至 %d 级后"%(lv+1)]
+	lines.append_array(differences(g,lv+1))
+	return "\n".join(lines)

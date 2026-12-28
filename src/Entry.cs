@@ -22,6 +22,20 @@ public static class Entry
     }
 }
 
+// A release can arrive after the press already opened a frontier encounter.
+// Vanilla's resume error handler otherwise clears the encounter's RunState.
+[HarmonyPatch(typeof(NMainMenu), "OnContinueButtonPressed")]
+internal static class ResumeGuard
+{
+    [HarmonyPrefix]
+    internal static bool Prefix()
+    {
+        if (EngineSession.Active) return false;
+        var overlay=NGame.Instance?.GetNodeOrNull<CanvasLayer>("FrontierMenu");
+        return overlay == null || !overlay.Get("opened").AsBool();
+    }
+}
+
 [HarmonyPatch(typeof(NMainMenu), nameof(NMainMenu._Ready))]
 internal static class MenuHook
 {

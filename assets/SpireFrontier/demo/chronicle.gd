@@ -389,7 +389,7 @@ static func gain(g,k,value,skip=""):
 		g.advances.append([k,prev,level(s,k)])
 		g.remember_materials()
 		draw(g,k,false,skip)
-	return k+"声望 +"+str(s.rep[k]-start)+("   ·   升至 %d 级"%level(s,k) if level(s,k)>prev else "")
+	return "与%s的声望增加了 %d 点"%[k,s.rep[k]-start]+("，升至 %d 级。"%level(s,k) if level(s,k)>prev else "。")
 
 static func unlocked(g,k,state=null):
 	if k not in LINES:return false
@@ -428,7 +428,7 @@ static func advance_lead(g,k):
 		return lead_hint(g)
 	g.s.leads.erase(k)
 	g.s.found.append(k)
-	return row.get("meet","找到"+row.proof+"，安全撤离后交给"+g.world.story.meta[k].owner)
+	return row.get("meet","已找到「%s」。安全撤离后，回营交给%s。"%[row.proof,g.world.story.meta[k].owner])
 
 static func lead_hint(g):
 	if not g.s.leads:return ""
@@ -620,20 +620,28 @@ static func won(g):
 	g.s.erase("hunts")
 
 static func objective_text(g,row):
-	var parts=[]
 	var destination=g.world.maps[row.get("map","overgrowth")]
-	if row.has("site") or row.has("enemy"):parts.append(destination.title)
-	if row.has("gear"):parts.append("装备「"+g.relic(row.gear)[0]+"」")
-	if row.has("potion"):parts.append("进场时背包备有"+g.world.potions[row.potion][0])
-	if row.has("card_req"):parts.append("牌组带上可用的「"+g.cname(row.card_req+":0")+"」")
-	if row.get("ally") and row.get("reveal",false):parts.append(row.ally+"会与你并肩作战")
-	if row.has("enemy"):parts.append("击败"+g.world.monsters[row.enemy][0])
+	var where=destination.title
+	var prefix="本次远征第 %d 步　"%row.step if row.has("step") else ""
+	var details=[]
 	if row.has("site"):
-		var where="猎人的力量回响" if row.site is String else destination.generator.places[str(row.site)][0]
-		parts.append("前往"+where+"，"+row.action)
-	if row.has("proof") and not row.get("more",false):parts.append("安全带回"+row.proof)
-	var prefix="同次远征 · 第%d段    "%row.step if row.has("step") else ""
-	return prefix+"，".join(parts)
+		var landmark="猎人的力量回响" if row.site is String else destination.generator.places[str(row.site)][0]
+		details.append("前往%s的%s，%s。"%[where,landmark,row.action])
+	elif row.has("enemy"):
+		if row.has("gear"):details.append("战前装备「%s」。"%g.relic(row.gear)[0])
+		if row.has("potion"):details.append("战前在背包里留一瓶%s。"%g.world.potions[row.potion][0])
+		if row.has("card_req"):details.append("战前在卡组中放入一张可用的「%s」。"%g.cname(row.card_req+":0"))
+		if row.enemy=="ruby_raiders":where+="的强盗营地"
+		else:
+			for zone in destination.generator.biomes:
+				if row.enemy in zone.elite or row.enemy in zone.boss:
+					where+="的"+zone.name
+					break
+		var aid="与%s一同"%row.ally if row.get("ally") and row.get("reveal",false) else ""
+		details.append("前往%s，%s击败%s。"%[where,aid,g.world.monsters[row.enemy][0]])
+	if row.has("proof") and not row.get("more",false):
+		details.append("随后安全撤离。" if row.proof in row.get("action","") else "安全撤离，带回「%s」。"%row.proof)
+	return prefix+"".join(details)
 
 # Only expedition-relevant data is sent. Contracts and their random offers stay local.
 static func pack(s):

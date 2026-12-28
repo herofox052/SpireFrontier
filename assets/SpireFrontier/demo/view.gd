@@ -70,7 +70,15 @@ var s:
 	get:return g.s
 var embedded=false
 var launch_engine:Callable
-var inside_engine=false
+var menu_shield:Control
+var native_transition=false:
+	set(value):
+		native_transition=value
+		sync_menu_shield()
+var inside_engine=false:
+	set(value):
+		inside_engine=value
+		sync_menu_shield()
 var battle_chart
 var tip_relic:Callable
 var inspect_relic:Callable
@@ -116,7 +124,10 @@ var last_size=Vector2.ZERO
 var tex_cache={}
 var portrait_dir=OS.get_executable_path().get_base_dir().path_join("mods/SpireFrontier/portraits")
 var last_serial=-1
-var opened=false
+var opened=false:
+	set(value):
+		opened=value
+		sync_menu_shield()
 var refreshing=false
 var demo_test=false
 var drag_card=-1
@@ -124,7 +135,20 @@ var drag_piece
 const V=Vector2(1440,810)
 const MAP="res://images/atlases/ui_atlas.sprites/map/icons/map_"
 
+func sync_menu_shield():
+	if not is_instance_valid(menu_shield):return
+	menu_shield.visible=native_transition or (opened and not inside_engine)
+
 func _ready():
+	# Remain behind the mod's UI, including during the fade to/from a native run.
+	# A viewport-sized panel also intercepts clicks in letterbox margins.
+	menu_shield=Control.new()
+	menu_shield.name="FrontierMenuShield"
+	menu_shield.mouse_filter=Control.MOUSE_FILTER_STOP
+	menu_shield.mouse_force_pass_scroll_events=false
+	add_child(menu_shield)
+	menu_shield.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sync_menu_shield()
 	font=SystemFont.new()
 	font.oversampling=2.0
 	font.multichannel_signed_distance_field=false
@@ -214,6 +238,7 @@ func open_game():
 		lantern.begin()
 		return
 	if embedded and can_open.is_valid() and not can_open.call():return
+	if embedded:get_viewport().gui_release_focus()
 	opened=true
 	launcher.hide()
 	tutorial.resume()
@@ -602,7 +627,7 @@ func item_tone(key):
 	var t=g.grade(key)
 	return CARD_COLORS[t] if g.is_card(key) else C[t]
 
-func icon(key,x,y,sz):
+func icon(key,x,y,sz,quiet=false):
 	if g.is_plan(key):
 		panel(x+sz*.09,y+sz*.03,sz*.82,sz*.94,"173758","87caca",4)
 		panel(x+sz*.03,y,sz*.94,sz*.09,"e6c78b","976737",3)
@@ -629,9 +654,10 @@ func icon(key,x,y,sz):
 		gear_ui.icon(key,x,y,sz)
 		return
 	else:
-		var glow=Halo.new()
-		glow.tier=t
-		put(glow,x-6,y-6,sz+12,sz+12)
+		if not quiet or t>0:
+			var glow=Halo.new()
+			glow.tier=t
+			put(glow,x-6,y-6,sz+12,sz+12)
 		file="relic_atlas.sprites/"+g.relic_model(key.get_slice(":",0))
 	if not image("res://images/atlases/"+file+".tres",x,y,sz,sz):
 		tx(g.item_title(key).split(" · ")[-1].left(1),x,y,sz,sz,int(sz*.54),item_tone(key),1)
@@ -942,18 +968,29 @@ func accept_advances():
 	card_scroll.erase("advance")
 	render()
 
+func reward_height(text,width,px):
+	if not text:return 0
+	var extent=font.get_multiline_string_size(display_name_of(text),HORIZONTAL_ALIGNMENT_LEFT,width-6,px,-1,TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE)
+	var lines=ceili(extent.y/maxf(1,font.get_height(px)))
+	return ceili(extent.y)+lines*5+4
+
 func advancement_receipt():
 	var shade=ColorRect.new()
 	shade.name="LevelRewards"
 	shade.color=Color("050911ce")
 	put(shade,-200,-300,1840,1410)
 	var rows=[]
+	var total=0
 	for receipt in g.advances:
 		var who=receipt[0]
 		for lv in range(receipt[1]+1,receipt[2]+1):
 			var rewards=diary.unlocks(who,lv) if who else g.Growth.differences(g,lv)
-			rows.append([lv,rewards,who])
-	var heights=mini(416,rows.size()*130)
+			var heading=reward_height(rewards[0],621,19)
+			var detail=reward_height(rewards[1],621,18)
+			var h=maxi(101,heading+detail+30)
+			rows.append([lv,rewards,who,heading,detail,h])
+			total+=h+10
+	var heights=mini(470,total)
 	var top=roundi(405-(heights+220)/2.)
 	panel(282,top,876,heights+220,"102330","cd985d",18)
 	panel(291,top+9,858,heights+202,"0e1d2a","574f43",14)
@@ -962,16 +999,18 @@ func advancement_receipt():
 	if g.advances.size()>1:caption="成长与声望"
 	tx(caption,318,top+18,804,53,31,GOLD,1)
 	ornament(720,top+82,462)
-	var prev=begin_scroll("advance",318,top+99,815,heights,rows.size()*130)
-	for i in rows.size():
-		var y=130*i
-		var r=rows[i]
-		panel(1,y+2,789,120,"19343f","40616a",11)
-		tx("Lv. %d"%r[0],9,y+6,119,108,25,GOLD,1)
-		panel(133,y+20,2,83,"98774c","98774c",1)
-		var prefix=(r[2] if r[2] else "游荡者")+"    " if g.advances.size()>1 else ""
-		tx(prefix+r[1][0],154,y+6,621,47,19,IVORY,0,true)
-		tx(r[1][1] if r[1][1] else "物资已存入仓库",154,y+50,621,67,17,TEAL,0,true)
+	var prev=begin_scroll("advance",318,top+99,815,heights,total)
+	var y=0
+	for r in rows:
+		var h=r[5]
+		panel(1,y+2,789,h,"19343f","40616a",11)
+		tx("%d 级"%r[0],9,y+12,119,41,25,GOLD,1)
+		tx(r[2] if r[2] else "游荡者",6,y+54,123,34,16,IVORY,1)
+		panel(133,y+16,2,h-28,"98774c","98774c",1)
+		var start=y+2+int((h-r[3]-r[4])/2)
+		tx(r[1][0],154,start,621,r[3],19,IVORY,0,true)
+		if r[4]:tx(r[1][1],154,start+r[3],621,r[4],18,TEAL,0,true)
+		y+=h+10
 	book=prev
 	button("继续",597,top+heights+135,246,55,accept_advances,1,21)
 
@@ -1376,7 +1415,7 @@ func deck():
 		book=root
 	for t in 4:
 		var count=g.count_tier(t)
-		var label="普通  %d"%count if not t else "%s  %d / %d"%[g.TIERS[t],count,g.limit(t)]
+		var label="普通卡 %d 张，不限"%count if not t else "%s卡 %d / %d 张"%[g.TIERS[t],count,g.limit(t)]
 		tx(label,57+t*163,720,158,34,16,CARD_COLORS[t] if not t or count<=g.limit(t) else RED)
 	var issue=g.restriction()
 	var help="出战牌每战消耗 1 点耐久，耐久为零时无法打出" if field_mode else "悬停放大卡牌    ·    点击在两侧移动"
@@ -1410,8 +1449,8 @@ func study_cards():
 	button("只看已开放" if show_locked else "查看未开放   %d"%hidden,1132,81,216,38,toggle_locked,3 if show_locked else 0,16)
 	for t in 4:
 		var need=g.Jobs.tier_start(resident,t)
-		button(g.TIERS[t]+("  ·  声望 "+str(need) if rep<need else ""),61+t*166,135,156,38,choose_tier.bind(t),1 if tier==t else 0,16)
-	tx("声望  %d"%rep,779,132,150,42,17,TEAL)
+		button(g.TIERS[t]+"卡"+(" · 声望 %d 点"%need if rep<need else ""),61+t*166,135,156,38,choose_tier.bind(t),1 if tier==t else 0,15)
+	tx("声望 %d 点"%rep,779,132,150,42,17,TEAL)
 	tx("学费",927,131,65,42,16,DIM)
 	stock_line(993,134,[0,0,0,0,g.Jobs.FEES[tier][0],g.Jobs.FEES[tier][1]],85)
 	var root=begin_scroll(tab,48,183,1344,535,ceili(found.size()/9.)*177+3)
@@ -1433,9 +1472,9 @@ func study_cards():
 		hit.mouse_filter=Control.MOUSE_FILTER_PASS
 		hit.mouse_entered.connect(preview_card.bind(hit,k,container,root))
 		Motion.bind(hit,piece,1.04)
-		tx("声望 %d"%need if locked else g.cname(k),x-69,y+71,138,28,15,DIM if locked else CARD_COLORS[tier],1)
+		tx("需 %d 点声望"%need if locked else g.cname(k),x-69,y+71,138,28,15,DIM if locked else CARD_COLORS[tier],1)
 		if g.Jobs.lesson_cost(g.card(k)).has("wind"):material_icon("wind",x+29,y+44,28)
-		hit.tooltip_text="需要声望 "+str(need) if locked else fee_label(k)
+		hit.tooltip_text=display_name_of("与%s的声望达到 %d 点后，可学习「%s」。"%[resident,need,g.cname(k)]) if locked else fee_label(k)
 	if found.is_empty():tx("声望不足，完成委托可解锁更多力量" if hidden else "没有匹配的卡牌",222,180,880,82,25,DIM,1)
 	book=root
 	var info="开放 %d 张    ·    未开放 %d 张"%[learnable,hidden]
@@ -1967,7 +2006,7 @@ func residents():
 		var y=6+int(i/3)*98
 		var base=panel(x,y,408,87,"173638","508780")
 		tx(k,x+20,y+8,237,37,20,GOLD)
-		tx("声望 %d"%s.rep.get(k,0),x+244,y+7,140,37,16,TEAL,2)
+		tx("声望 %d 点"%s.rep.get(k,0),x+244,y+7,140,37,16,TEAL,2)
 		var data=g.world.npc[k]
 		tx(data[1]+(" +"+str(data[2]) if data[2] else ""),x+21,y+46,358,32,16,IVORY)
 		Motion.bind(Native.new(self).hit(k,x,y,408,87,visit.bind(k)),base,1.03)
@@ -2037,20 +2076,18 @@ func rescue():
 	button("护送回营",744,507,202,47,act.bind("recruit"),1)
 
 func report():
-	sheet_bg(315,145,810,513)
-	tx(s.report,389,194,664,304,19,INK,1,true)
-	button("回到月栖营地",580,549,280,49,act.bind("camp"),1,18)
+	g.Report.draw(self)
 
 func guide():
-	title(g.MOD_TITLE+"    /    玩法","捏奥在迷雾里找到了你。你是游荡者，战士与猎人的牌可以自由混搭。")
+	title(g.MOD_TITLE+"    /    玩法","涅奥在迷雾里找到了你。作为游荡者，你可以自由搭配不同旅人的卡牌。")
 	if s.stage=="camp":
 		button("重看升阶教学",1109,113,207,46,tutorial.review,3,18)
 		if g.native_engine and not (net.live or net.hosting or net.guest or net.running):
 			button("重温序章",902,113,187,46,tide.review,3,18)
 	var help=[
 	["准备","先向涅奥复命，打开任务簿追踪猎人。普通委托同时可接三份，安全撤离会刷新未接取的委托。"],
-	["探索","周围两圈为当前视野，见过的地点和道路会留在地图上。拖动地图或滚轮缩放，点击金圈移动。密林深处更危险。青色的回响可领悟角色卡牌。"],
-	["战斗",("悬停查看可能出现的敌人，未见过的敌人显示为未知。每次经过都要战斗，独自进入时重抽。非赠牌每战扣 1 耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
+	["探索","周围两圈为当前视野，见过的地点和道路会留在地图上。拖动地图或滚轮缩放，点击金圈移动。越远离起点越危险。在青色的力量回响处可以学习旅人的卡牌。"],
+	["战斗",("悬停查看可能出现的敌人，未见过的敌人显示为未知。固定遭遇的敌人不变，其他地点会重新抽取。已击败的首领不会重生。非赠牌每战扣 1 点耐久。" if g.native_engine else "点击或拖动出牌。点背包使用药水，空格结束回合。")],
 	["带回物资","点击奖励收入行囊。材料撤离后入库。行囊可对照库存。出发可装备十件遗物，赐福另计。野外装备不限数量。"],
 	["失败代价","阵亡或放弃会失去随身遗物、行囊物品和无归火的牌。安全箱内的物品照常送回营地。涅奥声望 1 级解锁安全箱。"],
 	["多人远征",("各自探索。进入同伴正在战斗的地点，在下个常规回合加入。点敌人选目标，全员结束回合后敌人行动。" if g.native_engine else "旧版预览支持进入队友的战斗节点增援。")]]

@@ -56,16 +56,23 @@ public static class ForestDamage
         Extra.Value is {} hit && hit.Source==dealer && hit.Target==target && card==null && props==ValueProp.Unpowered;
 
     private static readonly AsyncLocal<(Creature Source,Creature Target,ForestElement Element)?> Relic = new();
-    internal static async Task RelicHit(PlayerChoiceContext ctx,Creature source,Creature target,int n,ForestElement element)
+    internal static async Task RelicHit(PlayerChoiceContext ctx,Creature source,Creature target,int n,ForestElement element,int hits=1)
     {
         var old=Relic.Value;
         Relic.Value=(source,target,element);
         try
         {
-            VfxCmd.PlayOnCreatureCenter(target,element==ForestElement.Wind?"vfx/vfx_attack_slash":"vfx/vfx_attack_blunt");
-            // Fixed relic damage must not inherit Strength, Weak or Vulnerable.
-            // Elemental hit effects are tracked separately by Classify.
-            await CreatureCmd.Damage(ctx,target,n,ValueProp.Unpowered,source,null,null);
+            // Relic bursts use unpowered damage rather than AttackCommand. Keep the
+            // burst together so reactive block cannot stop its later hits.
+            int through=0;
+            for(int i=0;i<hits && target.IsAlive;i++)
+            {
+                VfxCmd.PlayOnCreatureCenter(target,element==ForestElement.Wind?"vfx/vfx_attack_slash":"vfx/vfx_attack_blunt");
+                var results=await CreatureCmd.Damage(ctx,target,n,ValueProp.Unpowered,source,null,null);
+                through+=results.Count(r=>r.Receiver==target && r.UnblockedDamage>0);
+            }
+            if(through>0 && target.IsAlive && target.GetPower<SfMalleable>() is {} skin)
+                await skin.RewardHits(ctx,through);
         }
         finally { Relic.Value=old; }
     }
@@ -251,7 +258,7 @@ public static class ForestDamage
         var source=tick ? target.GetPower<PoisonPower>()?.Applier : dealer;
         if (results.UnblockedDamage<=0 || source==null || source==results.Receiver) return;
         int bonus=IsExtra(target,dealer,props,cardSource) ? 0 : source.GetPowerAmount<SfImbuePower>();
-        if (bonus>0 || target.HasPower<SfShock>() || mark.Element!=ForestElement.Physical || target.HasPower<SfMalleable>())
+        if (bonus>0 || target.HasPower<SfShock>() || mark.Element!=ForestElement.Physical)
             __result=Inflict(__result,choiceContext,mark,results.Receiver,source,bonus,results.UnblockedDamage);
     }
 
@@ -272,11 +279,6 @@ public static class ForestDamage
             if(mark.Element.HasFlag(ForestElement.Light))await PowerCmd.Apply<SfOverflow>(context,target,1,source,null);
             if(mark.Element.HasFlag(ForestElement.Stardust))await PowerCmd.Apply<SfStarDust>(context,target,1,source,null);
             if(mark.Element.HasFlag(ForestElement.Doom)) await PowerCmd.Apply<DoomPower>(context,target,unblocked,source,null);
-            if(target.GetPower<SfMalleable>() is {} skin)
-            {
-                await CreatureCmd.GainBlock(target,skin.Amount,ValueProp.Unpowered,null);
-                await PowerCmd.Apply<SfMalleable>(context,target,1,target,null);
-            }
             if (mark.Element.HasFlag(ForestElement.Water)) await PowerCmd.Apply<SfWet>(context,target,1,source,null);
             if (mark.Element.HasFlag(ForestElement.Dark)) await PowerCmd.Apply<SfBlind>(context,target,1,source,null);
             if (mark.Element.HasFlag(ForestElement.Poison)) await PowerCmd.Apply<PoisonPower>(context,target,1,source,null);

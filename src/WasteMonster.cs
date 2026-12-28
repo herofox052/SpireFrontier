@@ -2,6 +2,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -31,12 +32,35 @@ public sealed class SfHeartWard() : EssencePower("ward","共生","头骨和双�
 {
     public override string CustomPackedIconPath => ForestMonster.ArtRoot+"art/waste/heart_tissue.tres";
 }
-public sealed class SfMalleable() : EssencePower("malleable","多变","每次受到未格挡的攻击时，获得 {Amount} 点格挡。每次触发后增加 1，回合结束时重置为 3。")
+public sealed class SfMalleable() : EssencePower("malleable","柔韧","每段未被完全格挡的攻击伤害都会触发一次柔韧。整次攻击结束后，依次获得基础值为 {Amount} 的格挡。每次触发后基础值增加 1，自身回合开始时重置为 3。")
 {
     public override string CustomPackedIconPath => ForestMonster.ArtRoot+"art/waste/malleable.tres";
-    public override async Task AfterSideTurnEnd(PlayerChoiceContext ctx,CombatSide side,IEnumerable<Creature> participants)
+
+    public override Task AfterAttack(PlayerChoiceContext ctx,AttackCommand command)
     {
-        if (Amount>3 && Owner.IsAlive) await PowerCmd.Apply<SfMalleable>(ctx,Owner,3-Amount,Owner,null,true);
+        // Count only this target's unblocked hits in the finished command.
+        // No shared state is needed for random targets or separate attacks.
+        if(command.Attacker==Owner || command.Attacker==null)return Task.CompletedTask;
+        int hits=command.Results.Sum(strike=>strike.Count(r=>r.Receiver==Owner &&
+            r.UnblockedDamage>0 && ForestDamage.Read(r).IsAttack));
+        return RewardHits(ctx,hits);
+    }
+
+    internal async Task RewardHits(PlayerChoiceContext ctx,int hits)
+    {
+        if(EngineSession.Current is not {IsReplica:false})return;
+        for(int i=0;i<hits && Owner.IsAlive && Owner.CanReceivePowers && Owner.HasPower<SfMalleable>();i++)
+        {
+            await CreatureCmd.GainBlock(Owner,Amount,ValueProp.Unpowered,null);
+            if(!Owner.IsAlive || !Owner.HasPower<SfMalleable>())break;
+            await PowerCmd.Apply<SfMalleable>(ctx,Owner,1,Owner,null);
+        }
+    }
+
+    public override async Task BeforeSideTurnStart(PlayerChoiceContext ctx,CombatSide side,IReadOnlyList<Creature> participants,ICombatState combatState)
+    {
+        if(Amount>3 && Owner.IsAlive && participants.Contains(Owner) && EngineSession.Current is {IsReplica:false})
+            await PowerCmd.Apply<SfMalleable>(ctx,Owner,3-Amount,Owner,null,true);
     }
 }
 

@@ -35,6 +35,9 @@ func _initialize():
 			g.my().hp=40
 			var def=g.region().events[event].choices[option] if option<2 else {}
 			event_test.prepare(g,def)
+			if def.get("mentor")=="观者" and not g.watcher:
+				event_test.denied(g,option,check,"optional Watcher")
+				continue
 			check(g.act("event",option) and not g.act("event",option),"one choice")
 			check(g.my().hp==mini(g.maxhp(),40+def.get("hp",0)) and not def.has("steps") and not g.s.has("steps"),"choice costs")
 			if def.has("mentor"):

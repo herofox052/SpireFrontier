@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+  <linearGradient id="blade" x1="0.1" y1="0" x2="0.7" y2="1">
+    <stop stop-color="#e1fb94"/><stop offset=".4" stop-color="#8bce53"/><stop offset=".72" stop-color="#53a546"/><stop offset="1" stop-color="#2c693f"/>
+  </linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+  <path d="M64 117C21 101 6 81 10 44Q29 63 47 63Q29 35 71 7Q68 28 89 41Q106 53 110 75L119 64Q118 103 64 117Z" stroke="#142e27" stroke-width="9" fill="#3d7041"/>
+  <path d="M64 117Q14 96 10 44Q46 59 65 89Q72 71 89 41Q102 51 110 75L119 64Q118 103 64 117Z" stroke="#326038" stroke-width="3" fill="url(#blade)"/>
+  <path d="M61 108Q72 96 95 90Q115 82 106 62Q101 47 80 35Q67 25 71 7Q31 32 42 64Q57 92 82 79Q98 71 85 55Q74 44 64 53Q60 60 70 65" fill="url(#blade)" stroke="#214f34" stroke-width="8"/>
+  <path d="M62 105Q70 93 92 87Q110 78 102 62Q97 49 78 37Q66 26 69 12Q34 36 45 63Q55 84 79 76Q93 70 82 57Q74 49 67 56L71 61" fill="url(#blade)" stroke="#a3d76b" stroke-width="4"/>
+  <path d="M48 52Q46 38 60 26M61 71Q72 77 79 68M90 52Q104 65 98 73M20 60L42 85" fill="none" stroke="#ebfcae" stroke-width="6"/>
+</g>
+</svg>

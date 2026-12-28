@@ -77,7 +77,7 @@ func attach(view):
 				for t in [2,3]:
 					var count=g.worn_count(t) if relics else g.bottle_count(t)
 					var cap=g.Growth.relics(s.lv,t) if relics else g.Growth.potions(s.lv,t)
-					caps.append("%s %d/%d"%[g.TIERS[t],count,cap])
+					caps.append("%s%s %d/%d %s"%[g.TIERS[t],"遗物" if relics else "药水",count,cap,"件" if relics else "瓶"])
 				v.tx("    ".join(caps),322,442,403,39,16,v.TEAL,1)
 			var stock=s.bag.filter(g.is_relic) if not base else s.vault if relics else s.bottles
 			v.tx("%d 件"%stock.size(),650,442,182,39,17,v.DIM,2)

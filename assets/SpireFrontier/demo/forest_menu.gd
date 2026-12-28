@@ -68,7 +68,7 @@ func trade(k,x,y,w):
 	if ok:v.button("购买   "+materials(g.Jobs.trade_cost(t)),x,y+62,w,41,v.act.bind("trade",k),3,15)
 	else:
 		v.ornament(x+w*.5,y+60,w)
-		v.tx("声望达到 %d 解锁购买"%need,x,y+64,w,36,16,v.DIM,1)
+		v.tx("声望达到 %d 点后可购买"%need,x,y+64,w,36,16,v.DIM,1)
 
 func reputation(k,x,y,w):
 	var lv=C.level(s,k)
@@ -143,10 +143,10 @@ func quote(k,speech,x,y,w,h):
 	v.tx(k,x+96,y+6,w-112,25,16,v.GOLD)
 	v.tx("「"+speech+"」",x+96,y+29,w-119,h-35,18 if speech.length()<=48 else 17,"fff3dc",0,true).name="Speech"
 
-func guidance(text):
+func guidance(text,has_cost=false):
 	v.panel(559,409,765,119,"102f3ff7","426882",12).name="MissionGuide"
 	v.tx("任务目标",577,415,680,28,16,v.TEAL)
-	v.tx(text,577,441,726,46,17,"d4ecff",0,true)
+	v.tx(text,577,441,726,44 if has_cost else 81,17,"d4ecff",0,true).name="ObjectiveText"
 
 func talk():
 	var k=v.resident
@@ -263,14 +263,14 @@ func pay_block(row,y):
 		var n=s[mat.stock]
 		var req=row.cost[id]
 		v.material_icon(id,x,y+2,37)
-		var text=mat.name+"   %d / %d"%[n,req]
-		v.tx(text,x+44,y,330,40,17,v.TEAL if n>=req else v.RED)
+		var text="%s  需要 %d 份，仓库有 %d 份"%[mat.name,req,n]
+		v.tx(text,x+44,y,323,40,16,v.TEAL if n>=req else v.RED)
 		x+=370
 
 func reward_line(row):
 	v.ornament(944,540,742)
 	v.tx("报酬",566,557,76,41,18,v.GOLD)
-	var text=["声望 +%d"%row.xp]
+	var text=["获得 %d 点声望"%row.xp]
 	for key in [row.card,row.relic]:
 		if key:text.append("精华 ×5" if key==row.card and g.card(key).get("inactive",false) else g.item_title(key))
 	if row.has("plan"):text.append(g.item_title(row.plan))
@@ -321,14 +321,14 @@ func chapter(k):
 	var meta=g.world.story.meta[k]
 	heading(row,meta.owner,"%s    ·    %d / %d"%[meta.label,s.tales[k]+1,g.world.story.lines[k].size()])
 	var text=C.objective_text(g,row)
-	if k in s.proven:text="已带回"+row.proof
-	elif k in s.found:text="已找到"+row.proof+"，请安全撤离。"
-	guidance(text if text else "交付下列物资")
+	if k in s.proven:text="你已带回「%s」。向%s提交任务。"%[row.proof,meta.owner]
+	elif k in s.found:text="已找到「%s」。安全撤离后，回营交给%s。"%[row.proof,meta.owner]
+	guidance(text if text else "收集下列物资，回营后交给%s。"%meta.owner,row.has("cost"))
 	pay_block(row,485)
 	reward_line(row)
 	status_badge("可接取" if k not in s.taking else "可交付" if C.ready(g,k) else "已接取",566,637,125)
 	if row.has("step"):
-		v.tx("连续行动  ·  中途离开须重来",713,631,330,50,15,v.GOLD)
+		v.tx("所有步骤须在同一次远征中完成。",713,631,330,50,15,v.GOLD)
 	if s.stage!="camp":return
 	if v.resident!=meta.owner:
 		v.button("拜访"+meta.owner,1046,631,260,51,v.visit.bind(meta.owner),1,17)
@@ -343,14 +343,17 @@ func contract(key):
 	var signed=key in s.contracts
 	heading(row,k,"普通委托    ·    交付物资")
 	v.panel(559,408,765,122,"102f3ff7","426882",12).name="MissionGuide"
-	v.tx("任务目标",577,410,470,33,16,v.TEAL)
+	v.tx("将下列物资交给%s。"%k,577,410,470,33,16,v.TEAL)
 	status_badge("可接取" if not signed else "可交付" if C.funded(g,row) else "已接取",1182,414,125)
 	pay_block(row,446)
-	var sources=[]
+	var hints=[]
 	for id in row.cost:
-		var source=g.world.materials[id].get("source","")
-		if source:sources.append(source)
-	v.tx("、".join(sources) if sources else "各地搜刮点可找到常用物资",577,486,730,40,15,v.DIM,0,true)
+		var mat=g.world.materials[id]
+		var source=mat.get("source","")
+		if not source:continue
+		var first=source.get_slice("、",0)+("等敌人" if "、" in source else "")
+		hints.append("击败%s有机会获得%s。"%[first,mat.name])
+	v.tx("".join(hints) if hints else "在各地的搜刮点寻找物资，也可在材料图鉴中查看来源。",577,486,730,40,15,v.DIM,0,true)
 	reward_line(row)
 	if s.stage!="camp":
 		v.tx("安全撤离后回营交付",568,627,600,48,18,v.TEAL)
@@ -397,7 +400,7 @@ func entry_list():
 			var row=C.task(g,key)
 			var tag=("可交付" if C.funded(g,row) else "已接取") if key in s.contracts else "可接取"
 			var detail=key.get_slice("/",0)
-			if tag=="可接取":detail+="    ·    声望 +"+str(row.xp)
+			if tag=="可接取":detail+="    ·    可获 %d 点声望"%row.xp
 			items[key]=[row.title,detail,tag]
 	return items
 
@@ -491,50 +494,58 @@ func unlocks(k,l):
 	var loot=[]
 	if l:
 		var gift=g.world.story.gifts[k][l]
-		loot.append(g.world.materials[gift.stock].name+" ×"+str(gift.amount))
-		if gift.has("plan"):loot.append(g.item_title(gift.plan))
+		loot.append("获得 %d 份%s。"%[gift.amount,g.world.materials[gift.stock].name])
+		if gift.has("plan"):loot.append("获得%s。"%g.item_title(gift.plan))
 	else:
 		var perk=g.world.npc[k]
-		if perk[2]>0 and k!=C.N:info.append("入营后自动生效    %s +%d"%[perk[1],perk[2]])
-		else:info.append("初识")
-	if g.Jobs.trade_need(k)==C.XP[l]:info.append("可购买"+g.item_title(g.Jobs.WORK[k][3]))
+		if perk[2]>0 and k!=C.N:
+			var result={"力量":"每场战斗开始时获得 %d 点力量。","敏捷":"每场战斗开始时获得 %d 点敏捷。",
+				"背包":"背包容量永久增加 %d 格。","战后回血":"每场战斗胜利后恢复 %d 点生命。",
+				"第2回合抽牌":"每场战斗的第 2 回合额外抽 %d 张牌。","初始格挡":"每场战斗开始时获得 %d 点格挡。",
+				"前2回合每回合能量":"每场战斗的前 2 回合，每回合额外获得 %d 点能量。",
+				"生命上限":"生命上限增加 %d 点。","营火回复":"每次在营火休息时额外恢复 %d 点生命。"}
+			info.append(result[perk[1]]%perk[2])
+	if g.Jobs.trade_need(k)==C.XP[l]:info.append("可以购买%s。"%g.item_title(g.Jobs.WORK[k][3]))
 	if l and k!=C.N and g.world.story.lines[k].any(func(r):return r.get("rank",0)==l):
-		info.append("个人支线续章")
-	if l in [3,6,9,12]:info.append("委托栏 +1")
+		info.append("可以继续推进%s的支线任务。"%k)
+	if l in [3,6,9,12]:info.append("每次刷新可看到的委托从 %d 个增加到 %d 个。"%[2+int(l/3),3+int(l/3)])
 	if k in g.Jobs.MENTORS and (k!="观者" or g.watcher):
 		var n=0
 		for key in g.cards:
 			var c=g.cards[key]
 			if c.who==g.Jobs.MENTORS[k] and not g.requires_ally(key) and g.Jobs.need(c)==C.XP[l]:n+=1
-		if n:info.append("教学 +%d 张"%n)
-	if k==C.N and l in [1,7]:info.append("安全箱 +1")
-	if k==C.I and l==1:info.append("解锁护身符，佩戴后力量 +1")
-	if k==C.I and l>1 and l%4==0:info.append("护身符力量 +1")
-	for id in C.TIDES:
-		if C.PATRON.get(id,C.N)!=k:continue
-		for j in 3:
-			if C.TIDES[id][4+j]==l:info.append(["赐福","购买","打造"][j]+" · "+C.TIDES[id][0])
+		if n:info.append("可以向%s学习 %d 张新卡牌。"%[k,n])
+	if k==C.N and l in [1,7]:info.append("解锁安全箱，可保护 1 格物品。" if l==1 else "安全箱容量从 1 格扩至 2 格。")
+	if k==C.I and l==1:info.append("解锁铁甲战士的护身符。佩戴后每场战斗开始时获得 1 点力量。")
+	if k==C.I and l>1 and l%4==0:info.append("铁甲战士的护身符在战斗开始时提供的力量从 %d 点提高到 %d 点。"%[int(l/4),1+int(l/4)])
+	for j in 3:
+		var names=[]
+		for id in C.TIDES:
+			if C.PATRON.get(id,C.N)==k and C.TIDES[id][4+j]==l:names.append("「"+C.TIDES[id][0]+"」")
+		if names:info.append(["出发时可以选择%s作为赐福。","可以购买%s。","可以打造%s。"][j]%"、".join(names))
 	for id in g.world.bonds:
 		var item=g.world.bonds[id]
 		if item.owner!=k or id=="LegionI":continue
-		if item.rank==l:info.append({"card":"卡牌附魔","relic":"遗物附魔","charm":"信物"}[item.kind]+" · "+item.name)
-		elif item.step and l>item.rank and l%item.step==0:info.append(item.name+" +1")
+		if item.rank==l:info.append("解锁%s「%s」。"%[{"card":"卡牌附魔","relic":"遗物附魔","charm":"信物"}[item.kind],item.name])
+		elif item.step and l>item.rank and l%item.step==0:
+			var amount=item.amount+int(l/item.step)
+			info.append("信物「%s」增强。第 %d 回合开始时，%s。"%[item.name,item.turn,item.text.replace("{n}",str(amount))])
 	if k==C.COOK:
 		for food in C.RECIPES:
-			if C.RECIPES[food][0]==l:info.append("炼金釜食谱 · "+food)
+			if C.RECIPES[food][0]==l:info.append("可以在炼金釜烹饪「%s」。"%food)
 	if k==C.WITCH:
 		for id in C.PACTS:
-			if C.PACTS[id][0]==l:info.append("借咒 · "+id)
-	if k=="达弗" and l in [3,12,22]:info.append("望远镜 · 视野 +1 圈")
-	if k=="诺奴佩普" and l in [3,11,19,27]:info.append("搜刮每种基础材料 +1")
+			if C.PACTS[id][0]==l:info.append("可以借用「%s」的诅咒。"%id)
+	if k=="达弗" and l in [3,12,22]:info.append("望远镜使地图视野向外扩大 1 圈。")
+	if k=="诺奴佩普" and l in [3,11,19,27]:info.append("搜刮时，每种找到的基础材料多获得 1 份。")
 	if k=="坦克斯":
-		if l in [4,20]:info.append("力量 +1")
-		if l in [9,25]:info.append("敏捷 +1")
-		if l and l%7==0:info.append("初始格挡 +3")
-	if k=="铁匠·烬锤" and l and l%6==0:info.append("初始格挡 +2")
-	if k=="巡林人·萨因" and l in C.RANGER_PACK_RANKS:info.append("常驻背包 +1 格")
-	if k=="药师·芦苇" and l and l%9==0:info.append("战后回血 +1")
-	return ["    ".join(loot) if loot else "营地相遇","    ".join(info)]
+		if l in [4,20]:info.append("每场战斗开始时额外获得 1 点力量。")
+		if l in [9,25]:info.append("每场战斗开始时额外获得 1 点敏捷。")
+		if l and l%7==0:info.append("每场战斗开始时额外获得 3 点格挡。")
+	if k=="铁匠·烬锤" and l and l%6==0:info.append("每场战斗开始时额外获得 2 点格挡。")
+	if k=="巡林人·萨因" and l in C.RANGER_PACK_RANKS:info.append("背包容量永久增加 1 格。")
+	if k=="药师·芦苇" and l and l%9==0:info.append("每场战斗胜利后额外恢复 1 点生命。")
+	return ["".join(loot) if loot else "与%s在营地相识。"%k,"\n".join(info)]
 
 func specialty(lv,camp):
 	if person==C.WITCH:
@@ -571,16 +582,28 @@ func rewards():
 	if reward_page==0:
 		v.tx(k+"    ·    声望历程",562,197,482,42,23,v.GOLD)
 		v.tx("声望上限    28 级",1041,197,276,42,17,v.DIM,2)
-		var saved=v.begin_scroll("levels",548,260,793,440,C.XP.size()*102)
+		var rows=[]
+		var total=0
 		for i in C.XP.size():
-			var y=i*102
-			var open_now=i<=lv
 			var row=unlocks(k,i)
-			v.panel(3,y,762,96,"1c393df5" if lv==i else "0d1c28dc","ce9f5c" if lv==i else "39505d")
-			v.tx("%02d"%i,10,y+8,88,45,25,v.GOLD if open_now else v.DIM,1)
-			v.tx(str(C.XP[i]),10,y+50,88,33,16,v.TEAL if open_now else v.DIM,1)
-			v.tx(row[0],111,y+7,640,37,16,v.GOLD if open_now else v.IVORY)
-			v.tx(row[1] if row[1] else ("已开放" if open_now else "尚未开放"),111,y+40,637,50,15,v.TEAL if open_now else v.DIM,0,true)
+			var title_h=v.reward_height(row[0],632,17)
+			var detail_h=v.reward_height(row[1],632,16)
+			var h=maxi(87,title_h+detail_h+17)
+			rows.append([row,title_h,detail_h,h])
+			total+=h+7
+		var saved=v.begin_scroll("levels",548,260,793,440,total)
+		var y=0
+		for i in rows.size():
+			var open_now=i<=lv
+			var entry=rows[i]
+			var h=entry[3]
+			v.panel(3,y,762,h,"1c393df5" if lv==i else "0d1c28dc","ce9f5c" if lv==i else "39505d")
+			v.tx("%d 级"%i,8,y+8,98,40,22,v.GOLD if open_now else v.DIM,1)
+			v.tx("声望 %d 点"%C.XP[i],8,y+48,98,30,14,v.TEAL if open_now else v.DIM,1)
+			var start=y+int((h-entry[1]-entry[2])/2)
+			v.tx(entry[0][0],117,start,632,entry[1],17,v.GOLD if open_now else v.IVORY,0,true)
+			if entry[2]:v.tx(entry[0][1],117,start+entry[1],632,entry[2],16,v.TEAL if open_now else v.DIM,0,true)
+			y+=h+7
 		v.book=saved
 	elif tabs[reward_page]=="先古赐福":tides(lv,camp)
 	elif tabs[reward_page]=="借咒":specialty(lv,camp)

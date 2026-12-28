@@ -375,9 +375,12 @@ static func generate(config,seed_value):
 					nodes[i][0]=config.get("outer_elite","废油泵房")
 					nodes[i][3]="elite"
 					break
-	# A few visible sites carry the memory of a specific mentor. Preserve the
-	# existing story sites and reserve one accessible site for each mentor.
-	var echoes=config.get("echoes",[])
+	# Keep the two nearby slots, but rotate their mentors. Use a separate
+	# random stream so the roster does not reshuffle paths on the same seed.
+	var memory_rng=RandomNumberGenerator.new()
+	memory_rng.seed=seed_value^0x6563686f
+	var echoes=shuffled(config.get("echoes",[]),memory_rng)
+	var nearby=2
 	var clearings=[]
 	for i in nodes.size():
 		if nodes[i][3]=="plain" and not config.places.has(str(i)):clearings.append(i)
@@ -386,7 +389,14 @@ static func generate(config,seed_value):
 		if echoes.is_empty():break
 		var mentor=echoes[j%echoes.size()]
 		var pick=0
-		if j<echoes.size():
+		# The Hunter's memory also serves as a quest destination.
+		if mentor.get("mentor")=="猎人":
+			for k in clearings.size():
+				if rings[clearings[k]]>=6:
+					pick=k
+					break
+		elif nearby>0:
+			nearby-=1
 			for k in clearings.size():
 				if rings[clearings[k]]<=4:
 					pick=k

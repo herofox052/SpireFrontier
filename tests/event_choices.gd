@@ -62,6 +62,10 @@ static func exercise(g,index,verify):
 	for idx in event.choices.size():
 		var choice=event.choices[idx]
 		var branch=label+" #"+str(idx)
+		if choice.get("mentor")=="观者" and not g.watcher:
+			g.s=snapshot.duplicate(true)
+			denied(g,idx,verify,branch+" optional Watcher")
+			continue
 		var hp=choice.get("hp",0)
 		var pay=choice.get("pay",{})
 		g.s=snapshot.duplicate(true)

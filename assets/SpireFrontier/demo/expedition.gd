@@ -1,6 +1,7 @@
 extends RefCounted
 
 const MOD_TITLE="余烬远征"
+const Report=preload("res://SpireFrontier/demo/expedition_report.gd")
 
 const Finale=preload("res://SpireFrontier/demo/finale.gd")
 const Gifts=preload("res://SpireFrontier/demo/ancient_gifts.gd")
@@ -117,8 +118,23 @@ func setup(sheet):
 			elif world.has(key):world[key].merge(pack[key])
 			else:world[key]=pack[key]
 		raw+=region_data
+	var memory_data=FileAccess.get_file_as_string("res://SpireFrontier/demo/traveler_echoes.json")
+	var memories=integers(JSON.parse_string(memory_data))
+	if not memories is Array:return "旅人回响配置无法读取"
+	raw+=memory_data
 	for map in world.maps.values():
-		if map.has("generator"):map.generator.outer_pool=map.pools
+		if not map.has("generator"):continue
+		var config=map.generator
+		config.outer_pool=map.pools
+		# Append after all region-specific IDs. An existing expedition can
+		# still read its Watcher site even if the optional mod is now off.
+		for event in memories:
+			var index=map.events.size()
+			map.events.append(event)
+			if event.choices[0].mentor!="观者" or watcher:
+				config.echoes.append({"name":event.name,"event":index})
+		for site in config.echoes:site.mentor=map.events[site.event].choices[0].mentor
+		config.echo_count=maxi(config.echo_count,config.echoes.size())
 	var wildlife=FileAccess.get_file_as_string("res://SpireFrontier/demo/wildlife.json")
 	world.wildlife=integers(JSON.parse_string(wildlife))
 	if not world.wildlife is Dictionary:return "密林怪物数据无法读取"
@@ -858,7 +874,7 @@ func restriction():
 		if requires_ally(k):return "独立战斗暂不支持同场联机牌，请将「"+cname(k)+"」放回仓库"
 	if deck_shortfall()>0:return "牌组至少需要 %d 张，还缺 %d 张"%[minimum(),deck_shortfall()]
 	for t in range(1,4):
-		if count_tier(t)>limit(t):return "%s牌超出上限 %d 张"%[TIERS[t],limit(t)]
+		if count_tier(t)>limit(t):return "卡组最多可带 %d 张%s卡，请移出 %d 张。"%[limit(t),TIERS[t],count_tier(t)-limit(t)]
 	if not s.deck.any(func(k):return uses(k)!=0 and val(k)[1]+val(k)[7]+val(k)[13]>0):return "至少携带一张未损坏的伤害牌"
 	return ""
 func choices(k):
@@ -1073,6 +1089,11 @@ func card_tier(kind):
 	var tier=2 if n<threshold else 1 if n<threshold+rates[1] else 0
 	s.pity=-5 if tier==2 else mini(40,s.get("pity",-5)+1)
 	return 3 if rng.randi_range(0,9999)<region().mythic_per_10000 else tier
+func can_offer(k):
+	var c=cards[k]
+	if c.get("inactive",false) or "联机" in tags(k):return false
+	return c.who=="游荡者" or c.get("origin")!="Basic" or c.name not in ["打击","防御"]
+
 func offer(kind,mentor=""):
 	var options=[]
 	var names=[]
@@ -1084,7 +1105,7 @@ func offer(kind,mentor=""):
 		var t=card_tier(kind)
 		var eligible=cards.keys().filter(func(k):
 			var c=cards[k]
-			return not c.get("inactive",false) and c.tier==t and c.who in pool and c.name not in names and "联机" not in tags(k) and c.id not in ["StrikeSilent","StrikeIronclad","DefendSilent","DefendIronclad"])
+			return c.tier==t and c.who in pool and c.name not in names and can_offer(k))
 		if eligible.is_empty():break
 		if s.get("candy",false):
 			var powers=eligible.filter(func(k):return cards[k].kind=="能力")
@@ -1122,7 +1143,9 @@ func launch(door=-1,waiting=false):
 		s.map=Finale.MAPS[mini(door,7)]
 		s.door_potions=s.potions.size()
 	s.erase("fire")
+	s.erase("settlement")
 	s.brought=s.relics.duplicate()
+	if door==-1:s.departure_potions=s.potions.duplicate()
 	Chronicle.depart(self)
 	bind_deck()
 	s.offers=[]
@@ -1472,6 +1495,7 @@ func event_repair_slot():
 	return best
 
 func event_block(choice):
+	if choice.get("mentor")=="观者" and not watcher:return "请启用 Watcher 模组"
 	if choice.has("potion") and choice.potion not in region().potions:return "这里找不到这种药水"
 	if my().hp+choice.get("hp",0)<=0:return "生命不足"
 	var costs=choice.get("pay",{})
@@ -1555,6 +1579,8 @@ func finish(win):
 	s.erase("locked_cache")
 	Chronicle.finish_loan(s)
 	Journey.finish(s)
+	s.settlement=Report.snapshot(self,win)
+	s.erase("departure_potions")
 	s.erase("departure")
 	s.erase("fire")
 	leave_cache()
@@ -1583,6 +1609,7 @@ func finish(win):
 		for person in s.rescued:welcome(person)
 		if "铁甲战士" in s.crew and s.quest=="search":s.quest="return"
 		var reward=10*(s.visited.size()-1)+s.cleared*15+s.bosses*40
+		s.settlement.xp=reward
 		var first=s.lv
 		s.xp+=reward
 		while s.xp>=60*s.lv:
@@ -1604,14 +1631,18 @@ func finish(win):
 			if is_card(k) and has_keyword(k,HEARTH):
 				s.stash.append(plain(k))
 				returned+=1
+		s.settlement.merge({"saved":s.deck.size()+returned,"lost":lost,"gear":lost_gear})
 		s.report="远征失利\n\n归火保留 %d 张牌    遗失 %d 张牌\n牌组保留 %d 张    行囊入库 %d 张\n\n失去随身遗物 %d 件与其余行囊物品。\n营地仓库和藏品库不受影响。"%[s.deck.size()+returned,lost,s.deck.size(),returned,lost_gear]
 	s.erase("hunts")
+	var summary_end=s.report.length()
 	Chronicle.settle(self,win)
 	remember_materials()
 	if win and s.clue:s.report+="\n已带回"+s.invite+"的线索   ·   回营后打开任务簿"
 	store_extra_relics()
 	var stored=store_extra_potions()
 	if stored:s.report+="\n已存入营地药水储备    %d 瓶"%stored
+	for extra in s.report.substr(summary_end).split("\n",false):
+		if not extra.begins_with("安全箱"):s.settlement.notes.append(extra)
 	if s.quest=="talk":s.quest="search"
 	s.stage="report"
 	s.erase("event_id")
@@ -2117,6 +2148,7 @@ func dispatch(op,arg,who):
 	var i=int(arg)
 	if who!=0:return false
 	if op=="camp" and s.stage=="report":
+		s.erase("settlement")
 		s.stage="camp"
 		s.duo=false
 		s.news=""

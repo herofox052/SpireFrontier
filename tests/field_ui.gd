@@ -475,7 +475,7 @@ func test():
 	ui.s.lv=42
 	ui.s.crew.append_array(["储君","巡林人·萨因"])
 	ui.s.rep["巡林人·萨因"]=ui.g.Chronicle.XP[28]
-	verify("常驻背包 +1 格" in ui.diary.unlocks("巡林人·萨因",28)[1],"last ranger reward")
+	verify("背包容量永久增加 1 格" in ui.diary.unlocks("巡林人·萨因",28)[1],"last ranger reward")
 	ui.s.brought.append("potion_belt:3")
 	ui.s.bag.resize(126)
 	ui.s.bag.fill("fire_potion")
