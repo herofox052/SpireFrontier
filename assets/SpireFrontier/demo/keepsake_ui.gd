@@ -210,15 +210,22 @@ func details(id,worn):
 	v.tx(row.name,1041,281,267,50,23,v.GOLD)
 	v.tx("%s   ·   声望 %d 级"%[row.owner,level],1041,330,259,39,17,v.IVORY)
 	v.ornament(1118,390,331)
-	v.tx("自动触发" if unlocked else "声望 %d 级解锁"%row.rank,945,401,348,35,18,v.TEAL)
-	v.tx(g.Bonds.text(g,id),945,441,348,77,19,v.IVORY,0,true).vertical_alignment=VERTICAL_ALIGNMENT_TOP
+	# A locked charm previews the value at unlock, including earlier growth steps.
+	var shown=maxi(level,row.rank)
+	var title="当前效果" if unlocked else "声望达到 %d 级时解锁"%row.rank
+	v.tx(title,945,397,348,31,18,v.TEAL)
+	var current=v.tx(g.Bonds.charm_text(row,shown),945,430,350,80,18,v.IVORY,0,true)
+	current.name="CurrentEffect"
+	current.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 	if row.step:
-		var rank=(int(level/row.step)+1)*row.step
-		var note="每升 %d 级声望，效果数值提高 1。"%row.step
-		if rank<g.Chronicle.XP.size():
-			note+="\n%d 级时，%s。"%[rank,row.text.replace("{n}",str(g.Bonds.amount(g,id)+1))]
-		else:note+="\n已达到最高效果。"
-		v.tx(note,945,522,350,94,17,v.DIM,0,true).vertical_alignment=VERTICAL_ALIGNMENT_TOP
+		var rank=(int(shown/row.step)+1)*row.step
+		var more=rank<=g.Chronicle.MAX_RANK
+		v.tx("下次提升" if more else "已达到最高效果",945,512,348,31,18,v.GOLD)
+		if more:
+			var note="%s声望达到 %d 级后，%s"%[row.owner,rank,g.Bonds.charm_text(row,rank)]
+			var preview=v.tx(note,945,545,350,93,17,v.IVORY,0,true)
+			preview.name="NextEffect"
+			preview.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 	if stage!="camp":
 		v.tx("返回营地后可更换信物",936,640,364,53,18,v.TEAL,1)
 		return

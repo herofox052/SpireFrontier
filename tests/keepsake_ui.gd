@@ -47,6 +47,28 @@ func test():
 	click(ui.book.get_node("Keepsakes").get_rect().get_center())
 	await snap("bag-panel")
 	check(k.active() and ui.tab=="bag" and k.catalog.size()==36 and k.art.size()==36,"all icons in inventory")
+	var neow=g.Chronicle.N
+	g.s.rep[neow]=g.Chronicle.XP[12]
+	k.select("NeowI")
+	await snap("reputation-12")
+	check(k.surface.get_node("CurrentEffect").text=="每场战斗第 1 回合开始时，获得 7 点格挡。","current first turn")
+	check(k.surface.get_node("NextEffect").text=="涅奥声望达到 16 级后，每场战斗第 1 回合开始时，获得 8 点格挡。","next rank is a total")
+	g.s.rep[neow]=g.Chronicle.XP[-1]
+	k.select("NeowI")
+	check(not k.surface.has_node("NextEffect"),"no preview beyond rank cap")
+	g.s.rep[neow]=g.Chronicle.XP[9]
+	for id in k.catalog:
+		var row=g.world.bonds[id]
+		g.s.rep[row.owner]=0
+		k.select(id)
+		var rank=(int(row.rank/row.step)+1)*row.step
+		var current=k.surface.get_node("CurrentEffect")
+		var future=k.surface.get_node("NextEffect")
+		check(current.text==g.Bonds.charm_text(row,row.rank),"preview unlock "+id)
+		check(future.text.begins_with(ui.display_name_of(row.owner)+"声望达到 %d 级后，"%rank) and future.text.ends_with(g.Bonds.charm_text(row,rank)),"next valid step "+id)
+		for label in [current,future]:
+			check(label.get_line_count()<=label.get_visible_line_count(),"clipped "+id+" "+label.text)
+		g.s.rep[row.owner]=g.Chronicle.XP[9]
 	var relics=g.s.relics.duplicate()
 	for id in ["LegionI","NeowII","HuntII"]:
 		k.select(id)

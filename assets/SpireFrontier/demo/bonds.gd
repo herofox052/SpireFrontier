@@ -75,12 +75,19 @@ static func toggle(g,id):
 	g.s.news=("已佩戴" if id in ids else "已摘下")+g.world.bonds[id].name
 	return true
 
+static func amount_at(row,level):
+	return row.amount+(int(level/row.step) if row.step else 0)
+
 static func amount(g,id):
 	var row=g.world.bonds[id]
-	return row.amount+(int(g.Chronicle.level(g.s,row.owner)/row.step) if row.step else 0)
+	return amount_at(row,g.Chronicle.level(g.s,row.owner))
+
+static func charm_text(row,level):
+	return "每场战斗第 %d 回合开始时，%s。"%[row.turn,row.text.replace("{n}",str(amount_at(row,level)))]
 
 static func text(g,id):
 	var row=g.world.bonds[id]
+	if row.kind=="charm":return charm_text(row,g.Chronicle.level(g.s,row.owner))
 	var timing="每场首次打出时，" if row.kind=="card" else "第 %d 回合开始时，"%row.turn
 	return timing+row.text.replace("{n}",str(amount(g,id)))+"。"
 

@@ -263,8 +263,8 @@ func pay_block(row,y):
 		var n=s[mat.stock]
 		var req=row.cost[id]
 		v.material_icon(id,x,y+2,37)
-		var text="%s  需要 %d 份，仓库有 %d 份"%[mat.name,req,n]
-		v.tx(text,x+44,y,323,40,16,v.TEAL if n>=req else v.RED)
+		var text="%s   %d/%d"%[mat.name,n,req]
+		v.tx(text,x+44,y,323,40,17,v.TEAL if n>=req else v.RED)
 		x+=370
 
 func reward_line(row):
@@ -528,8 +528,7 @@ func unlocks(k,l):
 		if item.owner!=k or id=="LegionI":continue
 		if item.rank==l:info.append("解锁%s「%s」。"%[{"card":"卡牌附魔","relic":"遗物附魔","charm":"信物"}[item.kind],item.name])
 		elif item.step and l>item.rank and l%item.step==0:
-			var amount=item.amount+int(l/item.step)
-			info.append("信物「%s」增强。第 %d 回合开始时，%s。"%[item.name,item.turn,item.text.replace("{n}",str(amount))])
+			info.append("信物「%s」增强。%s"%[item.name,g.Bonds.charm_text(item,l)])
 	if k==C.COOK:
 		for food in C.RECIPES:
 			if C.RECIPES[food][0]==l:info.append("可以在炼金釜烹饪「%s」。"%food)

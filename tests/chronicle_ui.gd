@@ -78,6 +78,12 @@ func test():
 	await process_frame
 	verify(ui.diary.section==2,"commission tab")
 	await snap("board")
+	var cost=a.task(g,ui.diary.selected).cost
+	var labels=ui.book.find_children("*","Label",true,false)
+	for id in cost:
+		var mat=g.world.materials[id]
+		var count="%d/%d"%[g.s[mat.stock],cost[id]]
+		verify(labels.any(func(l):return l.text.begins_with(ui.display_name_of(mat.name)) and l.text.ends_with(count)),"stock/required "+id)
 	click(Vector2(1189,650))
 	await process_frame
 	verify(g.s.contracts.size()==1,"sign job")
