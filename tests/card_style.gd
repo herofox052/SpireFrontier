@@ -46,6 +46,53 @@ func verify():
 				check(ui.item_tone(key)==("ff7478" if tier==3 else ui.C[tier]),key+" label")
 				piece.free()
 				count+=1
+	var pools={
+		"PommelStrike:0":["red","energy_ironclad.tres"],"Backflip:1":["green","energy_silent.tres"],
+		"FallingStar:2":["orange","energy_regent.tres"],"BallLightning:0":["blue","energy_defect.tres"],
+		"Bodyguard:0":["pink","energy_necrobinder.tres"],"FoolishShot:0":["yellow","energy_fool.png"]
+	}
+	for key in pools:
+		var piece=native.card_face(layer,key,ui.g.fee_text(key))
+		var face=piece.get_node("CardContainer")
+		var frame=face.get_node("Frame")
+		var gem=face.get_node("EnergyIcon")
+		check(face.get_node("PortraitCanvasGroup/Portrait").texture!=null,key+" portrait")
+		check(frame.self_modulate==Color.WHITE and frame.material.resource_path.ends_with("card_frame_"+pools[key][0]+"_mat.tres"),key+" pool")
+		check(gem.texture and gem.texture.resource_path.ends_with(pools[key][1]),key+" energy")
+		for part in ["TitleBanner","PortraitBorder","TypePlaque"]:
+			var trim=face.get_node(part)
+			var rarity=["common","uncommon","rare"][ui.g.grade(key)]
+			check(trim.self_modulate==Color.WHITE and trim.material.resource_path.ends_with("card_banner_"+rarity+"_mat.tres"),key+" rarity "+part)
+		piece.free()
+	var fixed=0
+	var free=0
+	var variable=0
+	var absent=0
+	for base in ui.g.cards:
+		var row=ui.g.cards[base]
+		if row.who!="储君":continue
+		for suffix in ["","+"]:
+			var key=base+suffix
+			var piece=native.card_face(layer,key,ui.g.fee_text(key))
+			var face=piece.get_node("CardContainer")
+			var star=face.get_node("StarIcon")
+			var price=star.get_node("StarLabel")
+			var wanted=""
+			if row.id=="Stardust":
+				wanted="X"
+				variable+=1
+			elif row.star_column>=0:
+				wanted=str(ui.g.val(key)[14])
+				fixed+=1
+				if wanted=="0":free+=1
+			else:absent+=1
+			check(star.visible==(wanted!=""),key+" star visibility")
+			if wanted!="":
+				check(star.texture and price.visible and price.text==wanted,key+" star price")
+			check(face.get_node("EnergyIcon/EnergyLabel").text==ui.g.fee_text(key),key+" energy price")
+			piece.free()
+	check(fixed==176 and free==34 and variable==8 and absent>0,"Regent costs")
+	print("REGENT fixed=",fixed," zero=",free," variable=",variable," no_stars=",absent)
 	check(ui.item_tone("anchor:2")=="ffc558","legendary relic")
 	check(ui.item_tone("anchor:3")==ui.C[3],"mythic relic")
 	check(ui.item_tone("WanderStrike:2")=="ffc558","legendary gold")
@@ -70,6 +117,15 @@ func verify():
 			layer.add_child(nameplate)
 		for step in 4:await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[3].path_join("tiers.png"))
+		for item in layer.get_children():item.free()
+		var samples=["PommelStrike:0","Backflip:0","FallingStar:0","Bodyguard:0","BallLightning:0","FoolishShot:0","AstralPulse:3","Stardust:1+"]
+		for i in samples.size():
+			var key=samples[i]
+			var card=native.card_face(layer,key,ui.g.fee_text(key))
+			card.position=Vector2(185+(i%4)*353,205+int(i/4)*401)
+			card.scale=Vector2.ONE*.84
+		for step in 4:await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(args[3].path_join("classes.png"))
 	print("CARD_STYLE count=",count," failures=",failures)
 	quit(1 if failures else 0)
 

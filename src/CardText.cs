@@ -31,7 +31,19 @@ internal sealed class CardText
             var card=_pool[id].ToMutable();
             Loadout.Configure(card,spec,plus,hearth,broken);
             var rich=TierEffects.Describe(card.GetDescriptionForPile(PileType.Deck),spec,plus);
-            return new GDict { ["rich"]=rich, ["plain"]=Plain(rich) };
+            var preview=new GDict { ["rich"]=rich, ["plain"]=Plain(rich) };
+            // Read the configured preview model, including third-party visual pools.
+            // Keep only paths and values in the menu cache, never a mutable card.
+            var pool=card.VisualCardPool;
+            if (pool is not ExpeditionPool)
+            {
+                preview["framePath"]=pool.FrameMaterialPath;
+                preview["energyPath"]=pool.EnergyIconPath;
+                preview["energyOutline"]=pool.EnergyOutlineColor;
+            }
+            preview["starPrice"]=card.HasStarCostX ? "X" :
+                card.CurrentStarCost >= 0 ? card.CurrentStarCost.ToString() : "";
+            return preview;
         }
         catch (Exception error)
         {

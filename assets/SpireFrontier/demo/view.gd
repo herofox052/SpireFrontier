@@ -1469,7 +1469,7 @@ func study_cards():
 		piece.scale=Vector2.ONE*.33
 		var need=g.Jobs.need(g.card(k))
 		var locked=rep<need
-		if locked:piece.modulate=Color("887e82")
+		if locked:piece.modulate=Color(.68,.68,.68)
 		var cb=card_action.bind("lesson",resident+"/"+k,piece)
 		var hit=native.hit(g.cname(k),x-59,y-74,118,148,cb)
 		hit.mouse_filter=Control.MOUSE_FILTER_PASS
@@ -2142,7 +2142,18 @@ func read_pile(in_battle=false):
 		tile.tooltip_text=g.describe(k)
 		tile.mouse_filter=Control.MOUSE_FILTER_PASS
 		icon(k,x+13,y+20,65)
-		tx(g.cname(k)+"     "+g.fee_text(k)+" 费",x+91,y+5,205 if show_wear else 324,36,17,CARD_COLORS[g.grade(k)])
+		var star=g.star_price(k,g.native_text(k))
+		var right=x+(295 if show_wear else 415)
+		if star!="":
+			right-=40
+			image("res://images/ui/combat/energy_star.png",right,y+6,34,34)
+			var price=tx(star,right,y+5,34,36,16,"fff6e2",1)
+			price.add_theme_color_override("font_outline_color",Color("175561"))
+			price.add_theme_constant_override("outline_size",5)
+		if g.card(k).id!="WatcherDeusExMachina":
+			right-=42
+			tx(g.fee_text(k)+" 费",right,y+5,40,36,16,IVORY,1)
+		tx(g.cname(k),x+91,y+5,right-x-91,36,17,CARD_COLORS[g.grade(k)])
 		if show_wear:tx(g.label_wear(k),x+295,y+5,120,36,15,wear_ink(k),2)
 		tx(g.compact_text(k),x+91,y+40,324,62,15,IVORY,0,true)
 		var note=g.Bonds.note(g,k)

@@ -7,6 +7,17 @@ const UI="res://images/atlases/ui_atlas.sprites/"
 const CARD=UI+"card/"
 const MYTHIC=preload("res://SpireFrontier/demo/mythic_card.tres")
 const CARD_COLORS=["d6d9cd","66c5ff","ffc558","ff7478"]
+# Scene-only previews have no C# model provider. Use the installed pool
+# materials in that case too, without tinting the native textures.
+const FRAME_DIR="res://materials/cards/frames/"
+const BANNER_DIR="res://materials/cards/banners/"
+const BANNERS=["common","uncommon","rare"]
+const POOLS={
+	"战士":["red","ironclad","802020"],"猎人":["green","silent","1a6625"],
+	"储君":["orange","regent","803d0e"],"亡灵契约师":["pink","necrobinder","803367"],
+	"故障机器人":["blue","defect","1d5673"],"愚者":["yellow","fool","5a4411"],
+	"观者":["purple","watcher","5c5440"]
+}
 const DIM="e6d7bd"
 var v
 var g
@@ -382,35 +393,43 @@ func pile(container,path,count,what):
 	var y=596 if path=="ExhaustPile" else 723
 	hot(hit(what,x,y,90,87,v.go.bind("pile_"+what),what),obj)
 
+func class_energy(preview,pool):
+	if preview.has("energyPath"):
+		var texture=v.texture(preview.energyPath)
+		if texture:return texture
+	var name=pool[1]
+	if name=="watcher":
+		var watcher_orb=v.texture("res://images/watcher/card_purple_orb.png")
+		if watcher_orb:return watcher_orb
+	var orb=v.texture(CARD+"energy_"+name+".tres")
+	if not orb:orb=v.texture("res://images/packed/energy_icons/energy_"+name+".png")
+	return orb if orb else v.texture(CARD+"energy_colorless.tres")
+
 func card_face(par,k,fee,seal_spent=false):
 	var piece=scene("cards/card")
 	var c=g.card(k)
+	var preview=g.native_text(k)
 	var type={"攻击":"attack","技能":"skill","能力":"power"}[c.kind]
-	var pool="silent" if c.who=="猎人" else "ironclad"
 	var face=piece.get_node("CardContainer")
-	var mythic=c.tier==3
-	var color=Color({"战士":"d06a55","储君":"dfab58","故障机器人":"57a3cd","亡灵契约师":"cf7eae","愚者":"c39354","观者":"9b84da"}.get(c.who,"50a976"))
-	var pigment=null
-	if c.who in ["游荡者","怪物"]:
-		color=Color.WHITE
+	var pool=POOLS.get(c.who,POOLS["战士"])
+	var custom=c.who in ["游荡者","怪物"]
+	var pigment
+	if custom:
 		pigment=ShaderMaterial.new()
 		pigment.shader=preload("res://SpireFrontier/demo/origin.gdshader")
 		pigment.set_shader_parameter("beast",c.get("frame",c.who)=="怪物")
-	var grade=Color(["e5e5de","75c5ff","ffcd65","ffffff"][c.tier])
-	var tint=MYTHIC
-	if not mythic:
-		tint=ShaderMaterial.new()
-		tint.shader=v.texture("res://shaders/hsv.gdshader")
-		tint.set_shader_parameter("s",0.)
-		tint.set_shader_parameter("v",1.12)
-	hide_all(face,["Enchantment","StarIcon","Highlight","Lock","EnchantmentVfxOverride","CardSparkles",
+	else:
+		pigment=v.texture(preview.get("framePath",FRAME_DIR+"card_frame_"+pool[0]+"_mat.tres"))
+		if not pigment:pigment=v.texture(FRAME_DIR+"card_frame_colorless_mat.tres")
+	var tint=MYTHIC if c.tier==3 else v.texture(BANNER_DIR+"card_banner_"+BANNERS[c.tier]+"_mat.tres")
+	hide_all(face,["Enchantment","Highlight","Lock","EnchantmentVfxOverride","CardSparkles",
 		"AncientBanner","AncientBorder","AncientTextBg","PortraitCanvasGroup/AncientPortrait"])
 	var frame=face.get_node("Frame")
 	frame.texture=v.texture(CARD+"card_frame_"+type+"_s.tres")
 	frame.show()
 	frame.material=pigment
 	frame.modulate=Color.WHITE
-	frame.self_modulate=color
+	frame.self_modulate=Color.WHITE
 	var portrait=face.get_node("PortraitCanvasGroup/Portrait")
 	var art=c.id.to_snake_case()
 	if c.id=="InkShiv":art="shiv"
@@ -421,35 +440,28 @@ func card_face(par,k,fee,seal_spent=false):
 	var border=face.get_node("PortraitBorder")
 	border.show()
 	border.texture=v.texture(CARD+"card_portrait_border_"+type+"_s.tres")
-	border.material=tint
-	border.modulate=Color.WHITE
-	border.self_modulate=grade
 	var banner=face.get_node("TitleBanner")
 	banner.show()
 	banner.texture=v.texture(CARD+"card_banner.tres")
-	banner.material=tint
-	banner.modulate=Color.WHITE
-	banner.self_modulate=grade
-	if mythic:
-		face.get_node("TypePlaque").material=MYTHIC
+	for trim in [border,banner,face.get_node("TypePlaque")]:
+		trim.material=tint
+		trim.modulate=Color.WHITE
+		trim.self_modulate=Color.WHITE
 	var energy=face.get_node("EnergyIcon")
-	energy.texture=v.texture(CARD+"energy_"+pool+".tres")
-	if pigment:energy.material=pigment
-	label(energy.get_node("EnergyLabel"),fee,36)
-	if c.get("star",false):
-		var price=Label.new()
-		price.text="★ "+str(g.val(k)[14])
-		price.position=Vector2(12,70)
-		price.add_theme_color_override("font_color",Color("a9e7ff"))
-		price.add_theme_color_override("font_outline_color",Color("0f2849"))
-		price.add_theme_constant_override("outline_size",6)
-		price.add_theme_font_size_override("font_size",26)
-		price.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		face.add_child(price)
+	energy.visible=c.id!="WatcherDeusExMachina" and str(fee)!="-1"
+	energy.texture=class_energy(preview,pool)
+	energy.material=pigment if custom else null
+	var energy_label=label(energy.get_node("EnergyLabel"),fee,32,"fff6e2",16)
+	energy_label.add_theme_color_override("font_outline_color",Color("271c17") if custom else preview.get("energyOutline",Color(pool[2])))
+	var star=face.get_node("StarIcon")
+	var price=g.star_price(k,preview)
+	star.visible=not price.is_empty()
+	if star.visible:
+		var star_label=label(star.get_node("StarLabel"),price,22,"fff6e2",12)
+		star_label.add_theme_color_override("font_outline_color",Color("175561dc"))
 	label(face.get_node("TitleLabel"),g.cname(k),26 if c.name.length()<7 else 21,"92ff8f" if k.ends_with("+") else "fff7e2")
 	label(face.get_node("TypePlaque/TypeLabel"),c.kind,18,"31231a",0)
 	var desc=face.get_node("DescriptionLabel")
-	var preview=g.native_text(k)
 	var seal=g.Bonds.note(g,k)
 	if seal and seal_spent:seal+="（本场已触发）"
 	if not preview.is_empty() and desc.has_method("SetTextAutoSize"):

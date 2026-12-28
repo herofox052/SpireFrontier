@@ -2573,6 +2573,92 @@ internal static class EngineProbe
         View.GetTree().Quit();
     }
 
+    // --sf-check=mentorframes. Exercise the deck and warehouse through the
+    // actual camp view, including its hover preview, on the installed build.
+    private static async Task MentorFrames()
+    {
+        var models=Loadout.Models();
+        var deck=new Godot.Collections.Array{"PommelStrike:0","Backflip:0","BallLightning:0","Bodyguard:0",
+            "FoolishShot:0","CrescentSpear:0"};
+        if(G.Get("watcher").AsBool())deck.Add("WatcherEruption_P:0");
+        var stash=new Godot.Collections.Array{"FallingStar:0","FallingStar:0+","FallingStar:2","Stardust:1",
+            "DefendRegent:0","AstralPulse:0","FallingStar:1","FallingStar:3+"};
+        Data["deck"]=deck;
+        Data["stash"]=stash;
+        View.Call("open_game");
+        View.Call("go","deck");
+        await Until(()=>View.Get("book").As<Control>().HasNode("Scroll_compare_stash"),"camp deck");
+        await Delay(.6);
+        var book=View.Get("book").As<Control>();
+        var pools=new HashSet<string>();
+        void Check(string key,Control face)
+        {
+            var row=G.Call("card",key).AsGodotDictionary();
+            var id=row["id"].AsString();
+            var stats=row["v"].AsGodotArray();
+            var spec=new CardSpec(id,row["tier"].AsInt32(),stats[0].AsInt32Array(),stats[1].AsInt32Array());
+            var card=models[id].ToMutable();
+            Loadout.Configure(card,spec,key.EndsWith('+'),false,false);
+            var pool=card.VisualCardPool;
+            var frame=face.GetNode<TextureRect>("Frame");
+            var orb=face.GetNode<TextureRect>("EnergyIcon");
+            var star=face.GetNode<TextureRect>("StarIcon");
+            var cost=star.GetNode<Label>("StarLabel");
+            var expected=card.HasStarCostX ? "X" : card.CurrentStarCost<0 ? "" : card.CurrentStarCost.ToString();
+            var material=pool.FrameMaterial.ResourcePath;
+            var texture=card.EnergyIcon.ResourcePath;
+            pools.Add(pool.GetType().Name);
+            GD.Print($"SF_TEST FRAME {key} {pool.GetType().Name} frame={frame.Material?.ResourcePath} orb={orb.Texture?.ResourcePath} star={(star.Visible ? cost.Text : "hidden")}");
+            if(!frame.IsVisibleInTree() || frame.Material?.ResourcePath!=material || frame.Modulate!=Colors.White || frame.SelfModulate!=Colors.White)
+                throw new Exception($"{key} expected frame {material} without extra tint");
+            if(!orb.IsVisibleInTree() || orb.Texture?.ResourcePath!=texture || orb.GetNode<Label>("EnergyLabel").Text!=G.Call("fee_text",key).AsString())
+                throw new Exception($"{key} expected energy icon {texture} with cost");
+            if(star.IsVisibleInTree()!=(expected!="") || cost.IsVisibleInTree()!=(expected!=""))
+                throw new Exception($"{key} expected star '{expected}'");
+            if(expected=="")return;
+            if(star.Texture==null || cost.Text!=expected || cost.Modulate.A<=0 || cost.SelfModulate.A<=0 ||
+               cost.GetVisibleLineCount()<1 || !star.GetGlobalRect().HasPoint(cost.GetGlobalRect().GetCenter()))
+                throw new Exception($"{key} expected visible star label '{expected}' over icon, got '{cost.Text}'");
+        }
+        Control Inspect(string zone,Godot.Collections.Array keys)
+        {
+            var scroll=book.GetNode<ScrollContainer>("Scroll_compare_"+zone);
+            var rows=scroll.GetChild<Control>(0);
+            var faces=rows.GetChildren().Select(c=>c.GetNodeOrNull<Control>("CardContainer")).OfType<Control>().ToArray();
+            if(faces.Length!=keys.Count)throw new Exception($"camp {zone}: expected {keys.Count} cards, found {faces.Length}");
+            for(int i=0;i<keys.Count;i++)Check(keys[i].AsString(),faces[i]);
+            return rows;
+        }
+        void Save(string name)
+        {
+            using var shot=View.GetViewport().GetTexture().GetImage();
+            var path="user://"+name+".png";
+            if(shot.SavePng(path)!=Error.Ok)throw new Exception("cannot save "+path);
+            GD.Print("SF_TEST screenshot "+ProjectSettings.GlobalizePath(path));
+        }
+        Inspect("deck",deck);
+        var storage=Inspect("stash",stash);
+        if(pools.Count!=deck.Count)throw new Exception("duplicate visual pools: "+string.Join(",",pools));
+        Save("mentorframes");
+        var previewKey=stash[0].AsString();
+        storage.GetChildren().OfType<Button>().First(b=>b.Text==G.Call("cname",previewKey).AsString())
+            .EmitSignal(Control.SignalName.MouseEntered);
+        await Delay(.4);
+        Check(previewKey,book.GetNode<Control>("Magnified/CardContainer"));
+        Save("mentorframes-star");
+        Data["crew"].AsGodotArray().Add("储君");
+        Data["rep"].AsGodotDictionary()["储君"]=755;
+        View.Set("resident","储君");
+        View.Call("go","study");
+        await Delay(.6);
+        var lessons=View.Get("book").As<Control>().GetNode<ScrollContainer>("Scroll_study").GetChild<Control>(0);
+        var faces=lessons.GetChildren().Select(node=>node.GetNodeOrNull<Control>("CardContainer")).OfType<Control>().ToArray();
+        foreach(var key in new[]{"FallingStar:0","DefendRegent:0","AstralPulse:0","Stardust:0"})
+            Check(key,faces.Single(f=>f.GetNode<Label>("TitleLabel").Text==G.Call("cname",key).AsString()));
+        Save("mentorframes-study");
+        GD.Print($"SF_TEST MENTORFRAMES PASS pools={pools.Count} cards={deck.Count+stash.Count} + preview + study={faces.Length}");
+    }
+
     internal static async void Start(CanvasLayer view)
     {
         var arg = OS.GetCmdlineArgs().FirstOrDefault(s => s.StartsWith("--sf-check="));
@@ -2585,6 +2671,12 @@ internal static class EngineProbe
             await Delay(1.5);
             if (NModalContainer.Instance?.OpenModal != null) NModalContainer.Instance.Clear();
             G.Call("fresh",Tag.StartsWith("tide") && !Tag.Contains("replay"));
+            if(Tag=="mentorframes")
+            {
+                await MentorFrames();
+                view.GetTree().Quit();
+                return;
+            }
             if(Tag=="cardart")
             {
                 CheckCardArt();

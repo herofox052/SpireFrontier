@@ -101,7 +101,7 @@ func load_lessons(book):
 				if v[7]:parts.append("灾厄 "+str(v[7]))
 				if v[13] and row.columns.has("Stars"):parts.append("蓝星 +"+str(v[13]))
 				text.append("  ".join(parts) if parts else row.kind)
-			cards[id+":"+str(t)]={"prices":[null,null],"id":id,"tier":t,"origin":row.origin,"name":row.names[t] if row.has("names") else row.name,"who":row.who,"kind":row.kind,"v":row.tiers[t],"tags":row.tags,"fx":text,"gate":row.gates[t],"star":row.columns.has("StarCost"),"inactive":row.who=="观者" and not watcher}
+			cards[id+":"+str(t)]={"prices":[null,null],"id":id,"tier":t,"origin":row.origin,"name":row.names[t] if row.has("names") else row.name,"who":row.who,"kind":row.kind,"v":row.tiers[t],"tags":row.tags,"fx":text,"gate":row.gates[t],"star_column":row.columns.get("StarCost",-1),"inactive":row.who=="观者" and not watcher}
 
 func setup(sheet):
 	var raw = FileAccess.get_file_as_string(WORLD)
@@ -369,8 +369,14 @@ func card_art(k):
 	if c.id in KIT:return "res://SpireFrontier/demo/art/cards/"+c.id+".tres"
 	if c.has("gate"):
 		if c.inactive:return "res://SpireFrontier/demo/art/camp/pilgrim.png"
-		if portrait_path.is_valid():return portrait_path.call(c.id)
-		return "res://images/atlases/card_atlas.sprites/"+{"愚者":"fool","亡灵契约师":"necrobinder","故障机器人":"defect","储君":"regent","观者":"watcher"}[c.who]+"/"+c.id.to_snake_case()+".tres"
+		if portrait_path.is_valid():
+			var path=portrait_path.call(c.id)
+			if path and ResourceLoader.exists(path):return path
+		var pool={"愚者":"fool","亡灵契约师":"necrobinder","故障机器人":"defect","储君":"regent","观者":"watcher"}[c.who]
+		var art=c.id.to_snake_case()
+		var atlas="res://images/atlases/card_atlas.sprites/"+pool+"/"+art+".tres"
+		if ResourceLoader.exists(atlas):return atlas
+		return "res://images/packed/card_portraits/"+pool+"/beta/"+art+".png"
 	var id=c.id
 	if id=="InkShiv":id="Shiv"
 	return "res://images/atlases/card_atlas.sprites/"+("silent/" if c.who=="猎人" else "ironclad/")+id.to_snake_case()+".tres"
@@ -690,6 +696,12 @@ func card(key):
 	return {"name":t[0],"id":id,"kind":"攻击","tier":0,"who":"猎人","tags":[t[4],t[4]],"v":[a,b],"fx":["无","无"]}
 func tags(k):return card(k).tags[int(k.ends_with("+"))]
 func fee_text(k):return "X" if "X费" in tags(k) else str(val(k)[0])
+func star_price(k,preview):
+	if preview.has("starPrice"):return preview.starPrice
+	var c=card(k)
+	if c.id=="Stardust":return "X"
+	var column=c.get("star_column",-1)
+	return str(val(k)[column]) if column>=0 else ""
 func is_card(k):return cards.has(simple(k)) or TOKENS.has(k.get_slice(":",0))
 func val(key):return card(key).v[int(key.ends_with("+"))]
 func cname(key):return card(key).name+("+" if key.ends_with("+") else "")
