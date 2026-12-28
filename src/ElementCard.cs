@@ -34,6 +34,7 @@ public abstract class ElementCard : CustomCardModel
     private protected ElementCard(string id) : this(EssenceSpec.Get(id)) { }
     private ElementCard(EssenceSpec spec) : base(spec.Cost,spec.Type,CardRarity.Common,spec.Target,false,false) => _spec=spec;
     internal ForestElement Element => FoundryElements.Parse(_spec.Element);
+    internal virtual PowerModel? Imbuement => null;
     public override CardPoolModel Pool => _spec.Region is null ? ModelDb.CardPool<BeastPool>() : ModelDb.CardPool<WandererPool>();
     public override string CustomPortraitPath => ForestMonster.ArtRoot+"art/"+_spec.Art;
     public override IEnumerable<CardKeyword> CanonicalKeywords => _spec.Exhaust ? [CardKeyword.Exhaust] : [];
@@ -53,6 +54,11 @@ public abstract class ElementCard : CustomCardModel
     {
         var self=Owner.Creature;
         var n=_spec.Amount[0]>0 ? DynamicVars["Essence"].IntValue : 0;
+        if (Imbuement is {} imbue)
+        {
+            await PowerCmd.Apply(ctx,imbue.ToMutable(),self,n,self,this);
+            return;
+        }
         // Conditions refer to marks already on the enemy before this play.
         bool marked=_spec.Effect switch
         {
@@ -94,7 +100,6 @@ public abstract class ElementCard : CustomCardModel
         switch (this)
         {
             case SfBarrier: await PowerCmd.Apply<SfBarrierPower>(ctx,self,1,self,this); break;
-            case SfImbue: await PowerCmd.Apply<SfImbuePower>(ctx,self,n,self,this); break;
             case SfMastery: await PowerCmd.Apply<SfMasteryPower>(ctx,self,n,self,this); break;
             case SfDust or SfStep: await CardPileCmd.Draw(ctx,Owner); break;
             case SfChime: await PowerCmd.Apply<SfChimePower>(ctx,self,n,self,this); break;
@@ -109,6 +114,16 @@ public abstract class ElementCard : CustomCardModel
     {
         yield return ModelDb.Card<SfGust>();
         yield return ModelDb.Card<SfImbue>();
+        yield return ModelDb.Card<SfPoisonImbue>();
+        yield return ModelDb.Card<SfWaterImbue>();
+        yield return ModelDb.Card<SfDarkImbue>();
+        yield return ModelDb.Card<SfDoomImbue>();
+        yield return ModelDb.Card<SfLightImbue>();
+        yield return ModelDb.Card<SfStardustImbue>();
+        yield return ModelDb.Card<SfEarthImbue>();
+        yield return ModelDb.Card<SfFireImbue>();
+        yield return ModelDb.Card<SfIceImbue>();
+        yield return ModelDb.Card<SfVoltImbue>();
         yield return ModelDb.Card<SfBarrier>();
         yield return ModelDb.Card<SfMastery>();
         yield return ModelDb.Card<SfSickle>();
@@ -180,8 +195,25 @@ public abstract class ElementCard : CustomCardModel
     }
 }
 
+// The mirror copies the same canonical power as the player. Each play creates
+// a fresh instance so stacks always belong to the current caster.
+public abstract class ImbueCard<T>(string id) : ElementCard(id) where T:ElementImbuePower
+{
+    internal override PowerModel Imbuement => ModelDb.Power<T>();
+}
+public sealed class SfImbue() : ImbueCard<SfImbuePower>(nameof(SfImbue));
+public sealed class SfPoisonImbue() : ImbueCard<SfPoisonImbuePower>(nameof(SfPoisonImbue));
+public sealed class SfWaterImbue() : ImbueCard<SfWaterImbuePower>(nameof(SfWaterImbue));
+public sealed class SfDarkImbue() : ImbueCard<SfDarkImbuePower>(nameof(SfDarkImbue));
+public sealed class SfDoomImbue() : ImbueCard<SfDoomImbuePower>(nameof(SfDoomImbue));
+public sealed class SfLightImbue() : ImbueCard<SfLightImbuePower>(nameof(SfLightImbue));
+public sealed class SfStardustImbue() : ImbueCard<SfStardustImbuePower>(nameof(SfStardustImbue));
+public sealed class SfEarthImbue() : ImbueCard<SfEarthImbuePower>(nameof(SfEarthImbue));
+public sealed class SfFireImbue() : ImbueCard<SfFireImbuePower>(nameof(SfFireImbue));
+public sealed class SfIceImbue() : ImbueCard<SfIceImbuePower>(nameof(SfIceImbue));
+public sealed class SfVoltImbue() : ImbueCard<SfVoltImbuePower>(nameof(SfVoltImbue));
+
 public sealed class SfGust() : ElementCard(nameof(SfGust));
-public sealed class SfImbue() : ElementCard(nameof(SfImbue));
 public sealed class SfBarrier() : ElementCard(nameof(SfBarrier));
 public sealed class SfMastery() : ElementCard(nameof(SfMastery));
 public sealed class SfSickle() : ElementCard(nameof(SfSickle));

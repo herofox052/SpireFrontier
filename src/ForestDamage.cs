@@ -25,7 +25,7 @@ public sealed record DamageMark(ForestElement Element, bool IsAttack);
 public static class ForestDamage
 {
     private static readonly AsyncLocal<Creature?> Ticking = new();
-    private sealed record Bonus(Creature Source, Creature Target);
+    private sealed record Bonus(Creature Source, Creature Target, ForestElement Element);
     private static readonly AsyncLocal<Bonus?> Extra = new();
     private static readonly ConditionalWeakTable<DamageResult,DamageMark> Marks = new();
     public static DamageMark Read(DamageResult result) => Marks.TryGetValue(result,out var mark)
@@ -51,9 +51,6 @@ public static class ForestDamage
     private static bool IsTick(Creature? target, Creature? dealer, ValueProp props, CardModel? card) =>
         target!=null && dealer==null && card==null && ReferenceEquals(Ticking.Value,target) &&
         props.HasFlag(ValueProp.Unblockable|ValueProp.Unpowered);
-
-    private static bool IsExtra(Creature? target, Creature? dealer, ValueProp props, CardModel? card) =>
-        Extra.Value is {} hit && hit.Source==dealer && hit.Target==target && card==null && props==ValueProp.Unpowered;
 
     private static readonly AsyncLocal<(Creature Source,Creature Target,ForestElement Element)?> Relic = new();
     internal static async Task RelicHit(PlayerChoiceContext ctx,Creature source,Creature target,int n,ForestElement element,int hits=1)
@@ -110,12 +107,15 @@ public static class ForestDamage
         if (dealer==null && target!=null && FoundryElements.Pulse.Value.Target==target)return new(FoundryElements.Pulse.Value.Type,false);
         if (SfScorch.IsTick(target,dealer,card)) return new(ForestElement.Fire,false);
         if (IsTick(target,dealer,props,card)) return new(ForestElement.Poison,false);
-        if (IsExtra(target,dealer,props,card)) return new(ForestElement.Wind,false);
+        // Unpowered keeps Strength and the attack card's modifiers off the
+        // bonus. The bonus is still a hit of its own element, even on relics.
+        if (Extra.Value is {} bonus && bonus.Source==dealer && bonus.Target==target && card==null && props==ValueProp.Unpowered)
+            return new(bonus.Element,true);
         bool relicHit=props==ValueProp.Unpowered && card==null && Relic.Value is {} hit &&
             hit.Source==dealer && hit.Target==target;
         if (relicHit && Relic.Value is {Element:not ForestElement.Physical} item) return new(item.Element,true);
         var attack=props.HasFlag(ValueProp.Move) || relicHit;
-        if (attack && card is ElementCard elemental) return new(elemental.Element,true);
+        if (attack && card is ElementCard { Element:not ForestElement.Physical } elemental) return new(elemental.Element,true);
         if (attack && dealer?.Monster!=null && card==null)
         {
             string type=dealer.Monster is ForestMonster {Strike.Length:>0} m ? m.Strike : IntentElement(dealer);
@@ -241,13 +241,20 @@ public static class ForestDamage
         if (tick) Godot.GD.Print("SF_TEST POISON TICK "+mark);
 #endif
         var source=tick ? target.GetPower<PoisonPower>()?.Applier : dealer;
-        if (results.UnblockedDamage<=0 || source==null || source==results.Receiver) return;
-        int bonus=IsExtra(target,dealer,props,cardSource) ? 0 : source.GetPowerAmount<SfImbuePower>();
-        if (bonus>0 || target.HasPower<SfShock>() || mark.Element!=ForestElement.Physical)
-            __result=Inflict(__result,choiceContext,mark,results.Receiver,source,bonus,results.UnblockedDamage);
+        if (session.IsReplica || results.UnblockedDamage<=0 || source==null || source==results.Receiver) return;
+        // Snapshot once per hit. Its reactions may add/remove powers (e.g. a
+        // frost overflow). No follow-up can start a second chain of imbues.
+        List<(ForestElement Element,int Amount)>? bonuses=null;
+        if (Extra.Value==null && source.IsAlive && results.Receiver.IsAlive)
+            foreach (var power in source.Powers)
+                if (power is ElementImbuePower {Amount:>0} imbue && !(tick && imbue.Element==ForestElement.Poison))
+                    (bonuses??=[]).Add((imbue.Element,imbue.Amount));
+        if (bonuses!=null || target.HasPower<SfShock>() || mark.Element!=ForestElement.Physical)
+            __result=Inflict(__result,choiceContext,mark,results.Receiver,source,bonuses,results.UnblockedDamage);
     }
 
-    private static async Task Inflict(Task previous,PlayerChoiceContext context,DamageMark mark,Creature target,Creature source,int bonus,int unblocked)
+    private static async Task Inflict(Task previous,PlayerChoiceContext context,DamageMark mark,Creature target,Creature source,
+        List<(ForestElement Element,int Amount)>? bonuses,int unblocked)
     {
         await previous;
         if (source.IsAlive && mark.Element.HasFlag(ForestElement.Wind) && source.GetPowerAmount<SfChimePower>() is >0 and var block)
@@ -275,11 +282,15 @@ public static class ForestDamage
                 if (lost>0) await PowerCmd.Apply<SfWindRecovery>(context,target,lost,source,null,true);
             }
         }
-        if (bonus<=0 || !target.IsAlive || !source.IsAlive) return;
-        var old=Extra.Value;
-        Extra.Value=new(source,target);
-        try { await CreatureCmd.Damage(context,target,bonus,ValueProp.Unpowered,source,null,null); }
-        finally { Extra.Value=old; }
+        if (bonuses==null) return;
+        foreach (var (element,amount) in bonuses)
+        {
+            if (!target.IsAlive || !source.IsAlive) break;
+            var old=Extra.Value;
+            Extra.Value=new(source,target,element);
+            try { await CreatureCmd.Damage(context,target,amount,ValueProp.Unpowered,source,null,null); }
+            finally { Extra.Value=old; }
+        }
     }
 }
 

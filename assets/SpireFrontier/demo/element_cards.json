@@ -41,7 +41,7 @@
       "weapon": 1,
       "wind": 1
     },
-    "text": "获得 {Power} 层风附魔。",
+    "text": "获得 {Power} 层风附魔。\n每层使你在造成伤害时追加 1 点风属性伤害。",
     "damage": [
       0,
       0,
@@ -2783,5 +2783,345 @@
     "aoe": false,
     "exhaust": true,
     "art": "essences/SfScaleBalance.tres"
+  },
+  "SfPoisonImbue": {
+    "name": "毒附魔",
+    "kind": "技能",
+    "element": "poison",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "venom": 1
+    },
+    "text": "获得 {Power} 层毒附魔。\n每层使你在造成伤害时追加 1 点毒属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfPoisonImbue.tres",
+    "level": 3
+  },
+  "SfWaterImbue": {
+    "name": "水附魔",
+    "kind": "技能",
+    "element": "water",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "water_core": 1
+    },
+    "text": "获得 {Power} 层水附魔。\n每层使你在造成伤害时追加 1 点水属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfWaterImbue.tres",
+    "level": 3
+  },
+  "SfDarkImbue": {
+    "name": "暗附魔",
+    "kind": "技能",
+    "element": "dark",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "dark_core": 1
+    },
+    "text": "获得 {Power} 层暗附魔。\n每层使你在造成伤害时追加 1 点暗属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfDarkImbue.tres",
+    "level": 3
+  },
+  "SfDoomImbue": {
+    "name": "灾厄附魔",
+    "kind": "技能",
+    "element": "doom",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "hex_branch": 1
+    },
+    "text": "获得 {Power} 层灾厄附魔。\n每层使你在造成伤害时追加 1 点灾厄属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfDoomImbue.tres",
+    "level": 3
+  },
+  "SfLightImbue": {
+    "name": "光附魔",
+    "kind": "技能",
+    "element": "light",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "sun_core": 1
+    },
+    "text": "获得 {Power} 层光附魔。\n每层使你在造成伤害时追加 1 点光属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfLightImbue.tres",
+    "level": 3
+  },
+  "SfStardustImbue": {
+    "name": "星尘附魔",
+    "kind": "技能",
+    "element": "dust",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "stardust": 1
+    },
+    "text": "获得 {Power} 层星尘附魔。\n每层使你在造成伤害时追加 1 点星尘属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfStardustImbue.tres",
+    "level": 3
+  },
+  "SfEarthImbue": {
+    "name": "土附魔",
+    "kind": "技能",
+    "element": "earth",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "earth_core": 1
+    },
+    "text": "获得 {Power} 层土附魔。\n每层使你在造成伤害时追加 1 点土属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfEarthImbue.tres",
+    "level": 3
+  },
+  "SfFireImbue": {
+    "name": "火附魔",
+    "kind": "技能",
+    "element": "fire",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "fire_core": 1
+    },
+    "text": "获得 {Power} 层火附魔。\n每层使你在造成伤害时追加 1 点火属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfFireImbue.tres",
+    "level": 3
+  },
+  "SfIceImbue": {
+    "name": "冰附魔",
+    "kind": "技能",
+    "element": "ice",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "ice_core": 1
+    },
+    "text": "获得 {Power} 层冰附魔。\n每层使你在造成伤害时追加 1 点冰属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfIceImbue.tres",
+    "level": 3
+  },
+  "SfVoltImbue": {
+    "name": "雷附魔",
+    "kind": "技能",
+    "element": "volt",
+    "cost": 2,
+    "recipe": {
+      "weapon": 1,
+      "volt_core": 1
+    },
+    "text": "获得 {Power} 层雷附魔。\n每层使你在造成伤害时追加 1 点雷属性伤害。",
+    "damage": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hits": 1,
+    "block": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "amount": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "aoe": false,
+    "exhaust": true,
+    "art": "essences/SfVoltImbue.tres",
+    "level": 3
   }
 }

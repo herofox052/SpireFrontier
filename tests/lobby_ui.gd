@@ -218,7 +218,7 @@ func scenario():
 	guest.g.fingerprint="wrong"
 	guest.steam_invited(accounts[0])
 	await settle()
-	verify("v0.37.1" in guest.net.failure and not guest.net.live,"incompatible peer")
+	verify("v0.37.2" in guest.net.failure and not guest.net.live,"incompatible peer")
 	for u in views:u.net.stop()
 	print("LOBBY_UI_DONE failures=",failures)
 	fixture.release()

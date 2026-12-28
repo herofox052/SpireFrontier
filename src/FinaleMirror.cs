@@ -31,6 +31,7 @@ public abstract partial class SfGate
         internal readonly int Cost=Math.Max(0,card.EnergyCost.GetWithModifiers((CostModifiers)0));
         internal readonly int Star=Math.Max(0,card.BaseStarCost);
         internal readonly EssenceSpec? Element=card is ElementCard ? EssenceSpec.Get(card.GetType().Name):null;
+        internal readonly PowerModel? Imbuement=(card as ElementCard)?.Imbuement;
         private readonly Dictionary<string,int> _values=card.DynamicVars.ToDictionary(k=>k.Key,k=>(int)k.Value.BaseValue);
         internal int Get(string key)=>_values.GetValueOrDefault(key);
         // Lesson columns 12–14 can mean different things on every card.
@@ -400,13 +401,13 @@ public abstract partial class SfGate
                     deck.Hand.Remove(card);
                     deck.Top.Push(card);
                 }
+            if(c.Imbuement is {} imbue && amount>0 && Live)await PowerCmd.Apply(ctx,imbue.ToMutable(),self,amount,self,null);
             switch(c.Id)
             {
                 case "SfSac":deck.PoisonPerTurn+=amount;break;
                 case "SfGale":deck.SwayPerTurn+=amount;break;
                 case "SfChime":await Buff<SfChimePower>(amount);break;
                 case "SfBarrier":await Buff<SfBarrierPower>(1);break;
-                case "SfImbue":await Buff<SfImbuePower>(amount);break;
                 case "SfMastery":await Buff<SfMasteryPower>(amount);break;
                 case "SfCoat" or "SfCloud":await Curse<PoisonPower>(targets,amount);break;
                 case "Tempest":await Buff<SfVoltSphere>(LessonActions.Channels(true,c.Tier,cost,c.Plus));break;

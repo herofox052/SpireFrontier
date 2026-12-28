@@ -321,14 +321,22 @@ func frame(all):
 	v.zoom=overview if all else 1.
 	select(-1)
 	queue_redraw()
+const ScoutActor=preload("res://SpireFrontier/demo/scout_actor.gd")
 func scout_pool(i):
 	var ids=g.scout_ids(i)
+	# These are combat slots on a single background creature.
+	var crab="crusher" in ids and "rocket" in ids and "crusher" in g.s.seen and "rocket" in g.s.seen
+	if crab:ids.erase("rocket")
 	if ids.is_empty():return
-	var cols=mini(3,ids.size())
-	var w=maxi(322,cols*154+32)
-	# Keep the quest rail, party rows and bottom map controls unobstructed.
-	var x=1392-w if screen(i).x<859 else 316
-	var height=88+142*ceili(ids.size()/float(cols))
+	# The elemental sanctuary can have 14 candidates. Keep every row above
+	# the bottom controls even with the party banner visible.
+	var compact=ids.size()>9
+	var cols=4 if compact else mini(3,ids.size())
+	var pitch=110 if compact else 142
+	var header=62 if compact else 70
+	var w=536 if compact else maxi(322,cols*154+32)
+	var x=1392-w if screen(i).x<854 else 316
+	var height=header+(6 if compact else 18)+pitch*ceili(ids.size()/float(cols))
 	scout=v.panel(x,152 if v.net.live and x>720 else 132,w,height,"0b1c28fa","b99a68",14)
 	scout.pivot_offset=Vector2(0 if x<720 else w,0)
 	scout.clip_contents=true
@@ -345,23 +353,21 @@ func scout_pool(i):
 	var width=float(w-30)/cols
 	for j in ids.size():
 		var id=ids[j]
-		var y=70+int(j/cols)*142
+		var y=header+int(j/cols)*pitch
+		var caption_y=y+pitch-46
 		var cx=15+(j%cols+.5)*width
-		var frame=v.panel(cx-width*.5+4,y,width-8,134,"162d38","354c53",10)
+		var frame=v.panel(cx-width*.5+4,y,width-8,pitch-8,"162d38","354c53",10)
 		frame.clip_contents=true
 		if id not in g.s.seen:
-			v.image(v.MAP+"unknown.tres",cx-32,y+19,64,64)
-			v.tx("未知",cx-width*.5,y+96,width,31,16,v.DIM,1)
+			v.image(v.MAP+"unknown.tres",cx-30,y+(pitch-106)*.5,60,60)
+			v.tx("未知",cx-width*.5,caption_y,width,31,16,v.DIM,1)
 			continue
-		var a=native.creature(frame,id,width*.5-4,90,80)
-		if a and not g.world.wildlife.has(id):
-			var box=a.get_node_or_null("Bounds")
-			if box and box is Control:
-				a.scale=Vector2.ONE*minf(83./maxf(1.,box.size.y),(width-27)/maxf(1.,box.size.x))
-				a.position=Vector2(width*.5-4,51)-box.get_rect().get_center()*a.scale
+		if not ScoutActor.show_actor(native,frame,id):
+			v.image(v.MAP+"unknown.tres",cx-30,y+(pitch-106)*.5,60,60)
 		var label=g.world.scout_names[id] if g.world.scout_names.has(id) else g.world.monsters[id][0]
-		var label_size=clampi(floori((width-12)/maxi(1,label.length())),12,15)
-		v.tx(label,cx-width*.5,y+96,width,31,label_size,v.IVORY,1)
+		if crab and id=="crusher":label="帝皇蟹"
+		var label_size=clampi(floori((width-12)/maxi(1,label.length())),10,15)
+		v.tx(label,cx-width*.5,caption_y,width,31,label_size,v.IVORY,1)
 	v.book=previous
 	v.Motion.appear(scout,0.,5)
 func select(i):

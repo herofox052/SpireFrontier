@@ -436,7 +436,7 @@ internal static class FoundryEffects
     // no intrinsic element, so it cannot use fire or earth multipliers.
     internal static bool Compatible(PowerModel p)=>p is StrengthPower or DexterityPower or ArtifactPower or
         PlatingPower or WeakPower or VulnerablePower or FrailPower or PoisonPower or VigorPower or
-        SfBarrierPower or SfImbuePower or SfMasteryPower or SfWet or SfBlind or SfShock or SfRime ||
+        SfBarrierPower or ElementImbuePower or SfMasteryPower or SfWet or SfBlind or SfShock or SfRime ||
         p.GetType().Name is "ThornsPower" or "MetallicizePower" or "BarricadePower" or "RitualPower" or
         "IntangiblePower" or "RegenPower" or "DemonFormPower" or "BufferPower" or "StrengthDownPower" or
         "TemporaryStrengthPower" or "TemporaryDexterityPower" or "DoomPower";

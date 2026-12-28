@@ -66,7 +66,7 @@ internal sealed class SteamExpedition : IDisposable
             invitations = new Callback<GameRichPresenceJoinRequested_t>(invite =>
                 Capture(invite.m_rgchConnect,invite.m_steamIDFriend,"callback"));
             launches = new Callback<NewUrlLaunchParameters_t>(_ => ReadLaunch());
-            Trace("invite listener ready v0.37.1");
+            Trace("invite listener ready v0.37.2");
             foreach(var arg in OS.GetCmdlineArgs().Concat(OS.GetCmdlineUserArgs()))
                 Capture(arg,default,"argv");
             ReadLaunch();
@@ -185,7 +185,7 @@ internal sealed class SteamExpedition : IDisposable
             case State.k_ESteamNetworkingConnectionState_ClosedByPeer:
             case State.k_ESteamNetworkingConnectionState_ProblemDetectedLocally:
                 failure=info.m_eEndReason==VersionMismatch
-                    ?"版本或数据不同，请双方安装完整的 v0.37.1 并重启游戏"
+                    ?"版本或数据不同，请双方安装完整的 v0.37.2 并重启游戏"
                     :"Steam 连接已断开，回到营地后可重新邀请。";
                 break;
         }

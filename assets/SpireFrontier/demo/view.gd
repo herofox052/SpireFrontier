@@ -1595,14 +1595,22 @@ func cycle_imprints(area):
 	card_scroll.erase("monster")
 	inspect_power(0)
 
+func imprint_group(id):
+	var spec=g.world.monster_cards[id]
+	return "imbues" if spec.name in g.IMBUE_ELEMENTS else spec.get("region","overgrowth")
+
+func imprint_title(group):
+	if group=="imbues":return "属性附魔"
+	return g.world.maps[group].title if group else "全部地图"
+
 func imprint():
 	var ids=g.imprints()
 	var areas=[""]
 	for key in ids:
-		var area=g.world.monster_cards[key].get("region","overgrowth")
+		var area=imprint_group(key)
 		if area not in areas:areas.append(area)
 	if imprint_area not in areas:imprint_area=""
-	if imprint_area:ids=ids.filter(func(key):return g.world.monster_cards[key].get("region","overgrowth")==imprint_area)
+	if imprint_area:ids=ids.filter(func(key):return imprint_group(key)==imprint_area)
 	bench_header(5,"已辨认   %d 种力量"%ids.size())
 	if ids.is_empty():
 		panel(248,244,944,354,"10212cf1","97714b",16)
@@ -1621,7 +1629,7 @@ func imprint():
 	var pos=areas.find(imprint_area)
 	button("‹",92,195,47,41,cycle_imprints.bind(areas[pos-1]),0,23).disabled=areas.size()==1
 	button("›",389,195,47,41,cycle_imprints.bind(areas[(pos+1)%areas.size()]),0,23).disabled=areas.size()==1
-	tx(g.world.maps[imprint_area].title if imprint_area else "全部地图",144,193,240,45,20,GOLD,1)
+	tx(imprint_title(imprint_area),144,193,240,45,20,GOLD,1)
 	var previous=begin_scroll("monster",88,245,350,459,ids.size()*59+6)
 	for i in ids.size():
 		var k=ids[i]+":0"
@@ -1632,7 +1640,7 @@ func imprint():
 		var line=panel(4,y,319,53,"34474b" if selected else "1b313e",GOLD if selected else "425769",9)
 		image(g.card_art(k),10,y+6,63,41)
 		tx(def.name,84,y+1,144,29,18,GOLD if selected else IVORY)
-		tx(g.world.maps[def.get("region","overgrowth")].title,84,y+28,145,22,14,DIM)
+		tx(imprint_title(imprint_group(ids[i])),84,y+28,145,22,14,DIM)
 		tx(g.card(k).kind,224,y+3,62,45,15,tone,1)
 		if g.can_learn(ids[i]):tx("◆",286,y+3,31,44,15,TEAL,1)
 		var area=native.hit(def.name,4,y,319,53,inspect_power.bind(i))
@@ -1665,9 +1673,22 @@ func imprint():
 		material_icon(mat,946,y+4,55)
 		tx(info.name,1014,y,218,33,19,IVORY)
 		tx("%d / %d"%[count,data.recipe[mat]],1221,y,109,33,18,TEAL if count>=data.recipe[mat] else RED,2)
-		tx(info.get("source","密林"),1014,y+30,315,35,15,DIM,0,true)
+		var source=info.get("source","密林")
+		var list=source.split("、",false)
+		var summary=source
+		while summary.length()>20 and list.size()>1:
+			list.resize(list.size()-1)
+			summary="、".join(list)+"等"
+		var origin=tx(summary,1014,y+30,315,40,15,DIM,0,true)
+		if summary!=source:
+			origin.mouse_filter=Control.MOUSE_FILTER_PASS
+			origin.tooltip_text=source
 		row+=1
-	var tips={"SfGust":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfDust":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfGale":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfImbue":"每层为每次伤害追加 1 点风伤。附伤不会触发自身。","SfBarrier":"防护持续到自己的下回合开始。"}
+	var tips={"SfGust":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfDust":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfGale":"摇曳每层提高 15% 风伤，目标回合结束时减少 1 层。","SfBarrier":"防护持续到自己的下回合开始。"}
+	if data.name in g.IMBUE_ELEMENTS:
+		var element=data.name.trim_suffix("附魔")
+		tips[id]="每段未被完全格挡的伤害都会追加一次%s属性攻击。追加攻击不会再次触发附魔。"%element
+		if id=="SfPoisonImbue":tips[id]="每层追加 1 点毒属性伤害，穿透格挡后施加中毒。中毒结算不触发毒附魔。"
 	var copies=(s.stash+s.deck).filter(func(k):return g.simple(k)==key).size()
 	tx(tips.get(id,"已拥有 %d 张%s牌"%[copies,g.TIERS[tier]]),945,518,389,62,17,DIM,1,true)
 	var need=g.imprint_level(id)

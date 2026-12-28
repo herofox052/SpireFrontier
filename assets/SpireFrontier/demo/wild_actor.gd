@@ -32,6 +32,7 @@ var foot=0.
 var ratio=1.
 var art:Sprite2D
 var shadow:Sprite2D
+var scouting=false
 var anchor=Vector2.ZERO
 const OVERLAP={
 	"chaos_caller":Vector3(280,314,1270),"bone_sentry":Vector3(267,282,1250),
@@ -43,6 +44,21 @@ var frames=[]
 const Layout=preload("res://SpireFrontier/demo/wild_layout.gd")
 var layout={}
 var footprint=Vector2.ZERO
+
+func preview(id,area):
+	scouting=true
+	configure(id,area.size.y)
+	var size=art.texture.get_size()
+	var crop=Layout.frame(id,0,size)
+	var travel=Vector2(5,8) if kind=="float" else Vector2(2,2)
+	var available=area.size-travel*2
+	ratio=minf(available.x/crop.size.x,available.y/crop.size.y)
+	art.scale=Vector2.ONE*ratio
+	art.offset=size*.5-crop.get_center()
+	anchor=Vector2.ZERO
+	art.position=anchor
+	position=area.get_center()
+	shadow.hide()
 
 func configure(id,span,scene="",seat=""):
 	if models.is_empty():models=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"wildlife.json"))
@@ -76,8 +92,8 @@ func configure(id,span,scene="",seat=""):
 	shadow.scale=Vector2(shadow_span*1.21,minf(px*.23,shadow_span*.28))/ao.get_size()
 	shadow.position.y=-px*.012
 	add_child(shadow)
-	if id=="night_machine":add_to_group("sf_dark_machine")
-	if id in ["charge_module","ward_module","slay_module"]:add_to_group("sf_dark_module")
+	if not scouting and id=="night_machine":add_to_group("sf_dark_machine")
+	if not scouting and id in ["charge_module","ward_module","slay_module"]:add_to_group("sf_dark_module")
 	var sheet=load(ROOT+"art/wildlife/"+data.sheet+".png")
 	for rect in boxes:
 		var sub=AtlasTexture.new()
@@ -226,6 +242,7 @@ func tell(hits,move):
 	queue_redraw()
 
 func _draw():
+	if scouting:return
 	if edict and event!="Dead":
 		var font=ThemeDB.fallback_font
 		var at=Vector2(-70,-px*.92)

@@ -1023,6 +1023,115 @@ internal static class EngineProbe
         GD.Print("SF_TEST MENU GUARDED pass="+(_resumeVisits+1));
     }
 
+    // --sf-check=imbue372. Use the real deck serializer, card queue and damage
+    // hooks. The first two casts isolate poison ticks and multi-hit wind riders.
+    private static readonly (string Id,ForestElement Element,int Tier)[] Imbues =
+    [
+        (nameof(SfPoisonImbue),ForestElement.Poison,0), (nameof(SfImbue),ForestElement.Wind,2),
+        (nameof(SfWaterImbue),ForestElement.Water,3), (nameof(SfDarkImbue),ForestElement.Dark,0),
+        (nameof(SfDoomImbue),ForestElement.Doom,1), (nameof(SfLightImbue),ForestElement.Light,0),
+        (nameof(SfStardustImbue),ForestElement.Stardust,0), (nameof(SfEarthImbue),ForestElement.Earth,0),
+        (nameof(SfFireImbue),ForestElement.Fire,0), (nameof(SfIceImbue),ForestElement.Ice,0),
+        (nameof(SfVoltImbue),ForestElement.Volt,0)
+    ];
+
+    private static void StartImbues()
+    {
+        G.Call("fresh");
+        Act("launch");
+        if(Stage!="map")throw new Exception("imbue departure");
+        var deck=new Godot.Collections.Array{"WanderStrike:0","SfGust:0"};
+        var cards=G.Get("cards").AsGodotDictionary();
+        foreach(var (id,_,tier) in Imbues)
+        {
+            for(int t=0;t<4;t++)
+            {
+                var row=cards[id+":"+t].AsGodotDictionary();
+                var stats=row["v"].AsGodotArray()[0].AsInt32Array();
+                if(stats[0]!=2 || stats[14]!=t+1)throw new Exception("imbue stats "+id+":"+t);
+            }
+            deck.Add(id+":"+tier);
+        }
+        Data["deck"]=deck;
+        Data["relics"]=new Godot.Collections.Array();
+        G.Call("fight","grove_warden","boss");
+        View.Call("render");
+    }
+
+    private static async Task CheckImbues(EngineSession session,CombatState state)
+    {
+        var player=session.Player!;
+        var hero=player.Creature;
+        var pc=player.PlayerCombatState!;
+        var foe=state.HittableEnemies.Single();
+        var ctx=new ThrowingPlayerChoiceContext();
+        void Check(bool ok,string what)
+        {
+            if(!ok)throw new Exception($"imbue {what} hp={foe.CurrentHp} block={foe.Block} "+
+                string.Join(",",foe.Powers.Select(p=>p.Id.Entry+"="+p.Amount)));
+        }
+        async Task Play(string id,bool aim=false)
+        {
+            var card=pc.Hand.Cards.Concat(pc.DrawPile.Cards).Single(c=>c.GetType().Name==id);
+            if(card.Pile!=pc.Hand)await CardPileCmd.Add(card,pc.Hand);
+            pc.Energy=3;
+            RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new PlayCardAction(card,aim?foe:null));
+            await Until(()=>!pc.Hand.Cards.Contains(card),"play "+id);
+            await RunManager.Instance.ActionExecutor.FinishedExecutingActions();
+            if(aim)return;
+            var (_,element,tier)=Imbues.Single(x=>x.Id==id);
+            Check(pc.Energy==1 && card.Pile?.Type==PileType.Exhaust &&
+                hero.Powers.OfType<ElementImbuePower>().Single(p=>p.Element==element).Amount==tier+1,id);
+        }
+        bool Wind(int n)=>foe.GetPowerAmount<DexterityPower>()==-n && foe.GetPowerAmount<SfWindRecovery>()==n;
+
+        await Play(nameof(SfPoisonImbue));
+        await PowerCmd.Apply<PoisonPower>(ctx,foe,4,hero,null);
+        int hp=foe.CurrentHp;
+        await foe.GetPower<PoisonPower>()!.Trigger();
+        Check(hp-foe.CurrentHp==4 && foe.GetPowerAmount<PoisonPower>()==3,"poison tick must not sustain itself");
+
+        await Play(nameof(SfImbue));
+        await PowerCmd.Apply<SfChimePower>(ctx,hero,1,hero,null);
+        int block=hero.Block;
+        hp=foe.CurrentHp;
+        await CreatureCmd.GainBlock(foe,6,ValueProp.Unpowered,null);
+        await ForestDamage.RelicHit(ctx,hero,foe,2,ForestElement.Physical,hits:3);
+        Check(hp==foe.CurrentHp && foe.Block==0 && Wind(0) && hero.Block==block &&
+            foe.GetPowerAmount<PoisonPower>()==3,"fully blocked");
+        await CreatureCmd.GainBlock(foe,3,ValueProp.Unpowered,null);
+        await ForestDamage.RelicHit(ctx,hero,foe,2,ForestElement.Physical,hits:3);
+        // The second and third hits penetrate. Each adds 3 wind and 1 poison.
+        Check(hp-foe.CurrentHp==11 && Wind(2) && hero.Block==block+2 &&
+            foe.GetPowerAmount<PoisonPower>()==5,"two penetrating hits");
+        hp=foe.CurrentHp;
+        await foe.GetPower<PoisonPower>()!.Trigger();
+        Check(hp-foe.CurrentHp==8 && Wind(3) && foe.GetPowerAmount<PoisonPower>()==4,"wind on poison tick");
+        GD.Print("SF_TEST IMBUE BLOCK AND POISON PASS");
+
+        foreach(var entry in Imbues.Skip(2))await Play(entry.Id);
+        // Seed Shock before the attack to make its once-per-turn bonus
+        // independent of the order in which the eleven new hits are resolved.
+        await PowerCmd.Apply<SfShock>(ctx,foe,1,hero,null);
+        hp=foe.CurrentHp;
+        await Play(nameof(WanderStrike),true);
+        int expected=6+Imbues.Sum(x=>x.Tier+1)+2;
+        Check(hp-foe.CurrentHp==expected,"one hit per element plus one shock pulse, expected "+expected);
+        Check(Wind(4) && foe.GetPowerAmount<PoisonPower>()==5 && foe.GetPowerAmount<SfWet>()==1 &&
+            foe.GetPowerAmount<SfBlind>()==1 && foe.GetPowerAmount<DoomPower>()==2 &&
+            foe.GetPowerAmount<SfOverflow>()==1 && foe.GetPowerAmount<SfStarDust>()==1 &&
+            foe.GetPowerAmount<SfBurden>()==1 && foe.GetPowerAmount<SfScorch>()==1 &&
+            foe.GetPowerAmount<SfRime>()==1 && foe.GetPowerAmount<SfShock>()==2,"elemental on-hit effects");
+        await foe.GetPower<SfWindRecovery>()!.AfterSideTurnEnd(ctx,CombatSide.Enemy,[foe]);
+        Check(Wind(0),"temporary Dexterity returns");
+        await Play(nameof(SfGust),true);
+        Check(Wind(6),"three wind strikes and three imbued hits");
+        await foe.GetPower<SfWindRecovery>()!.AfterSideTurnEnd(ctx,CombatSide.Enemy,[foe]);
+        Check(Wind(0),"multi-hit Dexterity returns");
+        GD.Print($"SF_TEST IMBUE372 PASS cards={Imbues.Length} tiers={Imbues.Length*4} damage={expected}");
+        View.GetTree().Quit();
+    }
+
     private static void StartSeals()
     {
         G.Call("fresh");
@@ -3097,6 +3206,7 @@ internal static class EngineProbe
                 return;
             }
             if(Tag.StartsWith("menurace")){Engine.TimeScale=2;ExerciseResume();return;}
+            if(Tag=="imbue372"){Engine.TimeScale=3;StartImbues();return;}
             if(Tag.StartsWith("seals")){Engine.TimeScale=3;StartSeals();return;}
             if(Tag.StartsWith("tactic"))
             {
@@ -4558,6 +4668,7 @@ internal static class EngineProbe
                 return;
             }
             if(Tag=="vakuu363"){await CheckVakuu(session,state);return;}
+            if(Tag=="imbue372"){await CheckImbues(session,state);return;}
             if(Tag.StartsWith("seals")){await CheckSeals(session);return;}
             if(Tag.StartsWith("tactic"))
             {
@@ -5195,10 +5306,13 @@ internal static class EngineProbe
                     await Delay(.75);
                     GD.Print($"SF_TEST GUST hp={target.CurrentHp} sway={target.GetPowerAmount<SfSway>()} imbue={hero.GetPowerAmount<SfImbuePower>()} dex={target.GetPowerAmount<DexterityPower>()}");
                     if (target.GetPowerAmount<SfSway>()!=4 || hero.GetPowerAmount<SfImbuePower>()!=3 ||
-                        target.GetPowerAmount<DexterityPower>()!=-3 || target.MaxHp-target.CurrentHp!=30) throw new Exception("wind x3");
+                        target.GetPowerAmount<DexterityPower>()!=-6 || target.GetPowerAmount<SfWindRecovery>()!=6 ||
+                        target.MaxHp-target.CurrentHp!=30) throw new Exception("three wind hits plus three wind riders");
                     await Use<SfMastery>();
+                    int beforeStrike=target.CurrentHp;
                     await Use<WanderStrike>(true);
-                    if (target.CurrentHp!=51) throw new Exception("physical to poison (+45%) plus one wind rider");
+                    if (beforeStrike-target.CurrentHp!=15 || target.GetPowerAmount<SfWindRecovery>()!=7)
+                        throw new Exception("physical to poison (+45%) plus one wind rider");
                     await Use<SfBarrier>();
                     if (target.GetPowerAmount<PoisonPower>()!=1 || hero.GetPowerAmount<SfMasteryPower>()!=45 ||
                         hero.GetPowerAmount<SfBarrierPower>()!=1) throw new Exception("mastery and barrier");

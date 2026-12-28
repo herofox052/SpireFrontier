@@ -25,7 +25,23 @@ public sealed class SfSway() : EssencePower("sway","摇曳","每层使受到的�
         if (participants.Contains(Owner)) await PowerCmd.Decrement(this);
     }
 }
-public sealed class SfImbuePower() : EssencePower("imbue","风附魔","每次造成伤害时，额外造成 {Amount} 点风属性伤害。附伤不会再次触发附魔。");
+public abstract class ElementImbuePower(string art,string name,ForestElement element)
+    : EssencePower(art,name+"附魔","每段伤害未被完全格挡时，追加一次造成 {Amount} 点"+name+"属性伤害的攻击。附加攻击不会触发附魔。"+
+        (element==ForestElement.Poison?"中毒结算不触发毒附魔。":""))
+{
+    internal ForestElement Element { get; }=element;
+}
+public sealed class SfImbuePower() : ElementImbuePower("imbue","风",ForestElement.Wind);
+public sealed class SfPoisonImbuePower() : ElementImbuePower("imbue_poison","毒",ForestElement.Poison);
+public sealed class SfWaterImbuePower() : ElementImbuePower("imbue_water","水",ForestElement.Water);
+public sealed class SfDarkImbuePower() : ElementImbuePower("imbue_dark","暗",ForestElement.Dark);
+public sealed class SfDoomImbuePower() : ElementImbuePower("imbue_doom","灾厄",ForestElement.Doom);
+public sealed class SfLightImbuePower() : ElementImbuePower("imbue_light","光",ForestElement.Light);
+public sealed class SfStardustImbuePower() : ElementImbuePower("imbue_dust","星尘",ForestElement.Stardust);
+public sealed class SfEarthImbuePower() : ElementImbuePower("imbue_earth","土",ForestElement.Earth);
+public sealed class SfFireImbuePower() : ElementImbuePower("imbue_fire","火",ForestElement.Fire);
+public sealed class SfIceImbuePower() : ElementImbuePower("imbue_ice","冰",ForestElement.Ice);
+public sealed class SfVoltImbuePower() : ElementImbuePower("imbue_volt","雷",ForestElement.Volt);
 public sealed class SfMasteryPower() : EssencePower("mastery","剧毒掌控","无属性伤害转为毒属性伤害，毒属性伤害提高 {Amount}%。");
 public sealed class SfConcentrate() : EssencePower("concentrate","浓缩毒液","每层使造成的毒属性伤害提高 10%。");
 public sealed class SfChimePower() : EssencePower("chime","风鸣","每段风属性伤害未被完全格挡时，获得 {Amount} 点格挡。");

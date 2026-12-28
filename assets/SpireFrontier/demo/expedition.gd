@@ -31,6 +31,7 @@ const ORIGINAL_ONLY={
 const WORLD = "res://SpireFrontier/demo/world.json"
 var cards = {}
 var render_card:Callable
+var phobia_mode:Callable
 var previews={}
 var world = {}
 var fingerprint = ""
@@ -2543,13 +2544,61 @@ func poison_tick():
 	for j in times:
 		if s.enemy.poison<=0:break
 		s.enemy.hp-=floori(s.enemy.poison*(1+power(my(),"剧毒掌控")*.01))
-		preview_bonus(my())
+		preview_bonus(my(),true)
 		s.enemy.poison-=1
-func preview_bonus(h):
-	var n=power(h,"风附魔")
-	if n<=0 or s.enemy.hp<=0:return
-	s.enemy.hp-=floori(n*(1+s.enemy.get("sway",0)*.15))
-	guard(h,power(h,"风鸣"),false)
+
+const IMBUE_ELEMENTS={
+	"风附魔":"wind","毒附魔":"poison","水附魔":"water","暗附魔":"dark",
+	"灾厄附魔":"doom","光附魔":"light","星尘附魔":"dust","土附魔":"earth",
+	"火附魔":"fire","冰附魔":"ice","雷附魔":"volt"
+}
+func elemental_factor(h,element):
+	var ratio=1.
+	if "earth" in element:ratio*=1+power(h,"凝岩")*.1
+	if "dark" in element:ratio*=1+power(h,"暗能量涌动")*.1
+	if "fire" in element:ratio*=1+power(h,"燃烧增幅")*.1
+	if "poison" in element:ratio*=1+power(h,"剧毒掌控")*.01
+	if "wind" in element:ratio*=1+s.enemy.get("sway",0)*.15
+	return ratio
+
+# Each penetrating hit applies each of its elements once. An imbued hit never
+# enters the bonus loop again, even when several different powers are active.
+func element_hit(h,element,damage):
+	var e=s.enemy
+	if "wind" in element:
+		e.wind=e.get("wind",0)+1
+		guard(h,power(h,"风鸣"),false)
+	if "water" in element:e.wet=e.get("wet",0)+1
+	if "dark" in element:e.blind=e.get("blind",0)+1
+	if "dust" in element:e.dust=e.get("dust",0)+1
+	if "fire" in element:e.scorch=e.get("scorch",0)+1
+	if "poison" in element:e.poison+=1
+	if "doom" in element:e.doom=e.get("doom",0)+damage
+	if "light" in element:e.overflow=e.get("overflow",0)+1
+	if "earth" in element:e.burden=e.get("burden",0)+1
+	if "ice" in element:
+		if e.get("rime",0)>=5:buff(h,"冰霜充能球",1)
+		else:e.rime=e.get("rime",0)+1
+	if "volt" in element:
+		if e.get("shock",0)>=4:buff(h,"闪电充能球",1)
+		else:e.shock=e.get("shock",0)+1
+	elif e.get("shock",0)>0 and e.get("shock_turn",-1)!=e.turn:
+		e.shock_turn=e.turn
+		e.hp-=e.shock*2
+
+func preview_bonus(h,tick=false):
+	var e=s.enemy
+	for tag in h.powers.keys():
+		if tag not in IMBUE_ELEMENTS or (tick and tag=="毒附魔"):continue
+		if e.hp<=0:break
+		var element=IMBUE_ELEMENTS[tag]
+		var n=floori(power(h,tag)*elemental_factor(h,element))
+		if n<=0:continue
+		var absorbed=mini(e.get("block",0),n)
+		e.block=e.get("block",0)-absorbed
+		if absorbed==n:continue
+		e.hp-=n-absorbed
+		element_hit(h,element,n-absorbed)
 
 func strike(h,d,hits,factor=1.,element=""):
 	var e=s.enemy
@@ -2561,11 +2610,7 @@ func strike(h,d,hits,factor=1.,element=""):
 	if power(h,"夹击"):ratio*=2
 	if power(h,"暗影"):ratio*=2
 	if element=="" and power(h,"剧毒掌控"):element="poison"
-	if "earth" in element:ratio*=1+power(h,"凝岩")*.1
-	if "dark" in element:ratio*=1+power(h,"暗能量涌动")*.1
-	if "fire" in element:ratio*=1+power(h,"燃烧增幅")*.1
-	if element=="poison":ratio*=1+power(h,"剧毒掌控")*.01
-	if element=="wind":ratio*=1+e.get("sway",0)*.15
+	ratio*=elemental_factor(h,element)
 	var amount=maxi(0,floori((d+h.str+h.temp)*ratio*factor)-h.get("blind",0))
 	if hits>0:h.erase("blind")
 	for j in hits:
@@ -2574,13 +2619,8 @@ func strike(h,d,hits,factor=1.,element=""):
 		e.block=e.get("block",0)-absorbed
 		e.hp-=amount-absorbed
 		if amount>absorbed:
-			if "water" in element:e.wet=e.get("wet",0)+1
-			if "dust" in element:e.dust=e.get("dust",0)+1
-			if "fire" in element:e.scorch=e.get("scorch",0)+1
-			e.poison+=power(h,"涂毒")+power(h,"调制")+int(element=="poison")
-			if element=="wind":
-				e.wind=e.get("wind",0)+1
-				guard(h,power(h,"风鸣"),false)
+			e.poison+=power(h,"涂毒")+power(h,"调制")
+			element_hit(h,element,amount-absorbed)
 			preview_bonus(h)
 	if together() and hits>0:guard(buddy.my(),power(buddy.my(),"鬼祟"),false)
 func exhaust(h,k):
@@ -2645,6 +2685,11 @@ func current_move():
 	if rotation[0].has("summon") and idx>0:return rotation[1+(idx-1)%(rotation.size()-1)]
 	return rotation[idx%rotation.size()]
 
+func enemy_damage(amount):
+	var e=s.enemy
+	var scale=maxf(0.,1.-.1*e.get("burden",0))
+	return maxi(0,floori(amount*scale*(.75 if e.weak>0 else 1.))-e.get("blind",0))
+
 func intent():
 	var e=s.enemy
 	var move=current_move()
@@ -2654,14 +2699,14 @@ func intent():
 		# each hit only after applying its modifiers.
 		var hit=move.damage*danger(s.pos)/100.0+e.str+e.temp
 		if move.get("element")=="poison":hit*=1+e.get("venom",0)*.1
-		return maxi(0,floori(hit*.75 if e.weak>0 else hit))
+		return enemy_damage(hit)
 	var pattern=world.reserved_encounters[e.id].model[2] if world.reserved_encounters.has(e.id) else world.monsters[e.id][2]
 	var step=e.turn-1
 	var amount=int(pattern[step%pattern.size()])+int(step/pattern.size())*2
 	if e.id=="ceremonial_beast" and e.hp<=e.max/2:amount+=3
 	if e.id=="kin_priest" and e.hp<=e.max/2:amount-=3
 	amount=amount*danger(s.pos)/100.0+e.str+e.temp
-	return maxi(0,floori(amount*.75 if e.weak>0 else amount))
+	return enemy_damage(amount)
 func incoming():
 	var h=my()
 	var amount=float(intent())
@@ -2783,11 +2828,12 @@ func resolve(h,c,k,a,fee):
 		"stone":buff(h,"凝岩",n)
 		"dex":dex=n
 		"str":str_gain=n
+	if id in world.monster_cards and c.name in IMBUE_ELEMENTS:buff(h,c.name,n)
 	match id:
 		"SfGust","SfDust":
 			e.sway=e.get("sway",0)+n
 			if id=="SfDust":draw=1
-		"SfImbue","SfMastery","SfGale","SfChime","SfSac":buff(h,c.name,n)
+		"SfMastery","SfGale","SfChime","SfSac":buff(h,c.name,n)
 		"SfBarrier":buff(h,"屏障",1)
 		"SfStep":draw=1
 		"SfCloud","SfCoat":poison=n
@@ -3058,6 +3104,7 @@ func end_side():
 			h.hand.erase(k)
 			h.trash.append(k)
 	guard(h,power(h,"覆甲")+2*power(h,"冰霜充能球"),false)
+	if power(h,"闪电充能球"):enemy_tick(power(h,"闪电充能球")*3)
 
 func defend():
 	var h=my()
@@ -3070,11 +3117,13 @@ func defend():
 		h.block=maxi(0,h.block-hit)
 		lose(h,damage,false)
 		if damage>0:
-			if power(h,"人工制品")>0 and move.get("element") in ["water","dark","wind","poison"]:buff(h,"人工制品",-1)
-			elif move.get("element")=="water":h.wet=h.get("wet",0)+1
-			elif move.get("element")=="dark":h.blind=h.get("blind",0)+1
-			elif move.get("element")=="wind":h.wind=h.get("wind",0)+1
-			elif move.get("element")=="poison":h.poison=h.get("poison",0)+1
+			for element in move.get("element","").split("+",false):
+				if element not in ["water","dark","wind","poison"]:continue
+				if power(h,"人工制品")>0:buff(h,"人工制品",-1)
+				elif element=="water":h.wet=h.get("wet",0)+1
+				elif element=="dark":h.blind=h.get("blind",0)+1
+				elif element=="wind":h.wind=h.get("wind",0)+1
+				elif element=="poison":h.poison=h.get("poison",0)+1
 			if power(h,"覆甲"):buff(h,"覆甲",-1)
 		s.enemy.hp-=power(h,"荆棘")+power(h,"反伤")
 	if power(h,"无实体"):buff(h,"无实体",-1)
@@ -3133,15 +3182,30 @@ func new_turn():
 		request(h,"丢弃",power(h,"工具"))
 	for tag in ["猎杀","闪躲","侧步","下回暗影"]:h.powers.erase(tag)
 
+# Unpowered effects may be blocked but do not count as new attacks.
+func enemy_tick(damage):
+	var e=s.enemy
+	var blocked=mini(damage,e.get("block",0))
+	e.block=e.get("block",0)-blocked
+	e.hp-=damage-blocked
+
 func enemy_turn():
 	var e=s.enemy
 	for side in sides():side.end_side()
 	if e.hp>0:poison_tick()
+	if e.hp>0 and e.get("overflow",0)>0:
+		enemy_tick(e.overflow*2)
+		e.str+=1
+		e.erase("overflow")
+	if e.hp>0 and e.get("dust",0)>0:
+		enemy_tick(e.dust)
+		e.dust-=1
 	var move=current_move()
 	var hit=intent()*move.get("hits",1)
 	e.block=0
 	if e.hp>0:
 		for side in sides():side.defend()
+		if move.get("damage",0)>0 or not move:e.erase("blind")
 	if wiped() or e.hp<=0:
 		check_end()
 		return
@@ -3150,7 +3214,8 @@ func enemy_turn():
 		e.dex=e.get("dex",0)+move.get("dexterity",0)
 		if move.has("block"):
 			e.block=maxi(0,floori(move.block*danger(s.pos)/100.)+e.dex-e.get("wind",0))*move.get("blockHits",1)
-			if e.block>0 and e.get("wet",0):
+			e.block=floori(e.block*(1.+.1*e.get("burden",0)))
+			if e.get("wet",0):
 				e.block=floori(e.block*maxi(0,100-15*e.wet)/100.)
 				e.erase("wet")
 		if move.get("strength",0)>0 and world.wildlife[e.id].moves.any(func(a):return a.get("element")=="poison"):
@@ -3164,6 +3229,16 @@ func enemy_turn():
 			e.phase_start=1+opening if spec.get("syncPhase",false) else e.turn
 	e.sway=maxi(0,e.get("sway",0)-1)
 	e.wind=0
+	e.erase("burden")
+	if e.get("shock",0)>0:e.shock-=1
+	if e.get("scorch",0)>0:
+		enemy_tick(2*e.scorch)
+		e.scorch=maxi(0,e.scorch-2)
+	if e.get("rime",0)>0:enemy_tick(2*e.rime)
+	if e.hp<=e.get("doom",0):
+		e.hp=0
+		check_end()
+		return
 	e.weak=maxi(0,e.weak-1)
 	e.vuln=maxi(0,e.vuln-1)
 	e.temp=0

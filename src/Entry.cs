@@ -71,6 +71,7 @@ internal static class MenuHook
             var catalogue=Loadout.Models();
             LessonActions.WatcherHooks(catalogue);
             var model=overlay.Get("g").AsGodotObject();
+            model.Set("phobia_mode",Callable.From(() => MegaCrit.Sts2.Core.Saves.SaveManager.Instance.PrefsSave.PhobiaMode));
             model.Set("watcher",catalogue.ContainsKey("WatcherEruption_P"));
             model.Set("portrait_path",Callable.From<string,string>(key=>catalogue.TryGetValue(key,out var c)?c.PortraitPath:""));
             overlay.Get("g").AsGodotObject().Set("render_card",
