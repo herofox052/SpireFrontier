@@ -1,7 +1,7 @@
 extends "relay.gd"
 const C=preload("res://SpireFrontier/demo/chronicle.gd")
 const LINE="寻·达弗"
-const IDX=5
+const IDX=1
 
 func seed_model():
 	var model=Model.new()
@@ -22,11 +22,11 @@ func legacy():
 	m.s.crew.append(C.H)
 	m.s.proven=[LINE]
 	var old=m.s.duplicate(true)
-	check(m.restore(JSON.stringify(old)) and m.s.tales[C.N]==9 and m.s.tales[LINE]==8 and LINE in m.s.shortcut,"legacy accepted finale")
+	check(m.restore(JSON.stringify(old)) and m.s.tales[C.N]==4 and m.s.tales[LINE]==2 and LINE in m.s.shortcut,"legacy accepted finale")
 	check(m.act("story_done",LINE) and "达弗" in m.s.crew and m.restore(JSON.stringify(m.s)) and not m.act("story_done",LINE),"legacy payout once")
 	old.proven=[]
 	old.taking=[]
-	check(m.restore(JSON.stringify(old)) and m.s.tales[LINE]==2 and LINE not in m.s.shortcut,"legacy unaccepted gets new journey")
+	check(m.restore(JSON.stringify(old)) and m.s.tales[LINE]==1 and LINE not in m.s.shortcut,"legacy unaccepted gets new journey")
 	for abandon in [true,false]:
 		m=seed_model()
 		check(m.act("launch"),"solo departure")

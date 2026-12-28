@@ -6,6 +6,7 @@ const H="静默猎手"
 const PEOPLE=["捏奥","铁甲战士","静默猎手","达弗","诺奴佩普","亡灵契约师","瓦库","储君","欧洛巴斯","愚者","坦克斯","特兹卡塔拉","佩尔","故障机器人","观者","铁匠·烬锤","药师·芦苇","巡林人·萨因"]
 const LINES=["捏奥","铁甲战士","静默猎手","达弗","诺奴佩普","亡灵契约师","瓦库","储君","欧洛巴斯","愚者","坦克斯","特兹卡塔拉","佩尔","故障机器人","观者","铁匠·烬锤","药师·芦苇","巡林人·萨因","寻·达弗","寻·诺奴佩普","寻·亡灵契约师","寻·瓦库","寻·储君","寻·欧洛巴斯","寻·愚者","寻·坦克斯","寻·特兹卡塔拉","寻·佩尔","寻·故障机器人","寻·观者","寻·铁匠·烬锤","寻·药师·芦苇","寻·巡林人·萨因"]
 const XP=[0,16,32,48,64,80,100,120,140,160,180,205,230,255,280,305,335,365,395,425,455,490,525,560,595,635,675,715,755]
+const STORY_REV=3
 const MAX_RANK=28
 const MAX_JOBS=3
 const Blueprints=preload("res://SpireFrontier/demo/blueprint_jobs.gd")
@@ -317,7 +318,8 @@ static func after_battle(g):
 static func init(g):
 	var s=g.s
 	s.tales={}
-	s.story_rev=2
+	s.story_rev=STORY_REV
+	s.legacy_missions={}
 	s.leads={}
 	s.shortcut=[]
 	for k in LINES:s.tales[k]=0
@@ -394,11 +396,15 @@ static func required_rank(g,k,progress=null):
 	var rows=g.world.story.lines[k]
 	return rows[i].get("rank",0) if i>=0 and i<rows.size() else 0
 
+static func chapter_row(g,k):
+	var s=g.s
+	if k in s.legacy_missions:
+		return g.world.story.retired[k][str(s.legacy_missions[k])]
+	var rows=g.world.story.lines[k]
+	return rows[s.tales[k]] if s.tales[k]<rows.size() else {}
+
 static func story(g,k):
-	var a=g.world.story.lines[k]
-	var i=g.s.tales[k]
-	if i>=a.size():return {}
-	var row=a[i]
+	var row=chapter_row(g,k)
 	if not row.has("trail") or k in g.s.found or k in g.s.proven:return row
 	# Expose only the current objective to the journal, map and encounter hooks.
 	var index=g.s.leads.get(k,0)
@@ -455,7 +461,9 @@ static func chapter(g,op,k):
 	if not g.pay_materials(row.get("cost",{})):return false
 	s.proven.erase(k)
 	s.taking.erase(k)
-	s.tales[k]+=1
+	# A recovered objective pays out once. It cannot advance a different
+	# chapter (in particular, it cannot stand in for the rescue battle).
+	if not s.legacy_missions.erase(k):s.tales[k]+=1
 	if row.card:
 		if g.card(row.card).get("inactive",false):s.dust+=5
 		else:s.stash.append(row.card)
@@ -539,6 +547,8 @@ static func settle(g,win):
 	if win and s.leads:s.report+="\n未走完的连续线索下次需重新调查"
 	s.leads.clear()
 	s.found=[]
+	for k in s.legacy_missions.keys():
+		if k not in s.proven:s.legacy_missions.erase(k)
 	var saved=[]
 	for item in s.safe:
 		var mat=g.material_id(item)
@@ -677,6 +687,43 @@ static func load_party(g,d):
 	for k in PEOPLE:s.rep[k]=d.rep[k]
 	return true
 
+# The old nine-step lines used zero-based completion counts. The retained
+# steps use their original one-based numbers so gaps never become extra credit.
+static func kept_count(steps,completed):
+	var n=0
+	for step in steps:
+		if step>completed:break
+		n+=1
+	return n
+
+static func restore_recruitment(g):
+	var s=g.s
+	var book=g.world.story
+	if not s.get("found") is Array or not s.get("hunts",[]) is Array:return false
+	if not s.get("leads") is Dictionary or not s.get("shortcut") is Array:return false
+	if s.story_rev==2:
+		s.legacy_missions={}
+		for k in book.retired:
+			var old=s.tales.get(k)
+			var steps=book.meta[k].steps
+			if not old is int or old<0 or old>steps[-1]:return false
+			s.tales[k]=kept_count(steps,old)
+			# Unstarted or untouched objectives move directly to the next retained
+			# step. Keep earned proof, partial trails and the current encounter.
+			if k in s.taking and str(old+1) in book.retired[k] and has_progress(s,k):
+				s.legacy_missions[k]=old+1
+		s.story_rev=STORY_REV
+	if s.story_rev!=STORY_REV or not s.get("legacy_missions") is Dictionary:return false
+	for k in s.legacy_missions:
+		var step=s.legacy_missions[k]
+		if k not in s.taking or not has_progress(s,k) or not step is int:return false
+		if k not in book.retired or str(step) not in book.retired[k]:return false
+		if kept_count(book.meta[k].steps,step-1)!=s.tales.get(k):return false
+	return true
+
+static func has_progress(s,k):
+	return k in s.found or k in s.proven or k in s.leads or (s.stage=="battle" and k in s.get("hunts",[]))
+
 static func restore(g):
 	var s=g.s
 	s.hex="" # Legacy loaned curses are retired on load.
@@ -724,9 +771,9 @@ static func restore(g):
 			var i=s.tales.get(k,0)
 			if not i is int or i<0 or i>old_last+1:return false
 			if i>old_last or (i==old_last and k in s.taking):
-				s.tales[k]=g.world.story.lines[k].size()-int(i==old_last)
+				s.tales[k]=g.world.story.meta[k].steps[-1]-int(i==old_last)
 				s.shortcut.append(k)
-	if s.story_rev!=2 or not s.get("leads") is Dictionary or not s.get("shortcut") is Array:return false
+	if not restore_recruitment(g):return false
 	# Two patrons were reversed before 0.33.4. Keep owned copies and a live loan.
 	var current=pack(s)
 	if s.bless in ["diamond_diadem","radiant_pearl"] and (PATRON[s.bless] not in s.crew or level(s,PATRON[s.bless])<TIDES[s.bless][4]):
@@ -747,7 +794,7 @@ static func restore(g):
 	if s.leads and s.stage in ["camp","report"]:return false
 	for k in s.leads:
 		if k not in s.taking or k in s.found or k in s.proven:return false
-		var row=g.world.story.lines[k][s.tales[k]]
+		var row=chapter_row(g,k)
 		var step=s.leads[k]
 		if row.map!=s.map or not step is int or step<1 or step>=row.get("trail",[]).size():return false
 	for item in s.safe:

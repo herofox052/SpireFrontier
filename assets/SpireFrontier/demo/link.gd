@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Star topology. Slot 0 hosts the expedition. A combat owner can be any slot.
-const PROTOCOL="sf363-hunts"
+const PROTOCOL="sf370-arrivals"
 const INVITE_MS=300000
 const Model=preload("res://SpireFrontier/demo/expedition.gd")
 const MAX_PLAYERS=4
@@ -399,6 +399,8 @@ func receive_state(d):
 	incoming_state.bottles=old.bottles+incoming_state.bottles if old.stage!="report" and incoming_state.stage=="report" else old.bottles
 	incoming_state.rep=old.rep
 	incoming_state.shortcut=old.shortcut
+	# Returned proofs from retired missions are local to this adventurer.
+	incoming_state.legacy_missions=old.legacy_missions
 	incoming_state.contracts=old.contracts
 	incoming_state.boards=old.boards
 	if old.stage!="report" and incoming_state.stage=="report" and incoming_state.wins>old.wins:
@@ -706,7 +708,7 @@ func decode(d,src=0):
 			if d.get("v")!=PROTOCOL or d.get("content")!=game.fingerprint or int(d.get("slot",0)) not in [1,2,3]:
 				trace_step("hello mismatch protocol="+str(d.get("v")==PROTOCOL)+" content="+str(d.get("content")==game.fingerprint))
 				steam("mismatch")
-				disconnect_peer("版本或数据不同，请双方安装完整的 v0.36.3 并重启游戏")
+				disconnect_peer("版本或数据不同，请双方安装完整的 v0.37.0 并重启游戏")
 				return
 			me=int(d.slot)
 			trace_step("hello matched seat="+str(me))

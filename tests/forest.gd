@@ -293,6 +293,6 @@ func _initialize():
 	boards()
 	perks()
 	ancients()
-	check(episodes==346 and trails==33,"checked all stories")
+	check(episodes==258 and trails==22,"checked all stories")
 	print("FOREST_DONE episodes=",episodes," trails=",trails," jobs=216 failures=",failures)
 	quit(int(failures>0))

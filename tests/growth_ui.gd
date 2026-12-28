@@ -65,10 +65,22 @@ func verify():
 	# Exercise all trail and location descriptions without advancing any story.
 	var guide=ui.book.get_node_or_null("ObjectiveText")
 	if not guide:printerr("FAIL objective missing");quit(1);return
+	var description=ui.book.find_child("MissionDescription",true,false)
+	var speech=ui.book.find_child("Speech",true,false)
 	for k in c.LINES:
 		for idx in g.world.story.lines[k].size():
 			g.s.tales[k]=idx
 			var row=g.world.story.lines[k][idx]
+			if g.world.story.meta[k].join:
+				description.text=ui.display_name_of(row.description)
+				fit(description)
+				var lines=[row.prompt,row.end]
+				for lead in row.get("trail",[]):
+					if lead.has("prompt"):lines.append(lead.prompt)
+				for line in lines:
+					speech.text="「"+ui.display_name_of(line)+"」"
+					speech.add_theme_font_size_override("font_size",18 if line.length()<=48 else 17)
+					fit(speech)
 			for n in row.get("trail",[row]).size():
 				g.s.leads[k]=n
 				var step=c.story(g,k)

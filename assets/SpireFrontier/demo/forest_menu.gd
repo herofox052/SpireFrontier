@@ -339,7 +339,8 @@ func summit():
 func chapter(k):
 	var row=C.story(g,k)
 	var meta=g.world.story.meta[k]
-	heading(row,meta.owner,"%s    ·    %d / %d"%[meta.label,s.tales[k]+1,g.world.story.lines[k].size()])
+	var progress="上个版本已接取" if k in s.legacy_missions else "%d / %d"%[s.tales[k]+1,g.world.story.lines[k].size()]
+	heading(row,meta.owner,meta.label+"    ·    "+progress)
 	var text=C.objective_text(g,row)
 	if k in s.proven:text="你已带回「%s」。向%s提交任务。"%[row.proof,meta.owner]
 	elif k in s.found:text="已找到「%s」。安全撤离后，回营交给%s。"%[row.proof,meta.owner]
@@ -455,7 +456,7 @@ func entry_list():
 				items[k]=[row.title,meta.label if section==0 else meta.owner,status]
 			if not archive:continue
 			for j in range(s.tales[k]-1,-1,-1):
-				if k in s.shortcut and j>=(7 if k==C.N else 2) and j<g.world.story.lines[k].size()-1:continue
+				if k in s.shortcut and meta.has("steps") and meta.steps[j]>(7 if k==C.N else 2) and j<meta.steps.size()-1:continue
 				var row=g.world.story.lines[k][j]
 				history["past/"+k+"/"+str(j)]=[row.title,meta.owner,"已完成"]
 		if archive:return history
